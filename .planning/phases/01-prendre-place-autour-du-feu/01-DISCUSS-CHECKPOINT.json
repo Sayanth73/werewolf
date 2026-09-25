@@ -1,0 +1,38 @@
+{
+  "phase": "1",
+  "phase_name": "Prendre place autour du feu",
+  "timestamp": "2026-09-25T14:24:44.296781+00:00",
+  "areas_completed": [],
+  "areas_remaining": [
+    "Ambiance lumineuse au fil de la partie",
+    "Vue depuis le siège",
+    "Village autour de la place"
+  ],
+  "decisions": {
+    "Ambiance lumineuse au fil de la partie": [
+      {
+        "question": "Pour la première scène, ambiance de crépuscule chaleureuse ou nuit mystérieuse ?",
+        "answer": "Le créateur précise que la lumière doit suivre le moment de la journée dans le cycle de la partie : une vraie nuit noire, puis le réveil, le lever du soleil et le jour. Il ne souhaite donc pas choisir une ambiance lumineuse fixe. Les villageois aux yeux fermés sont une piste évoquée, explicitement laissée pour plus tard.",
+        "options_presented": [
+          "Crépuscule chaleureux",
+          "Nuit mystérieuse avec visages lisibles"
+        ],
+        "follow_up_notes": "La possibilité de prévisualiser les éclairages en phase 1 a été proposée par l’assistant ; le raccordement aux règles appartient au cycle de jeu ultérieur. La durée et la forme des transitions, la lumière résiduelle du feu et le rendu des yeux fermés ne sont pas décidés."
+      }
+    ]
+  },
+  "deferred_ideas": [
+    "Préciser ultérieurement la représentation des villageois endormis et de leur vision nocturne ; les yeux fermés évoqués ne sont pas encore un choix de rendu validé."
+  ],
+  "canonical_refs": [
+    ".planning/PROJECT.md",
+    ".planning/REQUIREMENTS.md",
+    ".planning/ROADMAP.md",
+    "docs/REFERENCE-LOUPGAROU.md",
+    "docs/art/ASSET-WORKFLOW.md",
+    "docs/art/VILLAGE-BRIEF.md",
+    "docs/art/concepts/01-personnage-et-feu-prompt.md",
+    "docs/art/concepts/03-village-et-place-prompt.md",
+    "art/blender/personnage-rig-v02/README.md"
+  ]
+}
