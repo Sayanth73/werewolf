@@ -1,10 +1,11 @@
 {
   "phase": "1",
   "phase_name": "Prendre place autour du feu",
-  "timestamp": "2026-09-25T14:27:43.690913+00:00",
-  "areas_completed": [],
+  "timestamp": "2026-09-25T14:29:44.666798+00:00",
+  "areas_completed": [
+    "Ambiance lumineuse au fil de la partie"
+  ],
   "areas_remaining": [
-    "Ambiance lumineuse au fil de la partie",
     "Vue depuis le siège",
     "Village autour de la place"
   ],
@@ -36,6 +37,15 @@
           "Le feu baisse jusqu’aux braises et la place devient très obscure"
         ],
         "follow_up_notes": "Ce choix concerne l’éclairage du décor. Il ne décide pas ce que voient les joueurs endormis et ne modifie pas les permissions de visibilité des rôles."
+      },
+      {
+        "question": "Comment la nuit tombe-t-elle : progressivement en quelques secondes ou brusquement à l’annonce de la nuit ?",
+        "answer": "Le créateur choisit la recommandation : transition progressive de quelques secondes, le soleil descend, le ciel s’assombrit et la lumière du feu prend davantage de présence.",
+        "options_presented": [
+          "Transition progressive de quelques secondes, cohérente avec le réveil (recommandée)",
+          "Changement brusque à l’annonce de la nuit, plus théâtral"
+        ],
+        "follow_up_notes": "L’ambiance lumineuse est cadrée : nuit sombre avec feu doux, transitions progressives dans les deux sens. Les durées exactes seront réglées dans la scène ; la vision des joueurs endormis reste différée."
       }
     ]
   },

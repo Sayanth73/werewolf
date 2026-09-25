@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: discussing
-stopped_at: "Ambiance lumineuse : cycle nuit/aube/jour, réveil progressif et feu nocturne doux acquis ; passage du jour à la nuit à préciser."
-last_updated: "2026-09-25T14:27:43.923Z"
-last_activity: "2026-09-25 — Phase 1 : feu conservé comme éclairage doux du cercle pendant la nuit ; village très sombre autour."
+stopped_at: "Ambiance lumineuse terminée. Début du sujet Vue depuis le siège : visibilité du corps du joueur lorsqu’il regarde vers le bas à préciser."
+last_updated: "2026-09-25T14:29:44.894Z"
+last_activity: 2026-09-25 — Tombée de la nuit progressive confirmée, en quelques secondes ; soleil descendant, ciel qui s’assombrit, feu plus présent. Les choix d’ambiance lumineuse sont recueillis.
 progress:
   percent: 0
 ---
@@ -19,14 +19,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-09-25)
 
 **Core value:** Permettre à un groupe d'amis de vivre une partie complète de Loup-Garou, conviviale et riche en déduction, avec des règles fiables et des actions secrètes préservées.
-**Current focus:** Phase 1 : Prendre place autour du feu — discussion des choix encore ouverts, à partir du personnage et des références artistiques existants.
+**Current focus:** Phase 1 : lumière cadrée ; discussion de la vue depuis le siège, puis de la composition du village.
 
 ## Current Position
 
 Phase: 1 sur 6 (Prendre place autour du feu) — discussion ; aucune exécution
 Plan: Aucun ; nombre de plans TBD
 Status: discussing phase 1
-Last activity: 2026-09-25 — Phase 1 : feu conservé comme éclairage doux du cercle pendant la nuit ; village très sombre autour.
+Last activity: 2026-09-25 — Tombée de la nuit progressive confirmée, en quelques secondes ; soleil descendant, ciel qui s’assombrit, feu plus présent. Les choix d’ambiance lumineuse sont recueillis.
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -87,6 +87,6 @@ Aucun jalon antérieur clôturé. Les autres rôles, les ressources artistiques 
 ## Session Continuity
 
 Last session: 2026-09-25
-Stopped at: Ambiance lumineuse : cycle nuit/aube/jour, réveil progressif et feu nocturne doux acquis ; passage du jour à la nuit à préciser.
+Stopped at: Ambiance lumineuse terminée. Début du sujet Vue depuis le siège : visibilité du corps du joueur lorsqu’il regarde vers le bas à préciser.
 Resume file: .planning/phases/01-prendre-place-autour-du-feu/01-DISCUSS-CHECKPOINT.json
-Next action: Préciser le passage du jour à la nuit, puis terminer la discussion de l’ambiance avant la vue depuis le siège.
+Next action: Préciser la présence du corps en vue à la première personne, puis les autres choix utiles de la vue assise et du village.
