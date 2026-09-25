@@ -1,6 +1,6 @@
 # Loup-Garou 3D — nom de travail
 
-> Cadrage, cinq types de rôles, 41 exigences et feuille de route en six phases approuvés par le créateur le 25 septembre 2026. La phase 1 est planifiée en six plans séquentiels contrôlés ; les deux premiers sont exécutés, et le troisième est en cours pour la démo Mac autorisée. L’architecture réseau/vocal et les compositions des parties restent à définir ; le premier Player Unity Mac est lancé et le paquet Windows compilé ; le personnage assis est importé et vérifié ; le cercle et la recette complète restent à livrer.
+> Cadrage, cinq types de rôles, 41 exigences et feuille de route en six phases approuvés par le créateur le 25 septembre 2026. La phase 1 est planifiée en six plans séquentiels contrôlés ; les trois premiers sont exécutés et la démo Mac locale est disponible. L’architecture réseau/vocal et les compositions des parties restent à définir ; le premier Player Unity Mac est lancé et le paquet Windows compilé ; le personnage assis, le cercle 6–12 et la caméra à 360° sont vérifiés ; village, lumière et recette complète restent à livrer.
 
 ## What This Is
 
@@ -24,7 +24,7 @@ Permettre à un groupe d'amis de vivre une partie complète de Loup-Garou, convi
 
 ### Validated
 
-Le plan 01-01 a vérifié le lancement d’un Player Mac, le rendu de Campfire et le regard assis avec entrée injectée. Un paquet Windows est construit, sans lancement Windows vérifié. La recette de la phase et l’avis artistique du créateur restent à recueillir ; aucune partie multijoueur n’est encore jouable.
+Les plans 01-01 à 01-03 ont vérifié le lancement d’un Player Mac, le personnage assis, le cercle exact de 6 à 12, le regard à 360° et le corps local par tests et captures réelles. F1, Tab/Entrée et Échap ont été essayés dans le Player. Voir `docs/DEMO-MAC.md`. Un paquet Windows est construit, sans lancement Windows vérifié. La recette de la phase et l’avis artistique du créateur restent à recueillir ; aucune partie multijoueur n’est encore jouable.
 
 ### Active
 
@@ -60,7 +60,7 @@ L'étude du plugin a été demandée pour éviter de redéfinir ses règles à p
 
 Cette étude est statique : aucun test en jeu Minecraft n'a été effectué. Les anomalies identifiées ne sont pas des exigences approuvées. Les règles du vocal intégré constituent un ajout propre au projet Unity.
 
-Le dépôt contient les documents de conception, les références visuelles, les essais Blender archivés et le personnage GLB fourni puis articulé avec ses sources modifiables. Le brief et le concept du village sont préparés. Le projet `Unity/` contient désormais une première scène URP, une caméra assise et les outils de tests/builds. Le Player Mac a été lancé et le paquet Windows produit au plan 01-01 ; réseau et vocal restent à implémenter. Le nom définitif du jeu reste ouvert.
+Le dépôt contient les documents de conception, les références visuelles, les essais Blender archivés et le personnage GLB fourni puis articulé avec ses sources modifiables. Le brief et le concept du village sont préparés. Le projet `Unity/` contient désormais une scène URP avec cercle réglable 6–12, le personnage assis, une caméra avec corps visible et les outils de tests/builds. Le Player Mac a été lancé et le paquet Windows produit au plan 01-01 ; réseau et vocal restent à implémenter. Le nom définitif du jeu reste ouvert.
 
 ## Constraints
 
@@ -86,7 +86,7 @@ Les choix sont confirmés par le créateur ; leur résultat pratique reste à é
 | Cinq rôles : Villageois, Loup-Garou, Voyante, Sorcière et Petite Fille | Éprouver une partie complète et plusieurs formes de pouvoirs et de confidentialité | Confirmé le 25 septembre 2026 ; compositions à préciser |
 | DA médiévale stylisée, personnages expressifs, feu chaleureux, village mystérieux | Donner une identité visuelle cohérente à l'expérience conviviale de déduction | Direction et première planche confirmées le 25 septembre 2026 ; détails à affiner |
 | Assets visuels créés dans Blender avec sources conservées, exception documentée pour le personnage GLB fourni | Maîtriser les éléments du jeu et pouvoir les modifier selon les retours du créateur | Choix confirmé le 25 septembre 2026 ; personnage importé articulé utilisé comme base, finition et préparation au jeu à venir |
-| Bancs adaptés aux 6 à 12 participants et regard lisible sur les avatars visibles | Préserver la convivialité et permettre de percevoir vers qui les autres joueurs regardent | Demandes confirmées ; contrôles dans Unity et synchronisation à réaliser |
+| Bancs adaptés aux 6 à 12 participants et regard lisible sur les avatars visibles | Préserver la convivialité et permettre de percevoir vers qui les autres joueurs regardent | Cercle et regard local contrôlés au plan 01-03 ; synchronisation à réaliser en phase 2 |
 | Vocal ouvert aux vivants, jour et nuit | Maintenir l'ambiance collective et les moments drôles | Confirmé ; à tester |
 | Silence nocturne optionnel, désactivé par défaut | Permettre aux groupes de choisir une partie silencieuse la nuit | Confirmé ; à tester |
 | Communications secrètes textuelles | Préserver les informations autorisées et l'anonymat nécessaire à certains pouvoirs | Confirmé ; à tester |
@@ -96,7 +96,7 @@ Les choix sont confirmés par le créateur ; leur résultat pratique reste à é
 
 ## Questions à traiter dans les étapes suivantes
 
-- Réglages visuels à éprouver dans Unity à partir des décisions de phase 1 : pose assise, dimensions du cercle, décor et transitions lumineuses. La présentation du sommeil et les permissions de vision restent différées aux phases de jeu.
+- Réglages visuels à éprouver dans Unity à partir des décisions de phase 1 : retour artistique sur la pose assise et le cercle livrés, puis décor et transitions lumineuses. La présentation du sommeil et les permissions de vision restent différées aux phases de jeu.
 - Compositions parmi les cinq rôles retenus selon le nombre de joueurs, puis ordre d'ajout des autres rôles.
 - Architecture réseau, hébergement, service vocal et mécanisme d'invitations.
 - Déconnexion, reconnexion, départ de l'hôte et interactions entre résurrection et permissions de communication.
@@ -111,4 +111,4 @@ Ces points ouverts n'annulent pas les décisions confirmées et ne sont pas des 
 Ce document évoluera aux transitions de phase et aux jalons. Après chaque phase, mettre à jour les exigences selon les résultats des essais, enregistrer les décisions et vérifier que la description du jeu reste fidèle au projet. À chaque jalon, revoir l'ensemble du document, la valeur centrale, le périmètre et les points encore ouverts.
 
 ---
-*Dernière mise à jour : 25 septembre 2026, initialisation du document officiel après validation du cadrage GSD.*
+*Dernière mise à jour : 25 septembre 2026, première tranche 01-01 à 01-03 livrée ; avis sur la démo attendu.*

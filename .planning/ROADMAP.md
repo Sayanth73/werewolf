@@ -1,7 +1,7 @@
 # Roadmap: Loup-Garou 3D — premier jalon jouable
 
-**Statut : feuille de route approuvée par le créateur le 25 septembre 2026 ; phase 1 en cours : premier Player Mac lancé et build Windows produit ; personnage assis et roundtrip Blender vérifiés ; caméra/cercle en cours.**
-**Workflow status:** phase 1 in progress — 2/6 plans completed
+**Statut : feuille de route approuvée par le créateur le 25 septembre 2026 ; phase 1 en cours : premier Player Mac lancé et build Windows produit ; personnage assis, roundtrip Blender et cercle 6–12 avec vue à 360° livrés ; démo Mac à examiner.**
+**Workflow status:** phase 1 in progress — 3/6 plans completed
 **Granularity:** standard
 
 ## Overview
@@ -35,7 +35,7 @@ Les 41 exigences de [REQUIREMENTS.md](REQUIREMENTS.md) et leur répartition ci-d
   4. Le créateur dispose des sources Blender modifiables des éléments visuels introduits et une modification de la source peut être réexportée et vue dans Unity.
   5. Les modèles et textures introduits suivent le parcours de création du projet, avec sources et provenance conservées ; aucun modèle de pack ou texture de banque n'est intégré. Le personnage GLB fourni constitue l'exception autorisée pour le prototype et reste documenté comme base importée retravaillée dans Blender.
 
-**Plans:** 2/6 plans executed
+**Plans:** 3/6 plans executed
 
 **Étape 1 — démarrage**
 
@@ -47,7 +47,7 @@ Les 41 exigences de [REQUIREMENTS.md](REQUIREMENTS.md) et leur répartition ci-d
 
 **Étape 3 — après achèvement de l’étape 2**
 
-- [ ] 01-03-PLAN.md — Corps visible, regard à 360° et cercle de 6 à 12 places.
+- [x] 01-03-PLAN.md — Corps visible, regard à 360° et cercle de 6 à 12 places.
 
 **Étape 4 — après achèvement de l’étape 3**
 
@@ -67,7 +67,7 @@ Les 41 exigences de [REQUIREMENTS.md](REQUIREMENTS.md) et leur répartition ci-d
 
 Au début de cette phase, poursuivre la **DA médiévale stylisée approuvée** : personnages expressifs, feu chaleureux et village mystérieux. La première planche est la référence artistique approuvée ; le personnage actuel dans `art/blender/personnage-rig-v02/` est la base à conserver et à préparer pour Unity. Les anciens essais procéduraux rejetés ne constituent plus la base du personnage. Le concept de village et son [brief](../docs/art/VILLAGE-BRIEF.md) sont des propositions à préciser : détailler d'abord le feu, les bancs et les façades visibles depuis la place, avec de la profondeur vers le reste du village. La finition artistique définitive est ultérieure ; un décor visuellement vaste n'ajoute pas de déplacement libre au périmètre.
 
-Choix techniques documentés dans [SKELETON.md](phases/01-prendre-place-autour-du-feu/SKELETON.md) et [01-RESEARCH.md](phases/01-prendre-place-autour-du-feu/01-RESEARCH.md) : Unity 6000.3.17f1/URP, premiers tests Apple silicon et Windows x64, exports Blender explicites et provenance conservée. La licence Unity et le module Windows Mono sont éprouvés par les builds du plan 01-01 ; le Player Mac est lancé avec preuve de rendu. Les exports artistiques et la recette sur Windows restent à vérifier dans leurs plans.
+Choix techniques documentés dans [SKELETON.md](phases/01-prendre-place-autour-du-feu/SKELETON.md) et [01-RESEARCH.md](phases/01-prendre-place-autour-du-feu/01-RESEARCH.md) : Unity 6000.3.17f1/URP, premiers tests Apple silicon et Windows x64, exports Blender explicites et provenance conservée. La licence Unity et le module Windows Mono sont éprouvés par les builds du plan 01-01 ; le Player Mac est lancé avec preuve de rendu. Les exports artistiques et leur aller-retour ont été vérifiés au plan 01-02 ; la recette Windows réelle reste au plan 01-06.
 
 Blender est l'outil de création retenu : suivre [le parcours des assets](../docs/art/ASSET-WORKFLOW.md), y compris l'exception documentée du personnage fourni. Les exigences de sources modifiables et de provenance s'appliquent aussi aux assets ajoutés dans les phases suivantes. Les modules créés pour le projet peuvent être réutilisés.
 
@@ -186,7 +186,7 @@ Ordre approuvé : 1 → 2 → 3 → 4 → 5 → 6, avec discussion et planificat
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Prendre place autour du feu | 2/6 | In progress | - |
+| 1. Prendre place autour du feu | 3/6 | In progress | - |
 | 2. Réunir ses amis dans un salon privé | 0/TBD | Not started | - |
 | 3. Terminer une première partie Villageois et Loups-Garous | 0/TBD | Not started | - |
 | 4. Jouer avec les cinq rôles et leurs permissions | 0/TBD | Not started | - |
@@ -194,4 +194,4 @@ Ordre approuvé : 1 → 2 → 3 → 4 → 5 → 6, avec discussion et planificat
 | 6. Valider le jalon entre amis sur les deux plateformes | 0/TBD | Not started | - |
 
 ---
-*Dernière mise à jour : 2026-09-25 — phase 1 en cours : 01-01 et 01-02 terminés, 01-03 en cours ; tranche autonome limitée à 01-03.*
+*Dernière mise à jour : 2026-09-25 — phase 1 en cours : 01-01 à 01-03 terminés ; démo Mac livrée au point d’arrêt convenu, 01-04 non commencé.*

@@ -123,9 +123,9 @@ Répartition approuvée dans [ROADMAP.md](ROADMAP.md). Chaque exigence `v1` appa
 |-------------|-------|--------|
 | PLAT-01 | Phase 1 | Pending |
 | PLAT-02 | Phase 1 | Pending |
-| SCENE-01 | Phase 1 | Pending |
+| SCENE-01 | Phase 1 | Livré localement (01-03) ; recette finale à venir |
 | SCENE-02 | Phase 4 | Pending |
-| SCENE-03 | Phase 1 | Pending |
+| SCENE-03 | Phase 1 | Livré localement (01-03) ; recette finale à venir |
 | SCENE-04 | Phase 2 | Pending |
 | ART-01 | Phase 1 | Pending |
 | ART-02 | Phase 1 | Pending |

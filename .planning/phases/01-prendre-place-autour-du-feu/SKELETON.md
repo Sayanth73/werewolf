@@ -2,7 +2,7 @@
 
 **Phase :** 01 — Prendre place autour du feu  
 **Date :** 2026-09-25  
-**Statut :** contrat de réalisation, aucune capacité exécutée ou validée.
+**Statut :** contrat de phase ; plans 01-01 à 01-03 réalisés, 01-04 à 01-06 non démarrés. Les SUMMARY consignent les preuves et limites. La phase entière reste à vérifier.
 
 ## Capacité traversant la pile
 
@@ -12,10 +12,10 @@ Le testeur lance un Player autonome, voit la place depuis un siège et oriente s
 
 | Sujet | Contrat |
 |---|---|
-| Moteur | Unity 6000.3.17f1, Universal 3D, URP 17.3.0, Test Framework 1.6.0, UGUI 2.0.0. Input System officiel 1.20.0 candidat : confirmer la compatibilité dans Package Manager puis verrouiller la résolution effective. Aucun registre tiers. |
+| Moteur | Unity 6000.3.17f1, Universal 3D, URP 17.3.0, Test Framework 1.6.0, UGUI 2.0.0. Input System officiel 1.20.0 résolu et verrouillé au plan 01-01. Aucun registre tiers. |
 | Projet | `Unity/`, sérialisation texte et .meta visibles/versionnés ; `Library/`, `Temp/`, `Logs/`, `Obj/`, builds et captures exclus de Git. |
 | Scène | `Unity/Assets/Scenes/Campfire.unity`, première scène du build. Une seule composition locale, aucune dépendance réseau. |
-| Cibles | macOS Apple silicon arm64 Mono et Windows x64 Mono. Deux Build Profiles. Windows Mono Build Support à ajouter à 6000.3.17f1 pendant l'exécution ; licence à vérifier au premier lancement. Ne pas désinstaller d'éditeur. |
+| Cibles | macOS Apple silicon arm64 Mono et Windows x64 Mono. Deux Build Profiles. Windows Mono Build Support installé ; licence et builds vérifiés au plan 01-01. Player Mac lancé, essai Windows réel encore attendu. Ne pas désinstaller d'éditeur. |
 | Art | Sources éditables sous `art/blender/phase01/`, FBX/PNG uniquement sous `Unity/Assets/Art/Exports/`. Rig v02 source intact, 65 os dont 53 déformants et 12 contrôles ; nombre exporté mesuré, pas nécessairement identique. Generic, racine explicite, contraintes cuites. |
 | Stockage | Sources existantes lourdes intactes. Avant production, inventaire tailles/SHA-256 et copie de travail nommée ; fichiers lourds non suivis conservés localement, jamais ajoutés globalement. Manifeste léger versionné avec chemin, hash, origine et rapport export ; ne pas prétendre que Git sauvegarde les sources ignorées. Aucune migration LFS ni envoi distant sans besoin établi et autorisation. |
 | État | Configuration locale sérialisée ; pas de sauvegarde de partie. Identifiants de sièges 0…N-1 stables pour une configuration. Le changement d'effectif est un outil de test, pas une mécanique de partie. |
@@ -106,4 +106,4 @@ Exclusions explicites : réseau/SCENE-04 phase 2, cycle phase 3, rôles/permissi
 
 ## Risques restant à éprouver
 
-Licence et module Windows non validés ; import Generic et proxy non mesurés dans Unity ; masquage de première personne à contrôler avec la géométrie réelle ; art non approuvé au stade final ; matériel Windows à relever. Un échec de build Windows sur Mac conduit à préparer ce même projet sur le PC accessible, sans annoncer PLAT-01 réussi. Si une dépendance nécessite une action humaine réelle, montrer l'erreur et un résultat concret avant de solliciter cette action.
+Licence, module Windows, import Generic et proxy de 80 000 triangles vérifiés aux plans 01-01/02. Masquage local et caméra contrôlés par tests et vrais rendus au plan 01-03 ; souris/pavé tactile physiques et performance finale restent à éprouver. Art non approuvé au stade final ; matériel Windows à relever et Player à lancer sur ce PC. Un échec de build Windows sur Mac conduit à préparer ce même projet sur le PC accessible, sans annoncer PLAT-01 réussi. Si une dépendance nécessite une action humaine réelle, montrer l'erreur et un résultat concret avant de solliciter cette action.

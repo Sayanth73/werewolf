@@ -2,21 +2,21 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: executing
-stopped_at: Plans 01-01 et 01-02 vérifiés ; plan 01-03 en cours vers la démo Mac autorisée.
-last_updated: "2026-09-25T16:14:16.554Z"
+status: awaiting_feedback
+stopped_at: Plans 01-01 à 01-03 livrés ; démo Mac à examiner avant toute suite.
+last_updated: "2026-09-25T21:09:28Z"
 last_activity: 2026-09-25
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 6
-  completed_plans: 2
+  completed_plans: 3
   percent: 0
 ---
 
 # Project State
 
-**Statut : exécution autorisée des plans 01-01 à 01-03 jusqu’à une démo Mac observable ; 01-01 et 01-02 terminés, 01-03 en cours.**
+**Statut : première tranche 01-01 à 01-03 livrée ; démo Mac locale et captures disponibles. Avis du créateur attendu avant le village (01-04).**
 
 ## Project Reference
 
@@ -27,9 +27,9 @@ See: .planning/PROJECT.md (updated 2026-09-25)
 
 ## Current Position
 
-Phase: 01 (Prendre place autour du feu) — EXECUTING
-Plan: 3 of 6
-Status: Executing plan 01-03
+Phase: 01 (Prendre place autour du feu) — IN PROGRESS
+Plan: 3 of 6 completed; 01-04 next, not started
+Status: Demo ready; awaiting creator feedback
 Last activity: 2026-09-25
 
 Progress: [░░░░░░░░░░] 0%
@@ -38,22 +38,10 @@ Unity 6000.3.17f1 avec URP est retenu. Le créateur a confirmé un PC Windows de
 
 ## Performance Metrics
 
-**Velocity:**
-
-- Total plans completed: 2
-- Average duration: 24 min
-- Total execution time: 0.8 hours (plans terminés)
-
-**By Phase:**
-
-| Phase | Plans | Total | Avg/Plan |
-|-------|-------|-------|----------|
-| Phase 1 — exécution en cours | 2/6 | 48 min | 24 min |
-
-**Recent Trend:**
-
-- Last completed plans: 01-01 — 15 min ; 01-02 — 33 min
-- Trend: Première tranche exécutée
+- Plans terminés : **3/6** pour la phase 1 ; aucune phase complète.
+- Livrables : Player Mac local, pipeline Blender/Unity, cercle 6–12, caméra et menus.
+- Tests et références des builds : `01-01-SUMMARY.md`, `01-02-SUMMARY.md`, `01-03-SUMMARY.md`.
+- Démo et commandes : `docs/DEMO-MAC.md`.
 
 ## Accumulated Context
 
@@ -79,9 +67,10 @@ Le brief `docs/art/VILLAGE-BRIEF.md` reprend les choix approuvés : place centra
 
 ### Blockers/Concerns
 
-- Contrôle UI natif du Player tenté après 01-01 : le Mac est verrouillé ; ne pas tenter de contourner ce verrou. Les tests automatisés et la production d’assets continuent ; essai souris réel à présenter lorsque la démo sera prête et le Mac déverrouillé.
-
-- Licence Unity, module Windows Mono, premier test PlayMode et builds Mac/Windows vérifiés au plan 01-01 ; Player Mac lancé avec capture réelle. Plan 01-02 : assise, cinq clips Generic, textures et roundtrip Blender/Unity vérifiés, originaux inchangés. Restent à éprouver : corps en vue à 360°, cercle à 6/12 et lancement sur un vrai PC Windows ; avis artistique du créateur toujours attendu. Le rendu des yeux fermés est différé.
+- Plans 01-01 à 01-03 : builds Mac et premier paquet Windows, personnage assis et cinq clips Generic, roundtrip Blender, cercle exact de 6 à 12, position optique stable, corps local et regard externe borné vérifiés par tests et captures. Les sources originales sont conservées.
+- Contrôle UI natif Mac : F1 ouvre les réglages, Tab/Entrée sélectionnent 12 places, Échap ferme sans déplacement visible, Échap ouvre Pause et Entrée reprend. Essai souris natif interrompu par indisponibilité de fenêtre ; ne pas le présenter comme réussi. Recette souris/pavé tactile physiques, essai Windows réel, performance finale et avis artistique restent à recueillir.
+- Le regard externe passe les tests des os, mais ses captures gauche/centre/droite ont été prises trop tôt : preuve visuelle à reprendre lors de la suite.
+- Le village, les moments lumineux et la recette complète restent aux plans 01-04 à 01-06, non démarrés. Le rendu des yeux fermés est différé.
 - Avant phases 2–3 : réseau/hébergement, invitations et prérequis, politique de déconnexion et départ de l'hôte, compositions Villageois/Loups et anomalies du cycle/vote. La phase 3 proposée refuse les rôles encore indisponibles.
 - Avant phase 4 : compositions parmi les cinq types de rôles, multiplicité des pouvoirs, potions concurrentes, révocation des accès, présentation de la nuit et point de vue des morts.
 - Avant phase 5 : service et contrôles vocaux, comportement sans micro, écoute simultanée et interaction avec le silence nocturne. Avant phase 6 : participants et machines disponibles pour la recette mixte à 6 et 12.
@@ -95,6 +84,6 @@ Aucun jalon antérieur clôturé. Les autres rôles, les ressources artistiques 
 ## Session Continuity
 
 Last session: 2026-09-25T15:13:37.588Z
-Stopped at: Plans 01-01 et 01-02 vérifiés ; plan 01-03 en cours vers la démo Mac autorisée.
-Resume file: .planning/phases/01-prendre-place-autour-du-feu/01-03-PLAN.md
-Next action: Terminer 01-03 ; montrer la démo Mac et ses captures avant toute suite. Ne pas attribuer au créateur une validation artistique qu’il n’a pas encore donnée.
+Stopped at: Plans 01-01 à 01-03 livrés ; démo Mac à examiner avant toute suite.
+Resume file: docs/DEMO-MAC.md
+Next action: Recueillir le retour sur la démo. Prochain plan technique : 01-04, village, après reprise demandée. Ne pas attribuer au créateur une validation artistique qu’il n’a pas encore donnée.
