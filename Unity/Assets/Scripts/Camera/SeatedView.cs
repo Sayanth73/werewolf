@@ -17,6 +17,7 @@ namespace Werewolf.Phase01
         private bool inputCaptured;
         private bool menuOpen;
         private bool focused = true;
+        private bool suppressNextLook;
 
         public float Yaw { get; private set; }
         public float Pitch { get; private set; }
@@ -56,7 +57,11 @@ namespace Werewolf.Phase01
         private void Update()
         {
             if (!inputCaptured && pointer != null && pointer.WasPressedThisFrame()) TryRecapturePointer();
-            if (inputCaptured && look != null) ApplyLook(look.ReadValue<Vector2>());
+            if (inputCaptured && look != null)
+            {
+                if (suppressNextLook) suppressNextLook = false;
+                else ApplyLook(look.ReadValue<Vector2>());
+            }
         }
 
         private void OnApplicationFocus(bool focused)
@@ -97,7 +102,9 @@ namespace Werewolf.Phase01
 
         public void SetInputCaptured(bool captured)
         {
+            var wasCaptured = inputCaptured;
             inputCaptured = captured && !menuOpen && focused;
+            if (inputCaptured && !wasCaptured) suppressNextLook = true;
             Cursor.lockState = inputCaptured ? CursorLockMode.Locked : CursorLockMode.None;
             Cursor.visible = !inputCaptured;
         }
