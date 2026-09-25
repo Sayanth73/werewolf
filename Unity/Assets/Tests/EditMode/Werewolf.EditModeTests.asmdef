@@ -1,0 +1,9 @@
+{
+  "name": "Werewolf.EditModeTests",
+  "rootNamespace": "Werewolf.Phase01.Tests",
+  "references": ["Werewolf.Runtime"],
+  "optionalUnityReferences": ["TestAssemblies"],
+  "includePlatforms": ["Editor"],
+  "defineConstraints": ["UNITY_INCLUDE_TESTS"],
+  "autoReferenced": false
+}

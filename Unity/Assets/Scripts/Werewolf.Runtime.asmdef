@@ -1,0 +1,6 @@
+{
+  "name": "Werewolf.Runtime",
+  "rootNamespace": "Werewolf.Phase01",
+  "references": ["Unity.InputSystem"],
+  "autoReferenced": true
+}
