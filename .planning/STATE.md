@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: discussing
-stopped_at: "Vue depuis le siège terminée. Début du sujet Village autour de la place : emplacement du cercle de feu dans le village à préciser."
-last_updated: "2026-09-25T14:35:40.137Z"
-last_activity: "2026-09-25 — Vue assise : aucun repère central pendant l’observation confirmé. Corps visible, caméra à 360° et stabilité conservés."
+stopped_at: "Village autour de la place : emplacement central acquis ; ouverture de la place et proximité des façades à préciser."
+last_updated: "2026-09-25T14:36:40.945Z"
+last_activity: "2026-09-25 — Village : place au cœur du village confirmée, avec maisons, auberge et ruelles donnant de la profondeur."
 progress:
   percent: 0
 ---
@@ -26,7 +26,7 @@ See: .planning/PROJECT.md (updated 2026-09-25)
 Phase: 1 sur 6 (Prendre place autour du feu) — discussion ; aucune exécution
 Plan: Aucun ; nombre de plans TBD
 Status: discussing phase 1
-Last activity: 2026-09-25 — Vue assise : aucun repère central pendant l’observation confirmé. Corps visible, caméra à 360° et stabilité conservés.
+Last activity: 2026-09-25 — Village : place au cœur du village confirmée, avec maisons, auberge et ruelles donnant de la profondeur.
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -87,6 +87,6 @@ Aucun jalon antérieur clôturé. Les autres rôles, les ressources artistiques 
 ## Session Continuity
 
 Last session: 2026-09-25
-Stopped at: Vue depuis le siège terminée. Début du sujet Village autour de la place : emplacement du cercle de feu dans le village à préciser.
+Stopped at: Village autour de la place : emplacement central acquis ; ouverture de la place et proximité des façades à préciser.
 Resume file: .planning/phases/01-prendre-place-autour-du-feu/01-DISCUSS-CHECKPOINT.json
-Next action: Préciser la composition du village depuis la place assise, en conservant le style médiéval et l’impression de profondeur demandés.
+Next action: Préciser si les maisons encadrent une place intime ou bordent une grande place dégagée, en conservant un village visuellement vaste.

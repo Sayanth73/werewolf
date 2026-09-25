@@ -1,7 +1,7 @@
 {
   "phase": "1",
   "phase_name": "Prendre place autour du feu",
-  "timestamp": "2026-09-25T14:35:39.902676+00:00",
+  "timestamp": "2026-09-25T14:36:40.714609+00:00",
   "areas_completed": [
     "Ambiance lumineuse au fil de la partie",
     "Vue depuis le siège"
@@ -84,6 +84,17 @@
           "Petit point discret toujours visible au centre"
         ],
         "follow_up_notes": "Cette décision porte sur l’observation de la scène. Elle ne tranche pas les indicateurs contextuels de votes, pouvoirs ou interfaces des phases suivantes. La vue assise retenue combine corps visible, caméra à 360°, stabilité et absence de repère central permanent."
+      }
+    ],
+    "Village autour de la place": [
+      {
+        "question": "Où placer le cercle autour du feu : au cœur du village ou à sa lisière près de la forêt ?",
+        "answer": "Le créateur choisit l’option 1 : au cœur du village, sur une place entourée de maisons, avec une auberge et des ruelles laissant deviner un village plus grand.",
+        "options_presented": [
+          "Au cœur du village : maisons autour de la place, auberge et ruelles donnant de la profondeur (recommandé)",
+          "À la lisière : maisons d’un côté, forêt de l’autre, ambiance plus isolée"
+        ],
+        "follow_up_notes": "L’emplacement central, l’auberge et la profondeur des ruelles sont retenus. Cela ne promet ni exploration libre, ni intérieurs visitables. L’ouverture de la place et la distance des façades restent à préciser."
       }
     ]
   },
