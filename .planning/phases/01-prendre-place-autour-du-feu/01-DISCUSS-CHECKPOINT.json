@@ -1,7 +1,7 @@
 {
   "phase": "1",
   "phase_name": "Prendre place autour du feu",
-  "timestamp": "2026-09-25T14:33:03.190052+00:00",
+  "timestamp": "2026-09-25T14:33:51.188193+00:00",
   "areas_completed": [
     "Ambiance lumineuse au fil de la partie"
   ],
@@ -66,6 +66,15 @@
           "Caméra libre à 360° depuis la place assise"
         ],
         "follow_up_notes": "Le choix de 360° est confirmé et ne doit pas être remplacé par une limitation de caméra à l’amplitude du cou. Le joueur reste à sa place, sans déplacement libre. La traduction du regard en une pose plausible de l’avatar et sa synchronisation devront être résolues pendant la préparation technique ; cela n’autorise pas une rotation anatomiquement impossible du cou. Les mouvements automatiques de caméra restent à préciser."
+      },
+      {
+        "question": "Pour les mouvements de caméra, vue stable ou léger mouvement de respiration accompagnant le corps ?",
+        "answer": "Le créateur choisit l’option 1 : vue stable, qui bouge uniquement quand il regarde autour de lui ; le personnage peut respirer et s’animer sans faire bouger l’image.",
+        "options_presented": [
+          "Vue stable, indépendante de la respiration et des petites animations du personnage (recommandée)",
+          "Léger mouvement de respiration de la caméra, même sans toucher la souris"
+        ],
+        "follow_up_notes": "La caméra reste à la première personne, avec corps visible et rotation libre à 360° depuis la place assise. Aucun balancement automatique de respiration n’est demandé. Les éléments visibles pendant l’observation de la scène restent à préciser."
       }
     ]
   },
