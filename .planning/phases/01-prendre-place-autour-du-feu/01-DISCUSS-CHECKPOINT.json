@@ -1,7 +1,7 @@
 {
   "phase": "1",
   "phase_name": "Prendre place autour du feu",
-  "timestamp": "2026-09-25T14:36:40.714609+00:00",
+  "timestamp": "2026-09-25T14:37:26.814294+00:00",
   "areas_completed": [
     "Ambiance lumineuse au fil de la partie",
     "Vue depuis le siège"
@@ -95,6 +95,15 @@
           "À la lisière : maisons d’un côté, forêt de l’autre, ambiance plus isolée"
         ],
         "follow_up_notes": "L’emplacement central, l’auberge et la profondeur des ruelles sont retenus. Cela ne promet ni exploration libre, ni intérieurs visitables. L’ouverture de la place et la distance des façades restent à préciser."
+      },
+      {
+        "question": "Pour la place elle-même, place intime encadrée par les maisons ou grande place dégagée avec façades éloignées ?",
+        "answer": "Le créateur choisit l’option 1 : une place intime, encadrée par les maisons, avec des ruelles laissant apercevoir le village qui continue derrière.",
+        "options_presented": [
+          "Place intime encadrée par les maisons, avec profondeur du village visible par les ruelles (recommandée)",
+          "Grande place dégagée, façades plus éloignées et davantage d’espace autour du cercle"
+        ],
+        "follow_up_notes": "La proximité des façades doit encadrer la scène tout en préservant la lisibilité des 6 à 12 places. Le village reste visuellement vaste ; aucune dimension précise ni déplacement libre n’est ajouté."
       }
     ]
   },

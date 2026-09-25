@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: discussing
-stopped_at: "Village autour de la place : emplacement central acquis ; ouverture de la place et proximité des façades à préciser."
-last_updated: "2026-09-25T14:36:40.945Z"
-last_activity: "2026-09-25 — Village : place au cœur du village confirmée, avec maisons, auberge et ruelles donnant de la profondeur."
+stopped_at: "Village autour de la place : emplacement central et place intime acquis ; traitement du sol autour du feu à préciser."
+last_updated: "2026-09-25T14:37:27.043Z"
+last_activity: "2026-09-25 — Village : place intime encadrée par les maisons confirmée, avec des ruelles ouvrant sur la profondeur du village."
 progress:
   percent: 0
 ---
@@ -26,7 +26,7 @@ See: .planning/PROJECT.md (updated 2026-09-25)
 Phase: 1 sur 6 (Prendre place autour du feu) — discussion ; aucune exécution
 Plan: Aucun ; nombre de plans TBD
 Status: discussing phase 1
-Last activity: 2026-09-25 — Village : place au cœur du village confirmée, avec maisons, auberge et ruelles donnant de la profondeur.
+Last activity: 2026-09-25 — Village : place intime encadrée par les maisons confirmée, avec des ruelles ouvrant sur la profondeur du village.
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -87,6 +87,6 @@ Aucun jalon antérieur clôturé. Les autres rôles, les ressources artistiques 
 ## Session Continuity
 
 Last session: 2026-09-25
-Stopped at: Village autour de la place : emplacement central acquis ; ouverture de la place et proximité des façades à préciser.
+Stopped at: Village autour de la place : emplacement central et place intime acquis ; traitement du sol autour du feu à préciser.
 Resume file: .planning/phases/01-prendre-place-autour-du-feu/01-DISCUSS-CHECKPOINT.json
-Next action: Préciser si les maisons encadrent une place intime ou bordent une grande place dégagée, en conservant un village visuellement vaste.
+Next action: Préciser le sol de la place, puis terminer les choix utiles du décor avant de rédiger le contexte de phase 1.
