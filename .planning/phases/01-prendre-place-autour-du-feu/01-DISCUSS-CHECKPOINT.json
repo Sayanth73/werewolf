@@ -1,7 +1,7 @@
 {
   "phase": "1",
   "phase_name": "Prendre place autour du feu",
-  "timestamp": "2026-09-25T14:24:44.296781+00:00",
+  "timestamp": "2026-09-25T14:26:11.370410+00:00",
   "areas_completed": [],
   "areas_remaining": [
     "Ambiance lumineuse au fil de la partie",
@@ -18,6 +18,15 @@
           "Nuit mystérieuse avec visages lisibles"
         ],
         "follow_up_notes": "La possibilité de prévisualiser les éclairages en phase 1 a été proposée par l’assistant ; le raccordement aux règles appartient au cycle de jeu ultérieur. La durée et la forme des transitions, la lumière résiduelle du feu et le rendu des yeux fermés ne sont pas décidés."
+      },
+      {
+        "question": "Pour le passage de la nuit au jour, transition progressive de quelques secondes ou changement presque immédiat au réveil ?",
+        "answer": "Une transition progressive de quelques secondes : le ciel s’éclaircit et le soleil apparaît.",
+        "options_presented": [
+          "Transition progressive de quelques secondes : ciel qui s’éclaircit et soleil qui apparaît (recommandée)",
+          "Changement presque immédiat au moment du réveil"
+        ],
+        "follow_up_notes": "La durée précise reste à régler dans la scène. Cette décision porte sur le passage nuit vers jour ; elle ne fixe pas encore le passage jour vers nuit, la lumière résiduelle du feu ou le rendu des yeux fermés."
       }
     ]
   },
