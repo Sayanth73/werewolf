@@ -1,7 +1,7 @@
 {
   "phase": "1",
   "phase_name": "Prendre place autour du feu",
-  "timestamp": "2026-09-25T14:30:50.842638+00:00",
+  "timestamp": "2026-09-25T14:33:03.190052+00:00",
   "areas_completed": [
     "Ambiance lumineuse au fil de la partie"
   ],
@@ -57,6 +57,15 @@
           "Non : uniquement le décor, sans corps visible en première personne"
         ],
         "follow_up_notes": "La présence du corps est confirmée. L’amplitude du regard et le comportement de la caméra restent à préciser ; aucune implémentation n’est engagée."
+      },
+      {
+        "question": "Pour regarder autour de soi, mouvements naturels limités de la tête et du buste ou caméra libre à 360° ?",
+        "answer": "Le créateur choisit l’option 2 : caméra libre à 360° pour observer tout le village depuis son siège, au-delà de l’amplitude naturelle du personnage.",
+        "options_presented": [
+          "Mouvements naturels de la tête et du buste, jusqu’au regard par-dessus l’épaule (recommandation proposée)",
+          "Caméra libre à 360° depuis la place assise"
+        ],
+        "follow_up_notes": "Le choix de 360° est confirmé et ne doit pas être remplacé par une limitation de caméra à l’amplitude du cou. Le joueur reste à sa place, sans déplacement libre. La traduction du regard en une pose plausible de l’avatar et sa synchronisation devront être résolues pendant la préparation technique ; cela n’autorise pas une rotation anatomiquement impossible du cou. Les mouvements automatiques de caméra restent à préciser."
       }
     ]
   },
