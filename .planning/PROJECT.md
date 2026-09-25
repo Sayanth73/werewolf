@@ -12,6 +12,8 @@ Les cinq types de rôles retenus pour ce premier jalon sont Villageois, Loup-Gar
 
 La direction artistique choisie est **médiévale stylisée**, avec des personnages expressifs, un feu chaleureux et un village mystérieux. Les références visuelles, formes, couleurs précises et représentation de la nuit seront définies au début de la première phase, avant production des décors et personnages.
 
+Les assets visuels seront créés à partir de zéro dans Blender : personnages, décors, objets et textures originaux, avec conservation des fichiers modifiables pour les retours du créateur. Le [parcours de production](../docs/art/ASSET-WORKFLOW.md) précise la proposition d'itération et de transfert vers Unity.
+
 ## Core Value
 
 Permettre à un groupe d'amis de vivre une partie complète de Loup-Garou, conviviale et riche en déduction, avec des règles fiables et des actions secrètes préservées.
@@ -61,6 +63,7 @@ Le dépôt contient des documents et des consignes de travail. Aucun projet Unit
 - **Moteur et plateformes** : Unity, Windows et macOS sont confirmés ; la version du moteur et les configurations matérielles visées restent à choisir.
 - **Progression** : GSD interactif, par étapes compréhensibles et vérifiables. Le cadrage ne lance pas automatiquement le développement.
 - **Coût de l'assistance IA** : Astra pour réflexion, orchestration et planification ; Sol pour l'exécution déléguée ; Luna pour de petites tâches adaptées. Limiter les recherches et délégations sans bénéfice concret.
+- **Assets visuels** : création originale dans Blender, sans packs de personnages/décors ni textures de banque ; conserver les sources modifiables et réutiliser nos propres modules lorsque pertinent. La production visuelle doit permettre des retours et corrections élément par élément.
 - **Confidentialité du jeu** : les informations secrètes doivent rester accessibles seulement aux destinataires autorisés. Les révélations volontaires et réactions des joueurs dans le vocal commun restent possibles.
 - **Référence et ressources** : l'analyse existante signale que le README du plugin déclare une licence CC BY-NC 4.0. Les droits des éléments effectivement repris devront être clarifiés pour la publication visée ; l'analyse ne constitue pas une autorisation de réutilisation.
 - **Budget et calendrier** : aucun montant ni délai de livraison n'est encore fixé.
@@ -78,6 +81,7 @@ Les choix sont confirmés par le créateur ; leur résultat pratique reste à é
 | Fonctionnement du plugin comme référence complète | Préserver la richesse des rôles et des interactions | Confirmé ; ordre de réalisation ouvert |
 | Cinq rôles : Villageois, Loup-Garou, Voyante, Sorcière et Petite Fille | Éprouver une partie complète et plusieurs formes de pouvoirs et de confidentialité | Confirmé le 25 septembre 2026 ; compositions à préciser |
 | DA médiévale stylisée, personnages expressifs, feu chaleureux, village mystérieux | Donner une identité visuelle cohérente à l'expérience conviviale de déduction | Direction confirmée le 25 septembre 2026 ; références et détails à définir |
+| Assets visuels originaux créés dans Blender avec sources conservées | Maîtriser les éléments du jeu et pouvoir les modifier selon les retours du créateur | Choix confirmé le 25 septembre 2026 ; production à planifier |
 | Vocal ouvert aux vivants, jour et nuit | Maintenir l'ambiance collective et les moments drôles | Confirmé ; à tester |
 | Silence nocturne optionnel, désactivé par défaut | Permettre aux groupes de choisir une partie silencieuse la nuit | Confirmé ; à tester |
 | Communications secrètes textuelles | Préserver les informations autorisées et l'anonymat nécessaire à certains pouvoirs | Confirmé ; à tester |

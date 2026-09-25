@@ -21,3 +21,4 @@
 - Les modèles définis dans la configuration GSD correspondent à Astra `high` pour la planification et Sol `medium` pour l'exécution, les recherches ciblées et les vérifications courantes. Astra reste adapté aux décisions complexes.
 - Le périmètre dans `.planning/research/FIRST-MILESTONE-PROPOSAL.md` est approuvé avec Villageois, Loup-Garou, Voyante, Sorcière et Petite Fille. Les compositions exactes restent à définir.
 - La DA choisie est médiévale stylisée : personnages expressifs, feu chaleureux, village mystérieux. Définir ses références et détails visuels au début de la première phase, avant production des décors et personnages ; les images et assets définitifs ne sont pas encore approuvés.
+- Créer les assets visuels originaux dans Blender et conserver les sources modifiables ; pas de packs ni de textures de banque dans le parcours retenu. Voir `docs/art/ASSET-WORKFLOW.md`. L'apparence publique des avatars ne révèle pas les rôles secrets.

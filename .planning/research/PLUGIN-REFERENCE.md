@@ -14,6 +14,7 @@ Il ajoute un chat vocal principal et des chats textuels avec des canaux dépenda
 - Le mécanisme technique des invitations reste à définir.
 - Cinq types de rôles pour le premier jalon : Villageois, Loup-Garou, Voyante, Sorcière et Petite Fille, sélection approuvée le 25 septembre 2026 ; compositions exactes à préciser.
 - Direction artistique confirmée le 25 septembre 2026 : médiéval stylisé, personnages expressifs, feu chaleureux et village mystérieux. Les références et détails sont à définir au début de la première phase, avant production des décors/personnages.
+- Assets visuels originaux créés dans Blender à partir de zéro, sources modifiables conservées pour corrections avec le créateur ; pas de modèles de pack ni textures de banque dans le parcours retenu. Voir `../../docs/art/ASSET-WORKFLOW.md`.
 
 ### Caméra et placement (confirmé le 25 septembre 2026)
 
@@ -52,5 +53,5 @@ Source épinglée : `8af24d1be5ae912a33c4508a68acf2b10d46928d`. Analyse statique
 - L'utilisateur tient à avancer étape par étape et a signalé son inquiétude devant la durée de l'analyse : présenter les résultats concrets et limiter les nouvelles recherches aux questions nécessaires.
 - `PROJECT-DRAFT.md` conserve le brouillon approuvé ; `../PROJECT.md` est désormais la référence à faire évoluer.
 - Le réglage GSD équilibré est validé et enregistré dans `../config.json` : progression interactive, découpage standard, un plan à la fois, recherches ciblées, vérification des plans et livrables. La répartition Astra/Sol est conservée ; les profils globaux automatiques ne s'appliquent pas à ce projet.
-- La recherche générale supplémentaire est différée au profit de recherches ciblées lors des décisions techniques. Le premier jalon est approuvé ; `../REQUIREMENTS.md` et `../ROADMAP.md` proposent 37 exigences réparties en six phases, à relire avant développement.
+- La recherche générale supplémentaire est différée au profit de recherches ciblées lors des décisions techniques. Le premier jalon est approuvé ; `../REQUIREMENTS.md` et `../ROADMAP.md` proposent 39 exigences réparties en six phases, à relire avant développement.
 - Le créateur a choisi la DA médiévale stylisée pendant cette préparation. Prochaine étape : revue de la proposition de feuille de route, puis discussion de la phase 1 avec références visuelles et décisions techniques ciblées. Ne pas recommencer l'interrogatoire sur les règles déjà documentées.
