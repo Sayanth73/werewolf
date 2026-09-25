@@ -10,12 +10,13 @@ namespace Werewolf.Phase01
         [SerializeField] private InputActionAsset observationActions;
         [SerializeField, Range(0.01f, 1f)] private float sensitivity = 0.13f;
         [SerializeField] private float minPitch = -60f;
-        [SerializeField] private float maxPitch = 80f;
+        [SerializeField] private float maxPitch = 58f;
 
         private InputAction look;
         private InputAction pointer;
-        private InputAction escape;
         private bool inputCaptured;
+        private bool menuOpen;
+        private bool focused = true;
 
         public float Yaw { get; private set; }
         public float Pitch { get; private set; }
@@ -26,7 +27,7 @@ namespace Werewolf.Phase01
         {
             seatAnchor = seat;
             cameraTransform = camera;
-            observationActions = actions;
+            if (actions != null) observationActions = actions;
         }
 
         private void Awake()
@@ -38,7 +39,6 @@ namespace Werewolf.Phase01
             var map = observationActions.FindActionMap("Observation", true);
             look = map.FindAction("Look", true);
             pointer = map.FindAction("Pointer", true);
-            escape = map.FindAction("Escape", true);
         }
 
         private void OnEnable()
@@ -55,30 +55,51 @@ namespace Werewolf.Phase01
 
         private void Update()
         {
-            if (escape != null && escape.WasPressedThisFrame()) SetInputCaptured(false);
-            else if (!inputCaptured && pointer != null && pointer.WasPressedThisFrame()) SetInputCaptured(true);
+            if (!inputCaptured && pointer != null && pointer.WasPressedThisFrame()) TryRecapturePointer();
             if (inputCaptured && look != null) ApplyLook(look.ReadValue<Vector2>());
         }
 
         private void OnApplicationFocus(bool focused)
         {
+            this.focused = focused;
             if (!focused) SetInputCaptured(false);
+        }
+
+        public void SetMenuOpen(bool value)
+        {
+            menuOpen = value;
+            if (value) SetInputCaptured(false);
+        }
+
+        public bool TryRecapturePointer()
+        {
+            if (menuOpen || !focused) return false;
+            SetInputCaptured(true);
+            return true;
         }
 
         public void ApplyLook(Vector2 delta)
         {
-            Yaw += delta.x * sensitivity;
-            Pitch = Mathf.Clamp(Pitch - delta.y * sensitivity, minPitch, maxPitch);
-            transform.localRotation = Quaternion.Euler(0f, Yaw, 0f);
+            if (!float.IsFinite(delta.x) || !float.IsFinite(delta.y)) return;
+            SetOrientation(Yaw + delta.x * sensitivity, Pitch - delta.y * sensitivity);
+        }
+
+        public bool SetOrientation(float yaw, float pitch)
+        {
+            if (!float.IsFinite(yaw) || !float.IsFinite(pitch)) return false;
+            Yaw = yaw;
+            Pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
+            transform.localRotation = Quaternion.Euler(0f, Mathf.Repeat(Yaw, 360f), 0f);
             if (cameraTransform != null)
                 cameraTransform.localRotation = Quaternion.Euler(Pitch, 0f, 0f);
+            return true;
         }
 
         public void SetInputCaptured(bool captured)
         {
-            inputCaptured = captured;
-            Cursor.lockState = captured ? CursorLockMode.Locked : CursorLockMode.None;
-            Cursor.visible = !captured;
+            inputCaptured = captured && !menuOpen && focused;
+            Cursor.lockState = inputCaptured ? CursorLockMode.Locked : CursorLockMode.None;
+            Cursor.visible = !inputCaptured;
         }
     }
 }
