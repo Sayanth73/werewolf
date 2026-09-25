@@ -8,6 +8,10 @@ Un jeu Unity de Loup-Garou en 3D pour Windows et macOS, destiné à une publicat
 
 La première version jouable accueille de 6 à 12 joueurs dans des parties privées accessibles par invitations et codes de salon. Le fonctionnement de `leomelki/LoupGarou`, déjà étudié, sert de référence détaillée pour les règles, les rôles et leurs interactions.
 
+Les cinq types de rôles retenus pour ce premier jalon sont Villageois, Loup-Garou, Voyante, Sorcière et Petite Fille, avec la fonction de Capitaine. Les compositions exactes selon le nombre de joueurs restent à définir.
+
+La direction artistique choisie est **médiévale stylisée**, avec des personnages expressifs, un feu chaleureux et un village mystérieux. Les références visuelles, formes, couleurs précises et représentation de la nuit seront définies au début de la première phase, avant production des décors et personnages.
+
 ## Core Value
 
 Permettre à un groupe d'amis de vivre une partie complète de Loup-Garou, conviviale et riche en déduction, avec des règles fiables et des actions secrètes préservées.
@@ -72,6 +76,8 @@ Les choix sont confirmés par le créateur ; leur résultat pratique reste à é
 | Invitations et codes de salon | Faciliter le regroupement des amis | Confirmé ; mécanisme technique ouvert |
 | Première personne, place assise fixe autour du feu | Vivre la partie depuis son personnage et regarder les autres | Confirmé ; à tester |
 | Fonctionnement du plugin comme référence complète | Préserver la richesse des rôles et des interactions | Confirmé ; ordre de réalisation ouvert |
+| Cinq rôles : Villageois, Loup-Garou, Voyante, Sorcière et Petite Fille | Éprouver une partie complète et plusieurs formes de pouvoirs et de confidentialité | Confirmé le 25 septembre 2026 ; compositions à préciser |
+| DA médiévale stylisée, personnages expressifs, feu chaleureux, village mystérieux | Donner une identité visuelle cohérente à l'expérience conviviale de déduction | Direction confirmée le 25 septembre 2026 ; références et détails à définir |
 | Vocal ouvert aux vivants, jour et nuit | Maintenir l'ambiance collective et les moments drôles | Confirmé ; à tester |
 | Silence nocturne optionnel, désactivé par défaut | Permettre aux groupes de choisir une partie silencieuse la nuit | Confirmé ; à tester |
 | Communications secrètes textuelles | Préserver les informations autorisées et l'anonymat nécessaire à certains pouvoirs | Confirmé ; à tester |
@@ -81,8 +87,8 @@ Les choix sont confirmés par le créateur ; leur résultat pratique reste à é
 
 ## Questions à traiter dans les étapes suivantes
 
-- Direction artistique et représentation visuelle de la nuit.
-- Composition de rôles du premier jalon jouable, puis ordre d'ajout des autres rôles.
+- Déclinaison concrète de la DA médiévale stylisée et représentation visuelle de la nuit, avant production des décors et personnages.
+- Compositions parmi les cinq rôles retenus selon le nombre de joueurs, puis ordre d'ajout des autres rôles.
 - Architecture réseau, hébergement, service vocal et mécanisme d'invitations.
 - Déconnexion, reconnexion, départ de l'hôte et interactions entre résurrection et permissions de communication.
 - Présentation des canaux textuels, contrôles du microphone et caméra des spectateurs.
