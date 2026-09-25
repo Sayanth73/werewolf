@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: discussing
-stopped_at: "Village autour de la place : emplacement central et place intime acquis ; traitement du sol autour du feu à préciser."
-last_updated: "2026-09-25T14:37:27.043Z"
-last_activity: "2026-09-25 — Village : place intime encadrée par les maisons confirmée, avec des ruelles ouvrant sur la profondeur du village."
+stopped_at: "Village autour de la place : place centrale intime et sol pavé acquis ; caractère des façades à préciser avant synthèse du contexte."
+last_updated: "2026-09-25T14:38:29.628Z"
+last_activity: "2026-09-25 — Village : pavés anciens irréguliers avec un peu d’herbe entre les pierres et sur les bords confirmés pour la place."
 progress:
   percent: 0
 ---
@@ -26,7 +26,7 @@ See: .planning/PROJECT.md (updated 2026-09-25)
 Phase: 1 sur 6 (Prendre place autour du feu) — discussion ; aucune exécution
 Plan: Aucun ; nombre de plans TBD
 Status: discussing phase 1
-Last activity: 2026-09-25 — Village : place intime encadrée par les maisons confirmée, avec des ruelles ouvrant sur la profondeur du village.
+Last activity: 2026-09-25 — Village : pavés anciens irréguliers avec un peu d’herbe entre les pierres et sur les bords confirmés pour la place.
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -87,6 +87,6 @@ Aucun jalon antérieur clôturé. Les autres rôles, les ressources artistiques 
 ## Session Continuity
 
 Last session: 2026-09-25
-Stopped at: Village autour de la place : emplacement central et place intime acquis ; traitement du sol autour du feu à préciser.
+Stopped at: Village autour de la place : place centrale intime et sol pavé acquis ; caractère des façades à préciser avant synthèse du contexte.
 Resume file: .planning/phases/01-prendre-place-autour-du-feu/01-DISCUSS-CHECKPOINT.json
-Next action: Préciser le sol de la place, puis terminer les choix utiles du décor avant de rédiger le contexte de phase 1.
+Next action: Préciser le caractère des façades, puis rassembler les décisions de lumière, de vue assise et de village dans le contexte de phase 1.

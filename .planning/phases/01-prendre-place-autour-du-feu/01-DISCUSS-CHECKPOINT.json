@@ -1,7 +1,7 @@
 {
   "phase": "1",
   "phase_name": "Prendre place autour du feu",
-  "timestamp": "2026-09-25T14:37:26.814294+00:00",
+  "timestamp": "2026-09-25T14:38:29.394151+00:00",
   "areas_completed": [
     "Ambiance lumineuse au fil de la partie",
     "Vue depuis le siège"
@@ -104,6 +104,15 @@
           "Grande place dégagée, façades plus éloignées et davantage d’espace autour du cercle"
         ],
         "follow_up_notes": "La proximité des façades doit encadrer la scène tout en préservant la lisibilité des 6 à 12 places. Le village reste visuellement vaste ; aucune dimension précise ni déplacement libre n’est ajouté."
+      },
+      {
+        "question": "Pour le sol autour du feu, pavés anciens irréguliers avec un peu d’herbe ou terre battue et herbe ?",
+        "answer": "Le créateur choisit l’option 1 : des pavés anciens et irréguliers, avec un peu d’herbe entre les pierres et sur les bords.",
+        "options_presented": [
+          "Pavés anciens et irréguliers avec un peu d’herbe entre les pierres et sur les bords (recommandé)",
+          "Terre battue et herbe pour un village plus rustique"
+        ],
+        "follow_up_notes": "Ce choix décrit le sol visible de la place. Les matériaux et textures suivent le parcours de création original du projet ; aucune texture de banque n’est autorisée par cette décision."
       }
     ]
   },
