@@ -75,7 +75,7 @@ def run() -> int:
         return 1
     if args.expect_failure:
         messages = [" ".join(node.itertext()) for case in failed for node in case.findall("./failure/message")]
-        if len(failed) != 1 or not any("Campfire scene missing from Player build settings" in m for m in messages):
+        if completed.returncode != 2 or len(failed) != 1 or not any("Campfire scene missing from Player build settings" in m for m in messages):
             print("RED was not the expected scene assertion", file=sys.stderr)
             return 1
         print("RED gate confirmed: expected missing-scene assertion")
