@@ -1,12 +1,12 @@
 {
   "phase": "1",
   "phase_name": "Prendre place autour du feu",
-  "timestamp": "2026-09-25T14:33:51.188193+00:00",
+  "timestamp": "2026-09-25T14:35:39.902676+00:00",
   "areas_completed": [
-    "Ambiance lumineuse au fil de la partie"
+    "Ambiance lumineuse au fil de la partie",
+    "Vue depuis le siège"
   ],
   "areas_remaining": [
-    "Vue depuis le siège",
     "Village autour de la place"
   ],
   "decisions": {
@@ -75,6 +75,15 @@
           "Léger mouvement de respiration de la caméra, même sans toucher la souris"
         ],
         "follow_up_notes": "La caméra reste à la première personne, avec corps visible et rotation libre à 360° depuis la place assise. Aucun balancement automatique de respiration n’est demandé. Les éléments visibles pendant l’observation de la scène restent à préciser."
+      },
+      {
+        "question": "Pendant l’observation, aucun repère central ou petit point discret toujours visible ?",
+        "answer": "Le créateur choisit l’option 1 : aucun repère au centre de l’écran pendant l’observation, pour profiter des personnages et du décor.",
+        "options_presented": [
+          "Aucun repère pendant l’observation (recommandé)",
+          "Petit point discret toujours visible au centre"
+        ],
+        "follow_up_notes": "Cette décision porte sur l’observation de la scène. Elle ne tranche pas les indicateurs contextuels de votes, pouvoirs ou interfaces des phases suivantes. La vue assise retenue combine corps visible, caméra à 360°, stabilité et absence de repère central permanent."
       }
     ]
   },

@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: discussing
-stopped_at: "Vue depuis le siège : corps visible, rotation à 360° et caméra stable acquis ; repère visuel central pendant l’observation à préciser."
-last_updated: "2026-09-25T14:33:51.417Z"
-last_activity: "2026-09-25 — Vue assise : caméra stable confirmée, sans mouvement automatique lié à la respiration ou aux petites animations du personnage."
+stopped_at: "Vue depuis le siège terminée. Début du sujet Village autour de la place : emplacement du cercle de feu dans le village à préciser."
+last_updated: "2026-09-25T14:35:40.137Z"
+last_activity: "2026-09-25 — Vue assise : aucun repère central pendant l’observation confirmé. Corps visible, caméra à 360° et stabilité conservés."
 progress:
   percent: 0
 ---
@@ -19,14 +19,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-09-25)
 
 **Core value:** Permettre à un groupe d'amis de vivre une partie complète de Loup-Garou, conviviale et riche en déduction, avec des règles fiables et des actions secrètes préservées.
-**Current focus:** Phase 1 : lumière cadrée ; discussion de la vue depuis le siège, puis de la composition du village.
+**Current focus:** Phase 1 : ambiance lumineuse et vue assise cadrées ; discussion de la disposition du village autour de la place.
 
 ## Current Position
 
 Phase: 1 sur 6 (Prendre place autour du feu) — discussion ; aucune exécution
 Plan: Aucun ; nombre de plans TBD
 Status: discussing phase 1
-Last activity: 2026-09-25 — Vue assise : caméra stable confirmée, sans mouvement automatique lié à la respiration ou aux petites animations du personnage.
+Last activity: 2026-09-25 — Vue assise : aucun repère central pendant l’observation confirmé. Corps visible, caméra à 360° et stabilité conservés.
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -87,6 +87,6 @@ Aucun jalon antérieur clôturé. Les autres rôles, les ressources artistiques 
 ## Session Continuity
 
 Last session: 2026-09-25
-Stopped at: Vue depuis le siège : corps visible, rotation à 360° et caméra stable acquis ; repère visuel central pendant l’observation à préciser.
+Stopped at: Vue depuis le siège terminée. Début du sujet Village autour de la place : emplacement du cercle de feu dans le village à préciser.
 Resume file: .planning/phases/01-prendre-place-autour-du-feu/01-DISCUSS-CHECKPOINT.json
-Next action: Préciser si la vue d’observation comporte un repère central, puis terminer la discussion de la vue assise avant la composition du village.
+Next action: Préciser la composition du village depuis la place assise, en conservant le style médiéval et l’impression de profondeur demandés.
