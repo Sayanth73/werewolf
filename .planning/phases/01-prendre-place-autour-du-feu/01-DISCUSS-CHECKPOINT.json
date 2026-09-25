@@ -1,7 +1,7 @@
 {
   "phase": "1",
   "phase_name": "Prendre place autour du feu",
-  "timestamp": "2026-09-25T14:29:44.666798+00:00",
+  "timestamp": "2026-09-25T14:30:50.842638+00:00",
   "areas_completed": [
     "Ambiance lumineuse au fil de la partie"
   ],
@@ -46,6 +46,17 @@
           "Changement brusque à l’annonce de la nuit, plus théâtral"
         ],
         "follow_up_notes": "L’ambiance lumineuse est cadrée : nuit sombre avec feu doux, transitions progressives dans les deux sens. Les durées exactes seront réglées dans la scène ; la vision des joueurs endormis reste différée."
+      }
+    ],
+    "Vue depuis le siège": [
+      {
+        "question": "Quand le joueur regarde vers le bas, voit-il son propre corps ?",
+        "answer": "Le créateur choisit l’option 1 : mains, genoux et chaussures visibles en première personne, comme réellement assis sur le banc.",
+        "options_presented": [
+          "Oui : mains, genoux et chaussures visibles (recommandé pour l’immersion)",
+          "Non : uniquement le décor, sans corps visible en première personne"
+        ],
+        "follow_up_notes": "La présence du corps est confirmée. L’amplitude du regard et le comportement de la caméra restent à préciser ; aucune implémentation n’est engagée."
       }
     ]
   },

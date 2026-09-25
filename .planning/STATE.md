@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: discussing
-stopped_at: "Ambiance lumineuse terminée. Début du sujet Vue depuis le siège : visibilité du corps du joueur lorsqu’il regarde vers le bas à préciser."
-last_updated: "2026-09-25T14:29:44.894Z"
-last_activity: 2026-09-25 — Tombée de la nuit progressive confirmée, en quelques secondes ; soleil descendant, ciel qui s’assombrit, feu plus présent. Les choix d’ambiance lumineuse sont recueillis.
+stopped_at: "Vue depuis le siège en discussion : corps visible acquis ; liberté et amplitude du regard à préciser."
+last_updated: "2026-09-25T14:30:51.072Z"
+last_activity: "2026-09-25 — Vue assise : corps visible confirmé en première personne, avec mains, genoux et chaussures lorsque le joueur regarde vers le bas."
 progress:
   percent: 0
 ---
@@ -26,7 +26,7 @@ See: .planning/PROJECT.md (updated 2026-09-25)
 Phase: 1 sur 6 (Prendre place autour du feu) — discussion ; aucune exécution
 Plan: Aucun ; nombre de plans TBD
 Status: discussing phase 1
-Last activity: 2026-09-25 — Tombée de la nuit progressive confirmée, en quelques secondes ; soleil descendant, ciel qui s’assombrit, feu plus présent. Les choix d’ambiance lumineuse sont recueillis.
+Last activity: 2026-09-25 — Vue assise : corps visible confirmé en première personne, avec mains, genoux et chaussures lorsque le joueur regarde vers le bas.
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -87,6 +87,6 @@ Aucun jalon antérieur clôturé. Les autres rôles, les ressources artistiques 
 ## Session Continuity
 
 Last session: 2026-09-25
-Stopped at: Ambiance lumineuse terminée. Début du sujet Vue depuis le siège : visibilité du corps du joueur lorsqu’il regarde vers le bas à préciser.
+Stopped at: Vue depuis le siège en discussion : corps visible acquis ; liberté et amplitude du regard à préciser.
 Resume file: .planning/phases/01-prendre-place-autour-du-feu/01-DISCUSS-CHECKPOINT.json
-Next action: Préciser la présence du corps en vue à la première personne, puis les autres choix utiles de la vue assise et du village.
+Next action: Préciser la liberté du regard depuis la place assise, puis poursuivre les choix de caméra et du village.
