@@ -26,7 +26,7 @@ Les fichiers `.blend`, les sources des textures et les scripts de génération �
 
 ## Premier essai proposé
 
-Un personnage villageois visuel neutre et un petit morceau de la scène autour du feu permettront de valider ensemble le style et le transfert vers Unity avant de multiplier les assets. Ce choix d'essai est une proposition de production, pas une nouvelle liste d'assets déjà approuvée.
+Le créateur a autorisé de commencer par un personnage villageois visuel neutre et un petit morceau de la scène autour du feu. Une [première planche de concept](concepts/01-personnage-et-feu-prompt.md) a été produite pour recueillir ses retours sur le style. Elle ne remplace pas les fichiers Blender modifiables : la modélisation et le transfert vers Unity restent à réaliser avant de multiplier les assets.
 
 La création originale de tous les assets implique un travail artistique supplémentaire ; la progression par éléments et la réutilisation de nos propres modules doivent garder le projet réalisable. Le choix de Blender ne garantit pas à lui seul la qualité du résultat : les rendus et corrections font partie du travail.
 
