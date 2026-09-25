@@ -1,6 +1,6 @@
 # Loup-Garou 3D — nom de travail
 
-> Cadrage, cinq types de rôles, 41 exigences et feuille de route en six phases approuvés par le créateur le 25 septembre 2026. Le contexte de phase 1 est recueilli et prêt pour la planification. L’architecture et les compositions des parties restent à définir ; aucune fonctionnalité Unity n'est encore livrée.
+> Cadrage, cinq types de rôles, 41 exigences et feuille de route en six phases approuvés par le créateur le 25 septembre 2026. La phase 1 est planifiée en six plans séquentiels contrôlés, prêts pour une exécution demandée étape par étape. L’architecture réseau/vocal et les compositions des parties restent à définir ; aucune fonctionnalité Unity n'est encore livrée.
 
 ## What This Is
 
@@ -64,7 +64,7 @@ Le dépôt contient les documents de conception, les références visuelles, les
 
 ## Constraints
 
-- **Moteur et plateformes** : Unity, Windows et macOS sont confirmés ; la version du moteur et les configurations matérielles visées restent à choisir.
+- **Moteur et plateformes** : Unity **6000.3.17f1 avec URP** retenu pour la phase 1. Premiers essais sur macOS Apple silicon (Mac de travail) et Windows x64 ; le créateur confirme l’accès à un PC Windows. La configuration minimale commerciale reste à déterminer par les mesures. Voir `phases/01-prendre-place-autour-du-feu/01-ENVIRONMENT.md`.
 - **Progression** : GSD interactif, par étapes compréhensibles et vérifiables. Le cadrage ne lance pas automatiquement le développement.
 - **Coût de l'assistance IA** : Astra pour réflexion, orchestration et planification ; Sol pour l'exécution déléguée ; Luna pour de petites tâches adaptées. Limiter les recherches et délégations sans bénéfice concret.
 - **Assets visuels** : création originale dans Blender, sans packs de personnages/décors ni textures de banque ; conserver les sources modifiables et réutiliser nos propres modules lorsque pertinent. La production visuelle doit permettre des retours et corrections élément par élément.
@@ -78,7 +78,7 @@ Les choix sont confirmés par le créateur ; leur résultat pratique reste à é
 
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
-| Unity, Windows/macOS, cible Steam | Créer un jeu indépendant accessible sur les deux plateformes ; choix maintenu après comparaison avec Unreal | Reconfirmé le 25 septembre 2026 ; version Unity à choisir et compatibilité à tester |
+| Unity, Windows/macOS, cible Steam | Créer un jeu indépendant accessible sur les deux plateformes ; choix maintenu après comparaison avec Unreal | Moteur reconfirmé ; choix technique de phase 1 : 6000.3.17f1/URP, essais Apple silicon et Windows x64 encore à réaliser |
 | Parties privées de 6 à 12 joueurs | Commencer avec des groupes d'amis | Confirmé ; à tester |
 | Invitations et codes de salon | Faciliter le regroupement des amis | Confirmé ; mécanisme technique ouvert |
 | Première personne, place assise fixe autour du feu | Vivre la partie depuis son personnage et regarder les autres | Confirmé ; à tester |
@@ -96,7 +96,7 @@ Les choix sont confirmés par le créateur ; leur résultat pratique reste à é
 
 ## Questions à traiter dans les étapes suivantes
 
-- Déclinaison concrète de la DA médiévale stylisée et représentation visuelle de la nuit, avant production des décors et personnages.
+- Réglages visuels à éprouver dans Unity à partir des décisions de phase 1 : pose assise, dimensions du cercle, décor et transitions lumineuses. La présentation du sommeil et les permissions de vision restent différées aux phases de jeu.
 - Compositions parmi les cinq rôles retenus selon le nombre de joueurs, puis ordre d'ajout des autres rôles.
 - Architecture réseau, hébergement, service vocal et mécanisme d'invitations.
 - Déconnexion, reconnexion, départ de l'hôte et interactions entre résurrection et permissions de communication.

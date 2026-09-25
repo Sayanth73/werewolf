@@ -2,39 +2,39 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: planning
-stopped_at: Phase 1 context gathered — lumière, vue assise et village cadrés ; aucun plan encore créé.
-last_updated: "2026-09-25T14:44:38.423Z"
-last_activity: "2026-09-25 — Maisons à colombages confirmées. Discussion de phase 1 terminée : contexte et journal des 12 réponses rédigés, prêts pour la planification."
+status: executing
+stopped_at: Phase 1 planned and checked — six plans ready; no Unity implementation.
+last_updated: "2026-09-25T15:13:37.597Z"
+last_activity: 2026-09-25 -- Phase 01 planning complete
 progress:
   total_phases: 6
   completed_phases: 0
-  total_plans: 0
+  total_plans: 6
   completed_plans: 0
   percent: 0
 ---
 
 # Project State
 
-**Statut : exigences et feuille de route approuvées — contexte de phase 1 recueilli, prêt pour la planification ; aucune implémentation Unity commencée.**
+**Statut : phase 1 planifiée et contrôlée — six plans prêts à exécuter un par un ; aucune implémentation Unity commencée.**
 
 ## Project Reference
 
 See: .planning/PROJECT.md (updated 2026-09-25)
 
 **Core value:** Permettre à un groupe d'amis de vivre une partie complète de Loup-Garou, conviviale et riche en déduction, avec des règles fiables et des actions secrètes préservées.
-**Current focus:** Planifier la phase 1 depuis 01-CONTEXT.md : lumière, vue assise et village cadrés ; choix techniques et découpage du travail à préparer.
+**Current focus:** Prochaine action : exécuter uniquement 01-01 après demande du créateur, pour obtenir un premier Player autonome. Les six plans et le contrat visuel sont vérifiés.
 
 ## Current Position
 
-Phase: 1 sur 6 (Prendre place autour du feu) — prête à planifier ; aucune exécution
-Plan: Aucun ; nombre de plans TBD
-Status: Ready for planning
-Last activity: 2026-09-25 — Maisons à colombages confirmées. Discussion de phase 1 terminée : contexte et journal des 12 réponses rédigés, prêts pour la planification.
+Phase: 1 sur 6 (Prendre place autour du feu) — planifiée ; aucune exécution
+Plan: 0 sur 6 — prochain 01-01
+Status: Ready to execute
+Last activity: 2026-09-25 -- Phase 01 planning complete
 
 Progress: [░░░░░░░░░░] 0%
 
-Unity est le moteur confirmé ; sa version, le service réseau et le service vocal restent à choisir. Aucun projet Unity n'est implémenté. Le périmètre, les 41 exigences et la feuille de route en six phases sont approuvés ; le contexte de phase 1 est recueilli et doit maintenant être traduit en plan.
+Unity 6000.3.17f1 avec URP est retenu. Le créateur a confirmé un PC Windows de test ; les premiers Players viseront Windows x64 et macOS Apple silicon. Les services réseau/vocal restent à choisir aux phases correspondantes. Aucun projet Unity n’est implémenté. Les six exigences et les 17 décisions de phase 1 sont couvertes par les plans contrôlés.
 
 ## Performance Metrics
 
@@ -48,7 +48,7 @@ Unity est le moteur confirmé ; sa version, le service réseau et le service voc
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| Phase 1 — prête à planifier | 0 | - | - |
+| Phase 1 — prête à exécuter | 0/6 | - | - |
 
 **Recent Trend:**
 
@@ -77,7 +77,7 @@ Le brief `docs/art/VILLAGE-BRIEF.md` reprend les choix approuvés : place centra
 
 ### Blockers/Concerns
 
-- Pour planifier la phase 1 : choisir la version Unity et le rendu, préparer le personnage au jeu et à la pose assise, concilier caméra à 360° et pose plausible, fixer les distributions et les moyens d'essai Windows/macOS. Les choix artistiques de la discussion sont acquis ; le rendu des yeux fermés est différé.
+- À éprouver pendant l’exécution de phase 1 : licence Unity, ajout du module Windows Mono, export Generic réel, qualité de l’assise/vêtements et du corps en vue à 360°, mesures à 6/12, lancements Mac/Windows. Ces risques disposent de tâches et de preuves prévues ; aucun test n’est encore passé. Le rendu des yeux fermés est différé.
 - Avant phases 2–3 : réseau/hébergement, invitations et prérequis, politique de déconnexion et départ de l'hôte, compositions Villageois/Loups et anomalies du cycle/vote. La phase 3 proposée refuse les rôles encore indisponibles.
 - Avant phase 4 : compositions parmi les cinq types de rôles, multiplicité des pouvoirs, potions concurrentes, révocation des accès, présentation de la nuit et point de vue des morts.
 - Avant phase 5 : service et contrôles vocaux, comportement sans micro, écoute simultanée et interaction avec le silence nocturne. Avant phase 6 : participants et machines disponibles pour la recette mixte à 6 et 12.
@@ -90,7 +90,7 @@ Aucun jalon antérieur clôturé. Les autres rôles, les ressources artistiques 
 
 ## Session Continuity
 
-Last session: 2026-09-25T14:44:38.418Z
-Stopped at: Phase 1 context gathered — lumière, vue assise et village cadrés ; aucun plan encore créé.
-Resume file: .planning/phases/01-prendre-place-autour-du-feu/01-CONTEXT.md
-Next action: Planifier la phase 1 à partir de 01-CONTEXT.md, avec choix techniques ciblés et vérification du plan avant exécution.
+Last session: 2026-09-25T15:13:37.588Z
+Stopped at: Phase 1 planned and checked — six plans ready; no Unity implementation.
+Resume file: .planning/phases/01-prendre-place-autour-du-feu/01-01-PLAN.md
+Next action: Exécuter 01-01 uniquement après demande liée à cette phase ; un plan à la fois. Ne pas reprendre la discussion des décisions déjà validées.
