@@ -1,6 +1,6 @@
 # Loup-Garou 3D — nom de travail
 
-> Cadrage, cinq types de rôles, 41 exigences et feuille de route en six phases approuvés par le créateur le 25 septembre 2026. La phase 1 entre en discussion. L’architecture et les compositions des parties restent à définir ; aucune fonctionnalité Unity n'est encore livrée.
+> Cadrage, cinq types de rôles, 41 exigences et feuille de route en six phases approuvés par le créateur le 25 septembre 2026. Le contexte de phase 1 est recueilli et prêt pour la planification. L’architecture et les compositions des parties restent à définir ; aucune fonctionnalité Unity n'est encore livrée.
 
 ## What This Is
 
@@ -12,7 +12,7 @@ Les cinq types de rôles retenus pour ce premier jalon sont Villageois, Loup-Gar
 
 La direction artistique choisie est **médiévale stylisée**, avec des personnages expressifs, un feu chaleureux et un village mystérieux. La direction de la [première planche](../docs/art/concepts/01-personnage-et-feu-prompt.md), notamment le personnage assis sur un banc autour du feu, est approuvée. Après rejet des essais procéduraux, le [personnage fourni puis articulé dans Blender](../art/blender/personnage-rig-v02/README.md) devient la base de travail. Le mouvement tête/cou est prioritaire pour voir vers qui les autres joueurs regardent ; les yeux indépendants et les expressions restent à développer ultérieurement. La représentation de la nuit et les détails des assets restent à définir progressivement.
 
-Le village doit donner une impression d'espace autour de la place et présenter autant de bancs que de participants, entre 6 et 12. Le [brief du décor](../docs/art/VILLAGE-BRIEF.md) et son concept d'ambiance sont préparés ; le village 3D reste à créer. Les façades et rues visibles depuis le feu seront détaillées progressivement, dans le cadre du jeu à place assise fixe.
+Le village doit donner une impression d'espace autour de la place et présenter autant de bancs que de participants, entre 6 et 12. La [discussion de phase 1](phases/01-prendre-place-autour-du-feu/01-CONTEXT.md) retient une place centrale intime, des pavés anciens, des maisons à colombages, une auberge et des ruelles donnant de la profondeur. La vue assise est stable, à 360°, avec le corps visible en regardant vers le bas et sans repère central pendant l'observation. L'éclairage suit le cycle jour/nuit avec transitions progressives et feu doux la nuit. Le [brief du décor](../docs/art/VILLAGE-BRIEF.md) est actualisé ; le village 3D reste à créer.
 
 Le choix initial était de créer les assets à partir de zéro dans Blender, avec conservation des sources modifiables. Après avoir rejeté les deux premiers essais procéduraux, le créateur a fourni un personnage GLB généré à partir des références et autorisé un essai d’allègement et d’animation dans Blender. Cette base importée est une exception explicitement autorisée pour le prototype ; elle ne doit pas être présentée comme intégralement modelée de zéro. Le [parcours de production](../docs/art/ASSET-WORKFLOW.md) conserve l’historique et les limites de cette expérience.
 

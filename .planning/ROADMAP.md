@@ -1,14 +1,14 @@
 # Roadmap: Loup-Garou 3D — premier jalon jouable
 
-**Statut : feuille de route approuvée par le créateur le 25 septembre 2026 ; phase 1 en discussion, aucune implémentation commencée.**
-**Workflow status:** phase 1 discussion
+**Statut : feuille de route approuvée par le créateur le 25 septembre 2026 ; contexte de phase 1 recueilli, prêt pour la planification. Aucune implémentation commencée.**
+**Workflow status:** phase 1 ready for planning
 **Granularity:** standard
 
 ## Overview
 
 Ce jalon doit permettre à 6 à 12 amis sur Windows et macOS de terminer une partie privée avec les cinq types de rôles retenus et les communications convenues. La progression proposée rend d'abord la scène accessible, puis réunit les joueurs, livre une première partie complète Villageois/Loups-Garous, ajoute les pouvoirs, puis le vocal et la recette entre amis. Il s'agit d'un jalon de tests, pas de la publication commerciale Steam.
 
-Les 41 exigences de [REQUIREMENTS.md](REQUIREMENTS.md) et leur répartition ci-dessous sont approuvées. Unity est confirmé ; sa version, les services réseau/vocal et les plans détaillés restent à définir. La discussion de phase 1 est engagée ; elle prépare sa planification avant l'exécution.
+Les 41 exigences de [REQUIREMENTS.md](REQUIREMENTS.md) et leur répartition ci-dessous sont approuvées. Unity est confirmé ; sa version, les services réseau/vocal et les plans détaillés restent à définir. La discussion de phase 1 est terminée ; son [contexte](phases/01-prendre-place-autour-du-feu/01-CONTEXT.md) guide maintenant la planification.
 
 ## Phases
 
@@ -35,6 +35,8 @@ Les 41 exigences de [REQUIREMENTS.md](REQUIREMENTS.md) et leur répartition ci-d
   5. Les modèles et textures introduits suivent le parcours de création du projet, avec sources et provenance conservées ; aucun modèle de pack ou texture de banque n'est intégré. Le personnage GLB fourni constitue l'exception autorisée pour le prototype et reste documenté comme base importée retravaillée dans Blender.
 **Plans:** TBD
 **UI hint:** yes
+
+**Context:** [01-CONTEXT.md](phases/01-prendre-place-autour-du-feu/01-CONTEXT.md) — décisions recueillies : lumière liée au cycle, transitions progressives, feu nocturne doux, corps visible, caméra stable à 360° sans repère central, place intime au cœur du village, pavés et façades à colombages.
 
 Au début de cette phase, poursuivre la **DA médiévale stylisée approuvée** : personnages expressifs, feu chaleureux et village mystérieux. La première planche est la référence artistique approuvée ; le personnage actuel dans `art/blender/personnage-rig-v02/` est la base à conserver et à préparer pour Unity. Les anciens essais procéduraux rejetés ne constituent plus la base du personnage. Le concept de village et son [brief](../docs/art/VILLAGE-BRIEF.md) sont des propositions à préciser : détailler d'abord le feu, les bancs et les façades visibles depuis la place, avec de la profondeur vers le reste du village. La finition artistique définitive est ultérieure ; un décor visuellement vaste n'ajoute pas de déplacement libre au périmètre.
 
@@ -147,7 +149,7 @@ Ordre approuvé : 1 → 2 → 3 → 4 → 5 → 6, avec discussion et planificat
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Prendre place autour du feu | 0/TBD | Discussion | - |
+| 1. Prendre place autour du feu | 0/TBD | Ready for planning | - |
 | 2. Réunir ses amis dans un salon privé | 0/TBD | Not started | - |
 | 3. Terminer une première partie Villageois et Loups-Garous | 0/TBD | Not started | - |
 | 4. Jouer avec les cinq rôles et leurs permissions | 0/TBD | Not started | - |
@@ -155,4 +157,4 @@ Ordre approuvé : 1 → 2 → 3 → 4 → 5 → 6, avec discussion et planificat
 | 6. Valider le jalon entre amis sur les deux plateformes | 0/TBD | Not started | - |
 
 ---
-*Dernière mise à jour : 2026-09-25 — exigences et feuille de route approuvées par le créateur (« oui ») ; discussion de phase 1 engagée.*
+*Dernière mise à jour : 2026-09-25 — discussion de phase 1 terminée, contexte prêt pour la planification ; aucun plan exécuté.*
