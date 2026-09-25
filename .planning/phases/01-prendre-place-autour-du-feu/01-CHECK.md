@@ -21,3 +21,7 @@ Le `gap-analysis` générique recherche les 41 exigences dans le texte de cette 
 ## Limites à éprouver lors de la réalisation
 
 Licence Unity, ajout du module Windows Mono, export Generic du personnage, qualité de l’assise et du corps en première personne, coût réel de 6/12 avatars et lancements Mac/Windows ne sont pas encore validés. Chaque point a sa tâche et sa preuve dans les plans. Le PC Windows est disponible selon la confirmation du créateur ; ses caractéristiques restent à relever pendant la recette.
+
+## Nom du rapport
+
+Le rapport est conservé sous `01-CHECK.md` : le scanner GSD compte tout fichier racine contenant « PLAN » comme plan exécutable. Ce nom maintient le compte réel de six plans sans modifier le contenu du contrôle.
