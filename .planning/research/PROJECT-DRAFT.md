@@ -1,0 +1,99 @@
+# Loup-Garou 3D — nom de travail
+
+> Archive du brouillon approuvé le 25 septembre 2026. Le document de référence est désormais [PROJECT.md](../PROJECT.md). Ce brouillon est conservé pour mémoire.
+
+## What This Is
+
+Un jeu Unity de Loup-Garou en 3D pour Windows et macOS, destiné à une publication sur Steam. Des amis se réunissent autour d'un feu, vivent les phases de jour et de nuit, utilisent leurs pouvoirs secrets et débattent en vocal jusqu'à la victoire d'un camp.
+
+La première version jouable accueille de 6 à 12 joueurs dans des parties privées accessibles par invitations et codes de salon. Le fonctionnement de `leomelki/LoupGarou`, déjà étudié, sert de référence détaillée pour les règles, les rôles et leurs interactions.
+
+## Core Value
+
+Permettre à un groupe d'amis de vivre une partie complète de Loup-Garou, conviviale et riche en déduction, avec des règles fiables et des actions secrètes préservées.
+
+## Requirements
+
+### Validated
+
+Aucune fonctionnalité livrée ou testée en jeu à ce stade. Les choix de conception ci-dessous sont confirmés par le créateur, mais leur mise en œuvre reste à valider.
+
+### Active
+
+- [ ] Construire le jeu avec Unity pour Windows et macOS, avec Steam comme destination de publication.
+- [ ] Permettre des parties privées de 6 à 12 joueurs avec invitations et codes de salon.
+- [ ] Présenter le jeu à la première personne, depuis une place assise fixe autour du feu, en permettant de regarder autour de soi.
+- [ ] Adapter la visibilité des personnages et des informations aux phases et aux droits de chaque rôle.
+- [ ] Permettre une partie complète : attribution des rôles, phases nocturnes, actions, discussions, votes, éliminations et fin de partie.
+- [ ] Utiliser l'ensemble de la référence du plugin pour définir les règles et cas particuliers ; fixer séparément l'ordre d'introduction des rôles.
+- [ ] Intégrer un vocal principal ouvert aux vivants le jour et la nuit, y compris quand leur personnage dort.
+- [ ] Proposer une option de salon « Couper le vocal pendant la nuit », désactivée par défaut.
+- [ ] Réserver les échanges secrets aux canaux textuels autorisés selon les rôles et les phases, notamment pour préserver l'espionnage anonyme de la Petite Fille.
+- [ ] Éviter que les sons, animations ou indicateurs du jeu révèlent une action secrète à un joueur non autorisé à la connaître.
+- [ ] Permettre aux morts d'entendre les vivants et de discuter dans un vocal réservé aux morts, inaudible aux vivants.
+- [ ] Réunir tous les joueurs dans le vocal commun à la fin de la partie.
+
+Cette liste décrit le cap produit. Elle ne signifie pas que tous les rôles seront livrés dans le premier jalon ; les exigences détaillées et leur répartition restent à définir ensemble.
+
+### Out of Scope
+
+- Salons publics pour la première version jouable — le lancement se concentre sur les groupes d'amis ; une ouverture ultérieure reste à décider.
+- Déplacements libres des joueurs pendant la partie — l'expérience retenue se déroule depuis une place fixe autour du feu.
+- Vocal privé de meute dans le fonctionnement retenu — les échanges secrets restent textuels.
+- Reproduction automatique des anomalies du plugin — les écarts entre intention et comportement observé doivent être examinés explicitement.
+
+## Context
+
+Le créateur veut mener ce projet ambitieux jusqu'à une version publiable, en avançant avec GSD une étape à la fois. L'expérience recherchée s'inspire de parties entre créateurs de vidéos : les plaisanteries et réactions pendant la nuit font partie du plaisir, ce qui motive le vocal nocturne ouvert par défaut.
+
+L'étude du plugin a été demandée pour éviter de redéfinir ses règles à partir d'une variante générique. La [référence fonctionnelle](../../docs/REFERENCE-LOUPGAROU.md) couvre le cycle de jeu, les votes, les victoires, les rôles, les informations visibles et les chats. Elle s'appuie sur la révision `8af24d1be5ae912a33c4508a68acf2b10d46928d` : 29 rôles enregistrés, deux variantes transformées et un rôle non enregistré sont documentés.
+
+Cette étude est statique : aucun test en jeu Minecraft n'a été effectué. Les anomalies identifiées ne sont pas des exigences approuvées. Les règles du vocal intégré constituent un ajout propre au projet Unity.
+
+Le dépôt contient des documents et des consignes de travail. Aucun projet Unity, système réseau ou service vocal n'a encore été implémenté. Le nom définitif du jeu reste ouvert.
+
+## Constraints
+
+- **Moteur et plateformes** : Unity, Windows et macOS sont confirmés ; la version du moteur et les configurations matérielles visées restent à choisir.
+- **Progression** : GSD interactif, par étapes compréhensibles et vérifiables. Le cadrage ne lance pas automatiquement le développement.
+- **Coût de l'assistance IA** : Astra pour réflexion, orchestration et planification ; Sol pour l'exécution déléguée ; Luna pour de petites tâches adaptées. Limiter les recherches et délégations sans bénéfice concret.
+- **Confidentialité du jeu** : les informations secrètes doivent rester accessibles seulement aux destinataires autorisés. Les révélations volontaires et réactions des joueurs dans le vocal commun restent possibles.
+- **Référence et ressources** : l'analyse existante signale que le README du plugin déclare une licence CC BY-NC 4.0. Les droits des éléments effectivement repris devront être clarifiés pour la publication visée ; l'analyse ne constitue pas une autorisation de réutilisation.
+- **Budget et calendrier** : aucun montant ni délai de livraison n'est encore fixé.
+
+## Key Decisions
+
+Les choix sont confirmés par le créateur ; leur résultat pratique reste à évaluer pendant les essais.
+
+| Decision | Rationale | Outcome |
+|----------|-----------|---------|
+| Unity, Windows/macOS, cible Steam | Créer un jeu indépendant accessible sur les deux plateformes | Confirmé ; à tester |
+| Parties privées de 6 à 12 joueurs | Commencer avec des groupes d'amis | Confirmé ; à tester |
+| Invitations et codes de salon | Faciliter le regroupement des amis | Confirmé ; mécanisme technique ouvert |
+| Première personne, place assise fixe autour du feu | Vivre la partie depuis son personnage et regarder les autres | Confirmé ; à tester |
+| Fonctionnement du plugin comme référence complète | Préserver la richesse des rôles et des interactions | Confirmé ; ordre de réalisation ouvert |
+| Vocal ouvert aux vivants, jour et nuit | Maintenir l'ambiance collective et les moments drôles | Confirmé ; à tester |
+| Silence nocturne optionnel, désactivé par défaut | Permettre aux groupes de choisir une partie silencieuse la nuit | Confirmé ; à tester |
+| Communications secrètes textuelles | Préserver les informations autorisées et l'anonymat nécessaire à certains pouvoirs | Confirmé ; à tester |
+| Vocal des morts séparé avec écoute des vivants | Garder les éliminés dans la partie sans révéler d'informations aux vivants | Confirmé ; à tester |
+| Vocal commun pour tous en fin de partie | Permettre le débrief collectif | Confirmé ; à tester |
+| GSD interactif avec modèles adaptés au travail | Avancer progressivement en maîtrisant la consommation | Confirmé ; à suivre |
+
+## Questions à traiter dans les étapes suivantes
+
+- Direction artistique et représentation visuelle de la nuit.
+- Composition de rôles du premier jalon jouable, puis ordre d'ajout des autres rôles.
+- Architecture réseau, hébergement, service vocal et mécanisme d'invitations.
+- Déconnexion, reconnexion, départ de l'hôte et interactions entre résurrection et permissions de communication.
+- Présentation des canaux textuels, contrôles du microphone et caméra des spectateurs.
+- Traitement explicite des anomalies du plugin avant les fonctionnalités concernées.
+- Moyens disponibles pour les tests multijoueurs et les ressources 3D.
+
+Ces points ouverts n'annulent pas les décisions confirmées et ne sont pas des choix techniques implicites.
+
+## Evolution
+
+Ce document évoluera aux transitions de phase et aux jalons. Après chaque phase, mettre à jour les exigences selon les résultats des essais, enregistrer les décisions et vérifier que la description du jeu reste fidèle au projet. À chaque jalon, revoir l'ensemble du document, la valeur centrale, le périmètre et les points encore ouverts.
+
+---
+*Dernière mise à jour : 25 septembre 2026, synthèse du cadrage avant validation GSD.*

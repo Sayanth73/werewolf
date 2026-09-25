@@ -1,0 +1,562 @@
+{
+  "repository": "https://github.com/leomelki/LoupGarou",
+  "commit": "8af24d1be5ae912a33c4508a68acf2b10d46928d",
+  "analysis": "static; no runtime validation",
+  "files": [
+    {
+      "path": "README.md",
+      "lines": 162,
+      "sha256": "7dfe39906caa15f82ef1d6bf6ccd4e0269fb1c980a16dc2ac4d419288756134d"
+    },
+    {
+      "path": "docker/Dockerfile",
+      "lines": 31,
+      "sha256": "f034c7cd6e5dca69343928672193335d12aaf9b905d7189cbd3420be6d43f770"
+    },
+    {
+      "path": "docker-compose.yaml",
+      "lines": 13,
+      "sha256": "8e1a9fa59833f8631a9825cfea54cb98264383286468b0f483a33e38bead31f0"
+    },
+    {
+      "path": "pom.xml",
+      "lines": 91,
+      "sha256": "08be6abdcce6d3f212627469e8e96248d3952d8058c3666578d934f96de7cc48"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/com/comphenix/packetwrapper/AbstractPacket.java",
+      "lines": 116,
+      "sha256": "c82bf1d2d64ed950b1e973345f546efb21b5da7bee76b44c9a8cc1fc632d29a5"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/com/comphenix/packetwrapper/PacketWrapper.java",
+      "lines": 28,
+      "sha256": "5688b4ce61b6ccc96113ba2c17b9bfc3f53d92ad727a6e637c7f5c70a8bd5612"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/com/comphenix/packetwrapper/WrapperPlayServerChat.java",
+      "lines": 104,
+      "sha256": "896a3c8090fb5b256085c6d4a53980646c216c4abfaaaac926b6d81f7cc74d2d"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/com/comphenix/packetwrapper/WrapperPlayServerCustomSoundEffect.java",
+      "lines": 183,
+      "sha256": "6042d535c9b071561e20a3228da6b75ac8d6b9a2be628a0020d9a486f8547e25"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/com/comphenix/packetwrapper/WrapperPlayServerEntity.java",
+      "lines": 79,
+      "sha256": "09bc14d3a11e2797d9719d3b32cd6284a44379df0a3fcb3cbd2c38a622d248d9"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/com/comphenix/packetwrapper/WrapperPlayServerEntityDestroy.java",
+      "lines": 67,
+      "sha256": "518cb9fd7cc2a78fe9398b3ea8f2928c66d2493c93fb9b8d20deb5a1449187eb"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/com/comphenix/packetwrapper/WrapperPlayServerEntityEquipment.java",
+      "lines": 110,
+      "sha256": "ca0c74ccbd39077395f677002c8943de9462b2ff09edfbc57f9a8823c7993010"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/com/comphenix/packetwrapper/WrapperPlayServerEntityLook.java",
+      "lines": 133,
+      "sha256": "528da2c1dc3c21f889ca5f6dd21ea469065f5a8a88db849a495a99e79bb3cad6"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/com/comphenix/packetwrapper/WrapperPlayServerEntityMetadata.java",
+      "lines": 101,
+      "sha256": "6a0f074db88a592a6dfadc8467ad8e6deb26e0703161d5c68e8a0d450e782813"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/com/comphenix/packetwrapper/WrapperPlayServerEntityTeleport.java",
+      "lines": 146,
+      "sha256": "b99056e8b410a2b9c47a28f14498f2397afbc4943f56ef275b2a58a323b4aef7"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/com/comphenix/packetwrapper/WrapperPlayServerExperience.java",
+      "lines": 92,
+      "sha256": "ba539bf08cb6382444f33b650bfb029c7d1ad93113b1b6b5fca8b97b1b958247"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/com/comphenix/packetwrapper/WrapperPlayServerHeldItemSlot.java",
+      "lines": 56,
+      "sha256": "903fc25b6b691f92c7fcfb08f6ad86c2c2fd3e20ca456fc199e24d0f696391ae"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/com/comphenix/packetwrapper/WrapperPlayServerNamedEntitySpawn.java",
+      "lines": 204,
+      "sha256": "56c7ee10587285daaf8351a133e7f9d731a92fc57c21944176f5e768938cc3b4"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/com/comphenix/packetwrapper/WrapperPlayServerNamedSoundEffect.java",
+      "lines": 156,
+      "sha256": "eeee2d50a9b33cf95dd69e63d5fce96deef356d53bf5c8a69dc2b92ed5a6a662"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/com/comphenix/packetwrapper/WrapperPlayServerPlayerInfo.java",
+      "lines": 55,
+      "sha256": "25e7fcd00c83efe0c23530a51332176b1aad7b0e38d63793b818dc1cf910d55b"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/com/comphenix/packetwrapper/WrapperPlayServerPosition.java",
+      "lines": 161,
+      "sha256": "8a7a531306792097cf073e127c6e9b587b79784689e7148f8462b2c24b96e451"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/com/comphenix/packetwrapper/WrapperPlayServerRespawn.java",
+      "lines": 121,
+      "sha256": "d77dbd063dc63dd1dcf3e7cd9c8067ad55ea23a5f5af8552b2a816872c23ea2f"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/com/comphenix/packetwrapper/WrapperPlayServerScoreboardDisplayObjective.java",
+      "lines": 78,
+      "sha256": "dc57a807c7ed221036d0ce40995a32521fcf594158beae45f201106beaea88bf"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/com/comphenix/packetwrapper/WrapperPlayServerScoreboardObjective.java",
+      "lines": 141,
+      "sha256": "013d70e6ee52c50cbbf389c99e5fd230981246b8ea0d7d6772310227f35d1334"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/com/comphenix/packetwrapper/WrapperPlayServerScoreboardScore.java",
+      "lines": 107,
+      "sha256": "67c5cf7b4443d6b29b409b401d7d3d326f3d7f308726eef62583c290690bcfde"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/com/comphenix/packetwrapper/WrapperPlayServerScoreboardTeam.java",
+      "lines": 279,
+      "sha256": "153c2fb5c7d820e46fa233bf8d2c2473069d82230c092fe135f5729092f43078"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/com/comphenix/packetwrapper/WrapperPlayServerSpawnEntity.java",
+      "lines": 378,
+      "sha256": "a19d32b569742a181ac6354c740195b31cd17d4c80c694e602ce523ab60741d8"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/com/comphenix/packetwrapper/WrapperPlayServerSpawnEntityLiving.java",
+      "lines": 315,
+      "sha256": "d19555d8d08886d9f30be4ba1f43ac0f073639263965ddea88f9173e500bbe16"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/com/comphenix/packetwrapper/WrapperPlayServerStopSound.java",
+      "lines": 54,
+      "sha256": "06dba090fa0edd063c8a1f748edf76849983f142fdba949338f75e042eedbc2a"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/com/comphenix/packetwrapper/WrapperPlayServerTitle.java",
+      "lines": 131,
+      "sha256": "d0c5ce1c105125925649f8c56664f011836d7942d07a2da2cd27aeae1193b1e4"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/com/comphenix/packetwrapper/WrapperPlayServerUpdateHealth.java",
+      "lines": 96,
+      "sha256": "791fdcf681c17797d3a41589042c100ff5a266c002fab4ddb0ebe24aff54e8db"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/com/comphenix/packetwrapper/WrapperPlayServerUpdateTime.java",
+      "lines": 77,
+      "sha256": "4f3a6bed5ed5689923f83eb8340446eee116ec9c4717837b0deaa8ecac94d9f7"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/MainLg.java",
+      "lines": 444,
+      "sha256": "13473c9de4d2d4ad0caf5de2b6848be9f0841bbf695052464189c0e38405e62e"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/classes/IndexedRole.java",
+      "lines": 14,
+      "sha256": "172f258a35dedc81e01070b1335abccd6e27cca60cdf511f88b735573536de72"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/classes/LGCustomItems.java",
+      "lines": 79,
+      "sha256": "ca2866b8e66346db2b1bbcf1a1f8d8a2c558c59df35f0afb2f35a0967c8b4978"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/classes/LGCustomSkin.java",
+      "lines": 14,
+      "sha256": "91376ab83fcb1312a4ffb91d2fe5ca4047ee22c730f5d00e54a57cd70a1ddebd"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/classes/LGGame.java",
+      "lines": 905,
+      "sha256": "185c1a11765a2a26945362b54fbe746548af7e2e42ce2fa869de1493023575b1"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/classes/LGPlayer.java",
+      "lines": 371,
+      "sha256": "9ee97f47a94a2287b32d4b0280ea4cf0a05a2db9d6ed9623ecba68676cf2ca5b"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/classes/LGSound.java",
+      "lines": 18,
+      "sha256": "3e6a28a19940291b95df61324d76b3b9343cdee89326d7fee4823d4179e68ebb"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/classes/LGVote.java",
+      "lines": 492,
+      "sha256": "27b02bfa08393494f6029641ac45002b0edd3dec7496823b47007f2853241715"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/classes/LGWinType.java",
+      "lines": 21,
+      "sha256": "bcdf7319dd6c72f6f6c375c8e221953739672cc64abab69c516386f6ebea335c"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/classes/chat/LGChat.java",
+      "lines": 35,
+      "sha256": "57e8e65c5c3e61a1159ea9e3c2b8c5d3f441130eb76ce08e7152dfd6aa9b973e"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/classes/chat/LGNoChat.java",
+      "lines": 18,
+      "sha256": "3abc19c38b927f65585b76bbf0701f134474287b56da8deb53dc3533f9bb8aea"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/events/LGCustomItemChangeEvent.java",
+      "lines": 18,
+      "sha256": "704fe20965ff89f545c89008dcd7eab51a311e37aa713240de0437fbcf4b4109"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/events/LGDayEndEvent.java",
+      "lines": 9,
+      "sha256": "1e219004fbe9704046d7977baf94494467e38562d1e15267170c75a307c42a94"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/events/LGDayStartEvent.java",
+      "lines": 15,
+      "sha256": "fb7bf30850010fdaaae08aaf2b1ac3fdccdaeddd63725a1403f28089174486a1"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/events/LGEndCheckEvent.java",
+      "lines": 15,
+      "sha256": "79a549714ca38f49dac16bf61be07b217030b79ebaee0ccf15dd7dcc09084245"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/events/LGEvent.java",
+      "lines": 22,
+      "sha256": "83a9365c8809b240850609f6181e9694715e2f5de63dbabbed053a6d95c663b1"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/events/LGGameEndEvent.java",
+      "lines": 22,
+      "sha256": "dfb2d4869df87a26c0712bcde57e642bdb735e7c28793efb95c0cb2d0cc4be5f"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/events/LGGameJoinEvent.java",
+      "lines": 14,
+      "sha256": "d133bbd8b3c3fcc3a5a2371040bc44c8105be6161be9fed18753ad1a7e84ba5d"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/events/LGMayorVoteEvent.java",
+      "lines": 15,
+      "sha256": "3d4ef1e5527f4e8cee1a185127265131d312bc8db15ceffbadc7ba2b142ffcfd"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/events/LGNightEndEvent.java",
+      "lines": 15,
+      "sha256": "c0bd649b1998867085cfc311b33ba242ce9f89583df72cf33e4b995f24b400e3"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/events/LGNightPlayerPreKilledEvent.java",
+      "lines": 23,
+      "sha256": "ae590ce37ada28b7cdabc39fa5c11959d98c5d5a1cb4884ec9a09e14086d1e12"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/events/LGNightStart.java",
+      "lines": 17,
+      "sha256": "2c12171b4b93f9aacd5fd71f384a32246a3ba9e4150069a7d56de348394381f9"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/events/LGPlayerGotKilledEvent.java",
+      "lines": 20,
+      "sha256": "080ab30ba8f8105b47220b4cf037dcfc6b75c96a7ecb6b3b5d59358c60b77dc1"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/events/LGPlayerKilledEvent.java",
+      "lines": 47,
+      "sha256": "51b6624a3e919de531cea10988a087b6efcaafbd6d36e74387f098d9aa1bdf94"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/events/LGPreDayStartEvent.java",
+      "lines": 15,
+      "sha256": "83e6b66458abd72b712adfebe1abde37c37280974b57b34b42144a020fce377c"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/events/LGPyromaneGasoilEvent.java",
+      "lines": 18,
+      "sha256": "cdd3f5182e73a9e8f78ef255eff83c33124b4d9f1ad7d5364d507f40eb0b1df6"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/events/LGRoleTurnEndEvent.java",
+      "lines": 15,
+      "sha256": "d8c070e09793c6963853313db1c88839062e6cdf1251904b1b1190bad9fdb993"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/events/LGSkinLoadEvent.java",
+      "lines": 21,
+      "sha256": "bf637ff08c94de7f9cf1fa01fd11d0243ddc4aa1ac4e0b0300c25b3c08ec0e18"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/events/LGUpdatePrefixEvent.java",
+      "lines": 18,
+      "sha256": "a2a40771e853cb627be2d592fc43c16748b87ef2645db28f0e00b5f33c49dc29"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/events/LGVampiredEvent.java",
+      "lines": 18,
+      "sha256": "999cbb48354ed7ad3256e947b23870eb4c7b18a0014ef13af93d23846cd9053e"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/events/LGVoteEvent.java",
+      "lines": 15,
+      "sha256": "59bf76150bb4d054a2d2973027dadbe7dd98b261e54e71f5df96fc723ccda50f"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/events/LGVoteLeaderChange.java",
+      "lines": 22,
+      "sha256": "c7d08ad38c5da5d53e8eefe0d0437d277b3dfe530720e3e30d8b98737c6b8970"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/listeners/CancelListener.java",
+      "lines": 69,
+      "sha256": "f88e608e65cee057a669bc783f8f29ada13ba8e9d764137a49273e2c22c07197"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/listeners/ChatListener.java",
+      "lines": 19,
+      "sha256": "3bf9e47ef78fa33cbe8ed9ee9629f08b15a9a69f368e61387b98621a69b00e2f"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/listeners/JoinListener.java",
+      "lines": 88,
+      "sha256": "b9f7ca324638de6e3558c191089c2e31f9f94823a13b5f14fd6e2e9104a70e58"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/listeners/LoupGarouListener.java",
+      "lines": 30,
+      "sha256": "fa68913d6cdbbd84d4dd137338e78fc11d880147187ab6811cf774dd9d72fb1a"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/listeners/VoteListener.java",
+      "lines": 21,
+      "sha256": "f90ff117c8ab6e9ad1d11e07faade3903fd52aceae7fc686e845307d105e03a1"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/roles/RAnge.java",
+      "lines": 118,
+      "sha256": "8bead62fb56b9d401c5cbcda840218db311b282c94f3f8c8d19d3bdcdfc86ef4"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/roles/RAssassin.java",
+      "lines": 155,
+      "sha256": "4e0b02333e5364ece160aed09481cfc7ca3702ff0c8398252fede9c436524d96"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/roles/RBouffon.java",
+      "lines": 150,
+      "sha256": "1cdbcef88f81c02d5144b33efdb3c88ec65e53bf5d812971f1fe001a4dab6bd2"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/roles/RChaperonRouge.java",
+      "lines": 95,
+      "sha256": "48957f88da32d36859a6dbc25bb38fff30a42d8c2ebce95f90d475e89709c17b"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/roles/RChasseur.java",
+      "lines": 177,
+      "sha256": "54e63530a8a486dd088d191e21523d4b770cb59829cf852659bbf1d9c454013c"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/roles/RChasseurDeVampire.java",
+      "lines": 100,
+      "sha256": "4a7fc381c41b8cb931496302f392bdf4af1f5c3945b43795eeea9f99c3368c84"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/roles/RChienLoup.java",
+      "lines": 176,
+      "sha256": "7f4a65cd1c531d0f28c2f211dd863cba6cf18420d1facdbcaf3cc75b42fcd28e"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/roles/RChienLoupLG.java",
+      "lines": 72,
+      "sha256": "ed18c24d1cabf242a5fd0215513267db43baada3c24f74a8612c0fd553f64ff1"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/roles/RCorbeau.java",
+      "lines": 111,
+      "sha256": "fb0341fc2c5a7e6a5685a415f33cea4bb99c7ceddbf2dcfbaa1887a03e9ab25f"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/roles/RCupidon.java",
+      "lines": 283,
+      "sha256": "9391739a0b91a2bf2d4539b6509d65ea67c4f95d365aa9e6c4c48644d1c50b39"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/roles/RDetective.java",
+      "lines": 124,
+      "sha256": "eb86f6ac73f4165e9e2c14eb669bd30d01934a39069672a39fe0a53247291dde"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/roles/RDictateur.java",
+      "lines": 273,
+      "sha256": "10905965fb69a2fa0f2e471facb0faecdbe3e065dbe16fa3a6680585206719a5"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/roles/REnfantSauvage.java",
+      "lines": 118,
+      "sha256": "6e8a28f9b324205baa46c02769c6feece2a9770bfaacce1fc6e655d724385e14"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/roles/REnfantSauvageLG.java",
+      "lines": 87,
+      "sha256": "2ef5efe5989a181ff749df19a852a51c99cba8696295c2f1a55819780cdf1bd8"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/roles/RFaucheur.java",
+      "lines": 136,
+      "sha256": "28e2d06fe82d8d403cc70058154d12b205be8983ae28045f4f34ca60737bd9a0"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/roles/RGarde.java",
+      "lines": 119,
+      "sha256": "07689d6954883de9fb1cc986af9325bb6a4587fcaf20571fd65d97f57690d9b8"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/roles/RGrandMechantLoup.java",
+      "lines": 121,
+      "sha256": "32076c5f85c6a84319562f5b52d11cdb4dc5c69e3d2e35db7657acdc8f9e81bf"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/roles/RLoupGarou.java",
+      "lines": 197,
+      "sha256": "ca763e5033472cd5cecff5d18171b50eab2e637c00c8212c5c1397fe139940dc"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/roles/RLoupGarouBlanc.java",
+      "lines": 167,
+      "sha256": "347a84c36c20fc3516d9626c126bc4bb39a286d8f872a281a44166e5dd09f409"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/roles/RLoupGarouNoir.java",
+      "lines": 227,
+      "sha256": "ab181607b1aea3a49d62544b6a53caba9a426d643cbae4b3a7ef186e71d764ff"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/roles/RMedium.java",
+      "lines": 96,
+      "sha256": "90b8a63cc5beb66f40474f37f8cd8ed7ed00069b7be4db109fc9c798eb674c4b"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/roles/RMontreurDOurs.java",
+      "lines": 107,
+      "sha256": "4c2763490ce8b8579eff2a8746ec5611facd921ff666877073ecd45681bfc2ed"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/roles/RPetiteFille.java",
+      "lines": 75,
+      "sha256": "38cda181b5f9bb2b3db6fc3e71ab8098a9440d484fee4b1fc27424dd9a220086"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/roles/RPirate.java",
+      "lines": 213,
+      "sha256": "6442c9d9910fa71a97f04d6bf73757d48caa5503ddaf0d4bb86a150227e0ca48"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/roles/RPretre.java",
+      "lines": 290,
+      "sha256": "ed8247a3d005ba96d3b9f145e1cd514e75838c479a88264d56e1f8f3fa4d03fa"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/roles/RPronostiqueur.java",
+      "lines": 72,
+      "sha256": "1eacc350495d0f89e9362a40f4f49d2c4eee8f73eac99ae4cac69d0be0f72663"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/roles/RPyromane.java",
+      "lines": 307,
+      "sha256": "88baf14b58540bad634c62f595876ed8639e7f5dc6156230c731d4fee7b253ee"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/roles/RSorciere.java",
+      "lines": 224,
+      "sha256": "1b03af3fa824379c50d94f8fcf9e5dbcf8ff7284b8b3c65a58a7aa6a467b10b7"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/roles/RSurvivant.java",
+      "lines": 201,
+      "sha256": "128637f0037c82f070c8f2e7a8a47d086d0bf70ff0f860c3e348c4b416b3ddb6"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/roles/RVampire.java",
+      "lines": 229,
+      "sha256": "ba071718507ca28f395b0e32dab4651dd2ff51f4f938f5bb5fd1c17c63df5819"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/roles/RVillageois.java",
+      "lines": 45,
+      "sha256": "84d703a759d13ad14a640c79fc8a17ffcfc53f06df5ab3079170d570116d191a"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/roles/RVoyante.java",
+      "lines": 74,
+      "sha256": "4ae51b63f9eff769b2bd8f88bdeb77e6b6c91028b1e9ba0ffe24583f33ae9dbc"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/roles/Role.java",
+      "lines": 127,
+      "sha256": "13a39e3960d02c7aa3ebe40e591b0e0d693906816fc77d8f7c97caa57769f9cb"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/roles/RoleSort.java",
+      "lines": 25,
+      "sha256": "94bffb782e0c029c19e60d640c0b7170fac0ce7c42767a1a47959693021ca16d"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/roles/RoleType.java",
+      "lines": 8,
+      "sha256": "b29653a0d4754ff07e19773ccee2bdf544831b557b0d129a008319d0c52e60b5"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/roles/RoleWinType.java",
+      "lines": 9,
+      "sha256": "209e8f1411d95c561b8a490bcc25cb38e817a36eccef37cb5dacb4d014b1bc57"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/scoreboard/CustomScoreboard.java",
+      "lines": 59,
+      "sha256": "8ff1846509378d0fe936d1d634cff3394775d35b27c6cf1d3450768a4e5d366d"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/scoreboard/CustomScoreboardEntry.java",
+      "lines": 109,
+      "sha256": "ddfd607ad5971497afb0f9ccfd2851840280c5931c3df7eac5d403e45c001203"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/utils/MultipleValueMap.java",
+      "lines": 67,
+      "sha256": "d99907c33f548d5fbd0439a5b36bdcbff54d3bab93c1b57fd5a8bfdf6764fe10"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/utils/RandomString.java",
+      "lines": 21,
+      "sha256": "66f5c17d1736fd84830d0307743064fc4183e82b45a916d92c04c16deef2f437"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/utils/VariableCache.java",
+      "lines": 29,
+      "sha256": "ce8761fb6fcbe59531c4de99dc70cd9c5cfc207f0884523c606934b3213851ed"
+    },
+    {
+      "path": "src/main/java/fr/leomelki/loupgarou/utils/VariousUtils.java",
+      "lines": 48,
+      "sha256": "294f4149f20b4c42c303fc8918fd077d93cb08bbd4b41cd017c139692b7e52d1"
+    },
+    {
+      "path": "src/main/java/plugin.yml",
+      "lines": 8,
+      "sha256": "96d6d4e4ccbc01f0ed0a3402f35e0312233f97ae4c3c6fe2553f049560a33bff"
+    }
+  ]
+}
