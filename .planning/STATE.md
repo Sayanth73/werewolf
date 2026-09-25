@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: discussing
-stopped_at: "Ambiance lumineuse : cycle nuit/aube/jour et transition progressive du réveil acquis ; éclairage du feu pendant la nuit à préciser."
-last_updated: "2026-09-25T14:26:11.607Z"
-last_activity: "2026-09-25 — Phase 1 : réveil progressif confirmé, sur quelques secondes ; le ciel s’éclaircit et le soleil apparaît."
+stopped_at: "Ambiance lumineuse : cycle nuit/aube/jour, réveil progressif et feu nocturne doux acquis ; passage du jour à la nuit à préciser."
+last_updated: "2026-09-25T14:27:43.923Z"
+last_activity: "2026-09-25 — Phase 1 : feu conservé comme éclairage doux du cercle pendant la nuit ; village très sombre autour."
 progress:
   percent: 0
 ---
@@ -26,7 +26,7 @@ See: .planning/PROJECT.md (updated 2026-09-25)
 Phase: 1 sur 6 (Prendre place autour du feu) — discussion ; aucune exécution
 Plan: Aucun ; nombre de plans TBD
 Status: discussing phase 1
-Last activity: 2026-09-25 — Phase 1 : réveil progressif confirmé, sur quelques secondes ; le ciel s’éclaircit et le soleil apparaît.
+Last activity: 2026-09-25 — Phase 1 : feu conservé comme éclairage doux du cercle pendant la nuit ; village très sombre autour.
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -87,6 +87,6 @@ Aucun jalon antérieur clôturé. Les autres rôles, les ressources artistiques 
 ## Session Continuity
 
 Last session: 2026-09-25
-Stopped at: Ambiance lumineuse : cycle nuit/aube/jour et transition progressive du réveil acquis ; éclairage du feu pendant la nuit à préciser.
+Stopped at: Ambiance lumineuse : cycle nuit/aube/jour, réveil progressif et feu nocturne doux acquis ; passage du jour à la nuit à préciser.
 Resume file: .planning/phases/01-prendre-place-autour-du-feu/01-DISCUSS-CHECKPOINT.json
-Next action: Préciser la lumière du feu pendant la nuit, puis poursuivre les choix encore ouverts de la scène assise.
+Next action: Préciser le passage du jour à la nuit, puis terminer la discussion de l’ambiance avant la vue depuis le siège.

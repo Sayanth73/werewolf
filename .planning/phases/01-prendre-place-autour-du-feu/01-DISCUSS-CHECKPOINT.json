@@ -1,7 +1,7 @@
 {
   "phase": "1",
   "phase_name": "Prendre place autour du feu",
-  "timestamp": "2026-09-25T14:26:11.370410+00:00",
+  "timestamp": "2026-09-25T14:27:43.690913+00:00",
   "areas_completed": [],
   "areas_remaining": [
     "Ambiance lumineuse au fil de la partie",
@@ -27,6 +27,15 @@
           "Changement presque immédiat au moment du réveil"
         ],
         "follow_up_notes": "La durée précise reste à régler dans la scène. Cette décision porte sur le passage nuit vers jour ; elle ne fixe pas encore le passage jour vers nuit, la lumière résiduelle du feu ou le rendu des yeux fermés."
+      },
+      {
+        "question": "Pendant la nuit, le feu continue-t-il à éclairer doucement le cercle ou baisse-t-il jusqu’aux braises ?",
+        "answer": "Le créateur choisit la recommandation : le feu continue à éclairer doucement le cercle, tandis que le village reste très sombre autour.",
+        "options_presented": [
+          "Le feu continue à éclairer doucement le cercle, avec le village très sombre (recommandé)",
+          "Le feu baisse jusqu’aux braises et la place devient très obscure"
+        ],
+        "follow_up_notes": "Ce choix concerne l’éclairage du décor. Il ne décide pas ce que voient les joueurs endormis et ne modifie pas les permissions de visibilité des rôles."
       }
     ]
   },
