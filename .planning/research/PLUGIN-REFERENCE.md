@@ -48,4 +48,6 @@ Source épinglée : `8af24d1be5ae912a33c4508a68acf2b10d46928d`. Analyse statique
 - Cette étude est une recherche demandée explicitement pendant le cadrage ; les autres étapes de GSD ne sont pas automatiquement validées.
 - Aucun jeu Unity, réseau ou service vocal n'est encore implémenté.
 - L'utilisateur tient à avancer étape par étape et a signalé son inquiétude devant la durée de l'analyse : présenter les résultats concrets et limiter les nouvelles recherches aux questions nécessaires.
-- `PROJECT-DRAFT.md` conserve le brouillon approuvé ; `../PROJECT.md` est désormais la référence à faire évoluer. Prochaine étape : préférences de workflow, recherche technique ciblée si retenue, exigences et feuille de route. Ne pas recommencer l'interrogatoire sur les règles déjà documentées.
+- `PROJECT-DRAFT.md` conserve le brouillon approuvé ; `../PROJECT.md` est désormais la référence à faire évoluer.
+- Le réglage GSD équilibré est validé et enregistré dans `../config.json` : progression interactive, découpage standard, un plan à la fois, recherches ciblées, vérification des plans et livrables. La répartition Astra/Sol est conservée ; les profils globaux automatiques ne s'appliquent pas à ce projet.
+- La recherche générale supplémentaire est différée au profit de recherches ciblées lors des décisions techniques. Prochaine étape : préciser le premier jalon à partir de `FIRST-MILESTONE-PROPOSAL.md`, écrire les exigences, puis construire la feuille de route. Ne pas recommencer l'interrogatoire sur les règles déjà documentées.

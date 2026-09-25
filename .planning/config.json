@@ -1,0 +1,82 @@
+{
+  "model_profile": "balanced",
+  "commit_docs": true,
+  "parallelization": false,
+  "search_gitignored": false,
+  "brave_search": false,
+  "firecrawl": false,
+  "exa_search": false,
+  "git": {
+    "branching_strategy": "none",
+    "phase_branch_template": "gsd/phase-{phase}-{slug}",
+    "milestone_branch_template": "gsd/{milestone}-{slug}",
+    "quick_branch_template": null
+  },
+  "workflow": {
+    "research": false,
+    "plan_check": true,
+    "verifier": true,
+    "nyquist_validation": true,
+    "auto_advance": false,
+    "node_repair": true,
+    "node_repair_budget": 2,
+    "ui_phase": true,
+    "ui_safety_gate": true,
+    "text_mode": true,
+    "research_before_questions": false,
+    "discuss_mode": "discuss",
+    "skip_discuss": false,
+    "code_review": true,
+    "code_review_depth": "standard",
+    "pattern_mapper": true,
+    "ai_integration_phase": false,
+    "tdd_mode": true,
+    "ui_review": true,
+    "use_worktrees": true
+  },
+  "ship": {
+    "pr_body_sections": []
+  },
+  "hooks": {
+    "context_warnings": true
+  },
+  "project_code": null,
+  "phase_naming": "sequential",
+  "agent_skills": {},
+  "features": {},
+  "mode": "interactive",
+  "granularity": "standard",
+  "model_overrides": {},
+  "branching_strategy": "phase",
+  "quick_branch_template": null,
+  "intel": {
+    "enabled": false
+  },
+  "graphify": {
+    "enabled": false
+  },
+  "runtime": "codex",
+  "models": {
+    "planning": "opus",
+    "discuss": "opus",
+    "execution": "sonnet",
+    "research": "sonnet",
+    "verification": "sonnet"
+  },
+  "model_profile_overrides": {
+    "codex": {
+      "opus": {
+        "model": "gpt-6-astra",
+        "reasoning_effort": "high"
+      },
+      "sonnet": {
+        "model": "gpt-6-sol",
+        "reasoning_effort": "medium"
+      },
+      "haiku": {
+        "model": "gpt-6-luna",
+        "reasoning_effort": "medium"
+      }
+    }
+  }
+}
