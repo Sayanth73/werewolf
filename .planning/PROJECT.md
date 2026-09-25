@@ -1,6 +1,6 @@
 # Loup-Garou 3D — nom de travail
 
-> Cadrage, cinq types de rôles, 41 exigences et feuille de route en six phases approuvés par le créateur le 25 septembre 2026. La phase 1 est planifiée en six plans séquentiels contrôlés, prêts pour une exécution demandée étape par étape. L’architecture réseau/vocal et les compositions des parties restent à définir ; aucune fonctionnalité Unity n'est encore livrée.
+> Cadrage, cinq types de rôles, 41 exigences et feuille de route en six phases approuvés par le créateur le 25 septembre 2026. La phase 1 est planifiée en six plans séquentiels contrôlés, prêts pour une exécution demandée étape par étape. L’architecture réseau/vocal et les compositions des parties restent à définir ; le premier Player Unity Mac est lancé et le paquet Windows compilé ; le personnage, le cercle et la recette complète restent à livrer.
 
 ## What This Is
 
@@ -60,7 +60,7 @@ L'étude du plugin a été demandée pour éviter de redéfinir ses règles à p
 
 Cette étude est statique : aucun test en jeu Minecraft n'a été effectué. Les anomalies identifiées ne sont pas des exigences approuvées. Les règles du vocal intégré constituent un ajout propre au projet Unity.
 
-Le dépôt contient les documents de conception, les références visuelles, les essais Blender archivés et le personnage GLB fourni puis articulé avec ses sources modifiables. Le brief et le concept du village sont préparés. Aucun projet Unity, système réseau ou service vocal n'a encore été implémenté. Le nom définitif du jeu reste ouvert.
+Le dépôt contient les documents de conception, les références visuelles, les essais Blender archivés et le personnage GLB fourni puis articulé avec ses sources modifiables. Le brief et le concept du village sont préparés. Le projet `Unity/` contient désormais une première scène URP, une caméra assise et les outils de tests/builds. Le Player Mac a été lancé et le paquet Windows produit au plan 01-01 ; réseau et vocal restent à implémenter. Le nom définitif du jeu reste ouvert.
 
 ## Constraints
 

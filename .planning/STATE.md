@@ -4,19 +4,19 @@ milestone: v1.0
 milestone_name: milestone
 status: executing
 stopped_at: Phase 1 planned and checked — six plans ready; no Unity implementation.
-last_updated: "2026-09-25T15:20:03.832Z"
-last_activity: 2026-09-25 -- Phase 01 execution started
+last_updated: "2026-09-25T15:38:13.171Z"
+last_activity: 2026-09-25
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 6
-  completed_plans: 0
+  completed_plans: 1
   percent: 0
 ---
 
 # Project State
 
-**Statut : exécution autorisée des plans 01-01 à 01-03 jusqu’à une démo Mac observable ; démarrage de 01-01.**
+**Statut : exécution autorisée des plans 01-01 à 01-03 jusqu’à une démo Mac observable ; 01-01 terminé, 01-02 en cours.**
 
 ## Project Reference
 
@@ -28,13 +28,13 @@ See: .planning/PROJECT.md (updated 2026-09-25)
 ## Current Position
 
 Phase: 01 (Prendre place autour du feu) — EXECUTING
-Plan: 1 of 6
-Status: Executing Phase 01
-Last activity: 2026-09-25 -- Phase 01 execution started
+Plan: 2 of 6
+Status: Ready to execute
+Last activity: 2026-09-25
 
 Progress: [░░░░░░░░░░] 0%
 
-Unity 6000.3.17f1 avec URP est retenu. Le créateur a confirmé un PC Windows de test ; les premiers Players viseront Windows x64 et macOS Apple silicon. Les services réseau/vocal restent à choisir aux phases correspondantes. Aucun projet Unity n’est implémenté. Les six exigences et les 17 décisions de phase 1 sont couvertes par les plans contrôlés.
+Unity 6000.3.17f1 avec URP est retenu. Le créateur a confirmé un PC Windows de test ; les premiers Players viseront Windows x64 et macOS Apple silicon. Les services réseau/vocal restent à choisir aux phases correspondantes. Le projet Unity et le Player Mac existent depuis 01-01 ; le build Windows est produit mais n’a pas été exécuté sur Windows. Les six exigences et les 17 décisions de phase 1 sont couvertes par les plans contrôlés.
 
 ## Performance Metrics
 
@@ -48,7 +48,7 @@ Unity 6000.3.17f1 avec URP est retenu. Le créateur a confirmé un PC Windows de
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| Phase 1 — prête à exécuter | 0/6 | - | - |
+| Phase 1 — exécution en cours | 1/6 | - | - |
 
 **Recent Trend:**
 
@@ -79,6 +79,8 @@ Le brief `docs/art/VILLAGE-BRIEF.md` reprend les choix approuvés : place centra
 
 ### Blockers/Concerns
 
+- Contrôle UI natif du Player tenté après 01-01 : le Mac est verrouillé ; ne pas tenter de contourner ce verrou. Les tests automatisés et la production d’assets continuent ; essai souris réel à présenter lorsque la démo sera prête et le Mac déverrouillé.
+
 - À éprouver pendant l’exécution de phase 1 : licence Unity, ajout du module Windows Mono, export Generic réel, qualité de l’assise/vêtements et du corps en vue à 360°, mesures à 6/12, lancements Mac/Windows. Ces risques disposent de tâches et de preuves prévues ; aucun test n’est encore passé. Le rendu des yeux fermés est différé.
 - Avant phases 2–3 : réseau/hébergement, invitations et prérequis, politique de déconnexion et départ de l'hôte, compositions Villageois/Loups et anomalies du cycle/vote. La phase 3 proposée refuse les rôles encore indisponibles.
 - Avant phase 4 : compositions parmi les cinq types de rôles, multiplicité des pouvoirs, potions concurrentes, révocation des accès, présentation de la nuit et point de vue des morts.
@@ -95,4 +97,4 @@ Aucun jalon antérieur clôturé. Les autres rôles, les ressources artistiques 
 Last session: 2026-09-25T15:13:37.588Z
 Stopped at: Phase 1 planned and checked — six plans ready; no Unity implementation.
 Resume file: .planning/phases/01-prendre-place-autour-du-feu/01-01-PLAN.md
-Next action: Réaliser 01-01, puis 01-02 et 01-03 séquentiellement ; montrer la démo Mac et ses captures avant toute suite. Ne pas attribuer au créateur une validation artistique qu’il n’a pas encore donnée.
+Next action: Terminer 01-02 puis 01-03 séquentiellement ; montrer la démo Mac et ses captures avant toute suite. Ne pas attribuer au créateur une validation artistique qu’il n’a pas encore donnée.

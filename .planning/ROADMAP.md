@@ -1,7 +1,7 @@
 # Roadmap: Loup-Garou 3D — premier jalon jouable
 
-**Statut : feuille de route approuvée par le créateur le 25 septembre 2026 ; phase 1 planifiée et contrôlée, prête à exécuter un plan à la fois. Aucune implémentation commencée.**
-**Workflow status:** phase 1 ready to execute — 0/6 plans completed
+**Statut : feuille de route approuvée par le créateur le 25 septembre 2026 ; phase 1 en cours : premier Player Mac lancé et build Windows produit ; adaptation du personnage assis en cours.**
+**Workflow status:** phase 1 in progress — 1/6 plans completed
 **Granularity:** standard
 
 ## Overview
@@ -33,11 +33,11 @@ Les 41 exigences de [REQUIREMENTS.md](REQUIREMENTS.md) et leur répartition ci-d
   3. Dans la vue à la première personne, le joueur peut orienter son regard autour du feu et reste à sa place assise fixe. Pour un effectif configuré localement de 6 à 12, il existe exactement autant de bancs et de places que de participants prévus ; les vues à 6 et à 12 permettent de distinguer les personnages autour du feu.
   4. Le créateur dispose des sources Blender modifiables des éléments visuels introduits et une modification de la source peut être réexportée et vue dans Unity.
   5. Les modèles et textures introduits suivent le parcours de création du projet, avec sources et provenance conservées ; aucun modèle de pack ou texture de banque n'est intégré. Le personnage GLB fourni constitue l'exception autorisée pour le prototype et reste documenté comme base importée retravaillée dans Blender.
-**Plans:** 6 plans, exécution séquentielle ; aucun exécuté
+**Plans:** 1/6 plans executed
 
 **Étape 1 — démarrage**
 
-- [ ] 01-01-PLAN.md — Premier Player Unity, entrée et outils de test/build.
+- [x] 01-01-PLAN.md — Premier Player Unity, entrée et outils de test/build.
 **Étape 2 — après achèvement de l’étape 1**
 
 - [ ] 01-02-PLAN.md — Personnage assis, banc/feu et aller-retour Blender ; revue de l’assise.
