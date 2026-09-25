@@ -1,0 +1,158 @@
+# Roadmap: Loup-Garou 3D — premier jalon jouable
+
+**Statut : feuille de route approuvée par le créateur le 25 septembre 2026 ; phase 1 en discussion, aucune implémentation commencée.**
+**Workflow status:** phase 1 discussion
+**Granularity:** standard
+
+## Overview
+
+Ce jalon doit permettre à 6 à 12 amis sur Windows et macOS de terminer une partie privée avec les cinq types de rôles retenus et les communications convenues. La progression proposée rend d'abord la scène accessible, puis réunit les joueurs, livre une première partie complète Villageois/Loups-Garous, ajoute les pouvoirs, puis le vocal et la recette entre amis. Il s'agit d'un jalon de tests, pas de la publication commerciale Steam.
+
+Les 41 exigences de [REQUIREMENTS.md](REQUIREMENTS.md) et leur répartition ci-dessous sont approuvées. Unity est confirmé ; sa version, les services réseau/vocal et les plans détaillés restent à définir. La discussion de phase 1 est engagée ; elle prépare sa planification avant l'exécution.
+
+## Phases
+
+- [ ] **Phase 1: Prendre place autour du feu** - Lancer le jeu sur les deux plateformes et regarder autour de soi depuis sa place assise.
+- [ ] **Phase 2: Réunir ses amis dans un salon privé** - Créer et rejoindre le même salon par code ou invitation, se voir et percevoir les directions de regard.
+- [ ] **Phase 3: Terminer une première partie Villageois et Loups-Garous** - Jouer le cycle complet avec secrets, votes, Capitaine et résultat.
+- [ ] **Phase 4: Jouer avec les cinq rôles et leurs permissions** - Ajouter Voyante, Sorcière et Petite Fille ainsi que les compositions et présentations correspondantes.
+- [ ] **Phase 5: Parler ensemble selon son état dans la partie** - Intégrer le vocal des vivants, celui des morts et l'option de silence nocturne.
+- [ ] **Phase 6: Valider le jalon entre amis sur les deux plateformes** - Terminer et documenter des parties mixtes à 6 et à 12 joueurs.
+
+## Phase Details
+
+### Phase 1: Prendre place autour du feu
+
+**Goal:** Un testeur Windows ou macOS peut ouvrir le jeu et découvrir la scène à la première personne depuis sa place autour du feu.
+**Mode:** mvp
+**Depends on:** Nothing (first phase)
+**Requirements:** PLAT-01, PLAT-02, SCENE-01, SCENE-03, ART-01, ART-02
+**Success Criteria** (what must be TRUE):
+  1. Un testeur Windows lance une version autonome du jeu sans installer Unity.
+  2. Un testeur macOS lance une version autonome du jeu sans installer Unity.
+  3. Dans la vue à la première personne, le joueur peut orienter son regard autour du feu et reste à sa place assise fixe. Pour un effectif configuré localement de 6 à 12, il existe exactement autant de bancs et de places que de participants prévus ; les vues à 6 et à 12 permettent de distinguer les personnages autour du feu.
+  4. Le créateur dispose des sources Blender modifiables des éléments visuels introduits et une modification de la source peut être réexportée et vue dans Unity.
+  5. Les modèles et textures introduits suivent le parcours de création du projet, avec sources et provenance conservées ; aucun modèle de pack ou texture de banque n'est intégré. Le personnage GLB fourni constitue l'exception autorisée pour le prototype et reste documenté comme base importée retravaillée dans Blender.
+**Plans:** TBD
+**UI hint:** yes
+
+Au début de cette phase, poursuivre la **DA médiévale stylisée approuvée** : personnages expressifs, feu chaleureux et village mystérieux. La première planche est la référence artistique approuvée ; le personnage actuel dans `art/blender/personnage-rig-v02/` est la base à conserver et à préparer pour Unity. Les anciens essais procéduraux rejetés ne constituent plus la base du personnage. Le concept de village et son [brief](../docs/art/VILLAGE-BRIEF.md) sont des propositions à préciser : détailler d'abord le feu, les bancs et les façades visibles depuis la place, avec de la profondeur vers le reste du village. La finition artistique définitive est ultérieure ; un décor visuellement vaste n'ajoute pas de déplacement libre au périmètre.
+
+À préciser avant les plans : version Unity, machines et architectures macOS visées, procédure de distribution de test, ressources provisoires utilisables et leurs droits.
+
+Blender est l'outil de création retenu : suivre [le parcours des assets](../docs/art/ASSET-WORKFLOW.md), y compris l'exception documentée du personnage fourni. Les exigences de sources modifiables et de provenance s'appliquent aussi aux assets ajoutés dans les phases suivantes. Les modules créés pour le projet peuvent être réutilisés.
+
+### Phase 2: Réunir ses amis dans un salon privé
+
+**Goal:** Un groupe d'amis peut se retrouver dans le même salon privé, vérifier qui est présent et percevoir les directions de regard des autres avatars autour du feu avant la partie.
+**Mode:** mvp
+**Depends on:** Phase 1
+**Requirements:** LOBBY-01, LOBBY-02, LOBBY-03, LOBBY-04, SCENE-04
+**Success Criteria** (what must be TRUE):
+  1. Un joueur crée un salon privé, obtient son code et un ami rejoint ce salon avec ce code.
+  2. Un code invalide ou un salon indisponible produit un message explicite dans l'interface.
+  3. Un joueur partage une invitation et son ami l'utilise pour rejoindre le salon correspondant.
+  4. Tous les participants voient la même liste de présence ; un treizième participant joueur ne peut pas entrer.
+  5. Pour 6 à 12 participants connectés, les clients partagent la même disposition des bancs et la même association joueur/place. Quand un joueur regarde successivement deux autres participants, un observateur distingue vers lequel il se tourne grâce à la tête et au cou de l'avatar. Les mouvements sont cohérents entre les clients ; ce contrôle est repris avec les permissions de visibilité lors de l'ajout du cycle et des pouvoirs.
+**Plans:** TBD
+**UI hint:** yes
+
+À préciser avant les plans : transport, hébergement, services, prérequis et coûts éventuels, mécanisme d'invitation et éventuel recours à Steam. Définir la politique de déconnexion et de départ de l'hôte avant ce premier flux réseau, puis ses conséquences en partie avant la phase 3. Ni reconnexion ni migration de l'hôte ne sont implicitement promises.
+
+### Phase 3: Terminer une première partie Villageois et Loups-Garous
+
+**Goal:** De 6 à 12 amis peuvent terminer une partie privée complète avec Villageois et Loups-Garous, en suivant les règles du plugin et en préservant leurs secrets.
+**Mode:** mvp
+**Depends on:** Phase 2
+**Requirements:** LOBBY-06, GAME-01, GAME-02, GAME-03, GAME-04, VOTE-01, VOTE-02, VOTE-03, VOTE-04, END-01, END-02, ROLE-01, ROLE-02, TEXT-01, SECRET-01, SECRET-03
+**Success Criteria** (what must be TRUE):
+  1. L'hôte lance la même partie pour 6 à 12 participants avec une composition valide limitée aux Villageois et Loups-Garous. Les cartes sont attribuées aléatoirement selon cette composition ; chacun consulte la sienne et aucun destinataire non autorisé ne reçoit de rôle caché, de résultat privé ou de contenu secret, même masqué à l'écran. Le Villageois n'a ni pouvoir ni tour nocturne individuel.
+  2. Tous suivent la première nuit puis l'alternance nuit, aube et vote diurne sans débat chronométré ajouté. Pendant leur tour, les loups se concertent par texte et choisissent collectivement leur cible selon la référence. Les vivants écrivent dans le canal commun aux phases autorisées ; les morts le lisent sans y écrire et utilisent leur canal réservé.
+  3. L'absence d'action déclenche l'expiration prévue sans bloquer la partie ; les victimes nocturnes meurent une seule fois à l'aube après résolution et leur rôle est révélé selon la référence. Les tentatives hors tour, venant d'un mort, visant une cible interdite ou répétant une action résolue sont refusées sans effet ou consommation supplémentaire.
+  4. Un vivant choisit, change ou annule sa cible de vote, et les observateurs autorisés voient le changement. L'élection du Capitaine, son remplacement après sa mort et le vote d'élimination respectent délais, pluralité, absence de vote et égalités de la référence ; le Capitaine départage sans voix double.
+  5. Chaque joueur consulte l'issue et les gagnants, y compris les morts du camp vainqueur. Seule l'élimination du camp adverse donne la victoire ; l'absence des deux camps donne l'égalité, la seule parité numérique ne termine pas la partie et aucun tour ne redémarre après sa fin.
+**Plans:** TBD
+**UI hint:** yes
+
+Restriction de cette tranche : seules les compositions Villageois/Loups-Garous validées pour 6 à 12 joueurs sont proposées et acceptées. Aucun rôle non encore disponible ne peut être sélectionné ou lancé. Le choix complet parmi les cinq types de rôles relève exclusivement de LOBBY-05 en phase 4. Les échanges de cette première tranche sont textuels ; le vocal intégré arrive en phase 5.
+
+À préciser avant les plans : compositions de cette tranche, conséquences des déconnexions, cas de votes résiduels et autres anomalies touchant le cycle, les votes ou la résolution. La protection des informations et le refus des actions illégitimes sont acquis dès cette phase et doivent être conservés lors de chaque extension.
+
+### Phase 4: Jouer avec les cinq rôles et leurs permissions
+
+**Goal:** Le groupe peut choisir une composition autorisée parmi les cinq types de rôles et vivre leurs pouvoirs sans recevoir d'informations réservées à d'autres joueurs.
+**Mode:** mvp
+**Depends on:** Phase 3
+**Requirements:** LOBBY-05, ROLE-03, ROLE-04, ROLE-05, TEXT-02, SCENE-02, SECRET-02
+**Success Criteria** (what must be TRUE):
+  1. L'hôte choisit une composition autorisée parmi Villageois, Loup-Garou, Voyante, Sorcière et Petite Fille, sans obligation de les inclure tous. Le total correspond aux participants ; une composition invalide empêche le lancement avec une explication.
+  2. Chaque nuit, la Voyante peut consulter le rôle d'un autre vivant ; elle seule reçoit ce résultat et l'expiration sans choix ne lui donne aucune information.
+  3. La Sorcière dispose d'une potion de vie et d'une potion de mort pour toute la partie, utilise au maximum une potion par tour ou s'abstient, avec les cibles et délais prévus par la référence.
+  4. La Petite Fille vivante lit les messages des loups sous pseudonymes pendant leur tour, sans écrire, voir leurs identités ou recevoir leurs annonces de vote réservées. Pour tous les joueurs, les droits de lecture et d'écriture suivent phase et rôle ; tout accès exceptionnel cesse à sa fin ou à la mort du joueur.
+  5. La vue de chaque joueur ne montre les personnages et informations qu'aux moments autorisés par son rôle et son état. Aucun son, animation ou indicateur d'action secrète ne révèle son auteur ou sa cible à un joueur non autorisé.
+**Plans:** TBD
+**UI hint:** yes
+
+À préciser avant les plans : compositions complètes de 6 à 12 joueurs, multiplicité éventuelle des pouvoirs, interactions et anomalies liées aux potions concurrentes ou au nettoyage des accès textuels, présentation de la nuit, transitions et point de vue des morts. Les nouveaux pouvoirs s'insèrent dans le cycle et la résolution à l'aube existants, en conservant les garanties de confidentialité de la phase 3.
+
+### Phase 5: Parler ensemble selon son état dans la partie
+
+**Goal:** Les joueurs peuvent discuter en vocal pendant la partie, avec les permissions des vivants et des morts et le réglage nocturne convenus.
+**Mode:** mvp
+**Depends on:** Phase 4
+**Requirements:** VOICE-01, VOICE-02, VOICE-03, VOICE-04, VOICE-05, VOICE-06
+**Success Criteria** (what must be TRUE):
+  1. Par défaut, les vivants parlent et s'entendent le jour comme la nuit, y compris lorsque leur personnage dort.
+  2. Chaque joueur peut couper puis réactiver son microphone dans le jeu et voir son état dans l'interface.
+  3. L'hôte peut activer avant le lancement « Couper le vocal pendant la nuit », désactivé par défaut ; ce réglage coupe le vocal principal la nuit et le rétablit le jour.
+  4. Après son élimination, un joueur continue à entendre les vivants lorsque leur vocal est ouvert et peut parler avec les morts dans un canal inaudible aux vivants.
+  5. À la fin de la partie, morts et vivants se retrouvent dans le même vocal commun.
+**Plans:** TBD
+**UI hint:** yes
+
+À préciser avant les plans : service vocal, transmission et contrôles, comportement sans microphone, écoute simultanée des vivants et des morts et interaction avec l'option nocturne. Le vocal n'introduit pas de canal secret pour les loups ; leurs échanges secrets restent textuels. Les révélations et réactions volontaires des joueurs dans le vocal commun restent possibles.
+
+### Phase 6: Valider le jalon entre amis sur les deux plateformes
+
+**Goal:** Un groupe d'amis mêlant Windows et macOS peut terminer les parties de référence à 6 et à 12 joueurs avec des résultats cohérents et des preuves conservées.
+**Mode:** mvp
+**Depends on:** Phase 5
+**Requirements:** PLAY-01
+**Success Criteria** (what must be TRUE):
+  1. Un groupe mêlant Windows et macOS termine une partie privée à 6 joueurs ; les clients s'accordent sur les votes, les morts et le résultat, et les preuves de l'essai sont conservées.
+  2. Un groupe mêlant Windows et macOS termine une partie privée à 12 joueurs avec le même accord entre clients et des preuves conservées.
+**Plans:** TBD
+
+Avant la recette, préciser les machines et personnes disponibles et la forme des preuves. Cette phase vérifie transversalement les capacités livrées, sans réaffecter leurs exigences ni attendre la recette finale pour les vérifier. Elle n'inclut ni publication Steam finale ni finition artistique définitive ; la direction visuelle aura été discutée dès la phase 1.
+
+## Coverage
+
+Les exigences sont affectées à la phase qui en livre le périmètre complet. Une capacité peut être amorcée dans une tranche précédente et doit rester vraie ensuite ; cela ne crée pas une seconde affectation.
+
+| Phase | Exigences affectées |
+|-------|---------------------|
+| 1 | 6 |
+| 2 | 5 |
+| 3 | 16 |
+| 4 | 7 |
+| 5 | 6 |
+| 6 | 1 |
+| **Total** | **41/41** |
+
+Aucune exigence orpheline ou affectée deux fois. La table détaillée se trouve dans la section Traceability de [REQUIREMENTS.md](REQUIREMENTS.md). Cette couverture documentaire approuvée ne constitue pas une validation fonctionnelle ; les plans et leur vérification viennent ensuite.
+
+## Progress
+
+Ordre approuvé : 1 → 2 → 3 → 4 → 5 → 6, avec discussion et planification interactives avant chaque phase.
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 1. Prendre place autour du feu | 0/TBD | Discussion | - |
+| 2. Réunir ses amis dans un salon privé | 0/TBD | Not started | - |
+| 3. Terminer une première partie Villageois et Loups-Garous | 0/TBD | Not started | - |
+| 4. Jouer avec les cinq rôles et leurs permissions | 0/TBD | Not started | - |
+| 5. Parler ensemble selon son état dans la partie | 0/TBD | Not started | - |
+| 6. Valider le jalon entre amis sur les deux plateformes | 0/TBD | Not started | - |
+
+---
+*Dernière mise à jour : 2026-09-25 — exigences et feuille de route approuvées par le créateur (« oui ») ; discussion de phase 1 engagée.*

@@ -1,6 +1,6 @@
 # Périmètre du premier jalon jouable
 
-**Statut :** périmètre et cinq types de rôles approuvés par le créateur le 25 septembre 2026 (« non vas-y »). Les exigences détaillées et la feuille de route restent à relire ensemble.
+**Statut :** périmètre et cinq types de rôles approuvés par le créateur le 25 septembre 2026 (« non vas-y »). Les 41 exigences détaillées et la feuille de route en six phases ont ensuite été approuvées (« oui ») ; la discussion de phase 1 peut commencer.
 **Base approuvée :** [PROJECT.md](../PROJECT.md).
 
 ## Objectif retenu

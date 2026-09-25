@@ -1,6 +1,6 @@
 # Loup-Garou 3D — nom de travail
 
-> Cadrage validé par le créateur le 25 septembre 2026. L’architecture et la composition du premier jalon restent à définir. Cette validation ne lance pas le développement Unity.
+> Cadrage, cinq types de rôles, 41 exigences et feuille de route en six phases approuvés par le créateur le 25 septembre 2026. La phase 1 entre en discussion. L’architecture et les compositions des parties restent à définir ; aucune fonctionnalité Unity n'est encore livrée.
 
 ## What This Is
 
@@ -10,9 +10,11 @@ La première version jouable accueille de 6 à 12 joueurs dans des parties priv�
 
 Les cinq types de rôles retenus pour ce premier jalon sont Villageois, Loup-Garou, Voyante, Sorcière et Petite Fille, avec la fonction de Capitaine. Les compositions exactes selon le nombre de joueurs restent à définir.
 
-La direction artistique choisie est **médiévale stylisée**, avec des personnages expressifs, un feu chaleureux et un village mystérieux. La direction de la [première planche](../docs/art/concepts/01-personnage-et-feu-prompt.md), notamment le personnage assis sur un banc autour du feu, est approuvée. Un [premier essai Blender modifiable](../art/blender/campfire-study-v01/README.md) concrétise les volumes et la pose ; il reste à affiner et à préparer pour le jeu. La représentation de la nuit et les détails des assets restent à définir progressivement.
+La direction artistique choisie est **médiévale stylisée**, avec des personnages expressifs, un feu chaleureux et un village mystérieux. La direction de la [première planche](../docs/art/concepts/01-personnage-et-feu-prompt.md), notamment le personnage assis sur un banc autour du feu, est approuvée. Après rejet des essais procéduraux, le [personnage fourni puis articulé dans Blender](../art/blender/personnage-rig-v02/README.md) devient la base de travail. Le mouvement tête/cou est prioritaire pour voir vers qui les autres joueurs regardent ; les yeux indépendants et les expressions restent à développer ultérieurement. La représentation de la nuit et les détails des assets restent à définir progressivement.
 
-Les assets visuels seront créés à partir de zéro dans Blender : personnages, décors, objets et textures originaux, avec conservation des fichiers modifiables pour les retours du créateur. Le [parcours de production](../docs/art/ASSET-WORKFLOW.md) précise la proposition d'itération et de transfert vers Unity.
+Le village doit donner une impression d'espace autour de la place et présenter autant de bancs que de participants, entre 6 et 12. Le [brief du décor](../docs/art/VILLAGE-BRIEF.md) et son concept d'ambiance sont préparés ; le village 3D reste à créer. Les façades et rues visibles depuis le feu seront détaillées progressivement, dans le cadre du jeu à place assise fixe.
+
+Le choix initial était de créer les assets à partir de zéro dans Blender, avec conservation des sources modifiables. Après avoir rejeté les deux premiers essais procéduraux, le créateur a fourni un personnage GLB généré à partir des références et autorisé un essai d’allègement et d’animation dans Blender. Cette base importée est une exception explicitement autorisée pour le prototype ; elle ne doit pas être présentée comme intégralement modelée de zéro. Le [parcours de production](../docs/art/ASSET-WORKFLOW.md) conserve l’historique et les limites de cette expérience.
 
 ## Core Value
 
@@ -29,6 +31,8 @@ Aucune fonctionnalité livrée ou testée en jeu à ce stade. Les choix de conce
 - [ ] Construire le jeu avec Unity pour Windows et macOS, avec Steam comme destination de publication.
 - [ ] Permettre des parties privées de 6 à 12 joueurs avec invitations et codes de salon.
 - [ ] Présenter le jeu à la première personne, depuis une place assise fixe autour du feu, en permettant de regarder autour de soi.
+- [ ] Adapter le nombre de bancs et de places aux 6 à 12 participants.
+- [ ] Rendre la direction du regard des avatars perceptible par les autres joueurs lorsque la visibilité l'autorise.
 - [ ] Adapter la visibilité des personnages et des informations aux phases et aux droits de chaque rôle.
 - [ ] Permettre une partie complète : attribution des rôles, phases nocturnes, actions, discussions, votes, éliminations et fin de partie.
 - [ ] Utiliser l'ensemble de la référence du plugin pour définir les règles et cas particuliers ; fixer séparément l'ordre d'introduction des rôles.
@@ -39,7 +43,7 @@ Aucune fonctionnalité livrée ou testée en jeu à ce stade. Les choix de conce
 - [ ] Permettre aux morts d'entendre les vivants et de discuter dans un vocal réservé aux morts, inaudible aux vivants.
 - [ ] Réunir tous les joueurs dans le vocal commun à la fin de la partie.
 
-Cette liste décrit le cap produit. Elle ne signifie pas que tous les rôles seront livrés dans le premier jalon ; les exigences détaillées et leur répartition restent à définir ensemble.
+Cette liste décrit le cap produit. Le premier jalon livre les cinq types de rôles retenus ; les exigences détaillées et leur répartition dans REQUIREMENTS.md et ROADMAP.md sont approuvées. Les autres rôles viennent ultérieurement.
 
 ### Out of Scope
 
@@ -56,7 +60,7 @@ L'étude du plugin a été demandée pour éviter de redéfinir ses règles à p
 
 Cette étude est statique : aucun test en jeu Minecraft n'a été effectué. Les anomalies identifiées ne sont pas des exigences approuvées. Les règles du vocal intégré constituent un ajout propre au projet Unity.
 
-Le dépôt contient les documents de conception, une première référence visuelle et un essai Blender avec ses scripts et matériaux originaux. Aucun projet Unity, système réseau ou service vocal n'a encore été implémenté. Le nom définitif du jeu reste ouvert.
+Le dépôt contient les documents de conception, les références visuelles, les essais Blender archivés et le personnage GLB fourni puis articulé avec ses sources modifiables. Le brief et le concept du village sont préparés. Aucun projet Unity, système réseau ou service vocal n'a encore été implémenté. Le nom définitif du jeu reste ouvert.
 
 ## Constraints
 
@@ -74,14 +78,15 @@ Les choix sont confirmés par le créateur ; leur résultat pratique reste à é
 
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
-| Unity, Windows/macOS, cible Steam | Créer un jeu indépendant accessible sur les deux plateformes | Confirmé ; à tester |
+| Unity, Windows/macOS, cible Steam | Créer un jeu indépendant accessible sur les deux plateformes ; choix maintenu après comparaison avec Unreal | Reconfirmé le 25 septembre 2026 ; version Unity à choisir et compatibilité à tester |
 | Parties privées de 6 à 12 joueurs | Commencer avec des groupes d'amis | Confirmé ; à tester |
 | Invitations et codes de salon | Faciliter le regroupement des amis | Confirmé ; mécanisme technique ouvert |
 | Première personne, place assise fixe autour du feu | Vivre la partie depuis son personnage et regarder les autres | Confirmé ; à tester |
 | Fonctionnement du plugin comme référence complète | Préserver la richesse des rôles et des interactions | Confirmé ; ordre de réalisation ouvert |
 | Cinq rôles : Villageois, Loup-Garou, Voyante, Sorcière et Petite Fille | Éprouver une partie complète et plusieurs formes de pouvoirs et de confidentialité | Confirmé le 25 septembre 2026 ; compositions à préciser |
 | DA médiévale stylisée, personnages expressifs, feu chaleureux, village mystérieux | Donner une identité visuelle cohérente à l'expérience conviviale de déduction | Direction et première planche confirmées le 25 septembre 2026 ; détails à affiner |
-| Assets visuels originaux créés dans Blender avec sources conservées | Maîtriser les éléments du jeu et pouvoir les modifier selon les retours du créateur | Choix confirmé le 25 septembre 2026 ; premier essai modifiable réalisé, finition et préparation au jeu à venir |
+| Assets visuels créés dans Blender avec sources conservées, exception documentée pour le personnage GLB fourni | Maîtriser les éléments du jeu et pouvoir les modifier selon les retours du créateur | Choix confirmé le 25 septembre 2026 ; personnage importé articulé utilisé comme base, finition et préparation au jeu à venir |
+| Bancs adaptés aux 6 à 12 participants et regard lisible sur les avatars visibles | Préserver la convivialité et permettre de percevoir vers qui les autres joueurs regardent | Demandes confirmées ; contrôles dans Unity et synchronisation à réaliser |
 | Vocal ouvert aux vivants, jour et nuit | Maintenir l'ambiance collective et les moments drôles | Confirmé ; à tester |
 | Silence nocturne optionnel, désactivé par défaut | Permettre aux groupes de choisir une partie silencieuse la nuit | Confirmé ; à tester |
 | Communications secrètes textuelles | Préserver les informations autorisées et l'anonymat nécessaire à certains pouvoirs | Confirmé ; à tester |

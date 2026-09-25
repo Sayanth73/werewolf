@@ -3,7 +3,7 @@
 ## Projet et progression
 - Jeu Unity 3D de Loup-Garou pour Windows et macOS, avec Steam comme cible.
 - Lire `.planning/PROJECT.md` pour le cadrage approuvé et `docs/REFERENCE-LOUPGAROU.md` pour la référence du plugin avant de cadrer une phase.
-- Suivre GSD de façon interactive, une étape à la fois. L'audit du plugin, le cadrage, les préférences de workflow et les cinq rôles du premier jalon sont validés ; les exigences détaillées et la feuille de route sont proposées dans `.planning/REQUIREMENTS.md` et `.planning/ROADMAP.md`, en attente de revue.
+- Suivre GSD de façon interactive, une étape à la fois. L'audit du plugin, le cadrage, les préférences de workflow, les cinq rôles, les 41 exigences de `.planning/REQUIREMENTS.md` et les six phases de `.planning/ROADMAP.md` sont approuvés le 25 septembre 2026. Étape actuelle : discuter la phase 1 « Prendre place autour du feu », puis la planifier avant exécution.
 - Aucun code Unity n'est demandé à ce stade. Ne pas lancer l'implémentation ni installer Unity avant une demande liée à la phase correspondante.
 
 ## Répartition des modèles
@@ -22,3 +22,5 @@
 - Le périmètre dans `.planning/research/FIRST-MILESTONE-PROPOSAL.md` est approuvé avec Villageois, Loup-Garou, Voyante, Sorcière et Petite Fille. Les compositions exactes restent à définir.
 - La DA choisie est médiévale stylisée : personnages expressifs, feu chaleureux, village mystérieux. Le créateur a approuvé la direction de la première planche, particulièrement le personnage assis sur le banc autour du feu. Un premier essai Blender est conservé dans `art/blender/campfire-study-v01/` ; il sert à examiner les volumes et la pose, sans valoir validation d'un asset final ni démarrage d'une phase Unity.
 - Créer les assets visuels originaux dans Blender et conserver les sources modifiables ; pas de packs ni de textures de banque dans le parcours retenu. Voir `docs/art/ASSET-WORKFLOW.md`. L'apparence publique des avatars ne révèle pas les rôles secrets.
+- Mise à jour artistique : les essais procéduraux Blender v01 et v02 ont été rejetés. Le créateur a ensuite fourni `fe0de09cab0d9897136d2a88286e35b6.glb` et autorisé un prototype allégé et animé dans `art/blender/personnage-anime-v01/`. Cette autorisation permet de retravailler ce GLB dans Blender ; ne pas le présenter comme une création intégralement modelée à partir de zéro, ni comme un asset final approuvé.
+- Priorité d'animation : autour du feu, les autres joueurs doivent distinguer vers qui un personnage regarde. Le prototype debout dans `art/blender/personnage-rig-v02/` ajoute un squelette et une cible pour la tête et le cou. Les yeux intégrés au maillage ne sont pas encore articulés séparément. Conserver les versions sources et avancer depuis ce personnage sans recommencer sa direction artistique sans demande.
