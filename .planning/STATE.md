@@ -3,20 +3,20 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Phase 1 planned and checked — six plans ready; no Unity implementation.
-last_updated: "2026-09-25T15:38:13.171Z"
+stopped_at: Plans 01-01 et 01-02 vérifiés ; plan 01-03 en cours vers la démo Mac autorisée.
+last_updated: "2026-09-25T16:14:16.554Z"
 last_activity: 2026-09-25
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 6
-  completed_plans: 1
+  completed_plans: 2
   percent: 0
 ---
 
 # Project State
 
-**Statut : exécution autorisée des plans 01-01 à 01-03 jusqu’à une démo Mac observable ; 01-01 terminé, 01-02 en cours.**
+**Statut : exécution autorisée des plans 01-01 à 01-03 jusqu’à une démo Mac observable ; 01-01 et 01-02 terminés, 01-03 en cours.**
 
 ## Project Reference
 
@@ -28,8 +28,8 @@ See: .planning/PROJECT.md (updated 2026-09-25)
 ## Current Position
 
 Phase: 01 (Prendre place autour du feu) — EXECUTING
-Plan: 2 of 6
-Status: Ready to execute
+Plan: 3 of 6
+Status: Executing plan 01-03
 Last activity: 2026-09-25
 
 Progress: [░░░░░░░░░░] 0%
@@ -40,20 +40,20 @@ Unity 6000.3.17f1 avec URP est retenu. Le créateur a confirmé un PC Windows de
 
 **Velocity:**
 
-- Total plans completed: 0
-- Average duration: Non applicable — aucune exécution
-- Total execution time: 0 hours
+- Total plans completed: 2
+- Average duration: 24 min
+- Total execution time: 0.8 hours (plans terminés)
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| Phase 1 — exécution en cours | 1/6 | - | - |
+| Phase 1 — exécution en cours | 2/6 | 48 min | 24 min |
 
 **Recent Trend:**
 
-- Last 5 plans: Aucun
-- Trend: Non applicable
+- Last completed plans: 01-01 — 15 min ; 01-02 — 33 min
+- Trend: Première tranche exécutée
 
 ## Accumulated Context
 
@@ -81,7 +81,7 @@ Le brief `docs/art/VILLAGE-BRIEF.md` reprend les choix approuvés : place centra
 
 - Contrôle UI natif du Player tenté après 01-01 : le Mac est verrouillé ; ne pas tenter de contourner ce verrou. Les tests automatisés et la production d’assets continuent ; essai souris réel à présenter lorsque la démo sera prête et le Mac déverrouillé.
 
-- À éprouver pendant l’exécution de phase 1 : licence Unity, ajout du module Windows Mono, export Generic réel, qualité de l’assise/vêtements et du corps en vue à 360°, mesures à 6/12, lancements Mac/Windows. Ces risques disposent de tâches et de preuves prévues ; aucun test n’est encore passé. Le rendu des yeux fermés est différé.
+- Licence Unity, module Windows Mono, premier test PlayMode et builds Mac/Windows vérifiés au plan 01-01 ; Player Mac lancé avec capture réelle. Plan 01-02 : assise, cinq clips Generic, textures et roundtrip Blender/Unity vérifiés, originaux inchangés. Restent à éprouver : corps en vue à 360°, cercle à 6/12 et lancement sur un vrai PC Windows ; avis artistique du créateur toujours attendu. Le rendu des yeux fermés est différé.
 - Avant phases 2–3 : réseau/hébergement, invitations et prérequis, politique de déconnexion et départ de l'hôte, compositions Villageois/Loups et anomalies du cycle/vote. La phase 3 proposée refuse les rôles encore indisponibles.
 - Avant phase 4 : compositions parmi les cinq types de rôles, multiplicité des pouvoirs, potions concurrentes, révocation des accès, présentation de la nuit et point de vue des morts.
 - Avant phase 5 : service et contrôles vocaux, comportement sans micro, écoute simultanée et interaction avec le silence nocturne. Avant phase 6 : participants et machines disponibles pour la recette mixte à 6 et 12.
@@ -95,6 +95,6 @@ Aucun jalon antérieur clôturé. Les autres rôles, les ressources artistiques 
 ## Session Continuity
 
 Last session: 2026-09-25T15:13:37.588Z
-Stopped at: Phase 1 planned and checked — six plans ready; no Unity implementation.
-Resume file: .planning/phases/01-prendre-place-autour-du-feu/01-01-PLAN.md
-Next action: Terminer 01-02 puis 01-03 séquentiellement ; montrer la démo Mac et ses captures avant toute suite. Ne pas attribuer au créateur une validation artistique qu’il n’a pas encore donnée.
+Stopped at: Plans 01-01 et 01-02 vérifiés ; plan 01-03 en cours vers la démo Mac autorisée.
+Resume file: .planning/phases/01-prendre-place-autour-du-feu/01-03-PLAN.md
+Next action: Terminer 01-03 ; montrer la démo Mac et ses captures avant toute suite. Ne pas attribuer au créateur une validation artistique qu’il n’a pas encore donnée.

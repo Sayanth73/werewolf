@@ -48,7 +48,6 @@
   "mode": "interactive",
   "granularity": "standard",
   "model_overrides": {},
-  "branching_strategy": "phase",
   "quick_branch_template": null,
   "intel": {
     "enabled": false

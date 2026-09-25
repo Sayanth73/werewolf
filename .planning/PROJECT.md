@@ -1,6 +1,6 @@
 # Loup-Garou 3D — nom de travail
 
-> Cadrage, cinq types de rôles, 41 exigences et feuille de route en six phases approuvés par le créateur le 25 septembre 2026. La phase 1 est planifiée en six plans séquentiels contrôlés, prêts pour une exécution demandée étape par étape. L’architecture réseau/vocal et les compositions des parties restent à définir ; le premier Player Unity Mac est lancé et le paquet Windows compilé ; le personnage, le cercle et la recette complète restent à livrer.
+> Cadrage, cinq types de rôles, 41 exigences et feuille de route en six phases approuvés par le créateur le 25 septembre 2026. La phase 1 est planifiée en six plans séquentiels contrôlés ; les deux premiers sont exécutés, et le troisième est en cours pour la démo Mac autorisée. L’architecture réseau/vocal et les compositions des parties restent à définir ; le premier Player Unity Mac est lancé et le paquet Windows compilé ; le personnage assis est importé et vérifié ; le cercle et la recette complète restent à livrer.
 
 ## What This Is
 
@@ -24,7 +24,7 @@ Permettre à un groupe d'amis de vivre une partie complète de Loup-Garou, convi
 
 ### Validated
 
-Aucune fonctionnalité livrée ou testée en jeu à ce stade. Les choix de conception ci-dessous sont confirmés par le créateur, mais leur mise en œuvre reste à valider.
+Le plan 01-01 a vérifié le lancement d’un Player Mac, le rendu de Campfire et le regard assis avec entrée injectée. Un paquet Windows est construit, sans lancement Windows vérifié. La recette de la phase et l’avis artistique du créateur restent à recueillir ; aucune partie multijoueur n’est encore jouable.
 
 ### Active
 
@@ -78,7 +78,7 @@ Les choix sont confirmés par le créateur ; leur résultat pratique reste à é
 
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
-| Unity, Windows/macOS, cible Steam | Créer un jeu indépendant accessible sur les deux plateformes ; choix maintenu après comparaison avec Unreal | Moteur reconfirmé ; choix technique de phase 1 : 6000.3.17f1/URP, essais Apple silicon et Windows x64 encore à réaliser |
+| Unity, Windows/macOS, cible Steam | Créer un jeu indépendant accessible sur les deux plateformes ; choix maintenu après comparaison avec Unreal | 6000.3.17f1/URP éprouvé : Player Apple silicon lancé, paquet Windows x64 compilé ; essai réel Windows à réaliser |
 | Parties privées de 6 à 12 joueurs | Commencer avec des groupes d'amis | Confirmé ; à tester |
 | Invitations et codes de salon | Faciliter le regroupement des amis | Confirmé ; mécanisme technique ouvert |
 | Première personne, place assise fixe autour du feu | Vivre la partie depuis son personnage et regarder les autres | Confirmé ; à tester |

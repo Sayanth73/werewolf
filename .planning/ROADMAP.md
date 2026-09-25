@@ -1,7 +1,7 @@
 # Roadmap: Loup-Garou 3D — premier jalon jouable
 
-**Statut : feuille de route approuvée par le créateur le 25 septembre 2026 ; phase 1 en cours : premier Player Mac lancé et build Windows produit ; adaptation du personnage assis en cours.**
-**Workflow status:** phase 1 in progress — 1/6 plans completed
+**Statut : feuille de route approuvée par le créateur le 25 septembre 2026 ; phase 1 en cours : premier Player Mac lancé et build Windows produit ; personnage assis et roundtrip Blender vérifiés ; caméra/cercle en cours.**
+**Workflow status:** phase 1 in progress — 2/6 plans completed
 **Granularity:** standard
 
 ## Overview
@@ -28,28 +28,35 @@ Les 41 exigences de [REQUIREMENTS.md](REQUIREMENTS.md) et leur répartition ci-d
 **Depends on:** Nothing (first phase)
 **Requirements:** PLAT-01, PLAT-02, SCENE-01, SCENE-03, ART-01, ART-02
 **Success Criteria** (what must be TRUE):
+
   1. Un testeur Windows lance une version autonome du jeu sans installer Unity.
   2. Un testeur macOS lance une version autonome du jeu sans installer Unity.
   3. Dans la vue à la première personne, le joueur peut orienter son regard autour du feu et reste à sa place assise fixe. Pour un effectif configuré localement de 6 à 12, il existe exactement autant de bancs et de places que de participants prévus ; les vues à 6 et à 12 permettent de distinguer les personnages autour du feu.
   4. Le créateur dispose des sources Blender modifiables des éléments visuels introduits et une modification de la source peut être réexportée et vue dans Unity.
   5. Les modèles et textures introduits suivent le parcours de création du projet, avec sources et provenance conservées ; aucun modèle de pack ou texture de banque n'est intégré. Le personnage GLB fourni constitue l'exception autorisée pour le prototype et reste documenté comme base importée retravaillée dans Blender.
-**Plans:** 1/6 plans executed
+
+**Plans:** 2/6 plans executed
 
 **Étape 1 — démarrage**
 
 - [x] 01-01-PLAN.md — Premier Player Unity, entrée et outils de test/build.
+
 **Étape 2 — après achèvement de l’étape 1**
 
-- [ ] 01-02-PLAN.md — Personnage assis, banc/feu et aller-retour Blender ; revue de l’assise.
+- [x] 01-02-PLAN.md — Personnage assis, banc/feu et aller-retour Blender ; revue de l’assise.
+
 **Étape 3 — après achèvement de l’étape 2**
 
 - [ ] 01-03-PLAN.md — Corps visible, regard à 360° et cercle de 6 à 12 places.
+
 **Étape 4 — après achèvement de l’étape 3**
 
 - [ ] 01-04-PLAN.md — Place pavée, maisons à colombages, auberge et ruelles.
+
 **Étape 5 — après achèvement de l’étape 4**
 
 - [ ] 01-05-PLAN.md — Jour/nuit et transitions lumineuses progressives.
+
 **Étape 6 — après achèvement de l’étape 5**
 
 - [ ] 01-06-PLAN.md — Paquets de test, revue du rendu et essais Mac/Windows réels.
@@ -60,7 +67,7 @@ Les 41 exigences de [REQUIREMENTS.md](REQUIREMENTS.md) et leur répartition ci-d
 
 Au début de cette phase, poursuivre la **DA médiévale stylisée approuvée** : personnages expressifs, feu chaleureux et village mystérieux. La première planche est la référence artistique approuvée ; le personnage actuel dans `art/blender/personnage-rig-v02/` est la base à conserver et à préparer pour Unity. Les anciens essais procéduraux rejetés ne constituent plus la base du personnage. Le concept de village et son [brief](../docs/art/VILLAGE-BRIEF.md) sont des propositions à préciser : détailler d'abord le feu, les bancs et les façades visibles depuis la place, avec de la profondeur vers le reste du village. La finition artistique définitive est ultérieure ; un décor visuellement vaste n'ajoute pas de déplacement libre au périmètre.
 
-Choix techniques documentés dans [SKELETON.md](phases/01-prendre-place-autour-du-feu/SKELETON.md) et [01-RESEARCH.md](phases/01-prendre-place-autour-du-feu/01-RESEARCH.md) : Unity 6000.3.17f1/URP, premiers tests Apple silicon et Windows x64, exports Blender explicites et provenance conservée. Le module Windows Mono manque encore et sera ajouté à l’exécution ; licence, exports et compatibilité devront être réellement éprouvés.
+Choix techniques documentés dans [SKELETON.md](phases/01-prendre-place-autour-du-feu/SKELETON.md) et [01-RESEARCH.md](phases/01-prendre-place-autour-du-feu/01-RESEARCH.md) : Unity 6000.3.17f1/URP, premiers tests Apple silicon et Windows x64, exports Blender explicites et provenance conservée. La licence Unity et le module Windows Mono sont éprouvés par les builds du plan 01-01 ; le Player Mac est lancé avec preuve de rendu. Les exports artistiques et la recette sur Windows restent à vérifier dans leurs plans.
 
 Blender est l'outil de création retenu : suivre [le parcours des assets](../docs/art/ASSET-WORKFLOW.md), y compris l'exception documentée du personnage fourni. Les exigences de sources modifiables et de provenance s'appliquent aussi aux assets ajoutés dans les phases suivantes. Les modules créés pour le projet peuvent être réutilisés.
 
@@ -71,11 +78,13 @@ Blender est l'outil de création retenu : suivre [le parcours des assets](../doc
 **Depends on:** Phase 1
 **Requirements:** LOBBY-01, LOBBY-02, LOBBY-03, LOBBY-04, SCENE-04
 **Success Criteria** (what must be TRUE):
+
   1. Un joueur crée un salon privé, obtient son code et un ami rejoint ce salon avec ce code.
   2. Un code invalide ou un salon indisponible produit un message explicite dans l'interface.
   3. Un joueur partage une invitation et son ami l'utilise pour rejoindre le salon correspondant.
   4. Tous les participants voient la même liste de présence ; un treizième participant joueur ne peut pas entrer.
   5. Pour 6 à 12 participants connectés, les clients partagent la même disposition des bancs et la même association joueur/place. Quand un joueur regarde successivement deux autres participants, un observateur distingue vers lequel il se tourne grâce à la tête et au cou de l'avatar. Les mouvements sont cohérents entre les clients ; ce contrôle est repris avec les permissions de visibilité lors de l'ajout du cycle et des pouvoirs.
+
 **Plans:** TBD
 **UI hint:** yes
 
@@ -88,11 +97,13 @@ Blender est l'outil de création retenu : suivre [le parcours des assets](../doc
 **Depends on:** Phase 2
 **Requirements:** LOBBY-06, GAME-01, GAME-02, GAME-03, GAME-04, VOTE-01, VOTE-02, VOTE-03, VOTE-04, END-01, END-02, ROLE-01, ROLE-02, TEXT-01, SECRET-01, SECRET-03
 **Success Criteria** (what must be TRUE):
+
   1. L'hôte lance la même partie pour 6 à 12 participants avec une composition valide limitée aux Villageois et Loups-Garous. Les cartes sont attribuées aléatoirement selon cette composition ; chacun consulte la sienne et aucun destinataire non autorisé ne reçoit de rôle caché, de résultat privé ou de contenu secret, même masqué à l'écran. Le Villageois n'a ni pouvoir ni tour nocturne individuel.
   2. Tous suivent la première nuit puis l'alternance nuit, aube et vote diurne sans débat chronométré ajouté. Pendant leur tour, les loups se concertent par texte et choisissent collectivement leur cible selon la référence. Les vivants écrivent dans le canal commun aux phases autorisées ; les morts le lisent sans y écrire et utilisent leur canal réservé.
   3. L'absence d'action déclenche l'expiration prévue sans bloquer la partie ; les victimes nocturnes meurent une seule fois à l'aube après résolution et leur rôle est révélé selon la référence. Les tentatives hors tour, venant d'un mort, visant une cible interdite ou répétant une action résolue sont refusées sans effet ou consommation supplémentaire.
   4. Un vivant choisit, change ou annule sa cible de vote, et les observateurs autorisés voient le changement. L'élection du Capitaine, son remplacement après sa mort et le vote d'élimination respectent délais, pluralité, absence de vote et égalités de la référence ; le Capitaine départage sans voix double.
   5. Chaque joueur consulte l'issue et les gagnants, y compris les morts du camp vainqueur. Seule l'élimination du camp adverse donne la victoire ; l'absence des deux camps donne l'égalité, la seule parité numérique ne termine pas la partie et aucun tour ne redémarre après sa fin.
+
 **Plans:** TBD
 **UI hint:** yes
 
@@ -107,11 +118,13 @@ Restriction de cette tranche : seules les compositions Villageois/Loups-Garous v
 **Depends on:** Phase 3
 **Requirements:** LOBBY-05, ROLE-03, ROLE-04, ROLE-05, TEXT-02, SCENE-02, SECRET-02
 **Success Criteria** (what must be TRUE):
+
   1. L'hôte choisit une composition autorisée parmi Villageois, Loup-Garou, Voyante, Sorcière et Petite Fille, sans obligation de les inclure tous. Le total correspond aux participants ; une composition invalide empêche le lancement avec une explication.
   2. Chaque nuit, la Voyante peut consulter le rôle d'un autre vivant ; elle seule reçoit ce résultat et l'expiration sans choix ne lui donne aucune information.
   3. La Sorcière dispose d'une potion de vie et d'une potion de mort pour toute la partie, utilise au maximum une potion par tour ou s'abstient, avec les cibles et délais prévus par la référence.
   4. La Petite Fille vivante lit les messages des loups sous pseudonymes pendant leur tour, sans écrire, voir leurs identités ou recevoir leurs annonces de vote réservées. Pour tous les joueurs, les droits de lecture et d'écriture suivent phase et rôle ; tout accès exceptionnel cesse à sa fin ou à la mort du joueur.
   5. La vue de chaque joueur ne montre les personnages et informations qu'aux moments autorisés par son rôle et son état. Aucun son, animation ou indicateur d'action secrète ne révèle son auteur ou sa cible à un joueur non autorisé.
+
 **Plans:** TBD
 **UI hint:** yes
 
@@ -124,11 +137,13 @@ Restriction de cette tranche : seules les compositions Villageois/Loups-Garous v
 **Depends on:** Phase 4
 **Requirements:** VOICE-01, VOICE-02, VOICE-03, VOICE-04, VOICE-05, VOICE-06
 **Success Criteria** (what must be TRUE):
+
   1. Par défaut, les vivants parlent et s'entendent le jour comme la nuit, y compris lorsque leur personnage dort.
   2. Chaque joueur peut couper puis réactiver son microphone dans le jeu et voir son état dans l'interface.
   3. L'hôte peut activer avant le lancement « Couper le vocal pendant la nuit », désactivé par défaut ; ce réglage coupe le vocal principal la nuit et le rétablit le jour.
   4. Après son élimination, un joueur continue à entendre les vivants lorsque leur vocal est ouvert et peut parler avec les morts dans un canal inaudible aux vivants.
   5. À la fin de la partie, morts et vivants se retrouvent dans le même vocal commun.
+
 **Plans:** TBD
 **UI hint:** yes
 
@@ -141,8 +156,10 @@ Restriction de cette tranche : seules les compositions Villageois/Loups-Garous v
 **Depends on:** Phase 5
 **Requirements:** PLAY-01
 **Success Criteria** (what must be TRUE):
+
   1. Un groupe mêlant Windows et macOS termine une partie privée à 6 joueurs ; les clients s'accordent sur les votes, les morts et le résultat, et les preuves de l'essai sont conservées.
   2. Un groupe mêlant Windows et macOS termine une partie privée à 12 joueurs avec le même accord entre clients et des preuves conservées.
+
 **Plans:** TBD
 
 Avant la recette, préciser les machines et personnes disponibles et la forme des preuves. Cette phase vérifie transversalement les capacités livrées, sans réaffecter leurs exigences ni attendre la recette finale pour les vérifier. Elle n'inclut ni publication Steam finale ni finition artistique définitive ; la direction visuelle aura été discutée dès la phase 1.
@@ -169,7 +186,7 @@ Ordre approuvé : 1 → 2 → 3 → 4 → 5 → 6, avec discussion et planificat
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Prendre place autour du feu | 0/6 | Ready to execute | - |
+| 1. Prendre place autour du feu | 2/6 | In progress | - |
 | 2. Réunir ses amis dans un salon privé | 0/TBD | Not started | - |
 | 3. Terminer une première partie Villageois et Loups-Garous | 0/TBD | Not started | - |
 | 4. Jouer avec les cinq rôles et leurs permissions | 0/TBD | Not started | - |
@@ -177,4 +194,4 @@ Ordre approuvé : 1 → 2 → 3 → 4 → 5 → 6, avec discussion et planificat
 | 6. Valider le jalon entre amis sur les deux plateformes | 0/TBD | Not started | - |
 
 ---
-*Dernière mise à jour : 2026-09-25 — phase 1 planifiée et contrôlée (6 plans, 6 exigences, 17 décisions) ; aucun plan exécuté.*
+*Dernière mise à jour : 2026-09-25 — phase 1 en cours : 01-01 et 01-02 terminés, 01-03 en cours ; tranche autonome limitée à 01-03.*
