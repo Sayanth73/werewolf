@@ -1,6 +1,6 @@
 # Première planche de concept — personnage et coin du feu
 
-**Statut :** première proposition visuelle, détails à discuter ; aucun modèle Blender n'est encore créé.
+**Statut :** direction générale approuvée par le créateur, particulièrement le personnage assis sur un banc autour du feu. Détails ajustables ; un premier essai Blender existe désormais séparément.
 **Date :** 25 septembre 2026.
 **Méthode :** génération d'image avec l'outil intégré imagegen, pour référence de conception uniquement. La planche n'est ni un rendu de Blender ni une capture d'un jeu implémenté, et ne sert pas de texture finale.
 
@@ -14,7 +14,7 @@ Le créateur a autorisé de commencer par un personnage et un petit coin du feu.
 - Une première tentative n'a pas produit d'image ; une seconde avec le même prompt a abouti.
 - Inspection visuelle : personnage entier et détail d'expression lisibles, même personnage assis dans la scène, feu chaleureux, ambiance nocturne, aucun symbole visible de rôle secret.
 - Les volumes, vêtements, couleurs et détails de décor sont des propositions. Cette image générée ne constitue pas un modèle 3D, une texture finale ni une validation de performance dans Unity.
-- Prochain retour utile : silhouette et visage du personnage, niveau de stylisation et ambiance autour du feu. Les sources Blender seront créées lors de la modélisation.
+- Suite : un [premier essai Blender avec ses sources](../../../art/blender/campfire-study-v01/README.md) est créé pour examiner la pose et les volumes. Il reste moins abouti que cette référence ; l'approbation de la direction ne vaut pas validation du modèle final.
 
 ## Prompt exact
 

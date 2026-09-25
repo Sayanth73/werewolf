@@ -4,7 +4,7 @@
 
 ## Direction retenue
 
-Médiéval stylisé : personnages expressifs, feu chaleureux et village mystérieux. Les références précises, proportions et couleurs restent à définir. L'apparence publique d'un avatar ne doit pas révéler le rôle secret distribué au joueur.
+Médiéval stylisé : personnages expressifs, feu chaleureux et village mystérieux. Le créateur a approuvé la direction de la première planche, particulièrement le personnage assis sur un banc autour du feu. Les proportions et détails restent ajustables. L'apparence publique d'un avatar ne doit pas révéler le rôle secret distribué au joueur.
 
 ## Origine des éléments
 
@@ -24,9 +24,11 @@ Médiéval stylisé : personnages expressifs, feu chaleureux et village mystéri
 
 Les fichiers `.blend`, les sources des textures et les scripts de génération éventuellement utilisés restent dans le projet. Le détail du stockage des fichiers lourds et des réglages d'export sera fixé avant la production.
 
-## Premier essai proposé
+## Premier essai réalisé
 
-Le créateur a autorisé de commencer par un personnage villageois visuel neutre et un petit morceau de la scène autour du feu. Une [première planche de concept](concepts/01-personnage-et-feu-prompt.md) a été produite pour recueillir ses retours sur le style. Elle ne remplace pas les fichiers Blender modifiables : la modélisation et le transfert vers Unity restent à réaliser avant de multiplier les assets.
+Le créateur a autorisé de commencer par un personnage villageois visuel neutre et un petit morceau de la scène autour du feu. La [première planche de concept](concepts/01-personnage-et-feu-prompt.md) sert de référence approuvée pour la direction générale. Le [premier essai Blender](../../art/blender/campfire-study-v01/README.md) contient désormais un personnage posé, un banc, un feu et un morceau de village, avec ses scripts de construction et matériaux originaux.
+
+Le rendu Blender est une étude des volumes, moins aboutie que l'image de concept. Le visage, les vêtements et le feu restent à affiner ; retopologie, dépliage des textures, rigging, animations et import Unity ne sont pas réalisés. Cet essai artistique autorisé ne valide pas la feuille de route GSD ni un asset définitif.
 
 La création originale de tous les assets implique un travail artistique supplémentaire ; la progression par éléments et la réutilisation de nos propres modules doivent garder le projet réalisable. Le choix de Blender ne garantit pas à lui seul la qualité du résultat : les rendus et corrections font partie du travail.
 

@@ -10,7 +10,7 @@ La première version jouable accueille de 6 à 12 joueurs dans des parties priv�
 
 Les cinq types de rôles retenus pour ce premier jalon sont Villageois, Loup-Garou, Voyante, Sorcière et Petite Fille, avec la fonction de Capitaine. Les compositions exactes selon le nombre de joueurs restent à définir.
 
-La direction artistique choisie est **médiévale stylisée**, avec des personnages expressifs, un feu chaleureux et un village mystérieux. Les références visuelles, formes, couleurs précises et représentation de la nuit seront définies au début de la première phase, avant production des décors et personnages.
+La direction artistique choisie est **médiévale stylisée**, avec des personnages expressifs, un feu chaleureux et un village mystérieux. La direction de la [première planche](../docs/art/concepts/01-personnage-et-feu-prompt.md), notamment le personnage assis sur un banc autour du feu, est approuvée. Un [premier essai Blender modifiable](../art/blender/campfire-study-v01/README.md) concrétise les volumes et la pose ; il reste à affiner et à préparer pour le jeu. La représentation de la nuit et les détails des assets restent à définir progressivement.
 
 Les assets visuels seront créés à partir de zéro dans Blender : personnages, décors, objets et textures originaux, avec conservation des fichiers modifiables pour les retours du créateur. Le [parcours de production](../docs/art/ASSET-WORKFLOW.md) précise la proposition d'itération et de transfert vers Unity.
 
@@ -56,7 +56,7 @@ L'étude du plugin a été demandée pour éviter de redéfinir ses règles à p
 
 Cette étude est statique : aucun test en jeu Minecraft n'a été effectué. Les anomalies identifiées ne sont pas des exigences approuvées. Les règles du vocal intégré constituent un ajout propre au projet Unity.
 
-Le dépôt contient des documents et des consignes de travail. Aucun projet Unity, système réseau ou service vocal n'a encore été implémenté. Le nom définitif du jeu reste ouvert.
+Le dépôt contient les documents de conception, une première référence visuelle et un essai Blender avec ses scripts et matériaux originaux. Aucun projet Unity, système réseau ou service vocal n'a encore été implémenté. Le nom définitif du jeu reste ouvert.
 
 ## Constraints
 
@@ -80,8 +80,8 @@ Les choix sont confirmés par le créateur ; leur résultat pratique reste à é
 | Première personne, place assise fixe autour du feu | Vivre la partie depuis son personnage et regarder les autres | Confirmé ; à tester |
 | Fonctionnement du plugin comme référence complète | Préserver la richesse des rôles et des interactions | Confirmé ; ordre de réalisation ouvert |
 | Cinq rôles : Villageois, Loup-Garou, Voyante, Sorcière et Petite Fille | Éprouver une partie complète et plusieurs formes de pouvoirs et de confidentialité | Confirmé le 25 septembre 2026 ; compositions à préciser |
-| DA médiévale stylisée, personnages expressifs, feu chaleureux, village mystérieux | Donner une identité visuelle cohérente à l'expérience conviviale de déduction | Direction confirmée le 25 septembre 2026 ; références et détails à définir |
-| Assets visuels originaux créés dans Blender avec sources conservées | Maîtriser les éléments du jeu et pouvoir les modifier selon les retours du créateur | Choix confirmé le 25 septembre 2026 ; production à planifier |
+| DA médiévale stylisée, personnages expressifs, feu chaleureux, village mystérieux | Donner une identité visuelle cohérente à l'expérience conviviale de déduction | Direction et première planche confirmées le 25 septembre 2026 ; détails à affiner |
+| Assets visuels originaux créés dans Blender avec sources conservées | Maîtriser les éléments du jeu et pouvoir les modifier selon les retours du créateur | Choix confirmé le 25 septembre 2026 ; premier essai modifiable réalisé, finition et préparation au jeu à venir |
 | Vocal ouvert aux vivants, jour et nuit | Maintenir l'ambiance collective et les moments drôles | Confirmé ; à tester |
 | Silence nocturne optionnel, désactivé par défaut | Permettre aux groupes de choisir une partie silencieuse la nuit | Confirmé ; à tester |
 | Communications secrètes textuelles | Préserver les informations autorisées et l'anonymat nécessaire à certains pouvoirs | Confirmé ; à tester |

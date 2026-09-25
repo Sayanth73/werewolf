@@ -1,0 +1,21 @@
+{
+  "blender": "5.2.2 LTS",
+  "blend_file": "campfire-study-v01.blend",
+  "status": "editable art study; not final game-ready asset",
+  "environment_objects": 325,
+  "character_objects": 76,
+  "mesh_objects": 373,
+  "materials": 31,
+  "base_vertices": 13053,
+  "external_image_textures": [],
+  "source_scripts": [
+    "tools/blender/build_campfire_study.py",
+    "tools/blender/environment.py",
+    "tools/blender/villager.py"
+  ],
+  "source_sha256": {
+    "tools/blender/build_campfire_study.py": "131d1fff255c23861ed25041718457ceceb327b6571fa6d0d32ff2eaf5995605",
+    "tools/blender/environment.py": "db2a3e9a6980fb506daa7ffd20fdac9767d35bce89b155f2c84192f595a0afed",
+    "tools/blender/villager.py": "c98b2eaac1a0b9c46c36bb3390ea96f10c11b830f28aa4544fae4a0c713bbf22"
+  }
+}
