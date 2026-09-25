@@ -17,8 +17,10 @@ namespace Werewolf.Phase01.Tests
         {
             yield return SceneManager.LoadSceneAsync("Campfire", LoadSceneMode.Single);
             yield return null;
-            var character = GameObject.Find("Phase01_Character");
-            var bench = GameObject.Find("Phase01_Bench");
+            var ring = Object.FindFirstObjectByType<SeatRing>();
+            Assert.IsNotNull(ring);
+            var character = ring.LocalSeat.Avatar;
+            var bench = ring.LocalSeat.Bench;
             Assert.IsNotNull(character);
             Assert.IsNotNull(bench);
             var animator = character.GetComponentInChildren<Animator>();
