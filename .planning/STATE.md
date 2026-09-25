@@ -4,8 +4,8 @@ milestone: v1.0
 milestone_name: milestone
 status: executing
 stopped_at: Phase 1 planned and checked — six plans ready; no Unity implementation.
-last_updated: "2026-09-25T15:13:37.597Z"
-last_activity: 2026-09-25 -- Phase 01 planning complete
+last_updated: "2026-09-25T15:20:03.832Z"
+last_activity: 2026-09-25 -- Phase 01 execution started
 progress:
   total_phases: 6
   completed_phases: 0
@@ -16,21 +16,21 @@ progress:
 
 # Project State
 
-**Statut : phase 1 planifiée et contrôlée — six plans prêts à exécuter un par un ; aucune implémentation Unity commencée.**
+**Statut : exécution autorisée des plans 01-01 à 01-03 jusqu’à une démo Mac observable ; démarrage de 01-01.**
 
 ## Project Reference
 
 See: .planning/PROJECT.md (updated 2026-09-25)
 
 **Core value:** Permettre à un groupe d'amis de vivre une partie complète de Loup-Garou, conviviale et riche en déduction, avec des règles fiables et des actions secrètes préservées.
-**Current focus:** Prochaine action : exécuter uniquement 01-01 après demande du créateur, pour obtenir un premier Player autonome. Les six plans et le contrat visuel sont vérifiés.
+**Current focus:** Phase 01 — Prendre place autour du feu
 
 ## Current Position
 
-Phase: 1 sur 6 (Prendre place autour du feu) — planifiée ; aucune exécution
-Plan: 0 sur 6 — prochain 01-01
-Status: Ready to execute
-Last activity: 2026-09-25 -- Phase 01 planning complete
+Phase: 01 (Prendre place autour du feu) — EXECUTING
+Plan: 1 of 6
+Status: Executing Phase 01
+Last activity: 2026-09-25 -- Phase 01 execution started
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -58,6 +58,8 @@ Unity 6000.3.17f1 avec URP est retenu. Le créateur a confirmé un PC Windows de
 ## Accumulated Context
 
 ### Decisions
+
+- 2026-09-25 : demande d’autonomie ; point d’arrêt proposé = démo Mac après 01-03. Revue intermédiaire de l’assise préparée sans interrompre cette tranche, avis créateur à recueillir sur la démo. Exécution séquentielle Codex dans ce checkout ; `workflow.use_worktrees=false` car le workflow GSD ne prend pas en charge l’isolation automatique des agents Codex. Sources artistiques préexistantes conservées.
 
 Les décisions de cadrage figurent dans PROJECT.md ; les règles étudiées et leurs limites dans docs/REFERENCE-LOUPGAROU.md. Les décisions détaillées de phase 1 sont conservées dans `.planning/phases/01-prendre-place-autour-du-feu/01-CONTEXT.md` : reprendre ce document sans refaire les questions déjà traitées.
 
@@ -93,4 +95,4 @@ Aucun jalon antérieur clôturé. Les autres rôles, les ressources artistiques 
 Last session: 2026-09-25T15:13:37.588Z
 Stopped at: Phase 1 planned and checked — six plans ready; no Unity implementation.
 Resume file: .planning/phases/01-prendre-place-autour-du-feu/01-01-PLAN.md
-Next action: Exécuter 01-01 uniquement après demande liée à cette phase ; un plan à la fois. Ne pas reprendre la discussion des décisions déjà validées.
+Next action: Réaliser 01-01, puis 01-02 et 01-03 séquentiellement ; montrer la démo Mac et ses captures avant toute suite. Ne pas attribuer au créateur une validation artistique qu’il n’a pas encore donnée.
