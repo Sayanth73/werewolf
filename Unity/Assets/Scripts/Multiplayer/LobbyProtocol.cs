@@ -32,12 +32,14 @@ namespace Werewolf.Multiplayer
         public readonly IReadOnlyList<PlayerPresence> Players;
         public readonly GameComposition Composition;
         public readonly string CompositionIssue;
+        public readonly bool SilenceVoiceAtNight;
         public LobbySnapshot(long revision, Guid hostPlayerId, IReadOnlyList<PlayerPresence> players)
             : this(revision, hostPlayerId, players, GameComposition.Preset(players.Count, CompositionMode.VillageAndWolves), "") { }
         public LobbySnapshot(long revision, Guid hostPlayerId, IReadOnlyList<PlayerPresence> players,
-            GameComposition composition, string compositionIssue)
+            GameComposition composition, string compositionIssue, bool silenceVoiceAtNight = false)
         { Revision = revision; HostPlayerId = hostPlayerId; Players = players;
-          Composition = composition; CompositionIssue = compositionIssue; }
+          Composition = composition; CompositionIssue = compositionIssue;
+          SilenceVoiceAtNight = silenceVoiceAtNight; }
     }
     public sealed class LobbyInvitation
     {

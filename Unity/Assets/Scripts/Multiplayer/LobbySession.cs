@@ -631,6 +631,7 @@ namespace Werewolf.Multiplayer
                 _ = SendSafe(member, FrameType.Snapshot, snapshot);
             return true;
         }
+        public bool TrySetNightVoiceSilence(bool enabled) => false;
         public bool TryReturnToLobby()
         {
             var view = LocalGameView;
