@@ -28,7 +28,7 @@ Livrer une partie réseau complète sur le salon de phase 2 : lancement, attribu
 - Aucune action avant une échéance ne doit bloquer la progression : tous les votes peuvent expirer sans choix. Sans morts, le cycle continue ; ne pas inventer victoire à l’abstention ni limite arbitraire de nuits.
 
 ### D-03 — Scrutins fidèles
-- Tout vivant admissible peut choisir, changer ou recliquer pour annuler. Scrutins publics observés par tous, morts compris ; scrutin loup seulement par loups vivants participants. Liste cible clavier/souris explicite ; un réticule permanent n’est pas nécessaire.
+- Tout vivant admissible peut viser un personnage, cliquer, changer ou recliquer pour annuler. Scrutins publics observés par tous, morts compris ; scrutin loup seulement par loups vivants participants. Ciblage caméra/clavier et compteurs de scène selon D-08 ; repère uniquement pendant le ciblage, aucune fiche de scrutin.
 - Élection : pluralité ; premier unique élu ; égalité tirée parmi premiers ; aucun vote tiré parmi vivants. Le vote d’élimination suit. En l’absence de Capitaine avec au plus2 vivants, ne pas lancer d’élection, conformément à la source.
 - Vote village : premier unique éliminé ; zéro vote ou égalité sans Capitaine n’élimine personne. Égalité avec Capitaine et au moins une voix : le Capitaine choisit uniquement parmi ex æquo en30s ; expiration tirage parmi eux. Sa voix ordinaire vaut1.
 - Loups : soi et alliés restent des cibles permises comme dans le plugin. Premier unique retenu même loup ; égalité tirée parmi ex æquo non loups, aucun si tous sont loups ; zéro vote aucune attaque. La victime est programmée pour l’aube. Les loups reçoivent leur résultat privé.
@@ -57,7 +57,7 @@ Livrer une partie réseau complète sur le salon de phase 2 : lancement, attribu
 - Dès cette phase, ne pas diffuser les regards d’une action nocturne à ceux qui dorment : la phase4 affine et vérifie toute la présentation mais ne doit pas être nécessaire pour corriger une fuite volontaire de phase3.
 
 ### D-06 — Interface et scène provisoire
-- Lire/apppliquer apple-design. Réutiliser tokens et composants phase2 : état de partie discret, carte personnelle consultable, panneau d’action/vote, canaux avec lecture seule explicite, écran de résultat et erreurs courtes. Focus clavier, retours immédiats mais validation finale autoritaire, transitions interruptibles, options d’accessibilité conservées.
+- Lire/appliquer apple-design. Réutiliser tokens et composants phase2 : état de partie discret, carte personnelle consultable, interaction de scène D-08 pour votes, canaux avec lecture seule explicite, écran de résultat et erreurs courtes. Focus clavier, retours immédiats mais validation finale autoritaire, transitions interruptibles, options d’accessibilité conservées.
 - Échap ouvre/ferme le menu ; saisie texte n’oriente pas la caméra et ne déclenche pas de vote. Clics sur cibles interdits hors action et lorsque menu bloque. Les votes affichés suivent seulement les accusés/snapshots reçus.
 - Vue fixe du siège aussi après mort, sans caméra volante. Les vivants se voient le jour ; les morts voient les vivants le jour. Au début de nuit, tous les destinataires dorment/masquent les autres ; les loups réveillés voient tous les vivants pendant leur tour. Les morts restent masqués et dorment la nuit selon la référence. Masquage avatar et regard côté projection, sans animation révélatrice. Une surcouche sombre peut figurer le sommeil avant la DA finale ; texte public lisible. Lumière et ciel artistiques restent différés.
 
@@ -65,6 +65,11 @@ Livrer une partie réseau complète sur le salon de phase 2 : lancement, attribu
 - Tests déterministes pour délais, absentions, pluralité, égalités, succession, départ, mort unique, parité non terminale et gagnants morts. Tests d’actions usurpées, doublons, invalides/hors tour/après échéance.
 - Inspection de payloads de3destinataires au minimum (loup, villageois, mort), y compris chat, rôles, votes, regard et transitions. En réseau, host + clients QA sur vrais sockets rejoignent le même jeu et atteignent résultat6et12 ; bots uniquement pilotage QA, aucun joueur IA produit.
 - Au moins2 vrais Players Mac affichent des états cohérents/captures ; le banc mémoire et les clients QA ne se font pas passer pour12 humains. Windows construit, lancement humain Windows et Internet réservés recette accessible au créateur. Journal de test sans invitations privées ni données de vraie partie.
+### D-08 — Vote dans la scène, décision prioritaire du créateur
+- Le 26 septembre, le créateur rejette la fiche et demande visée/clic du personnage avec repère central pendant ciblage, compteur de voix au-dessus de la tête et marqueur personnel confirmé. Autre cible déplace le bulletin ; même cible annule ; aucun cumul de voix personnelles. Voir `.planning/DECISION-VOTE-DANS-LA-SCENE.md` et `03-VOTE-SCENE-PATTERNS.md`.
+- Le contrat technique PATTERNS précise les adaptations déléguées : rayon depuis caméra sur volumes d'avatars visibles/admissibles, >200ms entre tentatives, pitch contextuel permettant soi au-delà de60° sans déplacer l'œil ni provoquer de saut à la fermeture, clavier sans liste de vote, input unique et compteurs seulement après projection autoritaire. Ce sont des choix d'agent, pas une validation artistique.
+- Menu/carte/chat/pause/recapture bloquent les intentions ; loup seulement au groupe autorisé, aucune donnée de vote à la Petite Fille. Départage et succession diurne utilisent la scène. La succession nocturne conserve l'exception D-04 : sélecteur de décision pour le seul ancien Capitaine connecté, sans révéler aucun avatar et sans compteur de scrutin inventé.
+- Le correctif03-07 précède les pouvoirs04-02/03 qui réutiliseront cette interaction. Les tests de fiche03-06 restent historiques ; nouvelles preuves InputSystem/PlayMode/deux Players Mac requises, retour du créateur non supposé.
 </decisions>
 
 <canonical_refs>
