@@ -1510,6 +1510,8 @@ namespace Werewolf.Multiplayer
                 HasVisibleText(menu, "Ce canal n'est plus disponible. Vous lisez maintenant le Commun.");
             if (!report.murmurRevoked) throw new InvalidOperationException("Guest Murmurs revocation failed");
             await Capture(menu, "murmurs-after-tour-100.png");
+            menu.Preferences.SetTextScale(1.5f);
+            await Capture(menu, "murmurs-after-tour-150.png");
             report.turnId = session.LocalGameView.TurnId; report.revision = session.LocalGameView.Revision;
             File.WriteAllText(invitationPath + ".murmurs-revoked", "ready");
         }
