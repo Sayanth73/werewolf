@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.IO;
 using NUnit.Framework;
 using Werewolf.Game;
 using Werewolf.Multiplayer;
@@ -59,6 +60,81 @@ namespace Werewolf.Game.Tests
                 new GameCommand(session, Guid.Empty, 0, Guid.NewGuid(), 2, GameCommandKind.Start)).Status,
                 Is.EqualTo(GameCommandStatus.Rejected));
             Assert.That(rules.State.GameId, Is.EqualTo(game));
+        }
+
+        [Test]
+        public void RecipientWireHasOnlyOwnRoleAndAuthorizedPartners()
+        {
+            var roster = Roster(8); var session = Guid.NewGuid();
+            var rules = new GameRules(session, roster[0].PlayerId, new Clock(), new Random());
+            rules.TryStart(roster[0].PlayerId, roster,
+                new GameCommand(session, Guid.Empty, 0, Guid.NewGuid(), 1, GameCommandKind.Start));
+            foreach (var player in roster)
+            {
+                var own = rules.Project(player.PlayerId);
+                var bytes = GameWire.WriteView(own);
+                var read = GameWire.ReadView(bytes);
+                Assert.That(read.SelfId, Is.EqualTo(player.PlayerId));
+                Assert.That(read.Role, Is.EqualTo(own.Role));
+                Assert.That(read.WolfPartners.Count, Is.EqualTo(own.Role == GameRole.Wolf ? 1 : 0));
+                Assert.That(bytes.Length, Is.LessThan(1024));
+                Assert.That(() => GameWire.ReadView(bytes.Concat(new byte[] { 0 }).ToArray()), Throws.TypeOf<InvalidDataException>());
+                if (own.Role == GameRole.Villager)
+                    Assert.That(read.WolfPartners, Is.Empty, "No third-party wolf list on village wire");
+            }
+        }
+
+        [Test]
+        public void StartCacheRejectsChangedIdAndEvictedSequence()
+        {
+            var roster = Roster(6); var session = Guid.NewGuid();
+            var rules = new GameRules(session, roster[0].PlayerId, new Clock(), new Random());
+            var id = Guid.NewGuid();
+            var first = new GameCommand(session, Guid.Empty, 0, id, 1, GameCommandKind.Start);
+            Assert.That(rules.TryStart(roster[0].PlayerId, roster, first).Status, Is.EqualTo(GameCommandStatus.Accepted));
+            Assert.That(rules.TryStart(roster[0].PlayerId, roster,
+                new GameCommand(session, Guid.Empty, 0, id, 2, GameCommandKind.Start)).Status,
+                Is.EqualTo(GameCommandStatus.Rejected));
+            for (var i = 2; i <= 258; i++) rules.TryStart(roster[0].PlayerId, roster,
+                new GameCommand(session, Guid.Empty, 0, Guid.NewGuid(), i, GameCommandKind.Start));
+            Assert.That(rules.TryStart(roster[0].PlayerId, roster, first).Status, Is.EqualTo(GameCommandStatus.Rejected));
+            Assert.That(rules.State.GameId, Is.Not.EqualTo(Guid.Empty));
+        }
+
+        [Test]
+        public void TimeProgressDoesNotChangeARecipientsViewSequence()
+        {
+            var roster = Roster(6); var session = Guid.NewGuid(); var clock = new Clock();
+            var rules = new GameRules(session, roster[0].PlayerId, clock, new Random());
+            rules.TryStart(roster[0].PlayerId, roster,
+                new GameCommand(session, Guid.Empty, 0, Guid.NewGuid(), 1, GameCommandKind.Start));
+            var first = rules.Project(roster[1].PlayerId);
+            var bytes = GameWire.WriteView(first);
+            Assert.That(first.Deadline, Is.EqualTo(22));
+            clock.NowSeconds = 19;
+            Assert.That(GameWire.WriteView(rules.Project(roster[1].PlayerId)), Is.EqualTo(bytes));
+            Assert.That(rules.Project(roster[1].PlayerId).Revision, Is.EqualTo(first.Revision));
+        }
+
+        [Test]
+        public void WireRejectsMalformedCommandAndUtf8()
+        {
+            var session = Guid.NewGuid();
+            var command = new GameCommand(session, Guid.Empty, 0, Guid.NewGuid(), 1, GameCommandKind.Start);
+            var bytes = GameWire.WriteCommand(command);
+            Assert.That(GameWire.ReadCommand(bytes).CommandId, Is.EqualTo(command.CommandId));
+            Assert.That(() => GameWire.ReadCommand(bytes.Concat(new byte[] { 0 }).ToArray()), Throws.TypeOf<InvalidDataException>());
+            bytes[64] = 255;
+            Assert.That(() => GameWire.ReadCommand(bytes), Throws.TypeOf<InvalidDataException>());
+
+            var roster = Roster(6); var rules = new GameRules(session, roster[0].PlayerId, new Clock(), new Random());
+            rules.TryStart(roster[0].PlayerId, roster, command);
+            var viewBytes = GameWire.WriteView(rules.Project(roster[0].PlayerId));
+            var marker = System.Text.Encoding.UTF8.GetBytes("Personne0");
+            var offset = Enumerable.Range(0, viewBytes.Length - marker.Length + 1)
+                .First(i => viewBytes.Skip(i).Take(marker.Length).SequenceEqual(marker));
+            viewBytes[offset] = 0xff;
+            Assert.That(() => GameWire.ReadView(viewBytes), Throws.TypeOf<System.Text.DecoderFallbackException>());
         }
     }
 }

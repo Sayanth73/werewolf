@@ -11,7 +11,7 @@ using System.Threading.Tasks;
 
 namespace Werewolf.Multiplayer
 {
-    public enum FrameType : byte { Hello = 1, Welcome = 2, Snapshot = 3, Reject = 4, Ping = 5, Pong = 6, Leave = 7, GazeIntent = 8, GazeView = 9 }
+    public enum FrameType : byte { Hello = 1, Welcome = 2, Snapshot = 3, Reject = 4, Ping = 5, Pong = 6, Leave = 7, GazeIntent = 8, GazeView = 9, GameCommand = 10, GameView = 11, GameResult = 12 }
 
     public sealed class TlsPeer : IDisposable
     {
@@ -30,6 +30,11 @@ namespace Werewolf.Multiplayer
         public TimeSpan SinceLastReceive => TimeSpan.FromTicks(Math.Max(0, DateTime.UtcNow.Ticks - Interlocked.Read(ref lastReceiveTicks)));
 
         public async Task SendAsync(FrameType type, byte[] payload, CancellationToken token)
+        { await SendIfAsync(type, payload, token, null).ConfigureAwait(false); }
+
+        // permit runs while holding the writer, before allocating a frame sequence.
+        // A revoked gaze is silently dropped without a sequence hole or a peer close.
+        public async Task<bool> SendIfAsync(FrameType type, byte[] payload, CancellationToken token, Func<bool> permit)
         {
             if (payload == null || payload.Length > LobbyProtocol.MaxFrame - 6) throw new InvalidDataException("Frame exceeds limit");
             lock (queueGate)
@@ -44,6 +49,7 @@ namespace Werewolf.Multiplayer
                 await writer.WaitAsync(token).ConfigureAwait(false);
                 entered = true;
                 if (Volatile.Read(ref closed) != 0) throw new ObjectDisposedException(nameof(TlsPeer));
+                if (permit != null && !permit()) return false;
                 var length = payload.Length + 6;
                 var frame = new byte[length + 4];
                 frame[0] = (byte)(length >> 24); frame[1] = (byte)(length >> 16); frame[2] = (byte)(length >> 8); frame[3] = (byte)length;
@@ -52,6 +58,7 @@ namespace Werewolf.Multiplayer
                 frame[6] = (byte)(sequence >> 24); frame[7] = (byte)(sequence >> 16); frame[8] = (byte)(sequence >> 8); frame[9] = (byte)sequence;
                 Buffer.BlockCopy(payload, 0, frame, 10, payload.Length);
                 using (token.Register(Dispose)) await stream.WriteAsync(frame, 0, frame.Length, token).ConfigureAwait(false);
+                return true;
             }
             finally
             {
@@ -68,7 +75,7 @@ namespace Werewolf.Multiplayer
             if (length < 6 || length > LobbyProtocol.MaxFrame) throw new InvalidDataException("Invalid frame length");
             var frame = new byte[length];
             await ReadExact(frame, token).ConfigureAwait(false);
-            if (frame[0] != LobbyProtocol.Version || frame[1] < 1 || frame[1] > 9) throw new InvalidDataException("Invalid frame envelope");
+            if (frame[0] != LobbyProtocol.Version || frame[1] < 1 || frame[1] > 12) throw new InvalidDataException("Invalid frame envelope");
             var sequence = (frame[2] << 24) | (frame[3] << 16) | (frame[4] << 8) | frame[5];
             if (sequence != receiveSequence + 1) throw new InvalidDataException("Invalid frame sequence");
             receiveSequence = sequence;

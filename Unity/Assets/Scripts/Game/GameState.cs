@@ -39,6 +39,7 @@ namespace Werewolf.Game
         public Guid SessionId { get; internal set; }
         public Guid GameId { get; internal set; }
         internal long Revision { get; set; }
+        internal long PermissionEpoch { get; set; }
         public long TurnId { get; internal set; }
         public GamePhase Phase { get; internal set; }
         public int NightNumber { get; internal set; }
@@ -62,8 +63,10 @@ namespace Werewolf.Game
         public Guid PlayerId { get; }
         public string Name { get; }
         public int SeatIndex { get; }
-        public GameSeat(Guid id, string name, int seatIndex)
-        { PlayerId = id; Name = name; SeatIndex = seatIndex; }
+        public bool Alive { get; }
+        public bool Connected { get; }
+        public GameSeat(Guid id, string name, int seatIndex, bool alive = true, bool connected = true)
+        { PlayerId = id; Name = name; SeatIndex = seatIndex; Alive = alive; Connected = connected; }
     }
     public sealed class GameView
     {
