@@ -3,36 +3,36 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Phase04 livrée localement ; planification05 vocal en cours
-last_updated: "2026-09-26T19:28:20.150036+00:00"
-last_activity: 2026-09-26
+stopped_at: Plans05 contrôlés ; exécution05-01 codec et lecture audio
+last_updated: "2026-09-26T19:49:01.734401+00:00"
+last_activity: 2026-09-26 -- Phase 05 execution started
 progress:
   total_phases: 6
   completed_phases: 0
-  total_plans: 23
+  total_plans: 31
   completed_plans: 20
-  percent: 87
+  percent: 65
 ---
 
 # Project State
 
-**Statut : reprise autonome autorisée jusqu’à livraison des phases 2–5. 04-01 est terminé et revu ; 03-07 livre et éprouve localement la visée/clic des avatars, les compteurs au-dessus des têtes et la refonte UI. Apple-design obligatoire.**
+**Statut : autonomie autorisée jusqu’à livraison des phases 2–5. Les phases 2–4 sont livrées localement ; huit plans05 sont contrôlés et leur exécution commence. Recettes humaines ouvertes ; Apple Design obligatoire.**
 
 ## Project Reference
 
 See: .planning/PROJECT.md (updated 2026-09-26)
 
 **Core value:** Permettre à un groupe d'amis de vivre une partie complète de Loup-Garou, conviviale et riche en déduction, avec des règles fiables et des actions secrètes préservées.
-**Current focus:** Planifier puis exécuter05 vocal, en conservant les cinq rôles, votes et pouvoirs par visée/clic vérifiés.
+**Current focus:** Phase 05 — Parler ensemble selon son état dans la partie
 
 ## Current Position
 
-Phase: 05 (vocal intégré)
-Plan: 05 en planification ; 04-01…07 livrés et vérifiés localement
-Status: Executing
-Last activity: 2026-09-26
+Phase: 05 (Parler ensemble selon son état dans la partie) — EXECUTING
+Plan: 1 of 8
+Status: Executing Phase 05
+Last activity: 2026-09-26 -- Phase 05 execution started
 
-Progress: [████████░░] 87%
+Progress: [██████░░░░] 65% des plans actuellement définis
 
 La phase 2 conserve le statut human_needed et quatre essais dans 02-HUMAN-UAT ; cette attente ne suspend pas les phases 3–5 explicitement autorisées. Unity 6000.3.17f1 avec URP est retenu. Le créateur a confirmé un PC Windows de test ; les premiers Players viseront Windows x64 et macOS Apple silicon. Le transport TCP/TLS direct est livré ; la voix sur ce transport est cadrée pour la phase 5. Le projet Unity et le Player Mac existent depuis 01-01 ; le build Windows est produit mais n’a pas été exécuté sur Windows. Les six exigences et les 17 décisions de phase 1 sont couvertes par les plans contrôlés.
 
@@ -68,7 +68,7 @@ Préparation indépendante du vocal : générateur de vecteurs synthétiques FFm
 
 ### Livraison04-07
 
-Les sept plans04 sont livrés localement. Campagne107EditMode/103PlayMode verts sur9483255, puis10tests menus après correctif du titre ;15sondes Players sur1ddbb78. Dernier38856ba ne modifie que le cadrageQA de composition : six/douze à960×540 rejoués jusqu’au verdict/reset, captures des cinq compteurs inspectées100/150 par root et vérificateur indépendant. Build Mac/Windows192211Z-59a9fb89 vérifié ; notice `docs/DEMO-CINQ-ROLES.md` et04-07-SUMMARY donnent hashes et périmètres exacts. Vérification5/5, sept exigences locales, cinq recettes04-HUMAN-UAT ouvertes. Aucun Windows runtime, Internet, micro humain ou avis esthétique présumé. Vocal05 en planification, aucune capture micro effectuée.
+Les sept plans04 sont livrés localement. Campagne107EditMode/103PlayMode verts sur9483255, puis10tests menus après correctif du titre ;15sondes Players sur1ddbb78. Dernier38856ba ne modifie que le cadrageQA de composition : six/douze à960×540 rejoués jusqu’au verdict/reset, captures des cinq compteurs inspectées100/150 par root et vérificateur indépendant. Build Mac/Windows192211Z-59a9fb89 vérifié ; notice `docs/DEMO-CINQ-ROLES.md` et04-07-SUMMARY donnent hashes et périmètres exacts. Vérification5/5, sept exigences locales, cinq recettes04-HUMAN-UAT ouvertes. Aucun Windows runtime, Internet, micro humain ou avis esthétique présumé. Vocal05 planifié en huit tranches contrôlées ; exécution05-01, aucune capture micro effectuée.
 
 ## Accumulated Context
 
@@ -120,7 +120,6 @@ Le brief `docs/art/VILLAGE-BRIEF.md` reprend les choix approuvés : place centra
 
 - 04-05 présentation livrée : 21/21 tests ciblés, voile trois secondes interruptible, masquage immédiat, verdict reçu conservé hors ligne. Cinq probes du même build Mac181109Z-f66315ac passent (six/douze TLS, deux Players,100/125/150 %, petite fenêtre). Voir04-05-SUMMARY/04-PRESENTATION-REVIEW ; confidentialité transverse04-06 livrée ci-dessous.
 
-
 - 04-03 Sorcière livrée et revue localement : 17/17 cas métier, 2/2 parcours TLS/scène dont deux potions concurrentes dans un même Pump, contrôles menus 10/10. Choix Vie/Mort puis premier clic, sans confirmation. Deux Players Mac prouvent le geste complet, la vie sur soi, le poison invité, Échap et le maintien sans coût, les secrets et l’aube ; captures 100/150 % et 960×540 inspectées. Build final 171241Z-6870ca77, archive SHA 5bcc373108fd06ebab272765f942d0a8e3027bc79ac75e08b68e9cb6cc922984. Voir 04-03-SUMMARY et 04-WITCH-REVIEW. Recette humaine et avis esthétique ouverts.
 
 - Réexamen de reprise04-02 : la borne réseau trop basse des partenaires loups est corrigée dans `fab5622`. RED métier141931, puis GameStartTests18/18 (142130), compositionTLS4/4 (142141), doublon cohérent rejeté1/1 (142249). Lancement6=5Loups+1Villageois éprouvé par TLS, composition12=11Loups+1Villageois éprouvée par codec/projection. Voir addendum04-COMPOSITION-REVIEW et04-01-SUMMARY ; revue root du diff effectuée. Les builds antérieurs au correctif n'en bénéficient pas.
@@ -144,6 +143,6 @@ Aucun jalon antérieur clôturé. Les autres rôles, les ressources artistiques 
 ## Session Continuity
 
 Last session: 2026-09-26
-Stopped at: 04-07 livré et vérifié localement ;05 en planification
+Stopped at: Plans05 contrôlés sans constat ouvert ; début05-01
 Resume file: none
-Next action: Contrôler les plans05 après leur rédaction puis exécuter05-01 et les suivants séquentiellement. Le mapping05-PATTERNS est reconfirmé sur les API finales04. DECISION-SORCIERE-ACTION-DIRECTE reste prioritaire. Autonomie toujours active ; aucun essai humain ni avis esthétique présumé.
+Next action: Exécuter05-01 puis les suivants séquentiellement avec tests ciblés et revue. Référence plugin04 §§1–6,8,10 : préserver secrets, droits textuels et déconnexion ; voix ajout Unity selon05-CONTEXT. Vérifications : oracle indépendant, callback réel, puis TLS et permissions. DECISION-SORCIERE-ACTION-DIRECTE reste prioritaire. Aucun essai humain ni avis esthétique présumé.

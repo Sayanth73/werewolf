@@ -33,3 +33,11 @@ Le futur plan peut donc conserver les trames de 321 échantillons et valider leu
 ### Oracle de décodage préparé
 
 Le générateur suivi `tools/unity/voice_codec_oracle.py` (commit `d5912ae`) produit trois cas purement synthétiques avec FFmpeg : silence, impulsions aux limites et tons. Voir `05-CODEC-ORACLE.md` pour les 505 échantillons par bloc de 256 octets, les commandes et empreintes. Ces fixtures fournissent un oracle indépendant au futur décodeur C# ; elles ne valident aucun code vocal Unity. Le test inverse encodeur C# 321 échantillons → FFmpeg reste à réaliser pendant la phase 5. Aucun microphone n'a été activé.
+
+## Reconfirmation Windows avant planification — 26 septembre 2026
+
+Référence de fonctionnement relue : `docs/REFERENCE-LOUPGAROU.md` et chapitre04 §§8,10. La voix est un ajout Unity ; aucune capture ambiante ni indice sonore d’action secrète ne doit être introduit par la vérification.
+
+La documentation primaire [Unity6000.3 Microphone.Start](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Microphone.Start.html), consultée ce jour, documente une valeur `null` en cas d’échec de démarrage, sans code permettant à lui seul de distinguer panne et refus. [RequestUserAuthorization](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Application.RequestUserAuthorization.html) ne constitue toujours pas une preuve de permission pour un Player desktop. Ne jamais convertir un retour vrai non documenté sur desktop en permission acquise.
+
+[Microsoft, confidentialité caméra et microphone](https://support.microsoft.com/en-us/windows/privacy/windows-camera-microphone-and-privacy), consulté ce jour, distingue les applications desktop des autorisations individuelles du Microsoft Store. Le plan doit fournir l’accès aux réglages système Windows et traiter un échec réel de capture sans annoncer « actif ». Si l’API choisie ne permet pas d’identifier la cause, afficher une indisponibilité avec aide d’autorisation, pas un faux diagnostic de refus. Le statut macOS peut être déterminé précisément par AVFoundation. La différence de diagnostic desktop doit être explicitée et testée avec une source de permission injectée, sans prétendre qu’un test synthétique valide le matériel Windows.

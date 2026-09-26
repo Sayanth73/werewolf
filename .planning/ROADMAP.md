@@ -171,10 +171,19 @@ Ces choix sont cadrés dans 04-CONTEXT, 04-PERMISSION-MATRIX et 04-UI-SPEC : com
   4. Après son élimination, un joueur continue à entendre les vivants lorsque leur vocal est ouvert et peut parler avec les morts dans un canal inaudible aux vivants.
   5. À la fin de la partie, morts et vivants se retrouvent dans le même vocal commun.
 
-**Plans:** TBD
+**Plans:** 8 plans séquentiels, contrôlés sans constat ouvert le 26 septembre 2026.
+
+- [ ] 05-01 — Codec indépendant et lecture AudioSource synthétique
+- [ ] 05-02 — Transport TLS audio borné, priorité aux commandes
+- [ ] 05-03 — Permissions vivants/morts et option nocturne
+- [ ] 05-04 — Consentement desktop et pont natif Mac
+- [ ] 05-05 — Capture au geste et raccord des contrôles
+- [ ] 05-06 — Périphérique, volume et interface accessible
+- [ ] 05-07 — Révocations, retards et charge de douze voix
+- [ ] 05-08 — Preuves Players, revue et livraison Mac/Windows
 **UI hint:** yes
 
-Ces choix sont cadrés dans 05-CONTEXT, 05-TECHNICAL-NOTES et 05-UI-SPEC : voix sur le transport TLS existant, micro au geste, écoute sans microphone, droits distincts des vivants/morts et option nocturne. Les plans techniques suivront les APIs et preuves de phase 4. Le vocal n'introduit pas de canal secret pour les loups ; leurs échanges secrets restent textuels. Les révélations et réactions volontaires des joueurs dans le vocal commun restent possibles.
+Ces choix sont cadrés dans 05-CONTEXT, 05-TECHNICAL-NOTES et 05-UI-SPEC : voix sur le transport TLS existant, micro au geste, écoute sans microphone, droits distincts des vivants/morts et option nocturne. Les plans techniques s’appuient sur les APIs et preuves finales de phase 4 ; voir 05-PATTERNS, 05-PLAN-AUDIT et 05-PLAN-CHECK. Ils sont prêts à exécuter, pas encore réalisés. Le vocal n'introduit pas de canal secret pour les loups ; leurs échanges secrets restent textuels. Les révélations et réactions volontaires des joueurs dans le vocal commun restent possibles.
 
 ### Phase 6: Valider le jalon entre amis sur les deux plateformes
 
@@ -217,7 +226,7 @@ Ordre révisé le 26 septembre 2026 : **socle 01-01…03 → 2 → 3 → 4 → 5
 | 2. Réunir ses amis dans un salon privé | 3/3 | Livré localement — human_needed | - |
 | 3. Terminer une première partie Villageois et Loups-Garous | 7/7 | Vote direct et refonte UI vérifiés localement ; human_needed | - |
 | 4. Jouer avec les cinq rôles et leurs permissions | 7/7 | Livré et vérifié localement — human_needed | - |
-| 5. Parler ensemble selon son état dans la partie | 0/TBD | Planification en cours | - |
+| 5. Parler ensemble selon son état dans la partie | 0/8 | Exécution 05-01 | - |
 | 6. Valider le jalon entre amis sur les deux plateformes | 0/TBD | Not started | - |
 
 ---

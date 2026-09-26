@@ -1,6 +1,6 @@
 # Loup-Garou 3D — nom de travail
 
-> Cadrage, cinq rôles, 41 exigences et six phases approuvés le25septembre2026. Le socle01-01…03, les salons02, la partie03 avec vote par visée/clic et les cinq rôles04 sont implémentés et éprouvés localement. La livraison04-07 est vérifiée localement et dispose de paquets Mac/Windows ; le vocal05 est en planification. Les essais humains Mac/Windows et l’avis esthétique restent ouverts. Le village et la finition graphique01-04…06 sont différés après05.
+> Cadrage, cinq rôles, 41 exigences et six phases approuvés le25septembre2026. Le socle01-01…03, les salons02, la partie03 avec vote par visée/clic et les cinq rôles04 sont implémentés et éprouvés localement. La livraison04-07 est vérifiée localement et dispose de paquets Mac/Windows ; le vocal05 est planifié en huit tranches contrôlées et son exécution commence. Les essais humains Mac/Windows et l’avis esthétique restent ouverts. Le village et la finition graphique01-04…06 sont différés après05.
 
 ## Priorité active — 26 septembre 2026
 
@@ -115,6 +115,6 @@ Les contrats de phase distinguent les choix confirmés par le créateur, les rè
 Ce document évoluera aux transitions de phase et aux jalons. Après chaque phase, mettre à jour les exigences selon les résultats des essais, enregistrer les décisions et vérifier que la description du jeu reste fidèle au projet. À chaque jalon, revoir l'ensemble du document, la valeur centrale, le périmètre et les points encore ouverts.
 
 ---
-*Dernière mise à jour :26septembre2026 — phases02–03 livrées localement, phase04 livrée localement, vocal05 en planification ; recettes humaines ouvertes.*
+*Dernière mise à jour :26septembre2026 — phases02–03 livrées localement, phase04 livrée localement, vocal05 planifié et en début d’exécution ; recettes humaines ouvertes.*
 
 **Interaction Sorcière — décision créateur du 26 septembre 2026 :** fenêtre privée Vie/Mort, puis premier clic direct sur avatar admissible, sans confirmation supplémentaire. Vie ne cible que la victime des loups ; Mort permet tout vivant admissible. Voir `DECISION-SORCIERE-ACTION-DIRECTE.md`.
