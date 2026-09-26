@@ -19,7 +19,7 @@ Les règles viennent de la [référence du plugin](../docs/REFERENCE-LOUPGAROU.m
 - [ ] **PLAT-01**: Un testeur Windows peut lancer une version autonome du jeu sans installer Unity.
 - [ ] **PLAT-02**: Un testeur macOS peut lancer une version autonome du jeu sans installer Unity.
 - [ ] **SCENE-01**: Le joueur voit la scène à la première personne depuis une place assise fixe autour du feu et peut orienter son regard sans se déplacer pendant la partie.
-- [ ] **SCENE-02**: Le joueur ne voit les autres personnages et leurs informations que lorsque sa phase, son état et son rôle l'y autorisent, selon la référence.
+- [x] **SCENE-02**: Le joueur ne voit les autres personnages et leurs informations que lorsque sa phase, son état et son rôle l'y autorisent, selon la référence.
 - [ ] **SCENE-03**: Pour une configuration de 6 à 12 participants, la scène présente exactement autant de bancs individuels et de places autour du feu que de participants ; les configurations à 6 et à 12 restent lisibles depuis la caméra assise.
 - [ ] **SCENE-04**: Lorsque les personnages sont visibles, un joueur peut distinguer vers quel participant un autre joueur tourne son regard grâce à l'orientation de sa tête et de son cou, synchronisée entre les clients.
 
@@ -124,7 +124,7 @@ Répartition approuvée dans [ROADMAP.md](ROADMAP.md). Chaque exigence `v1` appa
 | PLAT-01 | Phase 1 | Pending |
 | PLAT-02 | Phase 1 | Pending |
 | SCENE-01 | Phase 1 | Livré localement (01-03) ; recette finale à venir |
-| SCENE-02 | Phase 4 | Pending |
+| SCENE-02 | Phase 4 | Vérifié localement — 04-05, permissions immédiates et Players |
 | SCENE-03 | Phase 1 | Livré localement (01-03) ; recette finale à venir |
 | SCENE-04 | Phase 2 | Livré/testé localement ; lisibilité en groupe à vérifier |
 | ART-01 | Phase 1 | Pending |

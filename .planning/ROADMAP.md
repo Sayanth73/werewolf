@@ -149,7 +149,7 @@ Ces décisions sont consignées dans 03-CONTEXT et les six plans contrôlés ; l
 - [x] 04-02-PLAN.md — Voyante, résultat privé et reprise après succession.
 - [x] 04-03-PLAN.md — Sorcière, choix puis clic direct sans confirmation, ressources uniques et morts simultanées à l’aube. Vérifiée localement, 26 septembre.
 - [x] 04-04-PLAN.md — Murmures anonymes, Petite Fille et révocation des accès.
-- [ ] 04-05-PLAN.md — Visibilité, transitions et accessibilité des pouvoirs.
+- [x] 04-05-PLAN.md — Visibilité, transitions et accessibilité des pouvoirs.
 - [ ] 04-06-PLAN.md — Confidentialité des six audiences et écritures différées.
 - [ ] 04-07-PLAN.md — Partie complète, preuves et paquets desktop.
 **UI hint:** yes
@@ -216,7 +216,7 @@ Ordre révisé le 26 septembre 2026 : **socle 01-01…03 → 2 → 3 → 4 → 5
 | 1. Prendre place autour du feu | 3/6 | Partial — suite différée | - |
 | 2. Réunir ses amis dans un salon privé | 3/3 | Livré localement — human_needed | - |
 | 3. Terminer une première partie Villageois et Loups-Garous | 7/7 | Vote direct et refonte UI vérifiés localement ; human_needed | - |
-| 4. Jouer avec les cinq rôles et leurs permissions | 4/7 | Cinq rôles et Murmures livrés localement ; 04-05 suivant | - |
+| 4. Jouer avec les cinq rôles et leurs permissions | 5/7 | Cinq rôles et présentation vérifiés localement ; 04-06 suivant | - |
 | 5. Parler ensemble selon son état dans la partie | 0/TBD | Not started | - |
 | 6. Valider le jalon entre amis sur les deux plateformes | 0/TBD | Not started | - |
 

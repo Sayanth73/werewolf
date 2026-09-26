@@ -46,7 +46,7 @@ Même échelle UGUI `CanvasScaler` à 1280 × 720 que phases 2–3.
 | 2xl | 48 px | Zones principales |
 | 3xl | 64 px | Marge externe normale |
 
-Exceptions héritées : cible cliquable/focus au moins 44 × 44 px, bouton primaire haut de 52 px, focus 2 px ou 3 px en contraste renforcé, gouttière minimale 24 px. La composition défile si nécessaire ; son total et son motif d’invalidité restent visibles hors de la liste. Les cibles sont les personnages dans la scène, sans liste de sélection ; leurs marqueurs compacts suivent les bornes12 joueurs/150 % de03-VOTE-SCENE-PATTERNS. Panneau d’action au plus 560 px de large ; les boutons de potion, « Passer » et l’état du délai restent lisibles à 150 % de texte.
+Exceptions héritées : cible cliquable/focus au moins 44 × 44 px, bouton primaire haut de 48 unités avant échelle de texte (refonte03-07, au-dessus du minimum44), focus 2 px ou 3 px en contraste renforcé, gouttière minimale 24 px. La composition défile si nécessaire ; son total et son motif d’invalidité restent visibles hors de la liste. Les cibles sont les personnages dans la scène, sans liste de sélection ; leurs marqueurs compacts suivent les bornes12 joueurs/150 % de03-VOTE-SCENE-PATTERNS. Les panneaux suivent la refonte03-07 : formulaires jusqu’à560 unités, vues larges de partie jusqu’à720, bornées par la fenêtre. Cette précision04-05 remplace l’ancienne limite uniforme560 ; les boutons de potion, « Passer » et l’état du délai restent lisibles à150 % sans réduire la police.
 
 ## Typography
 
