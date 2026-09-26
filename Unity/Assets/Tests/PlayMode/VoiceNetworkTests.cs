@@ -203,13 +203,18 @@ namespace Werewolf.Multiplayer.Tests
                 { host.Pump(); foreach (var guest in guests) guest.Pump(); yield return null; }
                 Assert.That(guests.TrueForAll(g => g.LocalGameView != null), Is.True);
                 var block = new byte[VoiceWire.BlockBytes];
+                var firstNightHeard = 0;
+                guests[1].VoiceReceived += (author, _, __, ___) =>
+                { if (author == host.LocalPlayerId) firstNightHeard++; };
                 var access = DateTime.UtcNow.AddSeconds(5);
                 while (guests.Exists(g => g.VoiceEpoch != host.VoiceEpoch) && DateTime.UtcNow < access)
                 { host.Pump(); foreach (var guest in guests) guest.Pump(); yield return null; }
                 Assert.That(host.TrySendVoice(block), Is.True);
                 foreach (var guest in guests) Assert.That(guest.TrySendVoice(block), Is.True);
-                Assert.That(host.QueuedVoiceCount, Is.Zero);
-                foreach (var guest in guests) Assert.That(guest.QueuedVoiceCount, Is.Zero);
+                var untilAudio = DateTime.UtcNow.AddSeconds(3);
+                while (firstNightHeard == 0 && DateTime.UtcNow < untilAudio)
+                { host.Pump(); foreach (var guest in guests) guest.Pump(); yield return null; }
+                Assert.That(firstNightHeard, Is.GreaterThan(0), "First-night voice must cross TLS");
             }
             finally { foreach (var guest in guests) guest.Dispose(); host.Dispose(); }
         }

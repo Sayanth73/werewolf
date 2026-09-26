@@ -50,6 +50,10 @@ namespace Werewolf.Multiplayer
         private uint localVoiceSequence;
         private bool localVoiceCanSend;
         private readonly HashSet<Guid> localVoiceAudible = new HashSet<Guid>();
+        private readonly HashSet<Guid> voiceSendAllowed = new HashSet<Guid>();
+        private readonly Dictionary<Guid, HashSet<Guid>> voiceRoutes = new Dictionary<Guid, HashSet<Guid>>();
+        private string voicePublicStamp;
+        private bool silenceVoiceAtNight;
         public event Action<Guid, long, uint, byte[]> VoiceReceived;
         public event Action<long, bool> VoiceAccessChanged;
         public long VoiceEpoch => Volatile.Read(ref voiceEpoch);
@@ -165,12 +169,14 @@ namespace Werewolf.Multiplayer
         // The caller supplies only encoded audio. Membership and routing stay authoritative.
         public bool TrySendVoice(byte[] ima)
         {
-            if (State != LobbyState.Joined || !localVoiceCanSend || LocalGameView != null ||
-                ima == null || ima.Length != VoiceWire.BlockBytes || ima[2] > 88 || ima[3] != 0 ||
-                voiceEpoch <= 0) return false;
-            var currentEpoch = voiceEpoch;
-            var sequence = ++localVoiceSequence;
-            if (sequence == 0) return false;
+            if (ima == null || ima.Length != VoiceWire.BlockBytes || ima[2] > 88 || ima[3] != 0) return false;
+            long currentEpoch; uint sequence;
+            lock (voiceGate)
+            {
+                if (State != LobbyState.Joined || !localVoiceCanSend || voiceEpoch <= 0) return false;
+                currentEpoch = voiceEpoch; sequence = ++localVoiceSequence;
+                if (sequence == 0) return false;
+            }
             if (isHost)
             {
                 RouteVoice(LocalPlayerId, currentEpoch, sequence, ima, Stopwatch.GetTimestamp());
@@ -178,38 +184,86 @@ namespace Werewolf.Multiplayer
             }
             return upstream != null && upstream.TryQueueVoice(FrameType.VoiceIntent,
                 VoiceWire.WriteIntent(currentEpoch, sequence, ima),
-                () => State == LobbyState.Joined && localVoiceCanSend && LocalGameView == null &&
-                    VoiceEpoch == currentEpoch, LocalPlayerId, currentEpoch);
+                () => VoiceCanSend(LocalPlayerId, currentEpoch), LocalPlayerId, currentEpoch);
         }
+        private bool VoiceCanSend(Guid author, long epoch)
+        { lock (voiceGate) return State == LobbyState.Joined && voiceEpoch == epoch &&
+            (isHost ? voiceSendAllowed.Contains(author) : author == LocalPlayerId && localVoiceCanSend); }
+        private bool VoiceCanDeliver(Guid author, Guid recipient, long epoch)
+        { lock (voiceGate) return State == LobbyState.Joined && voiceEpoch == epoch &&
+            voiceRoutes.TryGetValue(author, out var recipients) && recipients.Contains(recipient); }
         private void ResetVoice(bool enableLobby)
+            => PublishVoiceAccess(enableLobby, false);
+        private void PublishVoiceAccess(bool enableLobby, bool enableGame)
         {
             var epoch = isHost ? Interlocked.Increment(ref voiceEpoch) : VoiceEpoch;
-            localVoiceSequence = 0; localVoiceCanSend = enableLobby;
+            var state = enableGame ? gameRules?.State : null;
+            var identities = members.Select(m => m.Id).ToArray();
             lock (voiceGate)
-            { voiceIncoming.Clear(); voiceIntents.Clear(); receivedVoiceSequences.Clear(); preferVoiceIntent = true; }
-            lock (voiceGate) localVoiceAudible.Clear();
+            {
+                localVoiceSequence = 0; localVoiceCanSend = false;
+                voiceIncoming.Clear(); voiceIntents.Clear(); receivedVoiceSequences.Clear(); preferVoiceIntent = true;
+                localVoiceAudible.Clear(); voiceSendAllowed.Clear(); voiceRoutes.Clear();
+                if (isHost && (enableLobby || state != null))
+                    foreach (var author in identities)
+                    {
+                        var allowed = enableLobby || VoicePermissions.For(state, author, true, silenceVoiceAtNight).CanSend;
+                        if (!allowed) continue;
+                        voiceSendAllowed.Add(author);
+                        voiceRoutes[author] = new HashSet<Guid>(identities.Where(recipient =>
+                            enableLobby ? recipient != author :
+                            VoicePermissions.CanDeliver(state, author, recipient, silenceVoiceAtNight)));
+                    }
+                localVoiceCanSend = isHost && voiceSendAllowed.Contains(LocalPlayerId);
+                if (isHost)
+                    foreach (var author in identities)
+                        if (VoiceCanDeliverLocal(author)) localVoiceAudible.Add(author);
+                foreach (var member in members)
+                { member.LastVoiceSequence = 0; member.VoiceCredits = 6; }
+            }
             upstream?.PurgeVoice();
             foreach (var member in members)
-            { member.LastVoiceSequence = 0; member.VoiceCredits = 6; member.Peer?.PurgeVoice(); }
-            if (enableLobby && isHost)
+                member.Peer?.PurgeVoice();
+            if (isHost && State == LobbyState.Joined)
             {
-                lock (voiceGate)
-                    foreach (var member in members) if (member.Id != LocalPlayerId) localVoiceAudible.Add(member.Id);
                 foreach (var member in members.Where(m => m.Peer != null))
                 {
-                    var audible = members.Where(m => m.Id != member.Id).Select(m => m.Id).ToArray();
-                    _ = SendSafe(member, FrameType.VoiceAccess, VoiceWire.WriteAccess(epoch, true, audible),
-                        () => State == LobbyState.Joined && gameRules?.State == null && VoiceEpoch == epoch);
+                    Guid[] audible;
+                    bool canSend;
+                    lock (voiceGate)
+                    {
+                        canSend = voiceSendAllowed.Contains(member.Id);
+                        audible = voiceRoutes.Where(route => route.Value.Contains(member.Id))
+                            .Select(route => route.Key).ToArray();
+                    }
+                    _ = SendSafe(member, FrameType.VoiceAccess, VoiceWire.WriteAccess(epoch, canSend, audible),
+                        () => State == LobbyState.Joined && VoiceEpoch >= epoch);
                 }
             }
-            VoiceAccessChanged?.Invoke(epoch, enableLobby);
+            VoiceAccessChanged?.Invoke(epoch, localVoiceCanSend);
+        }
+        private bool VoiceCanDeliverLocal(Guid author) =>
+            voiceRoutes.TryGetValue(author, out var recipients) && recipients.Contains(LocalPlayerId);
+        private void RevokeVoiceBeforeTransition(long _)
+        { voicePublicStamp = null; ResetVoice(false); }
+        private void PublishGameVoiceIfChanged()
+        {
+            var state = gameRules?.State;
+            if (state == null) return;
+            var stamp = state.GameId + ":" + state.Phase + ":" + VoicePermissions.IsNight(state) + ":" +
+                silenceVoiceAtNight + ":" + string.Join(",", state.Participants
+                    .OrderBy(p => p.SeatIndex).Select(p => p.Id + "/" + p.Alive + "/" + p.Connected));
+            if (stamp == voicePublicStamp) return;
+            voicePublicStamp = stamp;
+            PublishVoiceAccess(false, true);
         }
         private bool AdmitVoice(Guid author, long epoch, uint sequence, byte[] block, long admitted)
         {
             lock (voiceGate)
             {
-                if (State != LobbyState.Joined || LocalGameView != null || epoch != voiceEpoch ||
-                    author == Guid.Empty || author == LocalPlayerId || !VoiceFresh(admitted))
+                if (State != LobbyState.Joined || epoch != voiceEpoch ||
+                    !localVoiceAudible.Contains(author) || author == Guid.Empty ||
+                    author == LocalPlayerId || !VoiceFresh(admitted))
                     return false;
                 if (voiceIncoming.Count(v => v.author == author) >= 4)
                     voiceIncoming.RemoveAt(voiceIncoming.FindIndex(v => v.author == author));
@@ -219,14 +273,15 @@ namespace Werewolf.Multiplayer
         }
         private void RouteVoice(Guid author, long epoch, uint sequence, byte[] block, long admitted)
         {
-            if (!isHost || State != LobbyState.Joined || gameRules?.State != null || epoch != voiceEpoch ||
+            if (!isHost || !VoiceCanSend(author, epoch) ||
                 !VoiceFresh(admitted) ||
                 !members.Any(m => m.Id == author && (m.Peer == null || Volatile.Read(ref m.Departed) == 0))) return;
             if (author != LocalPlayerId) AdmitVoice(author, epoch, sequence, block, admitted);
             var frame = VoiceWire.WriteFrame(author, epoch, sequence, block);
-            foreach (var recipient in members.Where(m => m.Peer != null && m.Id != author))
+            foreach (var recipient in members.Where(m => m.Peer != null && m.Id != author &&
+                VoiceCanDeliver(author, m.Id, epoch)))
                 recipient.Peer.TryQueueVoice(FrameType.VoiceFrame, frame,
-                    () => State == LobbyState.Joined && gameRules?.State == null && VoiceEpoch == epoch &&
+                    () => VoiceCanDeliver(author, recipient.Id, epoch) &&
                         Volatile.Read(ref recipient.Departed) == 0, author, epoch);
         }
         public ChatAck LastChatAck { get; private set; }
@@ -557,6 +612,7 @@ namespace Werewolf.Multiplayer
             LastGameResult = result;
             if (result.Status != GameCommandStatus.Accepted) return false;
             ResetVoice(false);
+            voicePublicStamp = null;
             if (LocalGameView == null) BroadcastGameViews();
             return true;
         }
@@ -636,6 +692,7 @@ namespace Werewolf.Multiplayer
         private void BroadcastGameViews()
         {
             if (gameRules?.State == null) return;
+            PublishGameVoiceIfChanged();
             if (LocalGameView == null) ResetChat();
             var own = gameRules.Project(LocalPlayerId);
             if (own != null && own.PermissionEpoch != Volatile.Read(ref gazeEpoch))
@@ -704,11 +761,13 @@ namespace Werewolf.Multiplayer
                 gameRules = new GameRules(lobbyId, LocalPlayerId, gameClock, random);
                 gameRules.PermissionChanging += RevokeGazeBeforeTransition;
                 gameRules.PermissionChanging += RevokeChatBeforeTransition;
+                gameRules.PermissionChanging += RevokeVoiceBeforeTransition;
                 revision = 1;
                 HostInvitation = new LobbyInvitation(options.AdvertisedEndpoint,
                     ((IPEndPoint)listener.LocalEndpoint).Port, lobbyId, secret, certificate.Fingerprint).Encode();
                 token.ThrowIfCancellationRequested();
                 isHost = true; RebuildSnapshot(); State = LobbyState.Joined;
+                silenceVoiceAtNight = false; voicePublicStamp = null;
                 ResetVoice(true);
                 BroadcastChatViews();
                 var current = ++generation; _ = AcceptLoop(current, lifetime.Token);
@@ -881,12 +940,12 @@ namespace Werewolf.Multiplayer
                     item = TakeRotating(route ? voiceIntents : voiceIncoming);
                     preferVoiceIntent = !route;
                 }
-                if (!VoiceFresh(item.admitted)) continue;
+                if (!VoiceFresh(item.admitted) || item.epoch != VoiceEpoch) continue;
                 if (route)
                 { RouteVoice(item.author, item.epoch, item.sequence, item.block, item.admitted); continue; }
                 bool audible;
-                lock (voiceGate) audible = localVoiceAudible.Contains(item.author);
-                if (State == LobbyState.Joined && LocalGameView == null && item.epoch == voiceEpoch && audible)
+                lock (voiceGate) audible = item.epoch == voiceEpoch && localVoiceAudible.Contains(item.author);
+                if (State == LobbyState.Joined && item.epoch == voiceEpoch && audible)
                     VoiceReceived?.Invoke(item.author, item.epoch, item.sequence, item.block);
             }
         }
@@ -995,12 +1054,13 @@ namespace Werewolf.Multiplayer
                         member.VoiceCredits = Math.Min(6, member.VoiceCredits +
                             Math.Max(0, now - member.VoiceTick) * 60.0 / Stopwatch.Frequency);
                         member.VoiceTick = now;
-                        if (member.VoiceCredits < 1 || voiceEpochValue != VoiceEpoch ||
-                            voiceSequence <= member.LastVoiceSequence || gameRules?.State != null) continue;
-                        member.VoiceCredits--; member.LastVoiceSequence = voiceSequence;
                         // Audio has its own bounded admission, never the reliable Unity event queue.
                         lock (voiceGate)
                         {
+                            if (member.VoiceCredits < 1 || voiceEpochValue != voiceEpoch ||
+                                voiceSequence <= member.LastVoiceSequence ||
+                                !voiceSendAllowed.Contains(member.Id)) continue;
+                            member.VoiceCredits--; member.LastVoiceSequence = voiceSequence;
                             if (current != generation) continue;
                             if (voiceIntents.Count(v => v.author == member.Id) >= 4)
                                 voiceIntents.RemoveAt(voiceIntents.FindIndex(v => v.author == member.Id));
@@ -1053,7 +1113,7 @@ namespace Werewolf.Multiplayer
         private void Remove(Member member)
         {
             if (!members.Remove(member)) return;
-            ResetVoice(gameRules?.State == null);
+            ResetVoice(false);
             gameRules?.Disconnect(member.Id);
             chatReadPermissions.TryRemove(member.Id, out _);
             chatAccessSnapshots.TryRemove(member.Id, out _);
@@ -1123,7 +1183,7 @@ namespace Werewolf.Multiplayer
                             var previousEpoch = LocalGameView?.PermissionEpoch ?? 0;
                             var previousTurn = LocalGameView?.TurnId ?? 0;
                             LocalGameView = view;
-                            if (previousGameId != view.GameId) ResetVoice(false);
+                            // Reliable VoiceAccess precedes the first view and owns the audio generation.
                             if (previousGameId != view.GameId) ResetChat();
                             else if (previousEpoch != view.PermissionEpoch || previousTurn != view.TurnId)
                             {
@@ -1168,7 +1228,7 @@ namespace Werewolf.Multiplayer
                             throw new InvalidDataException("Invalid voice access");
                         if (!Queue(current, () =>
                         {
-                            if (State != LobbyState.Joined || LocalGameView != null || accessEpoch <= VoiceEpoch) return;
+                            if (State != LobbyState.Joined || accessEpoch <= VoiceEpoch) return;
                             lock (voiceGate)
                             {
                                 Volatile.Write(ref voiceEpoch, accessEpoch); localVoiceSequence = 0;
@@ -1304,7 +1364,7 @@ namespace Werewolf.Multiplayer
         {
             ResetVoice(false);
             generation++; lifetime?.Cancel(); listener?.Stop(); listener = null;
-            Volatile.Write(ref voiceEpoch, 0);
+            // Keep the session generation monotone across close/rehost on this object.
             receivedChatContext = 0;
             upstream?.Dispose(); upstream = null;
             foreach (var member in members) member.Peer?.Dispose(); members.Clear();
