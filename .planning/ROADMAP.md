@@ -73,7 +73,7 @@ Blender est l'outil de création retenu : suivre [le parcours des assets](../doc
 
 ### Phase 2: Réunir ses amis dans un salon privé
 
-**Goal:** Un groupe d'amis peut se retrouver dans le même salon privé, vérifier qui est présent et percevoir les directions de regard des autres avatars autour du feu avant la partie.
+**Goal:** En tant que joueur, je peux créer ou rejoindre un salon privé avec mes amis, retrouver nos présences et nos places autour du feu et voir vers qui chacun regarde.
 **Mode:** mvp
 **Depends on:** Phase 1 (socle 01-01 à 01-03 uniquement ; 01-04 à 01-06 différés)
 **Requirements:** LOBBY-01, LOBBY-02, LOBBY-03, LOBBY-04, SCENE-04
@@ -85,10 +85,15 @@ Blender est l'outil de création retenu : suivre [le parcours des assets](../doc
   4. Tous les participants voient la même liste de présence ; un treizième participant joueur ne peut pas entrer.
   5. Pour 6 à 12 participants connectés, les clients partagent la même disposition des bancs et la même association joueur/place. Quand un joueur regarde successivement deux autres participants, un observateur distingue vers lequel il se tourne grâce à la tête et au cou de l'avatar. Les mouvements sont cohérents entre les clients ; ce contrôle est repris avec les permissions de visibilité lors de l'ajout du cycle et des pouvoirs.
 
-**Plans:** TBD
+**Plans:** 3 plans séquentiels
+
+- [ ] 02-01-PLAN.md — Connexion TLS et admission prouvées entre deux Players.
+- [ ] 02-02-PLAN.md — Menus du salon, retours réseau et accessibilité.
+- [ ] 02-03-PLAN.md — Places, regards synchronisés et vérification desktop.
+
 **UI hint:** yes
 
-À préciser avant les plans : transport, hébergement, services, prérequis et coûts éventuels, mécanisme d'invitation et éventuel recours à Steam. Définir la politique de déconnexion et de départ de l'hôte avant ce premier flux réseau, puis ses conséquences en partie avant la phase 3. Ni reconnexion ni migration de l'hôte ne sont implicitement promises.
+Choix agent consignés dans 02-CONTEXT.md : hôte direct TCP/TLS, invitation avec adresse/secret/empreinte, sans cloud ni abonnement. Un hôte distant doit être joignable ; le NAT n’est pas résolu automatiquement. Départ invité retiré du salon ; départ de l’hôte ferme la session, sans reconnexion ni migration promises.
 
 ### Phase 3: Terminer une première partie Villageois et Loups-Garous
 
@@ -187,7 +192,7 @@ Ordre révisé le 26 septembre 2026 : **socle 01-01…03 → 2 → 3 → 4 → 5
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Prendre place autour du feu | 3/6 | Partial — suite différée | - |
-| 2. Réunir ses amis dans un salon privé | 0/TBD | Cadrage autonome | - |
+| 2. Réunir ses amis dans un salon privé | 0/3 | Plans en contrôle | - |
 | 3. Terminer une première partie Villageois et Loups-Garous | 0/TBD | Not started | - |
 | 4. Jouer avec les cinq rôles et leurs permissions | 0/TBD | Not started | - |
 | 5. Parler ensemble selon son état dans la partie | 0/TBD | Not started | - |
