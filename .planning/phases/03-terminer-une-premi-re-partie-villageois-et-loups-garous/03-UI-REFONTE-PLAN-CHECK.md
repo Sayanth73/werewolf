@@ -30,3 +30,7 @@ La consigne « aucune association rôle/joueur révélée par le style » est ju
 ## Décision de suite
 
 Les deux précisions peuvent être ajoutées à la recette C sans élargir la refonte ni changer les règles. Le plan peut partir en exécution après leur intégration. Le verdict visuel reste **à établir sur les nouveaux rendus réels** à 100/150 %, y compris mouvement réduit et contraste renforcé ; les captures historiques ne le démontrent pas.
+
+## Traitement par l'orchestrateur
+
+Les deux précisions ont été ajoutées à la sectionC du contrat dans `e4ca457` : fenêtre960×540/150% avec commandes accessibles et captures ; comparaison des éléments rendus de destinataires aux droits différents avant expurgation, plus masque adapté à la position réelle de la carte. Les FLAG documentaires sont traités ; leur exécution et le verdict visuel restent ouverts. Petite Fille réelle sera reprise en04-04/06, elle n'est pas simulée comme rôle déjà livré dans03-07.

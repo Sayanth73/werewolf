@@ -18,6 +18,8 @@ La décision du créateur dans DECISION-VOTE-DANS-LA-SCENE et le contrat03-VOTE-
 
 ## Design System
 
+Actualisation du26septembre : la forme des menus, du HUD, du ciblage et des compteurs suit désormais `.planning/UI-REFONTE-2026-09-26.md` et ses composants effectivement livrés avant04-02. Conserver les copies, droits, confirmations et règles ci-dessous ; ne pas recréer les gros blocs et la barre pleine largeur des captures historiques. Les tailles de texte entraînent une adaptation du layout et non un agrandissement mécanique de toutes les zones vides. Le contrôle historique ci-dessous ne constitue pas une validation de cette refonte.
+
 | Property | Value |
 |---|---|
 | Tool | Unity 6000.3 UGUI/Input System de phases 2–3 ; réutiliser ciblage de scène03-07, contrôles de pouvoir, carte, chat et composition |
