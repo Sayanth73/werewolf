@@ -31,6 +31,12 @@ namespace Werewolf.Multiplayer
             public int NextExclusive(int upperBound) => upperBound > count - wolves
                 ? count - upperBound + firstWolf : upperBound - 1;
         }
+        sealed class SeerRandom : IGameRandom
+        {
+            readonly int target;
+            public SeerRandom(bool guest) { target = guest ? 1 : 0; }
+            public int NextExclusive(int upperBound) => upperBound == 6 ? target : upperBound - 1;
+        }
         const string WolfCanary = "QA_WOLF_ONLY_9a84b7c3";
         const string DeadCanary = "QA_WOLF_AFTER_DEATH_b52f13d7";
         [Serializable] sealed class Report
@@ -50,6 +56,8 @@ namespace Werewolf.Multiplayer
             public bool sceneGuestIsWolf, sceneGuestCanVote, sceneGuestCanObserveVote;
             public bool keyboardAccess;
             public bool deadUiAudience, livingUiAudience;
+            public bool seerConsulted, seerPrivate, seerResultPersisted, seerPanelStable,
+                seerKeyboardAction, seerChronologyVisible;
         }
         readonly List<LobbySession> qaSessions = new List<LobbySession>();
         Clock clock;
@@ -111,10 +119,12 @@ namespace Werewolf.Multiplayer
             menu.Preferences.SetReduceMotion(false);
             clock = new Clock();
             var scene = report.scenario.StartsWith("vote-scene-", StringComparison.Ordinal);
+            var seer = report.scenario.StartsWith("seer-", StringComparison.Ordinal);
             var visualAudit = scene || report.scenario == "ui";
             var count = report.scenario.EndsWith("twelve", StringComparison.Ordinal) ? 12 : 6;
             session.GameClockFactory = () => clock;
-            session.GameRandomFactory = () => new FixedRandom(count, scene);
+            session.GameRandomFactory = () => seer ? new SeerRandom(report.scenario == "seer-guest") :
+                new FixedRandom(count, scene);
             menu.SetEvidenceRedaction(true);
             if (visualAudit)
             {
@@ -197,6 +207,8 @@ namespace Werewolf.Multiplayer
                 await Capture(menu, "salon-12-bas-100.png");
             }
             report.stage = "start";
+            if (seer && !session.TrySetComposition(new GameComposition(3, 2, 1, 0, 0,
+                CompositionMode.Custom))) throw new InvalidOperationException("Seer composition unavailable");
             if (!session.TryStartGame(Guid.NewGuid())) throw new InvalidOperationException("Normal start failed");
             var originalId = session.LocalGameView.GameId;
             report.gameIdSha256 = HashId(originalId);
@@ -208,6 +220,8 @@ namespace Werewolf.Multiplayer
             menu.SendMessage("Escape");
             if (scene)
             { await RunHostScene(bootstrap, invitationPath, report); return; }
+            if (seer)
+            { await RunHostSeer(bootstrap, invitationPath, report); return; }
             if (report.scenario == "host-loss")
             {
                 report.stage = "host-loss-before-verdict";
@@ -404,6 +418,8 @@ namespace Werewolf.Multiplayer
             menu.SendMessage("Escape");
             if (report.scenario.StartsWith("vote-scene-", StringComparison.Ordinal))
             { await RunGuestScene(bootstrap, invitationPath, report); return; }
+            if (report.scenario.StartsWith("seer-", StringComparison.Ordinal))
+            { await RunGuestSeer(bootstrap, invitationPath, report); return; }
             if (report.scenario == "host-loss")
             {
                 File.WriteAllText(invitationPath + ".guest-ready", "ready");
@@ -831,6 +847,163 @@ namespace Werewolf.Multiplayer
             while (!ready() && DateTime.UtcNow < deadline) await Task.Delay(20);
             if (!ready()) throw new TimeoutException("QA state deadline");
         }
+        async Task SeerAct(MultiplayerBootstrap bootstrap, Report report, Key submit)
+        {
+            var session = bootstrap.Session; var menu = bootstrap.Menu;
+            report.stage = "seer-discussion";
+            if (menu.ScreenName == "Vue") menu.SendMessage("Escape");
+            if (!menu.TryOpenDiscussion()) throw new InvalidOperationException("Seer discussion unavailable");
+            menu.Preferences.SetTextScale(1.5f);
+            await Capture(menu, "seer-discussion-150.png");
+            report.seerChronologyVisible = menu.GetComponentsInChildren<UnityEngine.UI.Text>()
+                .Any(t => t.gameObject.activeInHierarchy &&
+                    System.Text.RegularExpressions.Regex.IsMatch(t.text,
+                        @"^La Voyante se réveille\s*·\s*00:\d{2}$"));
+            if (!report.seerChronologyVisible) throw new InvalidOperationException("Night chronology absent in discussion");
+            menu.Preferences.SetTextScale(1f);
+            menu.SendMessage("Escape");
+            report.stage = "seer-aim";
+            menu.SetEvidenceRedaction(false);
+            Guid? focused = null;
+            foreach (var target in session.LocalGameView.EligibleTargets)
+                if (await SceneCanFocus(bootstrap, target, report)) { focused = target; break; }
+            if (!focused.HasValue) throw new InvalidOperationException("No visible Seer target");
+            report.sceneResolvedTargets++;
+            var native = Keyboard.current;
+            if (native != null) InputSystem.DisableDevice(native);
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                report.stage = "seer-keyboard";
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                await Task.Delay(55);
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(submit));
+                await Wait(() => session.LocalGameView?.SeerLastResult != null, 10);
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                await Task.Delay(90);
+                if (menu.ScreenName != "Partie" || session.LocalGameView.SeerLastResult.TargetId != focused ||
+                    session.LocalGameView.SeerLastResult.NightNumber != 1)
+                    throw new InvalidOperationException("Seer result panel closed by opening gesture");
+                bool HasText(string value) => menu.GetComponentsInChildren<UnityEngine.UI.Text>()
+                    .Any(t => t.gameObject.activeInHierarchy && t.text == value);
+                var result = session.LocalGameView.SeerLastResult;
+                var targetName = session.LocalGameView.Seats.First(s => s.PlayerId == result.TargetId).Name;
+                var roleName = result.Role == GameRole.Wolf ? "Loup-Garou" :
+                    result.Role == GameRole.Seer ? "Voyante" :
+                    result.Role == GameRole.Witch ? "Sorcière" :
+                    result.Role == GameRole.LittleGirl ? "Petite Fille" : "Villageois";
+                if (!HasText("Dernière consultation — Nuit 1") ||
+                    !HasText("Rôle de " + targetName + " : " + roleName))
+                    throw new InvalidOperationException("Seer result content is not visible");
+                report.seerConsulted = session.LastGameResult?.Status == GameCommandStatus.Accepted;
+                report.seerPanelStable = true;
+                report.seerKeyboardAction = true;
+                if (!report.seerConsulted) throw new InvalidOperationException("Seer consultation not accepted");
+                report.stage = "seer-result";
+                menu.SetEvidenceRedaction(true);
+                await Capture(menu, "seer-result-100.png");
+                menu.Preferences.SetTextScale(1.5f);
+                await Capture(menu, "seer-result-150.png");
+                menu.Preferences.SetTextScale(1f);
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape));
+                await Wait(() => HasText("Voir le résultat") &&
+                    !HasText("Dernière consultation — Nuit 1"), 5);
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                await Task.Delay(60);
+                var commandId = session.LastGameResult?.CommandId;
+                bool FocusedReopen()
+                {
+                    var selected = EventSystem.current?.currentSelectedGameObject;
+                    return selected != null && selected.GetComponentInChildren<UnityEngine.UI.Text>()?.text ==
+                        "Voir le résultat";
+                }
+                for (var attempt = 0; !FocusedReopen() && attempt < 20; attempt++)
+                {
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Tab));
+                    await Task.Delay(55);
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                    await Task.Delay(55);
+                }
+                if (!FocusedReopen()) throw new InvalidOperationException("Reopen button unreachable by keyboard");
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Enter));
+                await Wait(() => HasText("Dernière consultation — Nuit 1"), 5);
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                await Task.Delay(55);
+                if (session.LastGameResult?.CommandId != commandId ||
+                    session.LocalGameView.SeerLastResult.TargetId != focused)
+                    throw new InvalidOperationException("Reopening sent another consultation");
+                report.seerPrivate = true;
+            }
+            finally
+            { InputSystem.RemoveDevice(keyboard); if (native != null) InputSystem.EnableDevice(native); }
+        }
+        async Task RunHostSeer(MultiplayerBootstrap bootstrap, string invitationPath, Report report)
+        {
+            var session = bootstrap.Session; var menu = bootstrap.Menu;
+            clock.NowSeconds = 113; session.Pump();
+            await Wait(() => session.LocalGameView?.Phase == GamePhase.Seer, 6);
+            var acting = report.scenario == "seer-host";
+            if (acting)
+            {
+                if (session.LocalGameView.Role != GameRole.Seer) throw new InvalidOperationException("Host is not Seer");
+                await SeerAct(bootstrap, report, Key.Space);
+                File.WriteAllText(invitationPath + ".consulted", "ready");
+            }
+            else
+            {
+                if (session.LocalGameView.Role == GameRole.Seer) throw new InvalidOperationException("Host privacy role wrong");
+                await Wait(() => File.Exists(invitationPath + ".consulted"), 20);
+                if (session.LocalGameView.SeerLastResult != null || session.LocalGameView.CanConsult)
+                    throw new InvalidOperationException("Sleeper received private Seer result");
+                report.seerPrivate = report.seerPanelStable = true;
+                await Capture(menu, "seer-sleeper-100.png");
+                menu.Preferences.SetTextScale(1.5f);
+                await Capture(menu, "seer-sleeper-150.png");
+                menu.Preferences.SetTextScale(1f);
+            }
+            clock.NowSeconds = 116; session.Pump();
+            await Wait(() => session.LocalGameView?.Phase == GamePhase.Wolves, 6);
+            report.seerResultPersisted = acting ? session.LocalGameView.SeerLastResult?.NightNumber == 1 :
+                session.LocalGameView.SeerLastResult == null;
+            if (!report.seerResultPersisted) throw new InvalidOperationException("Seer result persistence/privacy failed");
+            File.WriteAllText(invitationPath + ".continued", "ready");
+            await Wait(() => File.Exists(invitationPath + ".ready"), 15);
+            report.turnId = session.LocalGameView.TurnId; report.revision = session.LocalGameView.Revision;
+            await session.LeaveAsync();
+        }
+        async Task RunGuestSeer(MultiplayerBootstrap bootstrap, string invitationPath, Report report)
+        {
+            var session = bootstrap.Session; var menu = bootstrap.Menu;
+            report.participants = session.LocalGameView.Seats.Count;
+            await Wait(() => session.LocalGameView?.Phase == GamePhase.Seer, 15);
+            var acting = report.scenario == "seer-guest";
+            if (acting)
+            {
+                if (session.LocalGameView.Role != GameRole.Seer || !session.LocalGameView.CanConsult)
+                    throw new InvalidOperationException("Guest Seer permission absent");
+                await SeerAct(bootstrap, report, Key.Enter);
+                File.WriteAllText(invitationPath + ".consulted", "ready");
+            }
+            else
+            {
+                if (session.LocalGameView.Role == GameRole.Seer) throw new InvalidOperationException("Guest privacy role wrong");
+                await Wait(() => File.Exists(invitationPath + ".consulted"), 15);
+                if (session.LocalGameView.SeerLastResult != null || session.LocalGameView.CanConsult)
+                    throw new InvalidOperationException("Guest sleeper received private Seer result");
+                report.seerPrivate = report.seerPanelStable = true;
+                await Capture(menu, "seer-sleeper-100.png");
+                menu.Preferences.SetTextScale(1.5f);
+                await Capture(menu, "seer-sleeper-150.png");
+                menu.Preferences.SetTextScale(1f);
+            }
+            await Wait(() => File.Exists(invitationPath + ".continued") &&
+                session.LocalGameView?.Phase == GamePhase.Wolves, 15);
+            report.seerResultPersisted = acting ? session.LocalGameView.SeerLastResult?.NightNumber == 1 :
+                session.LocalGameView.SeerLastResult == null;
+            if (!report.seerResultPersisted) throw new InvalidOperationException("Guest Seer persistence/privacy failed");
+            report.turnId = session.LocalGameView.TurnId; report.revision = session.LocalGameView.Revision;
+            File.WriteAllText(invitationPath + ".ready", "ready");
+        }
         async Task Capture(LobbyMenu menu, string name, bool privateCard = false)
         {
             Directory.CreateDirectory(captureDirectory);
@@ -860,6 +1033,15 @@ namespace Werewolf.Multiplayer
                             "Votre camp · [masqué pour capture QA]" :
                             "Votre rôle · [masqué pour capture QA]";
                     }
+                }
+                if (name.StartsWith("seer-result", StringComparison.Ordinal))
+                {
+                    if (menu.ScreenName != "Partie")
+                        throw new InvalidOperationException("Seer result panel is not visible");
+                    if (!menu.GetComponentsInChildren<UnityEngine.UI.Text>()
+                        .Any(t => t.gameObject.activeInHierarchy &&
+                            t.text == "Rôle de [cible] : [masqué]"))
+                        throw new InvalidOperationException("Private Seer result was not masked in presentation");
                 }
                 var path = Path.Combine(captureDirectory, name);
                 var fade = menu.GetComponentInChildren<UnityEngine.CanvasGroup>(true);

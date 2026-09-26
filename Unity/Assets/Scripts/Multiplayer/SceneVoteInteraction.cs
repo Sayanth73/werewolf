@@ -101,7 +101,15 @@ namespace Werewolf.Multiplayer
             if (view == null || view.GameId != pendingGame || view.TurnId != pendingTurn ||
                 view.PermissionEpoch != pendingEpoch) { ClearIntent(); return; }
             if (result.Status == GameCommandStatus.Rejected)
-            { ClearIntent(); feedback = "Choix refusé"; feedbackUntil = clock() + 2; return; }
+            {
+                var consult = view.Phase == GamePhase.Seer;
+                ClearIntent();
+                feedback = consult ? result.Error == GameCommandError.TurnClosed ? "Tour terminé" :
+                    result.Error == GameCommandError.InvalidTarget ? "Cible indisponible" :
+                    "Consultation indisponible" : "Choix refusé";
+                feedbackUntil = clock() + 2;
+                return;
+            }
             accepted = result.Status == GameCommandStatus.Accepted;
             TryFinishIntent();
         }
@@ -175,7 +183,8 @@ namespace Werewolf.Multiplayer
                 requested.HasValue ? "Choix en cours d’envoi…" : "Annulation en cours d’envoi…";
             var sent = consult ? session.TryConsultRole(chosen, out var id) : session.TryVote(requested, out id);
             if (!sent)
-            { ClearIntent(); feedback = "Choix refusé"; feedbackUntil = now + 2; return false; }
+            { ClearIntent(); feedback = consult ? "Consultation indisponible" : "Choix refusé";
+              feedbackUntil = now + 2; return false; }
             pendingCommand = id;
             // A local host can receive both callbacks before TryVote returns.
             if (session.LastGameResult?.CommandId == id) OnResult(session.LastGameResult);

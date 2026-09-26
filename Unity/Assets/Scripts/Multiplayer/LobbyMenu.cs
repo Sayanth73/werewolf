@@ -343,8 +343,18 @@ namespace Werewolf.Multiplayer
             if (shownGameId != received.GameId)
             { shownGameId = received.GameId; Show(Screen.Carte); }
             else if (newSeerResult)
-            { if (screen == Screen.Vue) menuOpenedBySceneFrame = Time.frameCount;
-              seerResultOpen = true; Show(Screen.Partie); }
+            {
+                menuOpenedBySceneFrame = Time.frameCount;
+                seerResultOpen = true;
+                Show(Screen.Partie);
+                // Host or guest may receive a result during this frame's input routing.
+                // EventSystem may process Submit later, so revoke UI interaction now.
+                if (group != null)
+                {
+                    group.interactable = false;
+                    group.blocksRaycasts = false;
+                }
+            }
             else if (phaseChanged && received.Phase == GamePhase.Result) Show(Screen.Partie);
             else if (phaseChanged && received.Phase == GamePhase.CaptainSuccession &&
                 received.ScenePeriod == ScenePeriod.Night && received.CanVote && screen == Screen.Vue) Show(Screen.Partie);
@@ -487,6 +497,7 @@ namespace Werewolf.Multiplayer
         }
         public void SetEvidenceRedaction(bool enabled)
         {
+            var changed = redacted != enabled;
             redacted = enabled;
             if (invitationValue != null) invitationValue.text = enabled ? "[invitation masquée]" : InvitationPreview(Session?.HostInvitation);
             if (invitationField != null)
@@ -494,6 +505,7 @@ namespace Werewolf.Multiplayer
                 invitationField.contentType = enabled ? InputField.ContentType.Password : InputField.ContentType.Standard;
                 invitationField.ForceLabelUpdate();
             }
+            if (changed && screen == Screen.Partie && seerResultOpen) Refresh();
         }
         void CopyInvitation()
         {
@@ -628,6 +640,8 @@ namespace Werewolf.Multiplayer
                 screen == Screen.Attente ? (pendingHost ? "Ouverture du salon…" : "Connexion à l'hôte…") :
                 screen == Screen.Salon || screen == Screen.Confirmation ? "Salon privé" :
                 screen == Screen.Carte ? "Votre carte" : screen == Screen.Discussion ? "Discussion" :
+                screen == Screen.Partie && seerResultOpen && Session?.LocalGameView?.SeerLastResult != null ?
+                    "Votre consultation" :
                 screen == Screen.Partie || screen == Screen.ConfirmationPartie ?
                     PhaseTitle(Session?.LocalGameView?.Phase ?? GamePhase.FirstNight,
                         Session?.LocalGameView?.UpcomingRole) :
@@ -798,6 +812,8 @@ namespace Werewolf.Multiplayer
                 new Vector2(-24, -48 - navigationHeight - height);
             UpdatePhaseCountdown();
         }
+        float PhaseStatusReserve => Session?.LocalGameView == null ? 0 :
+            12 + 34 * preferences.TextScale;
         void UpdatePhaseCountdown()
         {
             if (phaseCountdown == null) return;
@@ -916,6 +932,7 @@ namespace Werewolf.Multiplayer
             shownChatCanWrite = chatPanel.CanWrite;
             var previous = currentContent;
             var navHeight = 56 * preferences.TextScale;
+            var phaseReserve = PhaseStatusReserve;
             var composerHeight = (chatPanel.CanWrite ? 90 : 116) * preferences.TextScale;
             stickyComposer = new GameObject("Composeur fixe", typeof(RectTransform),
                 typeof(Image), typeof(VerticalLayoutGroup));
@@ -923,8 +940,8 @@ namespace Werewolf.Multiplayer
             var composerRect = stickyComposer.GetComponent<RectTransform>();
             composerRect.anchorMin = new Vector2(0, 1); composerRect.anchorMax = new Vector2(1, 1);
             composerRect.pivot = new Vector2(.5f, 1);
-            composerRect.offsetMin = new Vector2(24, -36 - navHeight - composerHeight);
-            composerRect.offsetMax = new Vector2(-24, -36 - navHeight);
+            composerRect.offsetMin = new Vector2(24, -36 - navHeight - phaseReserve - composerHeight);
+            composerRect.offsetMax = new Vector2(-24, -36 - navHeight - phaseReserve);
             UiStyle.Surface(stickyComposer.GetComponent<Image>(), Slate);
             var composerLayout = stickyComposer.GetComponent<VerticalLayoutGroup>();
             composerLayout.padding = new RectOffset(12, 12, 8, 8);
@@ -992,7 +1009,7 @@ namespace Werewolf.Multiplayer
             }
             currentContent = previous;
             panelObject.transform.Find("Viewport").GetComponent<RectTransform>().offsetMax =
-                new Vector2(-24, -48 - navHeight - composerHeight);
+                new Vector2(-24, -48 - navHeight - phaseReserve - composerHeight);
             Label("Messages récents", 20, Ivory, 38, true);
             var history = new GameObject("Historique du canal", typeof(RectTransform),
                 typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
@@ -1176,7 +1193,8 @@ namespace Werewolf.Multiplayer
                 var result = game.SeerLastResult;
                 var target = game.Seats.FirstOrDefault(s => s.PlayerId == result.TargetId);
                 Label("Dernière consultation — Nuit " + result.NightNumber, 20, Ivory, 54, true, Slate);
-                Label("Rôle de " + (target?.Name ?? "ce joueur") + " : " + RoleName(result.Role),
+                Label(redacted ? "Rôle de [cible] : [masqué]" :
+                    "Rôle de " + (target?.Name ?? "ce joueur") + " : " + RoleName(result.Role),
                     20, Ivory, 60);
                 Button("Fermer le résultat", () => { seerResultOpen = false; Refresh(); }, true);
                 return;

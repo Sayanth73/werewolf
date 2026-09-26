@@ -14,7 +14,7 @@ import uuid
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "artifacts" / "game"
 SCENARIOS = ("six", "twelve", "permissions", "ui", "host-loss",
-             "vote-scene-six", "vote-scene-twelve")
+             "vote-scene-six", "vote-scene-twelve", "seer-host", "seer-guest")
 CANARIES = (b"QA_WOLF_ONLY_9a84b7c3", b"QA_WOLF_AFTER_DEATH_b52f13d7")
 FIELDS = {"scenario", "process", "state", "stage", "error", "clock", "gameIdSha256",
           "outcome", "pid", "participants", "qaTlsSessions", "refused", "captureCount", "revision",
@@ -27,7 +27,9 @@ FIELDS = {"scenario", "process", "state", "stage", "error", "clock", "gameIdSha2
           "sceneFirstLabel", "sceneMovedLabel", "sceneCancelledLabel",
           "sceneAuthoritativeVotes", "sceneRemoteConverged", "sceneSleepPrivate",
           "sceneGuestIsWolf", "sceneGuestCanVote", "sceneGuestCanObserveVote",
-          "keyboardAccess", "deadUiAudience", "livingUiAudience"}
+          "keyboardAccess", "deadUiAudience", "livingUiAudience",
+          "seerConsulted", "seerPrivate", "seerResultPersisted", "seerPanelStable",
+          "seerKeyboardAction", "seerChronologyVisible"}
 
 
 def validate_report(report, scenario, process):
@@ -37,7 +39,16 @@ def validate_report(report, scenario, process):
         raise ValueError(f"Player did not pass at stage {report.get('stage')}")
     if not report["tls"]:
         raise ValueError("Player TLS proof missing")
-    if scenario.startswith("vote-scene-"):
+    if scenario.startswith("seer-"):
+        acting = scenario.removeprefix("seer-") == process
+        if not all(report[key] for key in ("seerPrivate", "seerResultPersisted", "seerPanelStable")):
+            raise ValueError("Seer privacy, persistence or panel proof missing")
+        if acting and not all(report[key] for key in ("seerConsulted", "seerKeyboardAction",
+                                                 "seerChronologyVisible")):
+            raise ValueError("Seer scene keyboard or chronology proof missing")
+        if report["outcome"] or report["gameFinished"]:
+            raise ValueError("Seer turn invented a game verdict")
+    elif scenario.startswith("vote-scene-"):
         if (report["scenePresses"] < 3 or report["sceneReleases"] < 3 or
                 report["sceneResolvedTargets"] < 3 or not report["sceneAuthoritativeVotes"] or
                 not report["sceneRemoteConverged"] or not report["sceneSleepPrivate"] or
@@ -115,7 +126,9 @@ def self_test():
                   sceneAuthoritativeVotes=False, sceneRemoteConverged=False,
                   sceneSleepPrivate=False, sceneGuestIsWolf=False,
                   sceneGuestCanVote=False, sceneGuestCanObserveVote=False,
-                  keyboardAccess=False, deadUiAudience=False, livingUiAudience=False)
+                  keyboardAccess=False, deadUiAudience=False, livingUiAudience=False,
+                  seerConsulted=False, seerPrivate=False, seerResultPersisted=False,
+                  seerPanelStable=False, seerKeyboardAction=False, seerChronologyVisible=False)
     validate_report(sample, "six", "host")
     scene = {**sample, "scenario": "vote-scene-six", "outcome": "", "gameFinished": False,
              "scenePresses": 4, "sceneReleases": 4, "sceneResolvedTargets": 4,
@@ -231,6 +244,8 @@ def run_scenario(player, manifest, run_dir, scenario, width=1280, height=720):
                     raise ValueError("Both Players did not converge on rendered counters")
                 if width <= 960 and not data["host"]["keyboardAccess"]:
                     raise ValueError("960×540 keyboard and scroll access proof missing")
+            elif scenario.startswith("seer-"):
+                pass
             elif scenario == "host-loss":
                 if not data["guest"]["hostClosedObserved"]:
                     raise ValueError("Early host loss was not observed")
