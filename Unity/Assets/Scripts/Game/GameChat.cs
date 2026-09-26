@@ -68,8 +68,11 @@ namespace Werewolf.Game
         public string DisplayName { get; }
         public ChatChannel Channel { get; }
         public string Text { get; }
+        internal long Order { get; }
         public ChatEntry(long messageId, Guid authorId, string displayName, ChatChannel channel, string text)
-        { MessageId = messageId; AuthorId = authorId; DisplayName = displayName; Channel = channel; Text = text; }
+            : this(messageId, authorId, displayName, channel, text, 0) { }
+        internal ChatEntry(long messageId, Guid authorId, string displayName, ChatChannel channel, string text, long order)
+        { MessageId = messageId; AuthorId = authorId; DisplayName = displayName; Channel = channel; Text = text; Order = order; }
     }
 
     // Host-only bounded state. No instance is serialized; each recipient receives filtered entries.
@@ -89,6 +92,7 @@ namespace Werewolf.Game
           { ChatChannel.Wolves, new Queue<ChatEntry>() } };
         readonly Dictionary<ChatChannel, long> ids = new Dictionary<ChatChannel, long>
         { { ChatChannel.Common, 0 }, { ChatChannel.Dead, 0 }, { ChatChannel.Wolves, 0 } };
+        long order;
         public static int CountElements(string text)
         { try { return text == null ? 0 : new StringInfo(text.Normalize(NormalizationForm.FormC)).LengthInTextElements; }
           catch (ArgumentException) { return 0; } }
@@ -146,7 +150,8 @@ namespace Werewolf.Game
                     {
                         history.AcceptedAt.Enqueue(now);
                         var queue = entries[command.Channel];
-                        queue.Enqueue(new ChatEntry(++ids[command.Channel], actor, displayName, command.Channel, clean));
+                        queue.Enqueue(new ChatEntry(++ids[command.Channel], actor, displayName,
+                            command.Channel, clean, ++order));
                         while (queue.Count > 100) queue.Dequeue();
                         status = ChatStatus.Accepted;
                     }
@@ -161,8 +166,9 @@ namespace Werewolf.Game
         public IReadOnlyList<ChatEntry> GetView(ChatPermissions permission)
         {
             var selected = entries.Where(pair => permission.CanRead(pair.Key))
-                .SelectMany(pair => pair.Value).OrderBy(e => e.MessageId) // Never expose a shared global ID.
-                .TakeLast(100).ToArray();
+                .SelectMany(pair => pair.Value).OrderBy(e => e.Order) // Order is never serialized.
+                .ToArray();
+            selected = selected.Skip(Math.Max(0, selected.Length - 100)).ToArray();
             return Array.AsReadOnly(selected);
         }
         public IReadOnlyList<ChatEntry> GetChannel(ChatChannel channel, ChatPermissions permission)
@@ -171,6 +177,7 @@ namespace Werewolf.Game
         public void Reset()
         {
             actors.Clear();
+            order = 0;
             foreach (var channel in entries.Keys.ToArray()) { entries[channel].Clear(); ids[channel] = 0; }
         }
     }

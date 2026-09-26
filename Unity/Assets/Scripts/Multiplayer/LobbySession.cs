@@ -45,6 +45,15 @@ namespace Werewolf.Multiplayer
         private readonly ConcurrentDictionary<Guid, long> latestGameSequences = new ConcurrentDictionary<Guid, long>();
         private readonly ConcurrentDictionary<Guid, long> gazeSendPermissions = new ConcurrentDictionary<Guid, long>();
         private readonly ConcurrentDictionary<Guid, long> gazeReceivePermissions = new ConcurrentDictionary<Guid, long>();
+        private readonly Dictionary<ChatChannel, List<ChatEntry>> chatPages = new Dictionary<ChatChannel, List<ChatEntry>>();
+        private readonly Dictionary<ChatChannel, int> chatNextPage = new Dictionary<ChatChannel, int>();
+        private readonly ConcurrentDictionary<Guid, ChatChannel> chatReadPermissions = new ConcurrentDictionary<Guid, ChatChannel>();
+        private readonly Dictionary<Guid, string> chatProjectionStamps = new Dictionary<Guid, string>();
+        private readonly ConcurrentDictionary<ChatChannel, long> chatChannelVersions = new ConcurrentDictionary<ChatChannel, long>();
+        private GameChat chat = new GameChat();
+        private long chatContext = 1, chatSendVersion, localChatSequence;
+        private Guid localChatGameId;
+        private long localChatEpoch, localChatTurn;
         private CancellationTokenSource lifetime;
         private TcpListener listener;
         private SessionCertificate certificate;
@@ -61,6 +70,7 @@ namespace Werewolf.Multiplayer
         private GameCommand lastStartCommand;
         private int gazeEpoch;
         private GameRules gameRules;
+        private IGameClock gameClock;
         private CryptoGameRandom gameRandom;
         private DateTime lastGazeSent = DateTime.MinValue;
         private byte[] pendingGaze;
@@ -82,7 +92,170 @@ namespace Werewolf.Multiplayer
             new ChatPermissions(ChatChannel.None, ChatChannel.None);
         public event Action ChatChanged;
         public bool TrySendChat(ChatChannel channel, string text, out Guid commandId)
-        { commandId = Guid.Empty; return false; }
+        {
+            commandId = Guid.Empty;
+            if (State != LobbyState.Joined || !LocalChatPermissions.CanWrite(channel) ||
+                !GameChat.TryNormalizeText(text, out _)) return false;
+            var view = LocalGameView;
+            var command = new ChatCommand(lobbyId, view?.GameId ?? Guid.Empty, view?.TurnId ?? 0,
+                Guid.NewGuid(), ++localChatSequence, channel, text);
+            commandId = command.CommandId;
+            if (isHost)
+            {
+                AcceptChat(LocalPlayerId, command);
+                return true;
+            }
+            if (upstream == null || lifetime == null) return false;
+            try { _ = upstream.SendAsync(FrameType.ChatCommand, GameChatWire.WriteCommand(command), lifetime.Token); return true; }
+            catch { return false; }
+        }
+        public ChatAck LastChatAck { get; private set; }
+        public event Action<ChatAck> ChatAcknowledged;
+        private static double ChatNow => (double)System.Diagnostics.Stopwatch.GetTimestamp() /
+            System.Diagnostics.Stopwatch.Frequency;
+        private void AcceptChat(Guid actor, ChatCommand command)
+        {
+            if (!isHost || State != LobbyState.Joined) return;
+            var member = members.FirstOrDefault(m => m.Id == actor);
+            if (member == null || member.Peer != null && Volatile.Read(ref member.Departed) != 0) return;
+            var result = chat.TrySend(actor, member.Name, lobbyId, gameRules?.State, true, command,
+                gameRules?.State == null ? ChatNow : gameClock.NowSeconds);
+            if (member.Peer != null) _ = SendSafe(member, FrameType.ChatAck, GameChatWire.WriteAck(result));
+            else { LastChatAck = result; ChatAcknowledged?.Invoke(result); }
+            if (result.Status == ChatStatus.Accepted) BroadcastChatChannel(command.Channel);
+        }
+        private void ResetChat()
+        {
+            Interlocked.Increment(ref chatContext);
+            Interlocked.Increment(ref chatSendVersion);
+            chat.Reset(); chatPages.Clear(); chatNextPage.Clear();
+            chatReadPermissions.Clear(); chatProjectionStamps.Clear(); chatChannelVersions.Clear();
+            LastChatAck = null; localChatSequence = 0;
+            localChatGameId = Guid.Empty; localChatEpoch = 0; localChatTurn = 0;
+            LocalChatEntries = Array.AsReadOnly(Array.Empty<ChatEntry>());
+            LocalChatPermissions = new ChatPermissions(ChatChannel.None, ChatChannel.None);
+            ChatChanged?.Invoke();
+        }
+        private void RevokeChatBeforeTransition(long nextEpoch)
+        { Interlocked.Increment(ref chatSendVersion); chatReadPermissions.Clear(); }
+        private void ApplyLocalChat(ChatPermissions permission)
+        {
+            var entries = chat.GetView(permission);
+            LocalChatPermissions = permission; LocalChatEntries = entries;
+            ChatChanged?.Invoke();
+        }
+        private void BroadcastChatViews()
+        {
+            if (!isHost || State != LobbyState.Joined) return;
+            var state = gameRules?.State;
+            var own = ChatPermissions.For(state, LocalPlayerId, true);
+            if (own.Read != LocalChatPermissions.Read || own.Write != LocalChatPermissions.Write ||
+                state?.GameId != localChatGameId || state?.PermissionEpoch != localChatEpoch ||
+                state?.TurnId != localChatTurn)
+            {
+                ApplyLocalChat(own); localChatGameId = state?.GameId ?? Guid.Empty;
+                localChatEpoch = state?.PermissionEpoch ?? 0; localChatTurn = state?.TurnId ?? 0;
+            }
+            var pending = new List<(Member member, ChatPermissions permission, string stamp)>();
+            foreach (var member in members.Where(m => m.Peer != null))
+            {
+                var permission = ChatPermissions.For(state, member.Id, Volatile.Read(ref member.Departed) == 0);
+                var stamp = (state?.GameId ?? Guid.Empty).ToString("N") + ":" +
+                    (state?.TurnId ?? 0) + ":" + (state?.PermissionEpoch ?? 0) + ":" +
+                    Volatile.Read(ref chatContext) + ":" + (byte)permission.Read + ":" + (byte)permission.Write;
+                if (chatProjectionStamps.TryGetValue(member.Id, out var old) && old == stamp) continue;
+                pending.Add((member, permission, stamp));
+            }
+            if (pending.Count == 0) return;
+            var version = Interlocked.Increment(ref chatSendVersion);
+            foreach (var item in pending)
+            {
+                var member = item.member; var permission = item.permission;
+                chatProjectionStamps[member.Id] = item.stamp;
+                chatReadPermissions[member.Id] = permission.Read;
+                var access = new ChatAccess { SessionId = lobbyId, GameId = state?.GameId ?? Guid.Empty,
+                    Context = Volatile.Read(ref chatContext), TurnId = state?.TurnId ?? 0,
+                    PermissionEpoch = state?.PermissionEpoch ?? 0, Permissions = permission };
+                var expectedLife = Volatile.Read(ref gameLifecycle);
+                Func<bool> permit = () => State == LobbyState.Joined &&
+                    expectedLife == Volatile.Read(ref gameLifecycle) &&
+                    version == Volatile.Read(ref chatSendVersion);
+                _ = SendSafe(member, FrameType.ChatAccess, GameChatWire.WriteAccess(access), permit);
+                var visible = chat.GetView(permission);
+                foreach (var channel in new[] { ChatChannel.Common, ChatChannel.Dead, ChatChannel.Wolves })
+                {
+                    if (!permission.CanRead(channel)) continue;
+                    SendChatPages(member, access, channel, visible.Where(e => e.Channel == channel).ToArray(), permit);
+                }
+            }
+        }
+        private void BroadcastChatChannel(ChatChannel channel)
+        {
+            if (!isHost || State != LobbyState.Joined) return;
+            ApplyLocalChat(ChatPermissions.For(gameRules?.State, LocalPlayerId, true));
+            var token = chatChannelVersions.AddOrUpdate(channel, 1, (_, old) => old + 1);
+            var state = gameRules?.State;
+            foreach (var member in members.Where(m => m.Peer != null &&
+                chatReadPermissions.TryGetValue(m.Id, out var mask) && (mask & channel) == channel))
+            {
+                var access = new ChatAccess { SessionId = lobbyId, GameId = state?.GameId ?? Guid.Empty,
+                    Context = Volatile.Read(ref chatContext), TurnId = state?.TurnId ?? 0,
+                    PermissionEpoch = state?.PermissionEpoch ?? 0,
+                    Permissions = ChatPermissions.For(state, member.Id, true) };
+                var version = Volatile.Read(ref chatSendVersion);
+                var life = Volatile.Read(ref gameLifecycle);
+                SendChatPages(member, access, channel,
+                    chat.GetView(access.Permissions).Where(e => e.Channel == channel).ToArray(),
+                    () => version == Volatile.Read(ref chatSendVersion) &&
+                        life == Volatile.Read(ref gameLifecycle) &&
+                        chatChannelVersions.TryGetValue(channel, out var latest) && latest == token &&
+                        chatReadPermissions.TryGetValue(member.Id, out var mask) && (mask & channel) == channel);
+            }
+        }
+        private void SendChatPages(Member member, ChatAccess access, ChatChannel channel,
+            ChatEntry[] items, Func<bool> permit)
+        {
+            var total = Math.Max(1, (items.Length + 5) / 6);
+            for (var index = 0; index < total; index++)
+            {
+                var page = new ChatPage { GameId = access.GameId, Context = access.Context,
+                    TurnId = access.TurnId, PermissionEpoch = access.PermissionEpoch,
+                    Channel = channel, Index = (byte)index, Total = (byte)total,
+                    Entries = Array.AsReadOnly(items.Skip(index * 6).Take(6).ToArray()) };
+                _ = SendSafe(member, FrameType.ChatPage, GameChatWire.WritePage(page), permit);
+            }
+        }
+        private void ApplyChatAccess(ChatAccess access)
+        {
+            if (State != LobbyState.Joined || access.SessionId != lobbyId ||
+                access.Context < chatContext || access.GameId != (LocalGameView?.GameId ?? Guid.Empty) ||
+                access.PermissionEpoch != (LocalGameView?.PermissionEpoch ?? 0) ||
+                access.TurnId != (LocalGameView?.TurnId ?? 0)) return;
+            if (access.Context > chatContext) { chatPages.Clear(); chatNextPage.Clear(); chatContext = access.Context; }
+            foreach (var channel in chatPages.Keys.ToArray())
+                if (!access.Permissions.CanRead(channel)) { chatPages.Remove(channel); chatNextPage.Remove(channel); }
+            LocalChatPermissions = access.Permissions;
+            PublishClientChat();
+        }
+        private void ApplyChatPage(ChatPage page)
+        {
+            if (State != LobbyState.Joined || page.Context != chatContext ||
+                page.GameId != (LocalGameView?.GameId ?? Guid.Empty) ||
+                page.PermissionEpoch != (LocalGameView?.PermissionEpoch ?? 0) ||
+                page.TurnId != (LocalGameView?.TurnId ?? 0) ||
+                !LocalChatPermissions.CanRead(page.Channel)) return;
+            if (page.Index == 0)
+            { chatPages[page.Channel] = new List<ChatEntry>(); chatNextPage[page.Channel] = 0; }
+            if (!chatNextPage.TryGetValue(page.Channel, out var next) || next != page.Index) return;
+            chatPages[page.Channel].AddRange(page.Entries); chatNextPage[page.Channel] = next + 1;
+            if (next + 1 == page.Total) PublishClientChat();
+        }
+        private void PublishClientChat()
+        {
+            LocalChatEntries = Array.AsReadOnly(chatPages.Where(p => LocalChatPermissions.CanRead(p.Key))
+                .SelectMany(p => p.Value).Take(100).ToArray());
+            ChatChanged?.Invoke();
+        }
         private void RevokeGazeBeforeTransition(long nextEpoch)
         {
             Volatile.Write(ref gazeEpoch, checked((int)nextEpoch));
@@ -134,11 +307,13 @@ namespace Werewolf.Multiplayer
             var snapshot = LobbyWire.Snapshot(PublicSnapshot);
             foreach (var member in members.Where(m => m.Peer != null))
                 _ = SendSafe(member, FrameType.LobbyReset, snapshot);
+            BroadcastChatViews();
             return true;
         }
         private void ResetGameView()
         {
             Interlocked.Increment(ref gameLifecycle);
+            ResetChat();
             if (LocalGameView != null) retiredGameIds.Add(LocalGameView.GameId);
             LocalGameView = null; LastGameResult = null; lastStartCommand = null;
             GameViewChanged?.Invoke(null);
@@ -164,6 +339,7 @@ namespace Werewolf.Multiplayer
         private void BroadcastGameViews()
         {
             if (gameRules?.State == null) return;
+            if (LocalGameView == null) ResetChat();
             var own = gameRules.Project(LocalPlayerId);
             if (own != null && own.PermissionEpoch != Volatile.Read(ref gazeEpoch))
             { Volatile.Write(ref gazeEpoch, checked((int)own.PermissionEpoch));
@@ -194,6 +370,7 @@ namespace Werewolf.Multiplayer
                         expected == Volatile.Read(ref gazeEpoch) &&
                         latestGameSequences.TryGetValue(member.Id, out var latest) && latest == view.Revision);
             }
+            BroadcastChatViews();
         }
         public LobbySnapshot PublicSnapshot { get; private set; }
         public string HostInvitation { get; private set; }
@@ -224,13 +401,16 @@ namespace Werewolf.Multiplayer
                 using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(secret);
                 LocalPlayerId = Guid.NewGuid(); members.Add(new Member { Id = LocalPlayerId, Name = name });
                 gameRandom = new CryptoGameRandom();
-                gameRules = new GameRules(lobbyId, LocalPlayerId, new MonotonicGameClock(), gameRandom);
+                gameClock = new MonotonicGameClock();
+                gameRules = new GameRules(lobbyId, LocalPlayerId, gameClock, gameRandom);
                 gameRules.PermissionChanging += RevokeGazeBeforeTransition;
+                gameRules.PermissionChanging += RevokeChatBeforeTransition;
                 revision = 1;
                 HostInvitation = new LobbyInvitation(options.AdvertisedEndpoint,
                     ((IPEndPoint)listener.LocalEndpoint).Port, lobbyId, secret, certificate.Fingerprint).Encode();
                 token.ThrowIfCancellationRequested();
                 isHost = true; RebuildSnapshot(); State = LobbyState.Joined;
+                BroadcastChatViews();
                 var current = ++generation; _ = AcceptLoop(current, lifetime.Token);
             }
             catch (OperationCanceledException) { CloseCore(); State = LobbyState.Idle; }
@@ -454,6 +634,7 @@ namespace Werewolf.Multiplayer
             var member = new Member { Id = Guid.NewGuid(), Name = name, Peer = peer };
             members.Add(member); revision++; RebuildSnapshot();
             _ = SendWelcome(member);
+            BroadcastChatViews();
             var snapshot = LobbyWire.Snapshot(PublicSnapshot);
             foreach (var other in members.Where(x => x.Peer != null && x != member))
                 _ = SendSafe(other, FrameType.Snapshot, snapshot);
@@ -503,6 +684,13 @@ namespace Werewolf.Multiplayer
                             throw new InvalidDataException("Queue full");
                         continue;
                     }
+                    if (frame.Type == FrameType.ChatCommand)
+                    {
+                        var command = GameChatWire.ReadCommand(frame.Payload);
+                        if (!Queue(current, () => AcceptChat(member.Id, command), frame.Payload.Length))
+                            throw new InvalidDataException("Queue full");
+                        continue;
+                    }
                     if (frame.Type == FrameType.Ping && frame.Payload.Length == 0)
                         await member.Peer.SendAsync(FrameType.Pong, Array.Empty<byte>(), token);
                     else if (frame.Type != FrameType.Pong || frame.Payload.Length != 0)
@@ -522,6 +710,7 @@ namespace Werewolf.Multiplayer
         {
             if (!members.Remove(member)) return;
             gameRules?.Disconnect(member.Id);
+            chatReadPermissions.TryRemove(member.Id, out _);
             receivedGazeSequences.Remove(member.Id);
             latestGameSequences.TryRemove(member.Id, out _);
             gazeSendPermissions.TryRemove(member.Id, out _);
@@ -531,6 +720,7 @@ namespace Werewolf.Multiplayer
             revision++; RebuildSnapshot();
             var snapshot = LobbyWire.Snapshot(PublicSnapshot);
             foreach (var other in members.Where(x => x.Peer != null)) _ = SendSafe(other, FrameType.Snapshot, snapshot);
+            BroadcastChatViews();
         }
         private void ApplyMemberCommand(Member member, GameCommand command)
         {
@@ -581,7 +771,18 @@ namespace Werewolf.Multiplayer
                                 (LocalGameView != null && (view.GameId != LocalGameView.GameId ||
                                 view.PermissionEpoch < LocalGameView.PermissionEpoch ||
                                 view.Revision <= LocalGameView.Revision))) return;
+                            var previousGameId = LocalGameView?.GameId ?? Guid.Empty;
+                            var previousEpoch = LocalGameView?.PermissionEpoch ?? 0;
+                            var previousTurn = LocalGameView?.TurnId ?? 0;
                             LocalGameView = view;
+                            if (previousGameId != view.GameId) ResetChat();
+                            else if (previousEpoch != view.PermissionEpoch || previousTurn != view.TurnId)
+                            {
+                                chatPages.Clear(); chatNextPage.Clear();
+                                LocalChatEntries = Array.AsReadOnly(Array.Empty<ChatEntry>());
+                                LocalChatPermissions = new ChatPermissions(ChatChannel.None, ChatChannel.None);
+                                ChatChanged?.Invoke();
+                            }
                             if (view.PermissionEpoch != Volatile.Read(ref gazeEpoch))
                             { Volatile.Write(ref gazeEpoch, checked((int)view.PermissionEpoch));
                               lock (gazeGate) pendingGaze = null;
@@ -593,6 +794,25 @@ namespace Werewolf.Multiplayer
                     {
                         var result = GameWire.ReadResult(frame.Payload);
                         if (!Queue(current, () => { LastGameResult = result; GameResultChanged?.Invoke(result); }, frame.Payload.Length))
+                            throw new InvalidDataException("Queue full");
+                    }
+                    else if (frame.Type == FrameType.ChatAccess)
+                    {
+                        var access = GameChatWire.ReadAccess(frame.Payload);
+                        if (!Queue(current, () => ApplyChatAccess(access), frame.Payload.Length))
+                            throw new InvalidDataException("Queue full");
+                    }
+                    else if (frame.Type == FrameType.ChatPage)
+                    {
+                        var page = GameChatWire.ReadPage(frame.Payload);
+                        if (!Queue(current, () => ApplyChatPage(page), frame.Payload.Length))
+                            throw new InvalidDataException("Queue full");
+                    }
+                    else if (frame.Type == FrameType.ChatAck)
+                    {
+                        var ack = GameChatWire.ReadAck(frame.Payload);
+                        if (!Queue(current, () => { if (State == LobbyState.Joined)
+                        { LastChatAck = ack; ChatAcknowledged?.Invoke(ack); } }, frame.Payload.Length))
                             throw new InvalidDataException("Queue full");
                     }
                     else if (frame.Type == FrameType.LobbyReset)
@@ -694,7 +914,8 @@ namespace Werewolf.Multiplayer
                 pendingPeers.Clear(); authFailures.Clear();
             }
             certificate?.Dispose(); certificate = null;
-            gameRandom?.Dispose(); gameRandom = null; gameRules = null;
+            gameRandom?.Dispose(); gameRandom = null; gameRules = null; gameClock = null;
+            ResetChat();
             if (LocalGameView != null) { LocalGameView = null; GameViewChanged?.Invoke(null); }
             LastGameResult = null; localCommandSequence = 0; gazeEpoch = 0;
             lastStartCommand = null;
