@@ -1,0 +1,19 @@
+# Notes ciblées pour le plan vocal
+
+Consultation primaire du26septembre2026, avant plan technique. Rien n’est installé ni capturé.
+
+## Permission macOS — ne pas supposer l’API iOS suffisante
+
+La [page Unity6000.3 RequestUserAuthorization](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Application.RequestUserAuthorization.html) décrit iOS et WebGL, pas une garantie de détection du refus sur macOS. Compiler l’appel et obtenir `true` ne prouve donc pas la permission Mac. [Apple](https://developer.apple.com/documentation/bundleresources/requesting-authorization-for-media-capture-on-macos) exige le consentement par application et `NSMicrophoneUsageDescription` ; AVFoundation fournit statut et demande d’accès. Choix technique à vérifier : petit pont natif original AVFoundation compilé pour le Mac ciblé si Unity ne permet pas de distinguer les états ; pas de paquet/service externe. Consulter statut avant capture, demander seulement au geste, refuser proprement sans réinitialiser les autorisations OS. Conserver source/build reproductible du pont si retenu. [Réglages Player macOS](https://docs.unity3d.com/6000.3/Documentation/Manual/PlayerSettings-macOS.html).
+
+## Capture et lecture
+
+[GetDeviceCaps](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Microphone.GetDeviceCaps.html) : min/max0 signifient support de toute fréquence ; vérifier le taux et canaux effectivement obtenus. [AudioClip.GetData](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/AudioClip.GetData.html) utilise un offset en frames, pas multiplié par le nombre de canaux. Buffer circulaire : traiter son rebouclage, convertir vers mono et conserver phase de rééchantillonnage entre blocs. Le traitement Unity reste sur son thread approprié ; le callback audio consomme un tampon sûr et ne fait ni réseau ni appels scène.
+
+## ADPCM — spécifier exactement le format
+
+[RFC3551 §4.5.1](https://www.rfc-editor.org/rfc/rfc3551.html#section-4.5.1) distingue IMA-WAV et DVI4 : premier échantillon versus prédicteur dans en-tête, nombre impair versus pair d’échantillons, ordre des demi-octets opposé. Ne pas mélanger les deux sous le nom générique IMA. Fixer endian, taille, état initial, saturation et nombre d’échantillons. Une option compatible IMA-WAV mono est321échantillons (≈20ms à16kHz), en-tête4octets et160octets de codes ; proposition arithmétique à éprouver, pas choix déjà livré. Le binaire FFmpeg installé peut servir d’oracle externe par fichiers WAV synthétiques, sans reprendre son code dans le jeu. Un aller-retour encoder/décoder écrits ensemble ne suffit pas comme seule preuve.
+
+## Limites de preuve
+
+Le test synthétique doit traverser codec, vraies connexions TLS, routeur et tampon/AudioSource Unity, avec droits vérifiés sur les octets. Il ne prouve pas que deux humains ont parlé au micro ni évalué la qualité acoustique. Ne pas activer le microphone ambiant pendant cette session autonome pour fabriquer cette preuve. Faire les builds et tests indépendants, garder la recette humaine explicite.
