@@ -19,6 +19,15 @@ namespace Werewolf.Game.Tests
     public sealed class SceneVoteInteractionTests
     {
         static double clickClock = 1000;
+        static void PhysicalClick(Mouse mouse, LobbyMenu menu)
+        {
+            InputSystem.QueueStateEvent(mouse, new MouseState());
+            InputSystem.Update(); menu.SendMessage("Update");
+            InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(MouseButton.Left));
+            InputSystem.Update(); menu.SendMessage("Update");
+            InputSystem.QueueStateEvent(mouse, new MouseState());
+            InputSystem.Update(); menu.SendMessage("Update");
+        }
         public static IEnumerator ClickAt(MultiplayerBootstrap bootstrap, Guid targetId)
         {
             var menu = bootstrap.Menu;
@@ -155,6 +164,47 @@ namespace Werewolf.Game.Tests
                 InputSystem.Update(); menu.SendMessage("Update");
                 Assert.That(host.LocalGameView.OwnVote, Is.EqualTo(targetId),
                     "A sky miss must leave the confirmed ballot unchanged");
+                InputSystem.QueueStateEvent(mouse, new MouseState());
+                InputSystem.Update(); menu.SendMessage("Update");
+                var blocker = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                try
+                {
+                    blocker.transform.position = Vector3.Lerp(camera.position, point, .5f);
+                    blocker.transform.localScale = Vector3.one * .10f;
+                    var shoulder = point + camera.right * bounds[0].extents.x * .8f;
+                    direction = shoulder - camera.position;
+                    horizontal = Vector3.ProjectOnPlane(direction, Vector3.up);
+                    seated.SetOrientation(Vector3.SignedAngle(seated.SeatAnchor.forward, horizontal, Vector3.up),
+                        -Mathf.Atan2(direction.y, horizontal.magnitude) * Mathf.Rad2Deg);
+                    yield return null;
+                    bootstrap.SceneVote.RefreshTarget();
+                    Assert.That(bootstrap.SceneVote.FocusedTargetId, Is.EqualTo(targetId),
+                        "The visible shoulder must remain focusable beside an opaque centre obstacle");
+                    bootstrap.SceneVote.SetClockForTests(() => 1000.25);
+                    InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(MouseButton.Left));
+                    InputSystem.Update(); menu.SendMessage("Update");
+                    Assert.That(host.LocalGameView.OwnVote, Is.Null,
+                        "The focused shoulder click must cancel the confirmed choice");
+                }
+                finally { UnityEngine.Object.Destroy(blocker); }
+                yield return null;
+                seated.SetOrientation(Vector3.SignedAngle(seated.SeatAnchor.forward,
+                    Vector3.ProjectOnPlane(point - camera.position, Vector3.up), Vector3.up),
+                    -Mathf.Atan2((point - camera.position).y,
+                        Vector3.ProjectOnPlane(point - camera.position, Vector3.up).magnitude) * Mathf.Rad2Deg);
+                yield return null;
+                bootstrap.SceneVote.RefreshTarget();
+                Assert.That(bootstrap.SceneVote.FocusedTargetId, Is.EqualTo(targetId));
+                bootstrap.SceneVote.SetClockForTests(() => 1000.449);
+                PhysicalClick(mouse, menu);
+                Assert.That(host.LocalGameView.OwnVote, Is.Null, "199 ms is inside cooldown");
+                bootstrap.SceneVote.SetClockForTests(() => 1000.649);
+                PhysicalClick(mouse, menu);
+                Assert.That(host.LocalGameView.OwnVote, Is.Null, "200 ms is still inside strict cooldown");
+                bootstrap.SceneVote.SetClockForTests(() => 1000.850);
+                PhysicalClick(mouse, menu);
+                Assert.That(host.LocalGameView.OwnVote, Is.EqualTo(targetId),
+                    "201 ms after the previous attempt is accepted");
             }
             finally
             {
@@ -200,6 +250,36 @@ namespace Werewolf.Game.Tests
                 yield return ClickAt(bootstrap, target);
                 Assert.That(host.LocalGameView.OwnVote, Is.EqualTo(target));
                 Assert.That(bootstrap.SceneVote.Labels[target].text, Does.Contain("1/12"));
+                var untilElection = DateTime.UtcNow.AddSeconds(10);
+                while (guests.Any(g => g.LocalGameView?.Phase != GamePhase.CaptainElection) &&
+                    DateTime.UtcNow < untilElection)
+                { host.Pump(); foreach (var guest in guests) guest.Pump(); yield return null; }
+                Assert.That(guests.All(g => g.LocalGameView?.CanVote == true), Is.True);
+                foreach (var guest in guests)
+                    Assert.That(guest.TryVote(guest.LocalPlayerId, out _), Is.True,
+                        "TLS auxiliaries only prepare the crowded counter layout");
+                var untilBallots = DateTime.UtcNow.AddSeconds(10);
+                while (host.LocalGameView.Ballots.Count != 12 && DateTime.UtcNow < untilBallots)
+                { host.Pump(); foreach (var guest in guests) guest.Pump(); yield return null; }
+                Assert.That(host.LocalGameView.Ballots.Count, Is.EqualTo(12));
+                bootstrap.Menu.Preferences.SetTextScale(1.5f);
+                yield return null;
+                Canvas.ForceUpdateCanvases();
+                var shown = bootstrap.SceneVote.Labels.Values.Where(label => label.gameObject.activeInHierarchy).ToArray();
+                Assert.That(shown.Length, Is.GreaterThanOrEqualTo(2));
+                var root = bootstrap.SceneVote.GetComponentInChildren<Canvas>().GetComponent<RectTransform>();
+                for (var i = 0; i < shown.Length; i++)
+                for (var j = i + 1; j < shown.Length; j++)
+                {
+                    var a = RectTransformUtility.CalculateRelativeRectTransformBounds(root, shown[i].rectTransform);
+                    var b = RectTransformUtility.CalculateRelativeRectTransformBounds(root, shown[j].rectTransform);
+                    var ar = new Rect(a.min.x, a.min.y, a.size.x, a.size.y);
+                    var br = new Rect(b.min.x, b.min.y, b.size.x, b.size.y);
+                    Assert.That(ar.Overlaps(br), Is.False,
+                        "Crowded 150% labels must not overlap: " + shown[i].name + " " + ar +
+                        " at " + shown[i].rectTransform.anchoredPosition + " / " + shown[j].name + " " + br +
+                        " at " + shown[j].rectTransform.anchoredPosition);
+                }
             }
             finally { foreach (var guest in guests) guest.Dispose(); host.Dispose(); }
         }
@@ -285,6 +365,8 @@ namespace Werewolf.Game.Tests
                 yield return SceneVoteInteractionTests.ClickAt(bootstrap, second);
                 Assert.That(host.LocalGameView.Phase, Is.EqualTo(GamePhase.NightAnnouncement));
                 Assert.That(host.LocalGameView.Seats.First(s => s.PlayerId == second).Alive, Is.False);
+                Assert.That(bootstrap.SceneVote.Labels.Count, Is.Zero,
+                    "A permission change purges projected vote labels immediately");
             }
             finally { foreach (var guest in guests) guest.Dispose(); host.Dispose(); }
         }

@@ -145,11 +145,11 @@ namespace Werewolf.Multiplayer
         public bool ActivateFocusedTarget()
         {
             var now = clock();
-            var cooled = now - lastAttempt > .200;
+            var cooled = now - lastAttempt > .2000001; // Avoid binary rounding accepting an exact 200 ms.
             lastAttempt = now; // Misses and pending attempts consume the same interval.
             if (!cooled || !CanAct || HasPendingIntent) return false;
             if (!keyboardFocus) focus = ResolveCenter();
-            if (!focus.HasValue || !EligibleVisible(focus.Value)) return false;
+            if (!focus.HasValue || !CurrentFocusAllowed(focus.Value)) return false;
             var chosen = focus.Value;
             var toggle = view.Phase != GamePhase.CaptainTieBreak &&
                 view.Phase != GamePhase.CaptainSuccession;
@@ -182,6 +182,20 @@ namespace Werewolf.Multiplayer
             return instance != null && instance.Avatar != null && instance.Avatar.activeInHierarchy &&
                 TryBounds(instance, out var bounds) && OnScreen(bounds.center) &&
                 !Occluded(bounds.center, instance);
+        }
+
+        bool CurrentFocusAllowed(Guid id)
+        {
+            if (view == null || !view.CanVote || !view.EligibleTargets.Contains(id)) return false;
+            var seat = view.Seats.FirstOrDefault(s => s.PlayerId == id);
+            if (seat == null || !seat.Alive || !seat.Connected) return false;
+            if (id == view.SelfId) return seated != null && seated.Pitch > 60f &&
+                ring?.LocalSeat != null;
+            if (!view.VisiblePlayerIds.Contains(id) || Instance(id)?.Avatar?.activeInHierarchy != true)
+                return false;
+            // The ray may meet a visible shoulder while the bounds centre is behind a wall.
+            // Re-resolve the current ray so a shown pointer always matches the submitted id.
+            return keyboardFocus ? EligibleVisible(id) : ResolveCenter() == id;
         }
 
         Guid? ResolveCenter()
@@ -289,6 +303,9 @@ namespace Werewolf.Multiplayer
             label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             label.fontSize = size; label.raycastTarget = false;
             label.color = new Color(.96f, .91f, .77f, 1);
+            var outline = obj.AddComponent<Outline>();
+            outline.effectColor = new Color(.04f, .05f, .06f, .98f);
+            outline.effectDistance = new Vector2(2, -2);
             label.horizontalOverflow = HorizontalWrapMode.Wrap;
             label.verticalOverflow = VerticalWrapMode.Truncate;
             return label;
@@ -365,19 +382,36 @@ namespace Werewolf.Multiplayer
                 var viewport = camera.WorldToViewportPoint(anchor);
                 if (viewport.z <= 0 || viewport.x < .03f || viewport.x > .97f ||
                     viewport.y < .03f || viewport.y > .97f) continue;
-                label.rectTransform.anchorMin = label.rectTransform.anchorMax = viewport;
-                var point = new Vector2(viewport.x * 1280, viewport.y * 720);
+                var canvasRect = canvas.GetComponent<RectTransform>();
+                var screenPoint = RectTransformUtility.WorldToScreenPoint(camera, anchor);
+                if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, screenPoint,
+                    null, out var point)) continue;
+                label.rectTransform.anchorMin = label.rectTransform.anchorMax = new Vector2(.5f, .5f);
                 var labelSize = new Vector2(160 * scale, 48 * scale);
-                var shifts = new[] { 16f, 32f, 0f, 48f, -16f, -32f, -48f };
-                var chosenShift = shifts.FirstOrDefault(shift =>
+                var offsets = new[] { new Vector2(0, 16), new Vector2(0, 40),
+                    new Vector2(0, -16), new Vector2(0, -40), new Vector2(-48, 16),
+                    new Vector2(48, 16), new Vector2(-48, -16), new Vector2(48, -16) };
+                bool TryPosition(Vector2 size, out Vector2 placed, out Rect box)
                 {
-                    var box = new Rect(point.x - labelSize.x / 2, point.y + shift - labelSize.y / 2,
-                        labelSize.x, labelSize.y);
-                    return occupied.All(other => !box.Overlaps(other));
-                });
-                label.rectTransform.anchoredPosition = new Vector2(0, chosenShift);
-                occupied.Add(new Rect(point.x - labelSize.x / 2, point.y + chosenShift - labelSize.y / 2,
-                    labelSize.x, labelSize.y));
+                    foreach (var offset in offsets)
+                    {
+                        var candidate = point + offset;
+                        var rect = new Rect(candidate - size / 2, size);
+                        if (occupied.Any(other => rect.Overlaps(other))) continue;
+                        placed = candidate; box = rect; return true;
+                    }
+                    placed = default; box = default; return false;
+                }
+                if (!TryPosition(labelSize, out var position, out var chosenBox))
+                {
+                    // At dense angles preserve the vote number in a smaller anchored badge.
+                    label.text = votes.ToString() + (view.OwnVote == id ? " ✓" : "");
+                    labelSize = new Vector2(64 * scale, 30 * scale);
+                    if (!TryPosition(labelSize, out position, out chosenBox)) continue;
+                }
+                label.rectTransform.sizeDelta = labelSize;
+                label.rectTransform.anchoredPosition = position;
+                occupied.Add(chosenBox);
                 label.gameObject.SetActive(true);
             }
             foreach (var stale in labels.Keys.Where(id => !view.Seats.Any(s => s.PlayerId == id)).ToArray())

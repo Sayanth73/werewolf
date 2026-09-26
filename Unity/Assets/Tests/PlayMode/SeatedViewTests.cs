@@ -62,6 +62,26 @@ namespace Werewolf.Phase01.Tests
         }
 
         [UnityTest]
+        public IEnumerator SelfTargetPitchReturnsOnFirstLookWithoutEyeMovement()
+        {
+            yield return SceneManager.LoadSceneAsync("Campfire"); yield return null;
+            var view = Object.FindFirstObjectByType<SeatedView>();
+            var eye = Camera.main.transform.position;
+            view.SetSceneTargeting(true);
+            view.SetOrientation(0, 70);
+            Assert.That(view.Pitch, Is.EqualTo(70).Within(.01f));
+            view.SetSceneTargeting(false);
+            Assert.That(view.Pitch, Is.EqualTo(70).Within(.01f));
+            view.ApplyLook(new Vector2(0, 50));
+            Assert.That(view.Pitch, Is.LessThan(70), "The first upward look must be applied");
+            var recovered = view.Pitch;
+            view.ApplyLook(new Vector2(0, -100));
+            Assert.That(view.Pitch, Is.EqualTo(recovered).Within(.01f),
+                "Looking farther down cannot extend the old self-target limit");
+            Assert.That(Vector3.Distance(eye, Camera.main.transform.position), Is.LessThan(.001f));
+        }
+
+        [UnityTest]
         public IEnumerator TwoFullTurnsAndIdleLeaveEyePositionFixed()
         {
             yield return SceneManager.LoadSceneAsync("Campfire");

@@ -30,8 +30,6 @@ namespace Werewolf.Phase01
         public void SetSceneTargeting(bool enabled)
         {
             sceneTargeting = enabled;
-            if (!enabled && Pitch > maxPitch)
-                suppressNextLook = true; // Keep the current angle until the next deliberate gesture.
         }
 
         public void Configure(Transform seat, Transform camera, InputActionAsset actions)
