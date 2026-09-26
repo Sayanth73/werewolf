@@ -40,10 +40,11 @@ namespace Werewolf.Multiplayer
         private readonly SemaphoreSlim handshakes = new SemaphoreSlim(4, 4);
         private readonly object eventGate = new object();
         private readonly object voiceGate = new object();
-        private readonly List<(Guid author, long epoch, uint sequence, byte[] block)> voiceIncoming =
-            new List<(Guid, long, uint, byte[])>();
-        private readonly List<(Guid author, long epoch, uint sequence, byte[] block)> voiceIntents =
-            new List<(Guid, long, uint, byte[])>();
+        private readonly List<(Guid author, long epoch, uint sequence, byte[] block, long admitted)> voiceIncoming =
+            new List<(Guid, long, uint, byte[], long)>();
+        private readonly List<(Guid author, long epoch, uint sequence, byte[] block, long admitted)> voiceIntents =
+            new List<(Guid, long, uint, byte[], long)>();
+        private bool preferVoiceIntent = true;
         private readonly Dictionary<Guid, uint> receivedVoiceSequences = new Dictionary<Guid, uint>();
         private long voiceEpoch;
         private uint localVoiceSequence;
@@ -53,6 +54,20 @@ namespace Werewolf.Multiplayer
         public event Action<long, bool> VoiceAccessChanged;
         public long VoiceEpoch => Volatile.Read(ref voiceEpoch);
         public int QueuedVoiceCount { get { lock (voiceGate) return voiceIncoming.Count; } }
+        private static bool VoiceFresh(long admitted) => admitted > 0 &&
+            Stopwatch.GetTimestamp() - admitted <= Stopwatch.Frequency / 5;
+        private static (Guid author, long epoch, uint sequence, byte[] block, long admitted)
+            TakeRotating(List<(Guid author, long epoch, uint sequence, byte[] block, long admitted)> queue)
+        {
+            var selected = queue[0]; queue.RemoveAt(0);
+            // Move this author's remaining blocks behind the other authors, preserving its order.
+            for (int remaining = queue.Count, index = 0; remaining > 0; remaining--)
+            {
+                if (queue[index].author != selected.author) { index++; continue; }
+                var later = queue[index]; queue.RemoveAt(index); queue.Add(later);
+            }
+            return selected;
+        }
         private readonly object admissionGate = new object();
         private readonly object gazeGate = new object();
         private readonly Dictionary<IPAddress, Queue<DateTime>> authFailures = new Dictionary<IPAddress, Queue<DateTime>>();
@@ -158,7 +173,7 @@ namespace Werewolf.Multiplayer
             if (sequence == 0) return false;
             if (isHost)
             {
-                RouteVoice(LocalPlayerId, currentEpoch, sequence, ima);
+                RouteVoice(LocalPlayerId, currentEpoch, sequence, ima, Stopwatch.GetTimestamp());
                 return true;
             }
             return upstream != null && upstream.TryQueueVoice(FrameType.VoiceIntent,
@@ -170,7 +185,8 @@ namespace Werewolf.Multiplayer
         {
             var epoch = isHost ? Interlocked.Increment(ref voiceEpoch) : VoiceEpoch;
             localVoiceSequence = 0; localVoiceCanSend = enableLobby;
-            lock (voiceGate) { voiceIncoming.Clear(); voiceIntents.Clear(); receivedVoiceSequences.Clear(); }
+            lock (voiceGate)
+            { voiceIncoming.Clear(); voiceIntents.Clear(); receivedVoiceSequences.Clear(); preferVoiceIntent = true; }
             lock (voiceGate) localVoiceAudible.Clear();
             upstream?.PurgeVoice();
             foreach (var member in members)
@@ -188,24 +204,25 @@ namespace Werewolf.Multiplayer
             }
             VoiceAccessChanged?.Invoke(epoch, enableLobby);
         }
-        private bool AdmitVoice(Guid author, long epoch, uint sequence, byte[] block)
+        private bool AdmitVoice(Guid author, long epoch, uint sequence, byte[] block, long admitted)
         {
             lock (voiceGate)
             {
                 if (State != LobbyState.Joined || LocalGameView != null || epoch != voiceEpoch ||
-                    author == Guid.Empty || author == LocalPlayerId)
+                    author == Guid.Empty || author == LocalPlayerId || !VoiceFresh(admitted))
                     return false;
                 if (voiceIncoming.Count(v => v.author == author) >= 4)
                     voiceIncoming.RemoveAt(voiceIncoming.FindIndex(v => v.author == author));
                 if (voiceIncoming.Count >= 48) voiceIncoming.RemoveAt(0);
-                voiceIncoming.Add((author, epoch, sequence, block)); return true;
+                voiceIncoming.Add((author, epoch, sequence, block, admitted)); return true;
             }
         }
-        private void RouteVoice(Guid author, long epoch, uint sequence, byte[] block)
+        private void RouteVoice(Guid author, long epoch, uint sequence, byte[] block, long admitted)
         {
             if (!isHost || State != LobbyState.Joined || gameRules?.State != null || epoch != voiceEpoch ||
+                !VoiceFresh(admitted) ||
                 !members.Any(m => m.Id == author && (m.Peer == null || Volatile.Read(ref m.Departed) == 0))) return;
-            if (author != LocalPlayerId) AdmitVoice(author, epoch, sequence, block);
+            if (author != LocalPlayerId) AdmitVoice(author, epoch, sequence, block, admitted);
             var frame = VoiceWire.WriteFrame(author, epoch, sequence, block);
             foreach (var recipient in members.Where(m => m.Peer != null && m.Id != author))
                 recipient.Peer.TryQueueVoice(FrameType.VoiceFrame, frame,
@@ -855,22 +872,18 @@ namespace Werewolf.Multiplayer
             var voiceDeadline = Stopwatch.GetTimestamp() + Stopwatch.Frequency / 500;
             for (int i = 0; i < 24 && Stopwatch.GetTimestamp() < voiceDeadline; i++)
             {
-                (Guid author, long epoch, uint sequence, byte[] block) item;
+                (Guid author, long epoch, uint sequence, byte[] block, long admitted) item;
+                bool route;
                 lock (voiceGate)
                 {
-                    if (voiceIntents.Count == 0) break;
-                    item = voiceIntents[0]; voiceIntents.RemoveAt(0);
+                    if (voiceIntents.Count == 0 && voiceIncoming.Count == 0) break;
+                    route = voiceIntents.Count != 0 && (voiceIncoming.Count == 0 || preferVoiceIntent);
+                    item = TakeRotating(route ? voiceIntents : voiceIncoming);
+                    preferVoiceIntent = !route;
                 }
-                RouteVoice(item.author, item.epoch, item.sequence, item.block);
-            }
-            for (int i = 0; i < 24 && Stopwatch.GetTimestamp() < voiceDeadline; i++)
-            {
-                (Guid author, long epoch, uint sequence, byte[] block) item;
-                lock (voiceGate)
-                {
-                    if (voiceIncoming.Count == 0) break;
-                    item = voiceIncoming[0]; voiceIncoming.RemoveAt(0);
-                }
+                if (!VoiceFresh(item.admitted)) continue;
+                if (route)
+                { RouteVoice(item.author, item.epoch, item.sequence, item.block, item.admitted); continue; }
                 bool audible;
                 lock (voiceGate) audible = localVoiceAudible.Contains(item.author);
                 if (State == LobbyState.Joined && LocalGameView == null && item.epoch == voiceEpoch && audible)
@@ -992,7 +1005,7 @@ namespace Werewolf.Multiplayer
                             if (voiceIntents.Count(v => v.author == member.Id) >= 4)
                                 voiceIntents.RemoveAt(voiceIntents.FindIndex(v => v.author == member.Id));
                             if (voiceIntents.Count >= 48) voiceIntents.RemoveAt(0);
-                            voiceIntents.Add((member.Id, voiceEpochValue, voiceSequence, block));
+                            voiceIntents.Add((member.Id, voiceEpochValue, voiceSequence, block, now));
                         }
                         continue;
                     }
@@ -1156,10 +1169,14 @@ namespace Werewolf.Multiplayer
                         if (!Queue(current, () =>
                         {
                             if (State != LobbyState.Joined || LocalGameView != null || accessEpoch <= VoiceEpoch) return;
-                            Volatile.Write(ref voiceEpoch, accessEpoch); localVoiceSequence = 0;
-                            localVoiceCanSend = canSend; lock (voiceGate) voiceIncoming.Clear();
                             lock (voiceGate)
-                            { localVoiceAudible.Clear(); foreach (var id in audible) localVoiceAudible.Add(id); }
+                            {
+                                Volatile.Write(ref voiceEpoch, accessEpoch); localVoiceSequence = 0;
+                                localVoiceCanSend = canSend;
+                                voiceIncoming.Clear(); voiceIntents.Clear(); receivedVoiceSequences.Clear();
+                                preferVoiceIntent = true;
+                                localVoiceAudible.Clear(); foreach (var id in audible) localVoiceAudible.Add(id);
+                            }
                             upstream?.PurgeVoice(); VoiceAccessChanged?.Invoke(accessEpoch, canSend);
                         }, frame.Payload.Length)) throw new InvalidDataException("Queue full");
                     }
@@ -1174,7 +1191,7 @@ namespace Werewolf.Multiplayer
                                 continue;
                             receivedVoiceSequences[author] = frameSequence;
                         }
-                        AdmitVoice(author, frameEpoch, frameSequence, block);
+                        AdmitVoice(author, frameEpoch, frameSequence, block, Stopwatch.GetTimestamp());
                     }
                     else if (frame.Type == FrameType.ChatPage)
                     {
