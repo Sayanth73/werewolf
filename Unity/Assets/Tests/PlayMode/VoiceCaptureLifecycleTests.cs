@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Threading;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -70,6 +71,9 @@ namespace Werewolf.Game.Tests
                 yield return null;
                 Assert.That(bootstrap.VoiceController.LocalMicrophoneEnabled, Is.True);
                 Assert.That(input.Starts, Is.EqualTo(1));
+                button.onClick.Invoke();
+                Assert.That(bootstrap.VoiceController.LocalMicrophoneEnabled, Is.False);
+                Assert.That(input.Stops, Is.GreaterThan(0));
             }
             finally { bootstrap.Session.Dispose(); }
         }
@@ -113,6 +117,11 @@ namespace Werewolf.Game.Tests
                 }
                 Assert.That(controller.CaptureActive, Is.True);
                 Assert.That(playback.ObservedNonzeroSamples, Is.GreaterThan(0));
+                permission.Status = VoicePermissionStatus.Denied;
+                controller.Tick();
+                Assert.That(controller.CaptureActive, Is.False);
+                Assert.That(controller.StatusText, Does.Contain("refusé"));
+                permission.Status = VoicePermissionStatus.Authorized;
                 controller.SetMicrophoneEnabled(false);
                 Assert.That(input.Stops, Is.GreaterThan(0));
                 Assert.That(controller.CaptureActive, Is.False);
@@ -120,6 +129,46 @@ namespace Werewolf.Game.Tests
             }
             finally
             { controller.Stop(); playback.Stop(); sender.Dispose(); host.Dispose(); UnityEngine.Object.Destroy(owner); }
+        }
+
+        [UnityTest]
+        public IEnumerator MutePurgesLocalQueuedVoiceEvenWhenWriterWasHeld()
+        {
+            var host = new LobbySession(); var sender = new LobbySession();
+            var opened = host.HostAsync(new HostOptions { Nickname = "Host", BindPort = 0,
+                AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
+            while (!opened.IsCompleted) yield return null;
+            if (opened.IsFaulted) throw opened.Exception;
+            SemaphoreSlim held = null;
+            try
+            {
+                var joined = sender.JoinAsync(host.HostInvitation, "Sender", CancellationToken.None);
+                var deadline = DateTime.UtcNow.AddSeconds(10);
+                while ((!joined.IsCompleted || sender.VoiceEpoch != host.VoiceEpoch) && DateTime.UtcNow < deadline)
+                { host.Pump(); sender.Pump(); yield return null; }
+                Assert.That(sender.State, Is.EqualTo(LobbyState.Joined));
+                var peer = (TlsPeer)typeof(LobbySession).GetField("upstream",
+                    BindingFlags.NonPublic | BindingFlags.Instance).GetValue(sender);
+                held = (SemaphoreSlim)typeof(TlsPeer).GetField("writer",
+                    BindingFlags.NonPublic | BindingFlags.Instance).GetValue(peer);
+                Assert.That(held.Wait(0), Is.True);
+                var heard = 0;
+                host.VoiceReceived += (author, _, __, ___) => { if (author == sender.LocalPlayerId) heard++; };
+                Assert.That(sender.TrySendVoice(new byte[VoiceWire.BlockBytes]), Is.True);
+                Assert.That(peer.PendingVoiceCount, Is.EqualTo(1));
+                sender.PurgeLocalVoiceSend();
+                Assert.That(peer.PendingVoiceCount, Is.Zero);
+                held.Release(); held = null;
+                deadline = DateTime.UtcNow.AddMilliseconds(350);
+                while (DateTime.UtcNow < deadline) { host.Pump(); sender.Pump(); yield return null; }
+                Assert.That(heard, Is.Zero);
+                Assert.That(sender.TrySendVoice(new byte[VoiceWire.BlockBytes]), Is.True);
+                deadline = DateTime.UtcNow.AddSeconds(3);
+                while (heard == 0 && DateTime.UtcNow < deadline)
+                { host.Pump(); sender.Pump(); yield return null; }
+                Assert.That(heard, Is.EqualTo(1));
+            }
+            finally { held?.Release(); sender.Dispose(); host.Dispose(); }
         }
     }
 }

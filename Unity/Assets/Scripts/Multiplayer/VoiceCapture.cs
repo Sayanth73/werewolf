@@ -62,16 +62,17 @@ namespace Werewolf.Multiplayer
         }
         public bool Active { get; private set; }
         public bool Failed => failed;
+        public bool NoDevice { get; private set; }
         public bool Start(string selectedDevice)
         {
-            Stop(); failed = false;
+            Stop(); failed = false; NoDevice = false;
             device = selectedDevice;
             try
             {
                 var devices = input.Devices;
                 if (devices == null || devices.Length == 0 ||
                     !string.IsNullOrEmpty(device) && Array.IndexOf(devices, device) < 0)
-                { failed = true; return false; }
+                { NoDevice = true; failed = true; return false; }
                 if (string.IsNullOrEmpty(device)) device = devices[0];
                 input.GetDeviceCaps(device, out var minimum, out var maximum);
                 int requested = minimum == 0 && maximum == 0 ? 48000 :

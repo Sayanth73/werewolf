@@ -68,6 +68,7 @@ namespace Werewolf.Multiplayer
                     existing[0].gameObject.AddComponent<InputSystemUIInputModule>();
             }
             session = new LobbySession();
+            VoiceController = VoiceControllerFactory();
             voicePlayback = gameObject.AddComponent<VoicePlayback>();
             session.VoiceReceived += OnVoiceReceived;
             session.VoiceAccessChanged += OnVoiceAccessChanged;
@@ -79,6 +80,7 @@ namespace Werewolf.Multiplayer
             menu.Initialize(this, seatedView, new LobbyUiPreferences(
                 Environment.GetCommandLineArgs().Contains("--qa-multiplayer") ||
                 Environment.GetCommandLineArgs().Contains("--qa-game")));
+            VoiceController.Initialize(session, menu.Preferences);
             gamePresenter = gameObject.AddComponent<GamePresenter>();
             gamePresenter.Initialize(session, menu.Preferences);
             sceneVote = gameObject.AddComponent<SceneVoteInteraction>();
@@ -87,8 +89,9 @@ namespace Werewolf.Multiplayer
         }
         void Update()
         {
-            EnsurePlayback();
             session?.Pump();
+            VoiceController?.Tick();
+            EnsurePlayback();
         }
         void EnsurePlayback()
         {
@@ -118,6 +121,7 @@ namespace Werewolf.Multiplayer
         async void OnApplicationQuit() { await Shutdown(); }
         async Task Shutdown()
         {
+            VoiceController?.Stop();
             menu?.Stop();
             if (session != null)
             { session.VoiceReceived -= OnVoiceReceived; session.VoiceAccessChanged -= OnVoiceAccessChanged; }

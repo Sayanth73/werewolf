@@ -1,4 +1,5 @@
 using System;
+using Werewolf.Game;
 
 namespace Werewolf.Multiplayer
 {
@@ -30,8 +31,13 @@ namespace Werewolf.Multiplayer
                 if (access == VoicePermissionStatus.Pending) return "Autorisation du micro en attente…";
                 if (access == VoicePermissionStatus.Denied || access == VoicePermissionStatus.Restricted)
                     return "Accès au microphone refusé par le système. Vous pouvez continuer à écouter.";
+                if (capture.NoDevice) return "Aucun microphone détecté. Vous pouvez continuer à écouter.";
                 if (failed || capture.Failed) return "Micro indisponible. Vérifiez le périphérique et son autorisation.";
-                if (session?.LocalVoiceCanSend != true) return "Micro activé — vocal coupé pour cette phase";
+                if (session?.LocalVoiceCanSend != true)
+                    return session?.PublicSnapshot?.SilenceVoiceAtNight == true &&
+                        session.LocalGameView?.ScenePeriod == ScenePeriod.Night ?
+                        "Micro activé — vocal coupé pendant la nuit" :
+                        "Micro activé — canal momentanément fermé";
                 return capture.Active ? "Micro actif" : "Activation du micro en cours…";
             }
         }
@@ -75,7 +81,8 @@ namespace Werewolf.Multiplayer
             { if (capture.Active || starting) StopCapture(); return; }
             var access = permission.GetStatus();
             if (access != VoicePermissionStatus.Authorized &&
-                access != VoicePermissionStatus.UnknownDesktop) return;
+                access != VoicePermissionStatus.UnknownDesktop)
+            { if (capture.Active || starting) StopCapture(); return; }
             if (failed) return;
             if (!capture.Active && !capture.Failed && !starting)
             {

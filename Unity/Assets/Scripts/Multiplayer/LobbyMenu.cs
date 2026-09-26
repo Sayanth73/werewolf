@@ -24,6 +24,9 @@ namespace Werewolf.Multiplayer
         SeatedView view;
         LobbyUiPreferences preferences;
         GameObject canvasObject, panelObject, contentObject;
+        GameObject voiceHudObject;
+        Button voiceHudButton, voiceMenuButton;
+        Text voiceHudLabel, voiceStatusLabel;
         GameObject stickyComposition, stickyNavigation, stickyActions, stickyComposer;
         GameObject stickyPhase;
         Text phaseCountdown;
@@ -90,12 +93,14 @@ namespace Werewolf.Multiplayer
         public bool IsCameraSuspended => view != null && !view.InputCaptured;
         public LobbyUiPreferences Preferences => preferences;
         public LobbySession Session => bootstrap != null ? bootstrap.Session : null;
+        VoiceController Voice => bootstrap != null ? bootstrap.VoiceController : null;
         public string VisibleStatus => status;
         public bool EvidenceRedacted => redacted;
         public GameCommandKind? SelectedPotion => sceneVote?.SelectedPotion;
         public int VisiblePlayerCount => Session?.PublicSnapshot?.Players?.Count ?? 0;
         public bool SceneInputAllowed => Session?.State == LobbyState.Joined &&
             screen == Screen.Vue && Time.frameCount > sceneEnteredFrame &&
+            !potionGestureBlocked && !menuGestureBlocked &&
             view != null && view.InputCaptured && view.CaptureFrame != Time.frameCount &&
             !(EventSystem.current?.currentSelectedGameObject?.GetComponent<InputField>() is InputField);
         public void SetSceneVote(SceneVoteInteraction interaction) { sceneVote = interaction; }
@@ -179,7 +184,76 @@ namespace Werewolf.Multiplayer
             scrollbar.handleRect = handleRect; scrollbar.direction = Scrollbar.Direction.BottomToTop;
             scroll.verticalScrollbar = scrollbar;
             scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
+            BuildVoiceHud();
             Resize();
+        }
+        void BuildVoiceHud()
+        {
+            voiceHudObject = new GameObject("Micro dans la scène", typeof(RectTransform), typeof(Canvas),
+                typeof(CanvasScaler), typeof(GraphicRaycaster));
+            voiceHudObject.transform.SetParent(transform, false);
+            var canvas = voiceHudObject.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 180;
+            var scaler = voiceHudObject.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1280, 720); scaler.matchWidthOrHeight = .5f;
+            var control = new GameObject("Contrôle du microphone dans la scène", typeof(RectTransform),
+                typeof(Image), typeof(Button), typeof(LayoutElement));
+            control.transform.SetParent(voiceHudObject.transform, false);
+            var rect = control.GetComponent<RectTransform>();
+            rect.anchorMin = rect.anchorMax = new Vector2(0, 0);
+            rect.pivot = new Vector2(0, 0); rect.anchoredPosition = new Vector2(24, 24);
+            UiStyle.Surface(control.GetComponent<Image>(), Slate);
+            voiceHudButton = control.GetComponent<Button>();
+            voiceHudButton.onClick.AddListener(ToggleVoice);
+            var label = new GameObject("État du microphone", typeof(RectTransform), typeof(Text));
+            label.transform.SetParent(control.transform, false);
+            var labelRect = label.GetComponent<RectTransform>();
+            labelRect.anchorMin = Vector2.zero; labelRect.anchorMax = Vector2.one;
+            labelRect.offsetMin = new Vector2(12, 0); labelRect.offsetMax = new Vector2(-12, 0);
+            voiceHudLabel = label.GetComponent<Text>();
+            RestyleVoiceHud();
+            voiceHudObject.SetActive(false);
+        }
+        void RestyleVoiceHud()
+        {
+            if (voiceHudButton == null || preferences == null) return;
+            var scale = preferences.TextScale;
+            var rect = voiceHudButton.GetComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(300 * scale, 48 * scale);
+            voiceHudButton.GetComponent<LayoutElement>().preferredHeight = 48 * scale;
+            UiStyle.Text(voiceHudLabel, Mathf.RoundToInt(15 * scale), true,
+                TextAnchor.MiddleLeft, Ivory);
+        }
+        void ToggleVoice()
+        {
+            if (Voice == null || Session?.State != LobbyState.Joined) return;
+            potionGestureBlocked = true; menuGestureBlocked = true;
+            Voice.SetMicrophoneEnabled(!Voice.LocalMicrophoneEnabled);
+            UpdateVoicePresentation();
+        }
+        void UpdateVoicePresentation()
+        {
+            var joined = Session?.State == LobbyState.Joined;
+            if (voiceHudObject != null)
+                voiceHudObject.SetActive(joined && screen == Screen.Vue);
+            if (Voice == null || !joined) return;
+            var action = Voice.LocalMicrophoneEnabled ? "Couper le micro" : "Activer le micro";
+            var state = Voice.StatusText;
+            if (voiceHudLabel != null)
+                voiceHudLabel.text = !Voice.LocalMicrophoneEnabled ? "Micro coupé · M" :
+                    Voice.CaptureActive ? "Micro actif · M" :
+                    state.Contains("nuit") ? "Micro activé · nuit muette · M" :
+                    state.Contains("attente") ? "Autorisation en attente · M" :
+                    state.Contains("refusé") ? "Accès micro refusé · M" :
+                    state.Contains("indisponible") || state.Contains("Aucun") ? "Micro indisponible · M" :
+                    "Activation du micro… · M";
+            if (voiceStatusLabel != null) voiceStatusLabel.text = state;
+            if (voiceMenuButton != null)
+            {
+                var label = voiceMenuButton.GetComponentInChildren<Text>();
+                if (label != null) label.text = action;
+            }
         }
         void Resize()
         {
@@ -206,6 +280,7 @@ namespace Werewolf.Multiplayer
         }
         void Update()
         {
+            UpdateVoicePresentation();
             if (Session != null && Session.State == LobbyState.Failed && Session.WasGameInterrupted &&
                 (screen == Screen.Partie || screen == Screen.Carte || screen == Screen.Discussion ||
                  screen == Screen.Accessibilité ||
@@ -240,6 +315,9 @@ namespace Werewolf.Multiplayer
                     canvasObject.SetActive(false);
             }
             var keyboard = Keyboard.current;
+            if (screen == Screen.Vue && keyboard != null && keyboard.mKey.wasPressedThisFrame &&
+                Session?.State == LobbyState.Joined && view != null && view.InputCaptured)
+                ToggleVoice();
             var sceneMouse = Mouse.current;
             var mouseDown = sceneMouse != null && sceneMouse.leftButton.isPressed;
             var sceneMousePress = mouseDown && !sceneMouseDown;
@@ -610,7 +688,7 @@ namespace Werewolf.Multiplayer
             targetAlpha = 1; Resize(); Rebuild(restore);
         }
         void Refresh()
-        { Rebuild(CaptureUiState()); }
+        { RestyleVoiceHud(); Rebuild(CaptureUiState()); }
         void OnChatChanged()
         {
             if (screen != Screen.Discussion || chatPanel == null) return;
@@ -717,6 +795,7 @@ namespace Werewolf.Multiplayer
             { child.gameObject.SetActive(false); Destroy(child.gameObject); }
             focusOrder.Clear(); initialFocus = null; invitationValue = null; invitationField = null;
             connectionStatus = null; errorLabel = null; chatCountLabel = null;
+            voiceMenuButton = null; voiceStatusLabel = null;
             chatFeedbackLabel = null; chatSendButton = null; chatHistoryRoot = null; chatDraftField = null;
             currentContent = contentObject.transform;
             var title = screen == Screen.Accueil ? "Jouer entre amis" :
@@ -796,6 +875,11 @@ namespace Werewolf.Multiplayer
                     break;
                 case Screen.Accessibilité: BuildAccessibility(); break;
             }
+            if (Session?.State == LobbyState.Joined &&
+                (screen == Screen.Salon || screen == Screen.Partie || screen == Screen.Discussion ||
+                 screen == Screen.Carte || screen == Screen.Accessibilité))
+                BuildVoiceControls();
+            UpdateVoicePresentation();
             Canvas.ForceUpdateCanvases();
             var scrolls = panelObject.GetComponentsInChildren<ScrollRect>();
             for (var i = 0; i < scrolls.Length; i++)
@@ -816,6 +900,14 @@ namespace Werewolf.Multiplayer
                 editing.selectionAnchorPosition = Mathf.Min(restore.SelectionAnchor, editing.text.Length);
                 editing.selectionFocusPosition = Mathf.Min(restore.SelectionFocus, editing.text.Length);
             }
+        }
+        void BuildVoiceControls()
+        {
+            Label("Microphone", 20, Ivory, 36, true);
+            voiceStatusLabel = Label(Voice?.StatusText ?? "Micro coupé", 15, Muted, 48);
+            voiceMenuButton = Button(Voice?.LocalMicrophoneEnabled == true ?
+                "Couper le micro" : "Activer le micro", ToggleVoice, true);
+            voiceMenuButton.gameObject.name = "Contrôle du microphone";
         }
         static bool IsPrivate(IPAddress ip)
         {
@@ -1627,6 +1719,7 @@ namespace Werewolf.Multiplayer
             if (preferences != null) preferences.Changed -= Refresh;
             operation++; operationToken?.Cancel();
             if (canvasObject != null) Destroy(canvasObject);
+            if (voiceHudObject != null) Destroy(voiceHudObject);
             view?.SetMenuOpen(false);
         }
     }
