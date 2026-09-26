@@ -1,0 +1,119 @@
+# Phase 4 — Carte des patrons du code
+
+**Mappé :** 2026-09-26  
+**Base immuable :** `4970b5d` (code de `21d89a9`, après 03-04). Les numéros de ligne ci-dessous désignent exclusivement ces blobs Git.  
+**Portée :** préparation de la phase 4, sans implémentation. `04-CONTEXT.md`, `04-PERMISSION-MATRIX.md` et `04-UI-SPEC.md` fixent le comportement ; ce fichier identifie seulement les points de raccord réels. Pas de `04-RESEARCH.md` dans cette base. Le chat 03-05 attend un addendum sur son commit final.
+
+## Classification des fichiers
+
+Les noms « nouveau » ci-dessous désignent des responsabilités possibles, **pas des classes ni des signatures existantes**. Les fichiers existants constituent les points d'extension.
+
+| Nouveau ou modifié | Rôle ; flux | Analogue figé | Qualité |
+|---|---|---|---|
+| `GameComposition.cs` éventuel | modèle/service ; validation, transformation | `GameRules.cs` 35–71, 369–386 ; `GameState.cs` 44–89 | même flux, rôle partiel |
+| `GamePowers.cs` éventuel | service ; commandes/événements | `GameRules.cs` 74–127, 128–202, 238–284 ; `GameVoting.cs` 23–51 | même autorité, pouvoir inédit |
+| `GameState.cs` | modèle ; état/événements | lui-même 6–18, 44–89, 105–157 | exact |
+| `GameRules.cs` | service ; commandes, échéances | lui-même 35–71, 74–202, 238–386 | exact |
+| `GameProjection.cs` | service ; projection par destinataire | lui-même 9–70, 73–109 | exact |
+| `GameWire.cs` | codec ; sérialisation | lui-même 38–81, 103–208 | exact |
+| `LobbyProtocol.cs`, `TlsTransport.cs` | protocole/transport ; requête-réponse | `LobbyProtocol.cs` 145–146 ; `TlsTransport.cs` 14, 32–86 | exact |
+| `LobbySession.cs` | service réseau ; événements/TLS | lui-même 80–189, 285–378, 469–603 | exact |
+| `LobbyMenu.cs` | composant UGUI ; événements | lui-même 180–278, 428–531, 637–809, 856–884 | exact |
+| `GamePresenter.cs` | composant UGUI passif ; projection | lui-même 69–108 | exact |
+| `LobbyScenePresenter.cs` | composant scène ; regards/avatars | lui-même 30–69, 72–100 | exact |
+| `GameStartTests.cs`, `GameEndTests.cs`, `GameProjectionTests.cs` | tests EditMode ; validation/temps/confidentialité | eux-mêmes | exact |
+| `GameNightNetworkTests.cs`, `GameEndNetworkTests.cs` | tests PlayMode ; TLS/événements | eux-mêmes | exact |
+| Texte Petite Fille / « Murmures » | projection et transport ; événements | **03-05 non livré dans la base** | aucun analogue fiable à ce commit |
+
+Les `.meta` Unity accompagnent chaque nouveau `.cs` éventuel. Ne pas prévoir un second moteur ni un second transport.
+
+## Affectations et extraits à reprendre
+
+### Composition, attribution et démarrage — `GameComposition.cs` éventuel, `GameRules.cs`, `LobbySession.cs`, `LobbyMenu.cs`
+
+`GameRules.cs:35–71` est l'unique chemin de démarrage. L'autorité vérifie l'acteur hôte, `SessionId`, `GameId`, `TurnId`, le roster et le `CommandId`, puis mélange **séparément** rôles et sièges (`:45–67`, `:379–386`). `GameStartTests.cs:24–38,40–47,67–79,105–119` est l'analogue de tests 6–12, refus et déduplication. Le choix actuel est codé en dur :
+
+```csharp
+// GameRules.cs:50–56 — existant, à étendre pour la composition choisie
+var roles = new GameRole[count];
+var wolfCount = count <= 8 ? 2 : 3;
+for (var i = 0; i < count; i++) roles[i] = i < wolfCount ? GameRole.Wolf : GameRole.Villager;
+Shuffle(roles);
+var seats = Enumerable.Range(0, count).ToArray();
+Shuffle(seats);
+```
+
+`LobbySession.cs:99–117` recalcule le roster effectif juste avant le clic de lancement ; raccorder ici la composition hôte autoritaire, figée au démarrage. `LobbyMenu.cs:637–654` affiche aujourd'hui les deux compteurs dérivés du nombre de connectés et désactive le CTA hors 6–12. Pour preset qui suit arrivée/départ et personnalisation conservée invalide, la source de vérité publique devra être portée par un état/snapshot réseau ; `LobbySnapshot` ne contient aujourd'hui que `Revision`, `HostPlayerId`, `Players` (`LobbyProtocol.cs:27–33`). **Aucun DTO de composition ni commande d'édition n'existe.** Préserver la validation au lancement même si le CTA est désactivé.
+
+### Pouvoirs, échéances et suite unique — `GameState.cs`, `GameRules.cs`, `GamePowers.cs` éventuel
+
+`GameState.cs:6–18` ne connaît que Villageois/Loup et les commandes actuelles. `:44–89` contient `NightNumber`, `Deadline`, `PendingDeaths`, `WolfResult` et l'unique `PendingContinuation`. Ajouter les effets de pouvoir à l'état d'autorité, jamais à la présentation. Le `TurnId` change lors d'un scrutin, d'une nuit et d'une succession (`GameRules.cs:208–236,260–283`) ; il n'est **pas** une identité de nuit ni une clé de recharge.
+
+```csharp
+// GameRules.cs:74–86 — identité, idempotence et limite de temps actuelles
+if (history.Results.TryGetValue(command.CommandId, out var old))
+    return Same(old.command, command) ? old.result : Reject(actorFromConnection, command);
+if (command.CommandId == Guid.Empty || command.Sequence <= history.HighWater)
+    return Reject(actorFromConnection, command);
+history.HighWater = command.Sequence;
+var result = Reject(actorFromConnection, command);
+if (State != null && command.SessionId == sessionId && command.GameId == State.GameId &&
+    command.TurnId == State.TurnId && clock.NowSeconds < State.Deadline && ...)
+```
+
+Toute nouvelle commande Voyante/Sorcière doit conserver cette entrée commune, être liée à l'acteur de connexion (`LobbySession.cs:529–537`) et valider cible, vie, phase, échéance **avant mutation**. Le résultat d'un `CommandId` identique revient de `History`; une nouvelle intention utilise un autre ID. `GameVoting.cs:26–51` montre la mutation contrôlée et le retrait d'un joueur, mais les pouvoirs ne sont pas des bulletins.
+
+`GameRules.cs:128–202` porte la seule machine temporelle. Le tour actuel `RoleTransition → Wolves → NightEndTransition → Dawn` est en `:139–165`. Ajouter Voyante 15 s et Sorcière 30 s dans cette machine, avec transition de 3 s avant chaque tour présent ; fermer immédiatement après consultation, potion ou « Passer » accepté. Un refus n'avance pas la phase. Le tour Sorcière existe même si ses deux potions sont épuisées. L'expiration est absolue : la garde `clock.NowSeconds < State.Deadline` (`:85–86`) refuse l'action arrivée avant `Tick` mais après la limite. Ne pas laisser le fondu UI rallonger un tour.
+
+La suite actuelle distingue `ClosedTurn` et `InterruptedTurn`, avec `ScenePeriod` (`GameState.cs:15–17,67–77`). `OpenSuccession` capture un seul contexte ; `CompleteSuccession` restaure `InterruptedPhase`, `OriginalDeadline` et bulletins (`GameRules.cs:260–283`). Les pouvoirs étendent **cette** continuation. Garder action validée, ressources consommées, morts en attente et dernier résultat privé dans l'état de la même nuit malgré le nouveau `TurnId`. Si le tour interrompu est expiré ou son acteur n'est plus vivant/connecté, le résoudre une fois à la reprise ; démarrer le tour suivant *à cet instant* avec sa durée complète, comme l'analogue de scrutin expiré `GameEndTests.cs:79–95`. Éviter de rouvrir un tour fermé et de dater le tour suivant à l'ancienne échéance.
+
+### Morts en attente, Voyante et Sorcière — `GameState.cs`, `GameRules.cs`, `GameProjection.cs`
+
+L'attaque loup est stockée en `PendingDeaths` à la fin du tour (`GameRules.cs:148–155`), appliquée seulement à l'aube (`:238–256`). `EffectiveDeath` est idempotente (`:249–256`) ; `CheckTerminal` calcule le verdict après les morts (`:285–295`). Conserver cette résolution atomique pour sauver uniquement une vraie attaque loup, puis ajouter une mort de Sorcière sans tuer deux fois la même cible. Une Sorcière ciblée par les loups reste vivante avant l'aube et peut agir. Refuser une cible déjà condamnée sans dépense. Garder les deux ressources et la limite d'une potion par `NightNumber`, y compris lors d'une succession.
+
+`GameProjection.cs:9–70` est le seul pont d'état d'autorité vers `GameView`. Son modèle est de calculer le public, puis les champs personnels sous condition de destinataire :
+
+```csharp
+// GameProjection.cs:18–23,58–65 — audience avant construction du DTO
+var partners = self.Role == GameRole.Wolf
+    ? Array.AsReadOnly(state.Participants.Where(p => p.Role == GameRole.Wolf && p.Id != recipient)
+        .OrderBy(p => p.SeatIndex).Select(p => new GameSeat(p.Id, p.Name, p.SeatIndex, p.Alive, p.Connected)).ToArray())
+    : Array.AsReadOnly(Array.Empty<GameSeat>());
+var wolfTurn = state.Phase == GamePhase.Wolves && self.Alive && self.Connected && self.Role == GameRole.Wolf;
+...
+wolfResultAudience ? state.WolfResult : (Guid?)null
+```
+
+Ajouter des champs distincts pour consultation Voyante et informations Sorcière : dernier résultat Voyante **avec `NightNumber`**, réservé à sa propriétaire, conservé après fermeture du tour et après sa mort, remplacé à la consultation suivante, purgé au retour salon (`GameRules.cs:339–348`). Une nuit expirée sans consultation ne doit ni effacer l'ancien résultat ni le présenter comme récent. La Sorcière reçoit seule victime loup en attente et ressources, même après épuisement de la vie. Pendant succession nocturne, aucun pouvoir n'est autorisé. `GameProjection.SemanticallyEqual` (`:73–109`) doit inclure chaque nouveau champ personnel pour que mutation privée n'incrémente aucune séquence ni octet chez un tiers ; les vues sont mémorisées par destinataire dans `GameRules.cs:350–361`.
+
+### Codecs, protocole, TLS — `GameWire.cs`, `LobbyProtocol.cs`, `TlsTransport.cs`, `LobbySession.cs`
+
+`GameWire.WriteCommand/ReadCommand` (`:38–65`) encode actuellement un seul `TargetId` optionnel et une longueur stricte 66/82 octets. `WriteView/ReadView` (`:103–208`) encode explicitement les champs projetés, avec listes bornées et rejet des octets surnuméraires. Étendre symétriquement écriture, lecture, bornes et validation des cinq rôles, y compris `GameSeat.RevealedRole` (`:83–101`) et le camp (`:179–184`). Une nouvelle forme de commande ou de trame change `LobbyProtocol.Version` (`:145`) et la borne de `FrameType` dans `TlsTransport.cs:14,70–86`. L'invitation a une version de format séparée (`LobbyProtocol.cs:45–53`) : ne pas changer son préfixe par accident.
+
+L'hôte projette individuellement avant `GameWire.WriteView` (`LobbySession.cs:158–189`). Le writer gardé revalide `gameLifecycle`, `gazeEpoch` et la dernière séquence juste avant écriture (`:184–189`, `:469–472`) ; le client écarte les vues obsolètes (`:568–598`). Appliquer la même discipline à tout nouvel événement privé et à la révocation lors de `LobbyReset` (`:133–142`). `ApplyMemberCommand` prend l'identité du membre TLS, jamais une identité fournie par le client (`:529–537`). Tester aussi les octets des événements, pas seulement les DTO de snapshot.
+
+### Avatars, regards, scène — `GameProjection.cs`, `LobbySession.cs`, `LobbyScenePresenter.cs`, `GamePresenter.cs`
+
+Les avatars visibles sont une liste de `VisiblePlayerIds`, pas une variation de luminosité (`GameProjection.cs:30–41`; `LobbyScenePresenter.cs:45–54`). Les angles ne sont relayés que si émetteur et destinataire ont le droit courant : `LobbySession.cs:349–369`. `PermissionChanging` vide droits et regard en attente avant transition (`:80–85`), `FlushGaze` revalide epoch/lifecycle (`:318–338`), réception vérifie epoch, liste visible et ordre de séquence (`:552–565`). La scène réinitialise un avatar redevenu visible à des angles neutres (`LobbyScenePresenter.cs:49–53`) et ne rejoue pas l'orientation de sélection. Pour Voyante, Loups, Sorcière, ajouter seulement les fenêtres de visibilité autorisées ; Petite Fille et morts restent endormis. Pendant `CaptainSuccession`, utiliser `ScenePeriod`, non le seul nom de phase (`GameProjection.cs:30–37`). `GamePresenter.cs:69–108` porte le voile et la barre passive ; appliquer la permission au changement de vue, avant tout fondu. `ExternalGaze.cs:17–24` ne reçoit que des angles bornés et ne contrôle jamais la caméra locale.
+
+### Interface UGUI — `LobbyMenu.cs`, `GamePresenter.cs`
+
+`LobbyMenu` reste propriétaire unique de Tab/Maj+Tab, Entrée/Espace et Échap (`:180–238`), conserve nom/position de focus lors de la reconstruction (`:428–531`), crée ses boutons avec état `interactable` et ordre de focus (`:856–884`). `BuildGameMenu` (`:669–761`) affiche uniquement les cibles fournies par `GameView.EligibleTargets` et attend l'accusé pour confirmer ; `BuildCard` et `RoleName` (`:657–667,793–794`) doivent couvrir les trois nouveaux rôles. Créer les écrans de confirmation de potion dans ce même propriétaire du clavier ; annulation/Échap revient sans commande ni dépense. Afficher succès Voyante depuis la projection, conserver son panneau personnel après transition. `GamePresenter` reste passif et utilise `ScenePeriod` pour le voile (`:76–106`). Toute conception, modification et revue UI doit lire et appliquer `apple-design/SKILL.md` selon `AGENTS.md` : hiérarchie, réponse immédiate, focus cohérent, transition interruptible, contraste, mouvement réduit et tailles 100/125/150 %, adaptés à UGUI Mac/Windows.
+
+## Motifs communs et risques prioritaires
+
+1. **Secret avant sérialisation.** `GameProjection.ForRecipient` sélectionne les champs ; `GameWire` n'accepte que `GameView`, pas `GameState` (`GameWire.cs:9–10`). Tester rôle tiers, Voyante, victime/potions, bulletins, texte et angles pour chaque destinataire, avant/après transition et décès. `GameProjectionTests.cs:13–43` compare DTO, séquence et **octets inchangés** d'un dormeur lors d'une mutation privée.
+2. **Une machine, une continuation.** `GameRules.cs:128–202,260–283` et `GameState.cs:67–77` sont les analogues ; la succession suspend un pouvoir sans nouvelle nuit ni recharge. Le test de reprise de jour/nuit est dans `GameEndTests.cs:59–118`.
+3. **Dédoublonnage et effets atomiques.** `GameRules.cs:74–127` rend un résultat antérieur au même `CommandId`; `PendingDeaths` et `EffectiveDeath` isolent l'aube. Vérifier échéance exacte, refus sans coût, double envoi et nouvelle commande après consommation.
+4. **Révocation TLS réelle.** `LobbySession.cs:80–85,318–369,469–472` bloque les regards et writers retenus. `GameNightNetworkTests.cs:95–181` inspecte six pairs et un regard retenu ; `GameEndNetworkTests.cs:178–263` retient un writer au reset. Étendre ces tests aux nouveaux droits et aux événements privés.
+5. **Contrat du salon.** `LobbySnapshot` n'a pas de composition, et `TryStartGame` ne transmet pas de choix à l'autorité. Exiger propagation publique, hôte seul, gel au lancement, personnalisation intacte lors des variations du roster ; tester preset 6…12 et configurations invalides avec `GameStartTests.cs:19–119`.
+
+## Aucun analogue fiable / addendum 03-05 réservé
+
+La base `4970b5d` ne contient ni canal de texte, ni message « Murmures », ni pseudo anonyme, ni droits de lecture/écriture séparés. **Ne pas reprendre les signatures projetées dans l'ancienne histoire de `03-PATTERNS.md`.** Après le commit final de 03-05, compléter ici les chemins et lignes réels pour : modèle de message, garde d'envoi/lecture, projection hôte de Petite Fille limitée à canal/texte/pseudonyme opaque/ordre, pseudonymes aléatoires stables pour 6–12 sans ID/siège/nom, sérialisation, révocation sans rattrapage brut, UI lecture seule et tests octets/événements/writer retenu. Aucun nom d'API de chat n'est affirmé existant dans cette version.
+
+**Autres nouveautés sans analogue exact :** composition éditable, consultation Voyante persistante, ressources Sorcière. Leurs analogues de flux et points d'extension sont ci-dessus ; leurs nouveaux types et signatures restent à définir par la planification.
+
+## Métadonnées
+
+**Dossiers inspectés :** `Unity/Assets/Scripts/Game`, `Multiplayer`, `Camera`, `Unity/Assets/Tests/EditMode`, `PlayMode` ; documents phase 4 et SUMMARY 03-01…04. **Date :** 2026-09-26. **État :** carte de base complète, addendum chat explicitement en attente de son commit final. Aucune source ni preuve de test n'a été modifiée ou exécutée.
