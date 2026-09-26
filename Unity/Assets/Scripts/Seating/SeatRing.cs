@@ -81,7 +81,13 @@ namespace Werewolf.Phase01
             localCameraRig.SetParent(local.transform, false);
             localCameraRig.localPosition = Vector3.zero;
             localCameraRig.localRotation = Quaternion.identity;
-            if (seatedView != null) seatedView.Configure(local.transform, Camera.main.transform, null);
+            if (seatedView != null)
+            {
+                var yaw = seatedView.Yaw;
+                var pitch = seatedView.Pitch;
+                seatedView.Configure(local.transform, Camera.main.transform, null);
+                seatedView.SetOrientation(yaw, pitch);
+            }
             if (localBodyPrefab != null)
             {
                 var body = Instantiate(localBodyPrefab, local.transform);

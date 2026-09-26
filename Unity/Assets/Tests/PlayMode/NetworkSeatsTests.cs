@@ -42,5 +42,32 @@ namespace Werewolf.Multiplayer.Tests
             yield return null;
             Assert.AreEqual(1, ring.GetComponentsInChildren<SeatInstance>().Length);
         }
+
+        [UnityTest]
+        public IEnumerator ReassignmentPreservesActualEyeOrientation()
+        {
+            yield return SceneManager.LoadSceneAsync("Campfire");
+            yield return null;
+            var ring = UnityEngine.Object.FindFirstObjectByType<SeatRing>();
+            var view = UnityEngine.Object.FindFirstObjectByType<SeatedView>();
+            var camera = Camera.main.transform;
+            var first = Guid.NewGuid().ToString("N");
+            var local = Guid.NewGuid().ToString("N");
+            view.SetOrientation(63f, 22f);
+            Assert.IsTrue(ring.ConfigureParticipants(new[] { first, local }, local));
+            yield return null;
+            Assert.AreEqual(1, ring.LocalSeat.Id);
+            Assert.Less(Quaternion.Angle(ExpectedEye(ring.LocalSeat.transform, 63f, 22f), camera.rotation), .1f);
+            Assert.IsTrue(ring.ConfigureParticipants(new[] { local, first }, local));
+            yield return null;
+            Assert.AreEqual(0, ring.LocalSeat.Id);
+            Assert.AreEqual(63f, view.Yaw);
+            Assert.AreEqual(22f, view.Pitch);
+            Assert.AreSame(ring.LocalSeat.transform, view.SeatAnchor);
+            Assert.Less(Quaternion.Angle(ExpectedEye(ring.LocalSeat.transform, 63f, 22f), camera.rotation), .1f);
+        }
+
+        static Quaternion ExpectedEye(Transform seat, float yaw, float pitch)
+        { return seat.rotation * Quaternion.Euler(0f, yaw, 0f) * Quaternion.Euler(pitch, 0f, 0f); }
     }
 }

@@ -32,6 +32,7 @@ namespace Werewolf.Multiplayer.Tests
             yield return null;
             var neckRest = neck.localRotation;
             var headRest = head.localRotation;
+            var unaffectedSeatRotation = ring.Seats[0].transform.rotation;
             set.Invoke(gaze, new object[] { 60f, 15f });
             yield return new WaitForSecondsRealtime(.5f);
             for (var i = 0; i < 5; i++) yield return null;
@@ -44,7 +45,7 @@ namespace Werewolf.Multiplayer.Tests
             set.Invoke(gaze, new object[] { -60f, 0f });
             yield return new WaitForSecondsRealtime(.5f);
             Assert.Greater(Quaternion.Angle(established, head.localRotation), 15f);
-            Assert.AreEqual(0, Quaternion.Angle(ring.Seats[0].transform.rotation, ring.Seats[0].transform.rotation));
+            Assert.Less(Quaternion.Angle(unaffectedSeatRotation, ring.Seats[0].transform.rotation), .001f);
         }
 
         [Test]

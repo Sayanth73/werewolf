@@ -125,7 +125,7 @@ namespace Werewolf.Multiplayer
             if (ip.Equals(IPAddress.Any) || ip.Equals(IPAddress.IPv6Any) ||
                 ip.Equals(IPAddress.Broadcast) || ip.IsIPv6Multicast) return false;
             var bytes = ip.GetAddressBytes();
-            return bytes.Length != 4 || (bytes[0] != 0 && bytes[0] < 224 && bytes[3] != 255);
+            return bytes.Length != 4 || (bytes[0] != 0 && bytes[0] < 224);
         }
     }
     public static class LobbyProtocol

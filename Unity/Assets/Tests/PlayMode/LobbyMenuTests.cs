@@ -22,6 +22,7 @@ namespace Werewolf.Multiplayer.Tests
                 Assert.IsFalse(LobbyInvitation.IsRoutableDestination(invalid), invalid);
             Assert.IsTrue(LobbyInvitation.IsRoutableDestination("127.0.0.1"));
             Assert.IsTrue(LobbyInvitation.IsRoutableDestination("192.168.1.10"));
+            Assert.IsTrue(LobbyInvitation.IsRoutableDestination("192.168.1.255"));
             var synthetic = "WW1" + new string('x', 500);
             var preview = LobbyMenu.InvitationPreview(synthetic);
             Assert.Less(preview.Length, 60);
