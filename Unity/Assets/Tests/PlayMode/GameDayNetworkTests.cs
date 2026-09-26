@@ -266,8 +266,35 @@ namespace Werewolf.Game.Tests
                 yield return null;
                 Canvas.ForceUpdateCanvases();
                 var shown = bootstrap.SceneVote.Labels.Values.Where(label => label.gameObject.activeInHierarchy).ToArray();
-                Assert.That(shown.Length, Is.GreaterThanOrEqualTo(2));
                 var root = bootstrap.SceneVote.GetComponentInChildren<Canvas>().GetComponent<RectTransform>();
+                var sceneCamera = Camera.main;
+                var expected = new List<Guid>();
+                foreach (var ballotTarget in host.LocalGameView.Ballots.Select(b => b.TargetId).Distinct())
+                {
+                    var instance = ring.Seats.First(s => s.PlayerId == ballotTarget.ToString("N"));
+                    if (!instance.Avatar.activeInHierarchy) continue;
+                    var renderers = instance.Avatar.GetComponentsInChildren<Renderer>();
+                    if (renderers.Length == 0) continue;
+                    var head = instance.Avatar.GetComponentsInChildren<Transform>()
+                        .FirstOrDefault(t => t.name == "Head");
+                    var anchor = head != null ? head.position + Vector3.up * .28f :
+                        renderers[0].bounds.max + Vector3.up * .18f;
+                    var viewport = sceneCamera.WorldToViewportPoint(anchor);
+                    if (viewport.z <= 0 || viewport.x < .03f || viewport.x > .97f ||
+                        viewport.y < .03f || viewport.y > .97f) continue;
+                    var direction = anchor - sceneCamera.transform.position;
+                    var blocked = Physics.RaycastAll(sceneCamera.transform.position,
+                        direction.normalized, direction.magnitude).Any(hit =>
+                        !hit.collider.isTrigger && !hit.collider.transform.IsChildOf(instance.transform) &&
+                        !hit.collider.transform.IsChildOf(ring.LocalSeat.transform) &&
+                        hit.collider.gameObject.layer != 2);
+                    if (!blocked) expected.Add(ballotTarget);
+                }
+                Assert.That(expected.Count, Is.GreaterThanOrEqualTo(2));
+                foreach (var id in expected)
+                    Assert.That(bootstrap.SceneVote.Labels.ContainsKey(id) &&
+                        bootstrap.SceneVote.Labels[id].gameObject.activeInHierarchy, Is.True,
+                        "Every visible voted avatar needs a live badge");
                 for (var i = 0; i < shown.Length; i++)
                 for (var j = i + 1; j < shown.Length; j++)
                 {
@@ -279,6 +306,14 @@ namespace Werewolf.Game.Tests
                         "Crowded 150% labels must not overlap: " + shown[i].name + " " + ar +
                         " at " + shown[i].rectTransform.anchoredPosition + " / " + shown[j].name + " " + br +
                         " at " + shown[j].rectTransform.anchoredPosition);
+                }
+                foreach (var label in shown)
+                {
+                    var bounds = RectTransformUtility.CalculateRelativeRectTransformBounds(root, label.rectTransform);
+                    Assert.That(bounds.min.x, Is.GreaterThanOrEqualTo(root.rect.xMin - .01f));
+                    Assert.That(bounds.max.x, Is.LessThanOrEqualTo(root.rect.xMax + .01f));
+                    Assert.That(bounds.min.y, Is.GreaterThanOrEqualTo(root.rect.yMin - .01f));
+                    Assert.That(bounds.max.y, Is.LessThanOrEqualTo(root.rect.yMax + .01f));
                 }
             }
             finally { foreach (var guest in guests) guest.Dispose(); host.Dispose(); }
