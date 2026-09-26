@@ -229,7 +229,7 @@ namespace Werewolf.Multiplayer
         {
             if (Voice == null || Session?.State != LobbyState.Joined) return;
             potionGestureBlocked = true; menuGestureBlocked = true;
-            Voice.SetMicrophoneEnabled(!Voice.LocalMicrophoneEnabled);
+            Voice.SetMicrophoneEnabled(Voice.RequiresActivationGesture || !Voice.LocalMicrophoneEnabled);
             UpdateVoicePresentation();
         }
         void UpdateVoicePresentation()
@@ -238,13 +238,15 @@ namespace Werewolf.Multiplayer
             if (voiceHudObject != null)
                 voiceHudObject.SetActive(joined && screen == Screen.Vue);
             if (Voice == null || !joined) return;
-            var action = Voice.LocalMicrophoneEnabled ? "Couper le micro" : "Activer le micro";
+            var action = Voice.RequiresActivationGesture ? "Réactiver le micro" :
+                Voice.LocalMicrophoneEnabled ? "Couper le micro" : "Activer le micro";
             var state = Voice.StatusText;
             if (voiceHudLabel != null)
                 voiceHudLabel.text = !Voice.LocalMicrophoneEnabled ? "Micro coupé · M" :
                     Voice.CaptureActive ? "Micro actif · M" :
                     state.Contains("nuit") ? "Micro activé · nuit muette · M" :
                     state.Contains("attente") ? "Autorisation en attente · M" :
+                    Voice.RequiresActivationGesture ? "Réactiver le micro · M" :
                     state.Contains("refusé") ? "Accès micro refusé · M" :
                     state.Contains("indisponible") || state.Contains("Aucun") ? "Micro indisponible · M" :
                     "Activation du micro… · M";
@@ -905,7 +907,8 @@ namespace Werewolf.Multiplayer
         {
             Label("Microphone", 20, Ivory, 36, true);
             voiceStatusLabel = Label(Voice?.StatusText ?? "Micro coupé", 15, Muted, 48);
-            voiceMenuButton = Button(Voice?.LocalMicrophoneEnabled == true ?
+            voiceMenuButton = Button(Voice?.RequiresActivationGesture == true ?
+                "Réactiver le micro" : Voice?.LocalMicrophoneEnabled == true ?
                 "Couper le micro" : "Activer le micro", ToggleVoice, true);
             voiceMenuButton.gameObject.name = "Contrôle du microphone";
         }

@@ -25,10 +25,16 @@ namespace Werewolf.Multiplayer
     {
         readonly Func<string, int, AudioClip> injectedStart;
         readonly Action<string> injectedEnd;
+        readonly Action<AudioClip> releaseClip;
+        AudioClip ownedClip;
+        string ownedDevice;
         // Injectable only for synthetic AudioClip lifecycle tests; normal construction uses Unity Microphone.
         public UnityVoiceInput(Func<string, int, AudioClip> start = null,
             Action<string> end = null, Action<AudioClip> release = null)
-        { injectedStart = start; injectedEnd = end; }
+        {
+            injectedStart = start; injectedEnd = end;
+            releaseClip = release ?? (clip => UnityEngine.Object.Destroy(clip));
+        }
         sealed class Clip : IVoiceClip
         {
             readonly AudioClip clip;
@@ -44,13 +50,23 @@ namespace Werewolf.Multiplayer
             => Microphone.GetDeviceCaps(device, out minimum, out maximum);
         public IVoiceClip Start(string device, int frequency)
         {
+            Stop(ownedDevice);
             var clip = injectedStart != null ? injectedStart(device, frequency) :
                 Microphone.Start(device, true, 1, frequency);
+            ownedClip = clip; ownedDevice = device;
             return clip == null ? null : new Clip(clip);
         }
         public int GetPosition(string device) => Microphone.GetPosition(device);
         public void Stop(string device)
-        { if (injectedEnd != null) injectedEnd(device); else Microphone.End(device); }
+        {
+            var captured = ownedClip;
+            if (ReferenceEquals(captured, null)) return;
+            var currentDevice = ownedDevice;
+            ownedClip = null; ownedDevice = null;
+            try
+            { if (injectedEnd != null) injectedEnd(currentDevice); else Microphone.End(currentDevice); }
+            finally { releaseClip(captured); }
+        }
     }
 
     public sealed class VoiceCapture
@@ -62,7 +78,7 @@ namespace Werewolf.Multiplayer
         readonly double[] history = new double[31];
         IVoiceClip clip;
         string device;
-        double startedAt, polledAt, windowRemaining, sum;
+        double startedAt, polledAt, progressAt, windowRemaining, sum;
         int lastPosition, blockLength, historyCursor;
         bool starting, failed;
         public VoiceCapture(IVoiceInput input, Func<double> seconds = null)
@@ -93,7 +109,7 @@ namespace Werewolf.Multiplayer
                 if (clip == null || clip.Frequency < 16000 || clip.Channels < 1 || clip.Channels > 8 ||
                     clip.Frames <= 0)
                 { Stop(); failed = true; return false; }
-                startedAt = polledAt = seconds();
+                startedAt = polledAt = progressAt = seconds();
                 PrepareFilter();
                 lastPosition = 0; windowRemaining = clip.Frequency / 16000.0;
                 sum = 0; blockLength = 0; starting = true;
@@ -118,12 +134,17 @@ namespace Werewolf.Multiplayer
                 }
                 if (starting) { starting = false; Active = true; }
                 var advanced = (position - lastPosition + clip.Frames) % clip.Frames;
+                if (advanced == 0)
+                {
+                    if (now - progressAt >= 2) { Stop(); failed = true; }
+                    return;
+                }
+                progressAt = now;
                 if (now - polledAt >= clip.Frames / (double)clip.Frequency || advanced > clip.Frames / 2)
                 {
                     // The ring no longer identifies which samples are fresh. Discard all history.
                     lastPosition = position; polledAt = now; ResetResampler(); return;
                 }
-                if (advanced == 0) return;
                 var offset = lastPosition;
                 while (advanced > 0)
                 {

@@ -13,7 +13,7 @@ namespace Werewolf.Multiplayer
         Guid sessionId;
         long epoch;
         int generation;
-        bool enabled, stopped, failed;
+        bool enabled, stopped, failed, requiresGesture, waitingForPermission;
         public VoiceController(IVoicePermission permission = null, IVoiceInput input = null,
             Func<double> seconds = null)
         {
@@ -21,12 +21,14 @@ namespace Werewolf.Multiplayer
             capture = new VoiceCapture(input ?? new UnityVoiceInput(), seconds);
         }
         public bool LocalMicrophoneEnabled => enabled;
+        public bool RequiresActivationGesture => requiresGesture;
         public bool CaptureActive => capture.Active && session?.LocalVoiceCanSend == true;
         public string StatusText
         {
             get
             {
                 if (!enabled) return "Micro coupé";
+                if (requiresGesture) return "Réactivez le micro pour confirmer son autorisation.";
                 var access = permission.GetStatus();
                 if (access == VoicePermissionStatus.Pending) return "Autorisation du micro en attente…";
                 if (access == VoicePermissionStatus.Denied || access == VoicePermissionStatus.Restricted)
@@ -45,20 +47,26 @@ namespace Werewolf.Multiplayer
         {
             StopCapture();
             session = owner; preferences = local;
-            sessionId = Guid.Empty; epoch = 0; enabled = false; stopped = false; failed = false;
+            sessionId = Guid.Empty; epoch = 0; enabled = false; stopped = false;
+            failed = false; requiresGesture = false; waitingForPermission = false;
         }
         public void SetMicrophoneEnabled(bool value)
         {
             if (stopped || session == null || session.State != LobbyState.Joined) return;
             if (!value)
-            { enabled = false; failed = false; permission.CancelPending(); StopCapture(); return; }
-            enabled = true; failed = false;
-            if (permission.GetStatus() == VoicePermissionStatus.NotDetermined)
-                permission.RequestAtUserGesture();
+            { enabled = false; failed = false; requiresGesture = false;
+              waitingForPermission = false; permission.CancelPending(); StopCapture(); return; }
+            enabled = true; failed = false; requiresGesture = false;
+            var access = permission.GetStatus();
+            if (access == VoicePermissionStatus.NotDetermined)
+                access = permission.RequestAtUserGesture();
+            waitingForPermission = access == VoicePermissionStatus.Pending;
         }
         public void SelectDevice(string selected)
         {
             if (device == selected) return;
+            if (waitingForPermission)
+            { permission.CancelPending(); waitingForPermission = false; requiresGesture = enabled; }
             device = selected; failed = false; StopCapture();
         }
         public void Tick()
@@ -67,19 +75,29 @@ namespace Werewolf.Multiplayer
             if (session.State != LobbyState.Joined || session.SessionId == Guid.Empty)
             {
                 if (enabled || capture.Active) StopCapture();
-                enabled = false; sessionId = Guid.Empty; epoch = 0; return;
+                permission.CancelPending();
+                enabled = false; requiresGesture = false; waitingForPermission = false;
+                sessionId = Guid.Empty; epoch = 0; return;
             }
             if (sessionId != session.SessionId)
             {
                 if (sessionId != Guid.Empty)
-                { StopCapture(); enabled = false; failed = false; }
+                { permission.CancelPending(); StopCapture();
+                  enabled = false; failed = false; requiresGesture = false;
+                  waitingForPermission = false; }
                 sessionId = session.SessionId; epoch = session.VoiceEpoch;
             }
             if (epoch != session.VoiceEpoch)
-            { StopCapture(); epoch = session.VoiceEpoch; failed = false; }
+            {
+                if (waitingForPermission)
+                { permission.CancelPending(); waitingForPermission = false; requiresGesture = enabled; }
+                StopCapture(); epoch = session.VoiceEpoch; failed = false;
+            }
             if (!enabled || !session.LocalVoiceCanSend)
             { if (capture.Active || starting) StopCapture(); return; }
+            if (requiresGesture) return;
             var access = permission.GetStatus();
+            waitingForPermission = access == VoicePermissionStatus.Pending;
             if (access != VoicePermissionStatus.Authorized &&
                 access != VoicePermissionStatus.UnknownDesktop)
             { if (capture.Active || starting) StopCapture(); return; }
@@ -106,7 +124,8 @@ namespace Werewolf.Multiplayer
         }
         public void Stop()
         {
-            enabled = false; stopped = true; permission.CancelPending(); StopCapture();
+            enabled = false; stopped = true; requiresGesture = false; waitingForPermission = false;
+            permission.CancelPending(); StopCapture();
             session = null; preferences = null; sessionId = Guid.Empty;
         }
     }
