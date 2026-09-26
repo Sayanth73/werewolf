@@ -254,6 +254,43 @@ namespace Werewolf.Multiplayer.Tests
             finally { held?.Release(); receiver.Dispose(); sender.Dispose(); host.Dispose(); }
         }
         [UnityTest]
+        public IEnumerator ReplayedAcceptedStartKeepsFirstNightVoiceAccess()
+        {
+            var host = new LobbySession();
+            var guests = new System.Collections.Generic.List<LobbySession>();
+            var opening = host.HostAsync(new HostOptions { Nickname = "Host", BindPort = 0,
+                AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
+            while (!opening.IsCompleted) yield return null;
+            if (opening.IsFaulted) throw opening.Exception;
+            try
+            {
+                for (int i = 0; i < 5; i++)
+                {
+                    var guest = new LobbySession(); guests.Add(guest);
+                    var joining = guest.JoinAsync(host.HostInvitation, "Guest" + i, CancellationToken.None);
+                    var deadline = DateTime.UtcNow.AddSeconds(10);
+                    while (!joining.IsCompleted && DateTime.UtcNow < deadline)
+                    { host.Pump(); foreach (var member in guests) member.Pump(); yield return null; }
+                    Assert.That(guest.State, Is.EqualTo(LobbyState.Joined));
+                }
+                var commandId = Guid.NewGuid();
+                Assert.That(host.TryStartGame(commandId), Is.True);
+                var ready = DateTime.UtcNow.AddSeconds(8);
+                while (guests.Exists(g => g.LocalGameView == null || g.VoiceEpoch != host.VoiceEpoch) &&
+                    DateTime.UtcNow < ready)
+                { host.Pump(); foreach (var member in guests) member.Pump(); yield return null; }
+                Assert.That(guests.TrueForAll(g => g.LocalGameView != null), Is.True);
+                var epoch = host.VoiceEpoch;
+                Assert.That(host.LocalVoiceCanSend, Is.True);
+                Assert.That(host.TryStartGame(commandId), Is.True, "Idempotent accepted Start is replayed");
+                Assert.That(host.VoiceEpoch, Is.EqualTo(epoch), "Replay must preserve voice generation");
+                Assert.That(host.LocalVoiceCanSend, Is.True, "Replay must preserve host send rights");
+                Assert.That(host.TrySendVoice(new byte[VoiceWire.BlockBytes]), Is.True);
+            }
+            finally { foreach (var guest in guests) guest.Dispose(); host.Dispose(); }
+        }
+
+        [UnityTest]
         public IEnumerator StartingGamePublishesFirstNightVoicePermissions()
         {
             var host = new LobbySession();
