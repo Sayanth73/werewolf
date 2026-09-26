@@ -1140,6 +1140,7 @@ namespace Werewolf.Multiplayer
             revision++; RebuildSnapshot();
             var snapshot = LobbyWire.Snapshot(PublicSnapshot);
             foreach (var other in members.Where(x => x.Peer != null)) _ = SendSafe(other, FrameType.Snapshot, snapshot);
+            ResetVoice(true);
             BroadcastChatViews();
         }
         private void ApplyMemberCommand(Member member, GameCommand command)

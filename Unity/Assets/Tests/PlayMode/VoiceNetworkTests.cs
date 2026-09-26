@@ -88,6 +88,19 @@ namespace Werewolf.Multiplayer.Tests
                 host.Pump(); receiver.Pump(); newcomer.Pump();
                 Assert.That(duplicate.IsFaulted, Is.False);
                 Assert.That(frames.Count, Is.EqualTo(count), "A duplicate within one epoch is still rejected");
+                var leaving = newcomer.LeaveAsync();
+                deadline = DateTime.UtcNow.AddSeconds(5);
+                while ((!leaving.IsCompleted || host.VoiceEpoch == newEpoch ||
+                    sender.VoiceEpoch != host.VoiceEpoch || receiver.VoiceEpoch != host.VoiceEpoch) &&
+                    DateTime.UtcNow < deadline)
+                { host.Pump(); sender.Pump(); receiver.Pump(); yield return null; }
+                Assert.That(host.VoiceEpoch, Is.GreaterThan(newEpoch));
+                Assert.That(sender.TrySendVoice(new byte[VoiceWire.BlockBytes]), Is.True,
+                    "Departure must regrant surviving lobby members after revocation");
+                deadline = DateTime.UtcNow.AddSeconds(3);
+                while (!frames.Any(f => f.epoch == host.VoiceEpoch) && DateTime.UtcNow < deadline)
+                { host.Pump(); sender.Pump(); receiver.Pump(); yield return null; }
+                Assert.That(frames.Any(f => f.epoch == host.VoiceEpoch), Is.True);
             }
             finally { newcomer.Dispose(); receiver.Dispose(); sender.Dispose(); host.Dispose(); }
         }
@@ -226,6 +239,7 @@ namespace Werewolf.Multiplayer.Tests
         {
             var host = new LobbySession(); var guests = new System.Collections.Generic.List<LobbySession>();
             var clock = new Clock(); host.GameClockFactory = () => clock;
+            host.GameRandomFactory = () => new Random();
             var opening = host.HostAsync(new HostOptions { Nickname = "Host", BindPort = 0,
                 AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
             while (!opening.IsCompleted) yield return null;
