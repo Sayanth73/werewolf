@@ -34,7 +34,7 @@ completed: 2026-09-26
 
 # Phase 05 Plan 04: Consentement vocal desktop et paquet Mac
 
-**Un adaptateur de consentement injectable et un pont AVFoundation arm64 sont livrés dans un Player Mac dont la clé d’usage et le bundle ont été inspectés, sans démarrer de capture.**
+**Un adaptateur de consentement injectable et un pont AVFoundation arm64 sont livrés dans un Player Mac signé dont la clé d’usage, le bundle et la signature ont été inspectés, sans démarrer de capture.**
 
 ## Référence et comportement conservé
 
@@ -48,21 +48,29 @@ completed: 2026-09-26
 | Tâche 1 GREEN | `b8902ff` | `artifacts/tests/20260926T210911Z-3aadf4f2/results.xml` : 5/5. `build_voice_permission.py --verify` : Mach-O arm64, 4 symboles C, AVFoundation/Foundation. |
 | Tâche 2 RED | `a30c82b` | `artifacts/tests/20260926T211038Z-e888a7de/results.xml` : 7 exécutés, 1 échec ciblé sur le hook plist absent ; import Mac actif/Windows exclu déjà vérifié. |
 | Tâche 2 GREEN | `29b07b1` | `artifacts/tests/20260926T211330Z-a00644dd/results.xml` : 7/7, y compris `plutil -lint` du plist de test. Build Mac `artifacts/builds/20260926T211347Z-dcc44593/macos` : `Succeeded`, arm64, archive SHA-256 `4a4e46c2a17f2d069aaa5e10c2dabb3e448be177566cefb16fe7711323deebbd`. `--verify-player` et `plutil -lint` réussis. |
+| Revue RED | `c790623` | `artifacts/tests/20260926T211857Z-797dcd88/results.xml` : 8 exécutés, 2 échecs ciblés (timeout humain et token réutilisé). `--verify-player` refuse le paquet précédent : signature invalide après modification du plist. |
+| Revue GREEN | `1039649` | `artifacts/tests/20260926T212030Z-97206869/results.xml` : 8/8. Build final `artifacts/builds/20260926T212112Z-bcd94f42/macos` : `Succeeded`, arm64, archive SHA-256 `8bc95f616e2050e72b24e495fd18b22eeb1d513715530abfc4a0d13419cadc25`. `plutil`, `--verify-player` et `codesign --verify --deep --strict` passent. |
 
-Le bundle final est dans `WerewolfPhase01.app/Contents/PlugIns/WerewolfVoicePermission.bundle`. Son binaire exporte `ww_voice_authorization_status`, `ww_voice_request`, `ww_voice_poll` et `ww_voice_cancel`. Une lecture directe de `ww_voice_authorization_status` dans un processus de contrôle a renvoyé une valeur AVFoundation valide (3) sans appel de demande ; elle atteste la liaison native, pas la permission du Player ni un micro utilisable. Le test de l’importer confirme macOS actif, Windows désactivé. Le paquet Windows n’a pas été reconstruit dans ce plan ; la livraison des deux plateformes et la campagne complète appartiennent à 05-08.
+Le bundle final est dans `WerewolfPhase01.app/Contents/PlugIns/WerewolfVoicePermission.bundle`. Son binaire exporte `ww_voice_authorization_status`, `ww_voice_request`, `ww_voice_poll` et `ww_voice_cancel`. Une lecture directe de `ww_voice_authorization_status` dans un processus de contrôle a renvoyé une valeur AVFoundation valide (3) sans appel de demande ; elle atteste la liaison native, pas la permission du Player ni un micro utilisable. Le test de l’importer confirme macOS actif, Windows désactivé. Le paquet Windows n’a pas été reconstruit dans ce plan ; la livraison des deux plateformes et la campagne complète appartiennent à 05-08. Le paquet `20260926T211347Z-dcc44593` est supersédé : sa signature était invalide malgré un plist syntaxiquement valide.
 
 ## Revue ciblée
 
-- **ABI et concurrence :** C ABI stable ; le callback AVFoundation ne touche pas Unity, publie token/statut dans une valeur atomique, et le code managé ignore les résultats d’un token annulé. Les demandes simultanées sont coalescées ; un délai de 2 s interrompt le polling sans inventer un refus.
-- **Confidentialité :** constructeur et `GetStatus()` ne sollicitent pas le système ; seule `RequestAtUserGesture()` appelle le backend. Le backend Windows retourne `UnknownDesktop`. Aucun test n’a appelé la demande native, ouvert de dialogue OS, enregistré d’audio ou activé `Microphone.Start`.
-- **Paquet :** source `.mm` et script de compilation conservés ; contrôles `file`, `lipo`, `nm`, `otool`, `plutil` et présence dans le `.app` final. Le manifest inclut le bundle et son empreinte ; l’archive a été créée après insertion de la description d’usage.
+- **ABI et concurrence :** C ABI stable ; le callback AVFoundation ne touche pas Unity, publie token/statut dans une valeur atomique, et le code managé ignore les résultats d’un token annulé. Les demandes simultanées sont coalescées. Après la revue, les tokens sont uniques au processus (`Interlocked`) ; le callback, le polling et l’annulation natifs font des comparaisons atomiques conditionnelles au token. Une ancienne annulation ou réponse ne peut écraser la nouvelle demande.
+- **Confidentialité :** constructeur et `GetStatus()` ne sollicitent pas le système ; seule `RequestAtUserGesture()` appelle le backend. Le statut `Pending` attend la décision humaine sans timeout artificiel et s’annule explicitement à la fin de session ; le délai de 2 s concerne le démarrage de capture en 05-05. Le backend Windows retourne `UnknownDesktop`. Aucun test n’a appelé la demande native, ouvert de dialogue OS, enregistré d’audio ou activé `Microphone.Start`.
+- **Paquet :** source `.mm` et script de compilation conservés ; contrôles `file`, `lipo`, `nm`, `otool`, `plutil`, `codesign` et présence dans le `.app` final. Le pipeline relit d’éventuels entitlements puis resigne ad hoc le Player après la modification du plist et avant archive/manifest. Le manifest inclut le bundle et son empreinte ; l’archive SHA-256 correspond au paquet signé.
 - **Surface fonctionnelle :** aucune modification des règles, de la matrice vocale, de l’UI, du ciblage, du vote ou de la Sorcière. Pas d’effet sonore ajouté.
 
 ## Écarts et résolution
 
 **[Règle 3 — blocage]** Le premier lien Objective-C++ manquait `-lc++` ; ajouté au compilateur local, puis `--verify` est passé.
 
-**[Règle 1 — bug]** Le premier Player (`artifacts/builds/20260926T211200Z-40426ba8/macos`) contenait la clé et le bundle, mais la sérialisation du DTD par `XmlDocument` rendait `Info.plist` invalide pour `plutil`. Le hook supprime ce DTD facultatif avant sauvegarde ; test de régression et vérification native ajoutés. Le Player final est celui de `20260926T211347Z-dcc44593`.
+**[Règle 1 — bug]** Le premier Player (`artifacts/builds/20260926T211200Z-40426ba8/macos`) contenait la clé et le bundle, mais la sérialisation du DTD par `XmlDocument` rendait `Info.plist` invalide pour `plutil`. Le hook supprime ce DTD facultatif avant sauvegarde ; test de régression et vérification native ajoutés. Le Player suivant, `20260926T211347Z-dcc44593`, passait alors `plutil`.
+
+**[Règle 1 — bug de signature]** La revue a montré que `20260926T211347Z-dcc44593` échouait à `codesign --verify --deep --strict` : Unity avait signé avant que le hook ne change le plist. `build.py` resigne ad hoc après cette mutation, vérifie la signature puis archive ; `--verify-player` refuse dorénavant un paquet dont la signature est invalide. Le Player final est `20260926T212112Z-bcd94f42`.
+
+**[Règle 1 — consentement humain]** Le timeout de 2 s interrompait un dialogue OS encore ouvert. Supprimé de `VoicePermission` ; test à faux temps avancé de 31 s suivi d’une réponse autorisée. `05-04-PLAN.md` et `05-TECHNICAL-NOTES.md` corrigés pour réserver ce seuil à la capture en 05-05.
+
+**[Règle 1 — concurrence]** Le compteur par instance pouvait réutiliser le même token avec le backend natif global. Compteur statique `Interlocked` et état natif atomique unique : callback, annulation et polling ne modifient que la demande dont le token correspond. Test de deux instances partageant le backend et de réponse tardive.
 
 ## Limites et suite
 
@@ -70,4 +78,4 @@ Le bundle final est dans `WerewolfPhase01.app/Contents/PlugIns/WerewolfVoicePerm
 
 ## Self-Check: PASSED
 
-Fichiers source, métadonnées, bundle et script présents ; quatre commits de tâche retrouvés dans Git ; XML RED/GREEN non vides, build final, plist et bundle final revérifiés. Aucun fichier d’art n’a été indexé.
+Fichiers source, métadonnées, bundle et script présents ; commits initiaux et de revue retrouvés dans Git ; XML RED/GREEN non vides, build final `20260926T212112Z-bcd94f42`, plist, bundle, signature et empreinte d’archive revérifiés. Aucun fichier d’art n’a été indexé.
