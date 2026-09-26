@@ -47,6 +47,8 @@ namespace Werewolf.Multiplayer.Tests
             .GetField("upstream", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(session);
         static int PendingIntents(LobbySession session) => ((IList)typeof(LobbySession)
             .GetField("voiceIntents", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(session)).Count;
+        static readonly FieldInfo LocalVoiceSequence = typeof(LobbySession)
+            .GetField("localVoiceSequence", BindingFlags.NonPublic | BindingFlags.Instance);
         static TlsPeer HostPeer(LobbySession host, Guid id)
         {
             var members = (IEnumerable)typeof(LobbySession).GetField("members",
@@ -164,7 +166,25 @@ namespace Werewolf.Multiplayer.Tests
                 { foreach (var session in sessions) session.Pump(); yield return null; }
                 Assert.That(sessions.All(s => s.LocalGameView != null), Is.True);
                 var stopwatch = Stopwatch.StartNew();
-                var nextFrame = 0.0; var tick = 0; var sent = new int[12]; var epochs = new long[12];
+                var nextFrame = 0.0; var tick = 0; var epochs = new long[12];
+                void SendTracked(int index, byte[] block)
+                {
+                    var session = sessions[index];
+                    var id = session.LocalPlayerId;
+                    var epoch = session.VoiceEpoch;
+                    if (epochs[index] != epoch)
+                    {
+                        epochs[index] = epoch;
+                        sentAt[id].Clear();
+                    }
+                    totalProduced++; bytes += block.Length;
+                    var producedAt = Stopwatch.GetTimestamp();
+                    if (session.TrySendVoice(block))
+                    {
+                        var sequence = (uint)LocalVoiceSequence.GetValue(session);
+                        sentAt[id][sequence] = producedAt;
+                    }
+                }
                 var wolf = sessions.First(s => s.LocalGameView.Role == GameRole.Wolf);
                 var villagers = sessions.Where(s => s.LocalGameView.Role == GameRole.Villager).ToArray();
                 var phasePumps = 0; var lastVoteTick = 0;
@@ -184,20 +204,7 @@ namespace Werewolf.Multiplayer.Tests
                         {
                             inputs[i].Position = tick * 320 % 16000;
                             var index = i;
-                            if (epochs[index] != sessions[index].VoiceEpoch)
-                            {
-                                epochs[index] = sessions[index].VoiceEpoch;
-                                sent[index] = 0;
-                                sentAt[sessions[index].LocalPlayerId].Clear();
-                            }
-                            captures[i].Tick(block =>
-                            {
-                                var seq = (uint)(++sent[index]);
-                                sentAt[sessions[index].LocalPlayerId][seq] = Stopwatch.GetTimestamp();
-                                totalProduced++;
-                                bytes += block.Length;
-                                sessions[index].TrySendVoice(block);
-                            });
+                            captures[i].Tick(block => SendTracked(index, block));
                         }
                     }
                     // Concurrent authoritative transition while traffic is already flowing.
@@ -224,7 +231,7 @@ namespace Werewolf.Multiplayer.Tests
                     { writerReleasedAt = Stopwatch.GetTimestamp(); heldWriter.Release(); heldWriter = null; }
                     if (heldWriter != null && tick >= 500 && tick < 515)
                         for (int burst = 0; burst < 10; burst++)
-                            sessions[1].TrySendVoice(VoiceCodec.Encode321(new short[VoiceCodec.SamplesPerBlock]));
+                            SendTracked(1, VoiceCodec.Encode321(new short[VoiceCodec.SamplesPerBlock]));
                     foreach (var session in sessions) session.Pump();
                     maximumQueue = Math.Max(maximumQueue, PendingIntents(host));
                     maximumWriter = Math.Max(maximumWriter, guests.Max(g => Upstream(g).PendingVoiceCount));
@@ -265,6 +272,9 @@ namespace Werewolf.Multiplayer.Tests
                 Assert.That(maximumQueue, Is.LessThanOrEqualTo(48));
                 Assert.That(maximumWriter, Is.LessThanOrEqualTo(44));
                 Assert.That(latencies.Count, Is.GreaterThan(20));
+                Assert.That(latencies.Count, Is.GreaterThanOrEqualTo(500));
+                Assert.That(latencies.All(milliseconds => !double.IsNaN(milliseconds) && milliseconds >= 0), Is.True,
+                    "Every measured playback timestamp must follow its own tracked production");
                 Assert.That(p95, Is.LessThanOrEqualTo(250));
                 Assert.That(voteAcks.Count, Is.EqualTo(3));
                 Assert.That(ackMax, Is.LessThanOrEqualTo(500));

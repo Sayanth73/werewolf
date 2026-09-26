@@ -41,6 +41,7 @@ namespace Werewolf.Multiplayer
             public long LastAudibleTicks;
             public int LastPlayedSequence;
             public long LastPlayedAt;
+            public int LastPlayedVersion;
         }
 
         sealed class Generation
@@ -103,9 +104,19 @@ namespace Werewolf.Multiplayer
             foreach (var stream in generation.Streams)
                 if (Volatile.Read(ref stream.Active) != 0 && stream.Sender == sender)
                 {
-                    sequence = unchecked((uint)Volatile.Read(ref stream.LastPlayedSequence));
-                    playedAt = Volatile.Read(ref stream.LastPlayedAt);
-                    return sequence != 0 && playedAt != 0;
+                    for (var attempt = 0; attempt < 3; attempt++)
+                    {
+                        var before = Volatile.Read(ref stream.LastPlayedVersion);
+                        if ((before & 1) != 0) continue;
+                        var candidateSequence = Volatile.Read(ref stream.LastPlayedSequence);
+                        var candidateTime = Volatile.Read(ref stream.LastPlayedAt);
+                        if (before != Volatile.Read(ref stream.LastPlayedVersion)) continue;
+                        if (!ReferenceEquals(generation, Volatile.Read(ref current))) return false;
+                        sequence = unchecked((uint)candidateSequence);
+                        playedAt = candidateTime;
+                        return sequence != 0 && playedAt != 0;
+                    }
+                    return false;
                 }
             return false;
         }
@@ -231,8 +242,14 @@ namespace Werewolf.Multiplayer
                         var pcm = playing.Pcm[stream.Offset];
                         if (stream.Offset == 0)
                         {
-                            Volatile.Write(ref stream.LastPlayedAt, now);
-                            Volatile.Write(ref stream.LastPlayedSequence, unchecked((int)nextSequence));
+                            var version = Volatile.Read(ref stream.LastPlayedVersion);
+                            if ((version & 1) == 0 &&
+                                Interlocked.CompareExchange(ref stream.LastPlayedVersion, version + 1, version) == version)
+                            {
+                                Volatile.Write(ref stream.LastPlayedAt, now);
+                                Volatile.Write(ref stream.LastPlayedSequence, unchecked((int)nextSequence));
+                                Volatile.Write(ref stream.LastPlayedVersion, version + 2);
+                            }
                         }
                         mixed += pcm / (32768f * MaximumSources);
                         if (pcm != 0 && Volatile.Read(ref volume) > 0f)
