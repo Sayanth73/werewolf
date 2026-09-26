@@ -1610,6 +1610,10 @@ namespace Werewolf.Multiplayer
                         view.Ballots.Count == 0 && view.WolfPartners.Count == 0 &&
                         !session.LocalChatPermissions.CanRead(ChatChannel.Murmurs);
                     if (!report.fivePermissions) throw new InvalidOperationException("Five-role Seer sleeper leaked wolf rights");
+                    // ChatAccess is a distinct projected frame from GameView. Wait for
+                    // its actual arrival before driving the ordinary chat command.
+                    await Wait(() => wolves.All(w =>
+                        w.LocalChatPermissions.CanWrite(ChatChannel.Wolves)), 5);
                     if (!wolves[0].TrySendChat(ChatChannel.Wolves, "Essai prive QA", out _))
                         throw new InvalidOperationException("Five-role wolf chat rejected");
                     await Wait(() => File.Exists(invitationPath + ".five-murmurs"), 15);
@@ -1655,7 +1659,7 @@ namespace Werewolf.Multiplayer
                     {
                         if (!actor.TryVote(session.LocalPlayerId, out _))
                             throw new InvalidOperationException("Five-role election rejected");
-                        await Task.Delay(20);
+                        await Wait(() => actor.LocalGameView?.OwnVote == session.LocalPlayerId, 5);
                     }
                 if (view.Phase == GamePhase.VillageVote)
                 {
@@ -1667,7 +1671,7 @@ namespace Werewolf.Multiplayer
                         {
                             if (!actor.TryVote(target.LocalPlayerId, out _))
                                 throw new InvalidOperationException("Five-role village vote rejected");
-                            await Task.Delay(20);
+                            await Wait(() => actor.LocalGameView?.OwnVote == target.LocalPlayerId, 5);
                         }
                         report.fiveVote = true;
                     }
