@@ -65,13 +65,14 @@ namespace Werewolf.Multiplayer.Tests
         sealed class Input : IVoiceInput
         {
             public string[] Names = { "micro A", "micro B" };
+            public bool ReturnNullOnStart;
             public int Starts, Stops, Position;
             public string LastDevice;
             public string[] Devices => Names;
             public void GetDeviceCaps(string device, out int minimum, out int maximum)
             { minimum = 0; maximum = 0; }
             public IVoiceClip Start(string device, int frequency)
-            { Starts++; LastDevice = device; return new Clip(); }
+            { Starts++; LastDevice = device; return ReturnNullOnStart ? null : new Clip(); }
             public int GetPosition(string device) => Position;
             public void Stop(string device) { Stops++; }
         }
@@ -82,6 +83,71 @@ namespace Werewolf.Multiplayer.Tests
             public int Frames => 48000;
             public bool GetData(float[] data, int offsetFrames) => true;
         }
+        [UnityTest]
+        public IEnumerator LongPermissionErrorGrowsStatusRowAtOneHundredFiftyPercent()
+        {
+            SceneManager.LoadScene("Campfire"); yield return null;
+            var bootstrap = UnityEngine.Object.FindFirstObjectByType<MultiplayerBootstrap>();
+            var permission = new Permission { Status = VoicePermissionStatus.Denied };
+            bootstrap.VoiceControllerFactory = () => new VoiceController(permission, new Input());
+            bootstrap.StartMultiplayer(); yield return null;
+            var menu = bootstrap.Menu;
+            menu.Preferences.SetTextScale(1.5f);
+            Assert.That(menu.TryOpenCreate(), Is.True);
+            menu.SetNickname("Host"); menu.SetAddress("127.0.0.1");
+            Assert.That(menu.BeginHost(), Is.True);
+            var until = DateTime.UtcNow.AddSeconds(10);
+            while (menu.ScreenName == "Attente" && DateTime.UtcNow < until) yield return null;
+            try
+            {
+                var label = (Text)typeof(LobbyMenu).GetField("voiceStatusLabel",
+                    BindingFlags.NonPublic | BindingFlags.Instance).GetValue(menu);
+                Assert.That(label.text, Does.Contain("Micro coupé"));
+                var button = Array.Find(menu.GetComponentsInChildren<Button>(), b =>
+                    b.gameObject.name == "Contrôle du microphone");
+                button.onClick.Invoke();
+                Canvas.ForceUpdateCanvases();
+                Assert.That(label.text, Does.Contain("refusé"));
+                var row = label.transform.parent.GetComponent<LayoutElement>();
+                Assert.That(row.preferredHeight, Is.GreaterThanOrEqualTo(label.preferredHeight + 8),
+                    "The error row must grow with wrapped text instead of covering the next button");
+            }
+            finally { bootstrap.Session.Dispose(); }
+        }
+
+        [UnityTest]
+        public IEnumerator OneRetryGestureRecoversAfterNullClipStart()
+        {
+            SceneManager.LoadScene("Campfire"); yield return null;
+            var bootstrap = UnityEngine.Object.FindFirstObjectByType<MultiplayerBootstrap>();
+            var input = new Input { ReturnNullOnStart = true };
+            bootstrap.VoiceControllerFactory = () => new VoiceController(new Permission(), input);
+            bootstrap.StartMultiplayer(); yield return null;
+            var menu = bootstrap.Menu;
+            Assert.That(menu.TryOpenCreate(), Is.True);
+            menu.SetNickname("Host"); menu.SetAddress("127.0.0.1");
+            Assert.That(menu.BeginHost(), Is.True);
+            var until = DateTime.UtcNow.AddSeconds(10);
+            while (menu.ScreenName == "Attente" && DateTime.UtcNow < until) yield return null;
+            try
+            {
+                bootstrap.VoiceController.SelectDevice("micro A");
+                var button = Array.Find(menu.GetComponentsInChildren<Button>(), b =>
+                    b.gameObject.name == "Contrôle du microphone");
+                button.onClick.Invoke(); bootstrap.VoiceController.Tick(); yield return null;
+                Assert.That(input.Starts, Is.EqualTo(1));
+                Assert.That(bootstrap.VoiceController.StatusText, Does.Contain("Activation échouée"));
+                input.ReturnNullOnStart = false; input.Position = 2400;
+                button = Array.Find(menu.GetComponentsInChildren<Button>(), b =>
+                    b.gameObject.name == "Contrôle du microphone");
+                Assert.That(button.GetComponentInChildren<Text>().text, Does.Contain("Réessayer"));
+                button.onClick.Invoke(); bootstrap.VoiceController.Tick();
+                Assert.That(input.Starts, Is.EqualTo(2), "One explicit retry must restart capture");
+                Assert.That(bootstrap.VoiceController.CaptureActive, Is.True);
+            }
+            finally { bootstrap.Session.Dispose(); }
+        }
+
         [UnityTest]
         public IEnumerator PendingDeviceChangeOffersRealRetryGestureInMenu()
         {
