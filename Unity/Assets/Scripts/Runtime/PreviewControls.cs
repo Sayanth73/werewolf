@@ -19,6 +19,12 @@ namespace Werewolf.Phase01
         public bool PauseOpen => pause != null && pause.activeSelf;
 
         public void Configure(SeatRing seatRing, SeatedView seatedView) { ring = seatRing; view = seatedView; }
+        public void ShutdownUi()
+        {
+            if (canvas != null) Destroy(canvas);
+            canvas = null; settings = null; pause = null;
+            // The multiplayer UI reuses this EventSystem when switching during Editor PlayMode.
+        }
 
         void Start()
         {

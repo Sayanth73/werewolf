@@ -1,0 +1,69 @@
+using System;
+using System.Linq;
+using System.Threading.Tasks;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using Werewolf.Phase01;
+
+namespace Werewolf.Multiplayer
+{
+    public sealed class MultiplayerBootstrap : MonoBehaviour
+    {
+        [SerializeField] bool runInEditor;
+        [SerializeField] PreviewControls preview;
+        [SerializeField] SeatedView seatedView;
+        [SerializeField] SeatRing seatRing;
+        LobbySession session;
+        LobbyMenu menu;
+        GameObject ownedEvents;
+        bool started;
+        public LobbySession Session => session;
+        public LobbyMenu Menu => menu;
+        public void Configure(PreviewControls controls, SeatedView view, SeatRing ring)
+        { preview = controls; seatedView = view; seatRing = ring; }
+
+        void Awake()
+        {
+            if ((!Application.isEditor || runInEditor) &&
+                !Environment.GetCommandLineArgs().Contains("--qa-preview")) StartMultiplayer();
+        }
+        public void StartMultiplayer()
+        {
+            if (started) return;
+            started = true;
+            if (preview == null) preview = FindFirstObjectByType<PreviewControls>();
+            if (seatedView == null) seatedView = FindFirstObjectByType<SeatedView>();
+            if (seatRing == null) seatRing = FindFirstObjectByType<SeatRing>();
+            if (preview != null) { preview.ShutdownUi(); preview.enabled = false; }
+            if (seatRing != null) seatRing.gameObject.SetActive(false);
+            var existing = FindObjectsByType<EventSystem>(FindObjectsSortMode.None);
+            if (existing.Length == 0)
+            {
+                ownedEvents = new GameObject("LobbyEventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+                ownedEvents.transform.SetParent(transform, false);
+            }
+            else
+            {
+                for (var i = 1; i < existing.Length; i++) Destroy(existing[i].gameObject);
+                if (existing[0].GetComponent<InputSystemUIInputModule>() == null)
+                    existing[0].gameObject.AddComponent<InputSystemUIInputModule>();
+            }
+            session = new LobbySession();
+            var owner = new GameObject("LobbyMenu");
+            owner.transform.SetParent(transform, false);
+            menu = owner.AddComponent<LobbyMenu>();
+            menu.Initialize(this, seatedView, new LobbyUiPreferences());
+        }
+        void Update() { session?.Pump(); }
+        async void OnDestroy() { await Shutdown(); }
+        async void OnApplicationQuit() { await Shutdown(); }
+        async Task Shutdown()
+        {
+            menu?.Stop();
+            session?.Dispose(); session = null;
+            if (ownedEvents != null) Destroy(ownedEvents);
+            await Task.CompletedTask;
+        }
+    }
+}

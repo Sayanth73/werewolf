@@ -464,7 +464,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c02d6be74abf94dbbae770e2aacd630c, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Werewolf.Runtime::Werewolf.Phase01.SeatRing
   benchPrefab: {fileID: 5050961552260041313, guid: 05b37063b97a440f1b908493ea710018, type: 3}
   avatarPrefab: {fileID: 2203545869723947588, guid: 0b1eef1964e3b4929bcbc542adb661fe, type: 3}
@@ -556,7 +556,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fa6961db9c57248c393203752f2967ba, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Werewolf.Runtime::Werewolf.Phase01.PreviewControls
   ring: {fileID: 1564095752}
   view: {fileID: 999981238}
@@ -652,6 +652,54 @@ Camera:
   m_OcclusionCulling: 1
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
+--- !u!1 &1990693075
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1990693077}
+  - component: {fileID: 1990693076}
+  m_Layer: 0
+  m_Name: MultiplayerBootstrap
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1990693076
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1990693075}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bc6682713917d4738a98ee8b542b6497, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Werewolf.Runtime::Werewolf.Multiplayer.MultiplayerBootstrap
+  runInEditor: 0
+  preview: {fileID: 1564487573}
+  seatedView: {fileID: 999981238}
+  seatRing: {fileID: 1564095752}
+--- !u!4 &1990693077
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1990693075}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2120660881
 GameObject:
   m_ObjectHideFlags: 0
@@ -759,3 +807,4 @@ SceneRoots:
   - {fileID: 1253872919}
   - {fileID: 2120660883}
   - {fileID: 1564095753}
+  - {fileID: 1990693077}

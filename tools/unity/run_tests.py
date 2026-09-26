@@ -70,7 +70,9 @@ def run() -> int:
         print("No matching executed tests", file=sys.stderr)
         return 1
     log_text = log.read_text(errors="replace")
-    if "error CS" in log_text or "Compilation failed" in log_text or "Scripts have compiler errors" in log_text:
+    # URP emits "Shader warning ... Compilation failed" for unsupported ray tracing
+    # shaders on this Mac; those warnings do not indicate a C# compilation failure.
+    if "error CS" in log_text or "Scripts have compiler errors" in log_text:
         print("Unity compilation failed", file=sys.stderr)
         return 1
     if args.expect_failure:

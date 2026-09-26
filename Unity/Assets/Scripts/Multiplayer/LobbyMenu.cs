@@ -1,0 +1,454 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Net;
+using System.Threading;
+using System.Threading.Tasks;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+using Werewolf.Phase01;
+
+namespace Werewolf.Multiplayer
+{
+    public sealed class LobbyMenu : MonoBehaviour
+    {
+        enum Screen { Accueil, Création, Rejoindre, Attente, Salon, Confirmation, Perte, Accessibilité, Vue }
+        static readonly Color Charcoal = Hex("171B1E"), Slate = Hex("293136"), Amber = Hex("E4AD59");
+        static readonly Color Ivory = Hex("F6F0E4"), Muted = Hex("CBD3D0"), ErrorColor = Hex("E48777");
+        MultiplayerBootstrap bootstrap;
+        SeatedView view;
+        LobbyUiPreferences preferences;
+        GameObject canvasObject, panelObject, contentObject;
+        CanvasGroup group;
+        RectTransform panelRect;
+        Font font;
+        readonly List<Selectable> focusOrder = new List<Selectable>();
+        Screen screen = Screen.Accueil, previousScreen;
+        string nickname = "", invitation = "", address = "", port = "7777", fieldError = "", status = "";
+        bool advanced, noLan, redacted, opening, stopping;
+        long shownRevision = -1;
+        int operation, lastWidth, lastHeight;
+        CancellationTokenSource operationToken;
+        Selectable initialFocus;
+        InputField invitationField;
+        Text invitationValue;
+        float targetAlpha = 1;
+        public string ScreenName => screen.ToString();
+        public bool IsCameraSuspended => view != null && !view.InputCaptured;
+        public LobbyUiPreferences Preferences => preferences;
+        public LobbySession Session => bootstrap != null ? bootstrap.Session : null;
+        public string VisibleStatus => status;
+        public int VisiblePlayerCount => Session?.PublicSnapshot?.Players?.Count ?? 0;
+
+        public void Initialize(MultiplayerBootstrap owner, SeatedView seated, LobbyUiPreferences local)
+        {
+            bootstrap = owner; view = seated; preferences = local;
+            preferences.Changed += Refresh;
+            font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            address = DetectLan(out noLan);
+            BuildRoot(); Show(Screen.Accueil);
+        }
+        static string DetectLan(out bool unavailable)
+        {
+            try
+            {
+                foreach (var ip in Dns.GetHostAddresses(Dns.GetHostName()))
+                    if (ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && !IPAddress.IsLoopback(ip))
+                    { unavailable = false; return ip.ToString(); }
+            }
+            catch { }
+            unavailable = true; return "127.0.0.1";
+        }
+        static Color Hex(string value)
+        { ColorUtility.TryParseHtmlString("#" + value, out var color); return color; }
+        void BuildRoot()
+        {
+            canvasObject = new GameObject("LobbyCanvas", typeof(RectTransform), typeof(Canvas),
+                typeof(CanvasScaler), typeof(GraphicRaycaster), typeof(CanvasGroup));
+            canvasObject.transform.SetParent(transform, false);
+            var canvas = canvasObject.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 200;
+            var scaler = canvasObject.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1280, 720); scaler.matchWidthOrHeight = .5f;
+            group = canvasObject.GetComponent<CanvasGroup>();
+            panelObject = new GameObject("LobbyPanel", typeof(RectTransform), typeof(Image));
+            panelObject.transform.SetParent(canvasObject.transform, false);
+            panelObject.GetComponent<Image>().color = Charcoal;
+            panelRect = panelObject.GetComponent<RectTransform>();
+            panelRect.anchorMin = panelRect.anchorMax = new Vector2(.5f, .5f);
+            var viewport = new GameObject("Viewport", typeof(RectTransform), typeof(Image), typeof(Mask));
+            viewport.transform.SetParent(panelObject.transform, false);
+            var vr = viewport.GetComponent<RectTransform>();
+            vr.anchorMin = Vector2.zero; vr.anchorMax = Vector2.one;
+            vr.offsetMin = new Vector2(24, 24); vr.offsetMax = new Vector2(-24, -24);
+            viewport.GetComponent<Image>().color = Charcoal;
+            viewport.GetComponent<Mask>().showMaskGraphic = false;
+            var scroll = panelObject.AddComponent<ScrollRect>();
+            scroll.viewport = vr; scroll.horizontal = false; scroll.vertical = true;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            contentObject = new GameObject("Content", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
+            contentObject.transform.SetParent(viewport.transform, false);
+            var cr = contentObject.GetComponent<RectTransform>();
+            cr.anchorMin = new Vector2(0, 1); cr.anchorMax = Vector2.one; cr.pivot = new Vector2(.5f, 1);
+            cr.anchoredPosition = Vector2.zero; cr.sizeDelta = Vector2.zero;
+            var layout = contentObject.GetComponent<VerticalLayoutGroup>();
+            layout.childAlignment = TextAnchor.UpperLeft;
+            layout.childControlHeight = true; layout.childForceExpandHeight = false;
+            layout.childControlWidth = true; layout.childForceExpandWidth = true;
+            layout.spacing = 12;
+            var fitter = contentObject.GetComponent<ContentSizeFitter>();
+            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            scroll.content = cr;
+            Resize();
+        }
+        void Resize()
+        {
+            if (panelRect == null) return;
+            var scaler = canvasObject.GetComponent<CanvasScaler>();
+            var factor = Mathf.Max(.1f, scaler.scaleFactor);
+            panelRect.sizeDelta = new Vector2(Mathf.Min(560, UnityEngine.Screen.width / factor - 48),
+                Mathf.Min(640, UnityEngine.Screen.height / factor - 48));
+            lastWidth = UnityEngine.Screen.width; lastHeight = UnityEngine.Screen.height;
+        }
+        void Update()
+        {
+            if (screen == Screen.Salon && Session != null)
+            {
+                if (Session.State == LobbyState.Failed)
+                { status = "L'hôte a fermé le salon. Revenez à l'accueil pour créer ou rejoindre un salon."; Show(Screen.Perte); }
+                else if (Session.PublicSnapshot != null && Session.PublicSnapshot.Revision != shownRevision) Refresh();
+            }
+            if (UnityEngine.Screen.width != lastWidth || UnityEngine.Screen.height != lastHeight) Resize();
+            if (group != null)
+            {
+                var duration = preferences != null && preferences.ReduceMotion ? .08f : .16f;
+                group.alpha = Mathf.MoveTowards(group.alpha, targetAlpha, Time.unscaledDeltaTime / duration);
+                group.interactable = targetAlpha > .5f; group.blocksRaycasts = targetAlpha > .5f;
+            }
+            var keyboard = Keyboard.current;
+            if (keyboard == null) return;
+            if (keyboard.escapeKey.wasPressedThisFrame) Escape();
+            if (canvasObject != null && canvasObject.activeSelf && keyboard.tabKey.wasPressedThisFrame)
+                MoveFocus(keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed ? -1 : 1);
+            if (canvasObject != null && canvasObject.activeSelf && keyboard.spaceKey.wasPressedThisFrame &&
+                EventSystem.current?.currentSelectedGameObject?.GetComponent<Button>() is Button button)
+                button.onClick.Invoke();
+        }
+        void MoveFocus(int direction)
+        {
+            var enabled = focusOrder.Where(x => x != null && x.IsActive() && x.IsInteractable()).ToList();
+            if (enabled.Count == 0 || EventSystem.current == null) return;
+            var current = EventSystem.current.currentSelectedGameObject;
+            var index = enabled.FindIndex(x => x.gameObject == current);
+            index = index < 0 ? (direction > 0 ? 0 : enabled.Count - 1) : (index + direction + enabled.Count) % enabled.Count;
+            EventSystem.current.SetSelectedGameObject(enabled[index].gameObject);
+        }
+        void Escape()
+        {
+            if (screen == Screen.Attente) { CancelPending(); return; }
+            if (screen == Screen.Confirmation) { Show(Screen.Salon); return; }
+            if (screen == Screen.Accessibilité) { Show(previousScreen); return; }
+            if (screen == Screen.Création || screen == Screen.Rejoindre || screen == Screen.Perte) { Show(Screen.Accueil); return; }
+            if (screen == Screen.Salon) { Show(Screen.Vue); return; }
+            if (screen == Screen.Vue) Show(Screen.Salon);
+        }
+        public bool TryOpenCreate() { if (screen != Screen.Accueil) return false; fieldError = ""; Show(Screen.Création); return true; }
+        public bool TryOpenJoin() { if (screen != Screen.Accueil) return false; fieldError = ""; Show(Screen.Rejoindre); return true; }
+        public void SetNickname(string value) { nickname = value ?? ""; }
+        public void SetInvitation(string value) { invitation = value ?? ""; }
+        public void SetAddress(string value) { address = value ?? ""; }
+        public void SetPort(string value) { port = value ?? ""; }
+
+        public bool BeginHost()
+        {
+            if (screen != Screen.Création || opening || stopping) return false;
+            if (!LobbyProtocol.TryNormalizeNickname(nickname, out _))
+            { fieldError = "Saisissez un pseudo de 1 à 24 caractères, sans caractères de contrôle."; Refresh(); return false; }
+            if (!int.TryParse(port, out var parsedPort) || parsedPort < 1 || parsedPort > 65535 ||
+                string.IsNullOrWhiteSpace(address) || address.Length > 253 || address.Trim() != address)
+            { fieldError = "Vérifiez l'adresse annoncée et le port TCP."; advanced = true; Refresh(); return false; }
+            fieldError = ""; opening = true; operation++; operationToken = new CancellationTokenSource();
+            Show(Screen.Attente); _ = OpenAsync(operation, parsedPort, operationToken.Token); return true;
+        }
+        async Task OpenAsync(int serial, int bindPort, CancellationToken token)
+        {
+            try
+            {
+                await Session.HostAsync(new HostOptions { Nickname = nickname, BindPort = bindPort,
+                    AdvertisedEndpoint = address }, token);
+                if (serial != operation || token.IsCancellationRequested) return;
+                opening = false;
+                if (Session.State == LobbyState.Joined) { status = "Connecté"; Show(Screen.Salon); }
+                else { fieldError = ErrorText(Session.Error); Show(Screen.Création); }
+            }
+            catch (OperationCanceledException) { }
+            catch { if (serial == operation) { opening = false; fieldError = ErrorText(LobbyError.Unreachable); Show(Screen.Création); } }
+        }
+        public bool BeginJoin()
+        {
+            if (screen != Screen.Rejoindre || opening || stopping) return false;
+            if (!LobbyProtocol.TryNormalizeNickname(nickname, out _))
+            { fieldError = "Saisissez un pseudo de 1 à 24 caractères, sans caractères de contrôle."; Refresh(); return false; }
+            if (!LobbyInvitation.TryParse(invitation, out _))
+            { fieldError = "Ce code est incomplet ou contient une erreur. Collez l'invitation complète."; Refresh(); return false; }
+            fieldError = ""; opening = true; operation++; operationToken = new CancellationTokenSource();
+            Show(Screen.Attente); _ = ConnectAsync(operation, operationToken.Token); return true;
+        }
+        async Task ConnectAsync(int serial, CancellationToken token)
+        {
+            try
+            {
+                await Session.JoinAsync(invitation, nickname, token);
+                if (serial != operation || token.IsCancellationRequested) return;
+                opening = false;
+                if (Session.State == LobbyState.Joined && Session.PublicSnapshot != null)
+                { status = "Connecté"; Show(Screen.Salon); }
+                else { fieldError = ErrorText(Session.Error); Show(Screen.Rejoindre); }
+            }
+            catch (OperationCanceledException) { }
+            catch { if (serial == operation) { opening = false; fieldError = ErrorText(LobbyError.Unreachable); Show(Screen.Rejoindre); } }
+        }
+        public async void CancelPending()
+        {
+            if (screen != Screen.Attente || stopping) return;
+            stopping = true; operation++; operationToken?.Cancel();
+            var destination = opening && Session?.State == LobbyState.Opening ? Screen.Création :
+                Session?.State == LobbyState.Joining ? Screen.Rejoindre : previousScreen;
+            try { await Session.LeaveAsync(); }
+            catch { }
+            opening = false; stopping = false; fieldError = ""; Show(destination);
+        }
+        public async void LeaveLobby()
+        {
+            if (screen != Screen.Salon && screen != Screen.Confirmation) return;
+            if (Session?.HostInvitation != null && screen != Screen.Confirmation)
+            { Show(Screen.Confirmation); return; }
+            operation++; operationToken?.Cancel(); stopping = true;
+            await Session.LeaveAsync(); stopping = false; status = ""; Show(Screen.Accueil);
+        }
+        static string ErrorText(LobbyError error)
+        {
+            switch (error)
+            {
+                case LobbyError.CodeInvalid: return "Ce code est incomplet ou contient une erreur. Collez l'invitation complète.";
+                case LobbyError.CertificateMismatch: return "L'identité de l'hôte ne correspond pas à l'invitation. Demandez une nouvelle invitation.";
+                case LobbyError.Full: return "Ce salon compte déjà 12 joueurs. Demandez à l'hôte de vous prévenir lorsqu'une place se libère.";
+                case LobbyError.VersionMismatch: return "Cette invitation utilise une autre version du jeu. Utilisez la même version que l'hôte.";
+                case LobbyError.AccessDenied: return "Ce salon n'est plus disponible. Demandez une nouvelle invitation à l'hôte.";
+                case LobbyError.Unreachable: return "L'hôte est injoignable. Vérifiez son adresse, son port et sa connexion.";
+                default: return "La connexion a échoué. Vérifiez l'invitation et l'accès à l'hôte, puis réessayez.";
+            }
+        }
+        public void SetEvidenceRedaction(bool enabled)
+        {
+            redacted = enabled;
+            if (invitationValue != null) invitationValue.text = enabled ? "[invitation masquée]" : Session?.HostInvitation ?? "";
+            if (invitationField != null) invitationField.contentType = enabled ? InputField.ContentType.Password : InputField.ContentType.Standard;
+        }
+        void CopyInvitation()
+        {
+            if (Session?.HostInvitation == null) return;
+            GUIUtility.systemCopyBuffer = Session.HostInvitation;
+            status = "Invitation copiée"; Refresh();
+        }
+        public void ShowAccessibility()
+        { previousScreen = screen; Show(Screen.Accessibilité); }
+        void Show(Screen next)
+        {
+            screen = next;
+            if (canvasObject != null) canvasObject.SetActive(next != Screen.Vue);
+            view?.SetMenuOpen(next != Screen.Vue);
+            if (next == Screen.Vue)
+            { targetAlpha = 0; EventSystem.current?.SetSelectedGameObject(null); view?.TryRecapturePointer(); return; }
+            targetAlpha = 1; Refresh();
+        }
+        void Refresh()
+        {
+            if (contentObject == null || screen == Screen.Vue) return;
+            foreach (Transform child in contentObject.transform)
+            { child.gameObject.SetActive(false); Destroy(child.gameObject); }
+            focusOrder.Clear(); initialFocus = null; invitationValue = null; invitationField = null;
+            var title = screen == Screen.Accueil ? "Jouer entre amis" :
+                screen == Screen.Création ? "Créer un salon" : screen == Screen.Rejoindre ? "Rejoindre un salon" :
+                screen == Screen.Attente ? (opening && Session?.State == LobbyState.Opening ? "Ouverture du salon…" : "Connexion à l'hôte…") :
+                screen == Screen.Salon || screen == Screen.Confirmation ? "Salon privé" :
+                screen == Screen.Accessibilité ? "Accessibilité" : "Salon terminé";
+            Label(title, 28, Ivory, 50, true);
+            switch (screen)
+            {
+                case Screen.Accueil:
+                    Button("Créer un salon", () => TryOpenCreate(), true);
+                    Button("Rejoindre un salon", () => TryOpenJoin());
+                    Button("Accessibilité", ShowAccessibility);
+                    break;
+                case Screen.Création:
+                    Input("Votre pseudo", nickname, SetNickname, 24);
+                    Label("1 à 24 caractères", 14, Muted, 32);
+                    Button("Connexion avancée", () => { advanced = !advanced; Refresh(); });
+                    if (advanced)
+                    {
+                        Input("Adresse annoncée", address, SetAddress, 253);
+                        Input("Port TCP", port, SetPort, 5);
+                        Label("Pour des amis hors de votre réseau, l'adresse et le port de l'hôte doivent être accessibles.", 14, Muted, 70);
+                        Label(noLan ? "Aucune adresse LAN détectée ; seule une connexion locale est proposée." :
+                            (IPAddress.TryParse(address, out var ip) && (IPAddress.IsLoopback(ip) || IsPrivate(ip)) ?
+                            "Adresse locale : accessible aux joueurs du même réseau." :
+                            "Les joueurs distants doivent pouvoir atteindre ce port sur votre réseau."), 14, Muted, 70);
+                    }
+                    ErrorLabel(); Button("Créer le salon", () => BeginHost(), true); Button("Retour", () => Show(Screen.Accueil));
+                    break;
+                case Screen.Rejoindre:
+                    Input("Votre pseudo", nickname, SetNickname, 24);
+                    Label("1 à 24 caractères", 14, Muted, 32);
+                    invitationField = Input("Code ou invitation", invitation, SetInvitation, 2048, true);
+                    Label("Collez le code complet reçu de l'hôte", 14, Muted, 40);
+                    ErrorLabel(); Button("Rejoindre le salon", () => BeginJoin(), true); Button("Retour", () => Show(Screen.Accueil));
+                    break;
+                case Screen.Attente:
+                    Label("Veuillez patienter. Vous pouvez annuler à tout moment.", 16, Muted, 50);
+                    Button(Session?.State == LobbyState.Opening ? "Annuler l’ouverture" : "Annuler la connexion", CancelPending, true);
+                    break;
+                case Screen.Salon: BuildSalon(); break;
+                case Screen.Confirmation:
+                    Label("Fermer le salon ? Tous les invités seront déconnectés.", 20, Ivory, 75);
+                    Button("Garder le salon ouvert", () => Show(Screen.Salon), true);
+                    Button("Fermer le salon", LeaveLobby);
+                    break;
+                case Screen.Perte:
+                    Label(status, 16, ErrorColor, 110);
+                    Button("Retour à l'accueil", () => { _ = Session.LeaveAsync(); Show(Screen.Accueil); }, true);
+                    break;
+                case Screen.Accessibilité: BuildAccessibility(); break;
+            }
+            Canvas.ForceUpdateCanvases();
+            var scroll = panelObject.GetComponent<ScrollRect>(); scroll.verticalNormalizedPosition = 1;
+            if (initialFocus != null && EventSystem.current != null) EventSystem.current.SetSelectedGameObject(initialFocus.gameObject);
+        }
+        static bool IsPrivate(IPAddress ip)
+        {
+            var bytes = ip.GetAddressBytes();
+            return bytes.Length == 4 && (bytes[0] == 10 || bytes[0] == 192 && bytes[1] == 168 ||
+                bytes[0] == 172 && bytes[1] >= 16 && bytes[1] <= 31);
+        }
+        void BuildSalon()
+        {
+            var snapshot = Session?.PublicSnapshot;
+            if (snapshot == null) return;
+            shownRevision = snapshot.Revision;
+            Label(snapshot.Players.Count + "/12 joueurs présents", 20, Amber, 46, true);
+            Label(status == "Invitation copiée" ? status : "Connecté", 16, Amber, 34);
+            var duplicateCounts = snapshot.Players.GroupBy(p => p.Nickname).ToDictionary(g => g.Key, g => g.Count());
+            foreach (var presence in snapshot.Players)
+            {
+                var name = presence.Nickname;
+                if (duplicateCounts[name] > 1) name += " · " + presence.PlayerId.ToString("N").Substring(0, 4);
+                Label(name + "  —  Place " + (presence.SeatIndex + 1), 16, Ivory, 40, false, Slate);
+            }
+            if (snapshot.Players.Count == 1)
+            { Label("Vous êtes seul dans le salon", 20, Ivory, 38); Label("Copiez l'invitation pour faire venir vos amis.", 14, Muted, 50); }
+            Label(snapshot.Players.Count < 6 ? "En attente de joueurs : " + snapshot.Players.Count + "/6 minimum" :
+                "Groupe réuni : " + snapshot.Players.Count + "/12 joueurs", 16, Muted, 40);
+            if (Session.HostInvitation != null)
+            {
+                Label("Invitation", 20, Ivory, 40, true);
+                invitationValue = Label(redacted ? "[invitation masquée]" : Session.HostInvitation, 14, Muted, 75);
+                Button("Copier l'invitation", CopyInvitation, true);
+                Label("Partagez-la seulement avec vos invités.", 14, Muted, 40);
+            }
+            var launch = Button("Lancer la partie", () => { }); launch.interactable = false;
+            Label("La partie sera disponible dans la prochaine étape.", 14, Muted, 42);
+            Button(Session.HostInvitation != null ? "Fermer le salon" : "Quitter le salon", LeaveLobby);
+            Button("Accessibilité", ShowAccessibility);
+            Button("Voir autour du feu", () => Show(Screen.Vue));
+        }
+        void BuildAccessibility()
+        {
+            Button("Mouvement réduit : " + (preferences.ReduceMotion ? "Oui" : "Non"),
+                () => preferences.SetReduceMotion(!preferences.ReduceMotion), true);
+            Button("Contraste renforcé : " + (preferences.HighContrast ? "Oui" : "Non"),
+                () => preferences.SetHighContrast(!preferences.HighContrast));
+            Label("Taille du texte", 20, Ivory, 42, true);
+            foreach (var size in new[] { 1f, 1.25f, 1.5f })
+            { var choice = size; Button((int)(size * 100) + "%" + (preferences.TextScale == size ? " · sélectionné" : ""),
+                () => preferences.SetTextScale(choice)); }
+            Button("Retour", () => Show(previousScreen));
+        }
+        void ErrorLabel() { if (!string.IsNullOrEmpty(fieldError)) Label(fieldError, 14, ErrorColor, 85); }
+        Text Label(string value, int size, Color color, float height, bool bold = false, Color? background = null)
+        {
+            var item = new GameObject("Texte", typeof(RectTransform), typeof(LayoutElement));
+            item.transform.SetParent(contentObject.transform, false);
+            item.GetComponent<LayoutElement>().preferredHeight = height * preferences.TextScale;
+            if (background.HasValue) { var image = item.AddComponent<Image>(); image.color = background.Value; }
+            var child = new GameObject("Libellé", typeof(RectTransform), typeof(Text));
+            child.transform.SetParent(item.transform, false);
+            var rect = child.GetComponent<RectTransform>(); rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(background.HasValue ? 12 : 0, 0);
+            rect.offsetMax = new Vector2(background.HasValue ? -12 : 0, 0);
+            var text = child.GetComponent<Text>(); text.text = value; text.font = font;
+            text.fontSize = Mathf.RoundToInt(size * preferences.TextScale);
+            text.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;
+            text.color = preferences.HighContrast && color == Muted ? Ivory : color;
+            text.alignment = TextAnchor.MiddleLeft; text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            text.verticalOverflow = VerticalWrapMode.Overflow; text.supportRichText = false;
+            return text;
+        }
+        Button Button(string caption, Action action, bool primary = false)
+        {
+            var item = new GameObject(caption, typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
+            item.transform.SetParent(contentObject.transform, false);
+            item.GetComponent<LayoutElement>().preferredHeight = (primary ? 52 : 48) * preferences.TextScale;
+            var image = item.GetComponent<Image>(); image.color = primary ? Amber : Slate;
+            var button = item.GetComponent<Button>(); button.onClick.AddListener(() => action());
+            var colors = button.colors; colors.normalColor = Color.white;
+            colors.highlightedColor = new Color(.85f, .85f, .85f); colors.pressedColor = new Color(.65f, .65f, .65f);
+            colors.selectedColor = new Color(1, .9f, .72f); button.colors = colors;
+            var outline = item.AddComponent<Outline>(); outline.effectColor = Amber;
+            outline.effectDistance = preferences.HighContrast ? new Vector2(3, -3) : new Vector2(2, -2);
+            outline.enabled = false; item.AddComponent<FocusOutline>();
+            var captionText = new GameObject("Libellé", typeof(RectTransform), typeof(Text));
+            captionText.transform.SetParent(item.transform, false);
+            var rt = captionText.GetComponent<RectTransform>(); rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
+            rt.offsetMin = new Vector2(12, 0); rt.offsetMax = new Vector2(-12, 0);
+            var label = captionText.GetComponent<Text>(); label.font = font; label.text = caption;
+            label.fontSize = Mathf.RoundToInt(16 * preferences.TextScale); label.fontStyle = FontStyle.Bold;
+            label.color = primary ? Charcoal : Ivory; label.alignment = TextAnchor.MiddleLeft; label.supportRichText = false;
+            focusOrder.Add(button); if (initialFocus == null) initialFocus = button;
+            return button;
+        }
+        InputField Input(string caption, string value, Action<string> changed, int limit, bool secret = false)
+        {
+            Label(caption, 14, Ivory, 30, true);
+            var item = new GameObject(caption, typeof(RectTransform), typeof(Image), typeof(InputField), typeof(LayoutElement));
+            item.transform.SetParent(contentObject.transform, false);
+            item.GetComponent<LayoutElement>().preferredHeight = 52 * preferences.TextScale;
+            item.GetComponent<Image>().color = Slate;
+            var text = new GameObject("Valeur", typeof(RectTransform), typeof(Text));
+            text.transform.SetParent(item.transform, false);
+            var rt = text.GetComponent<RectTransform>(); rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
+            rt.offsetMin = new Vector2(12, 4); rt.offsetMax = new Vector2(-12, -4);
+            var label = text.GetComponent<Text>(); label.font = font; label.fontSize = Mathf.RoundToInt(16 * preferences.TextScale);
+            label.color = Ivory; label.alignment = TextAnchor.MiddleLeft; label.supportRichText = false;
+            var field = item.GetComponent<InputField>(); field.textComponent = label; field.characterLimit = limit;
+            field.lineType = InputField.LineType.SingleLine; field.text = value;
+            field.onValueChanged.AddListener(v => changed(v));
+            if (secret) field.onEndEdit.AddListener(_ =>
+            { if (Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame) BeginJoin(); });
+            var outline = item.AddComponent<Outline>(); outline.effectColor = Amber;
+            outline.effectDistance = preferences.HighContrast ? new Vector2(3, -3) : new Vector2(2, -2);
+            outline.enabled = false; item.AddComponent<FocusOutline>();
+            focusOrder.Add(field); if (initialFocus == null) initialFocus = field;
+            return field;
+        }
+        public void Stop()
+        {
+            if (preferences != null) preferences.Changed -= Refresh;
+            operation++; operationToken?.Cancel();
+            if (canvasObject != null) Destroy(canvasObject);
+            view?.SetMenuOpen(false);
+        }
+    }
+}
