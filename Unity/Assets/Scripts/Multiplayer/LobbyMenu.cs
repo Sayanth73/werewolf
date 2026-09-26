@@ -417,7 +417,8 @@ namespace Werewolf.Multiplayer
                 screen == Screen.Attente ? (pendingHost ? "Ouverture du salon…" : "Connexion à l'hôte…") :
                 screen == Screen.Salon || screen == Screen.Confirmation ? "Salon privé" :
                 screen == Screen.Carte ? "Votre carte" :
-                screen == Screen.Partie || screen == Screen.ConfirmationPartie ? "Première nuit" :
+                screen == Screen.Partie || screen == Screen.ConfirmationPartie ?
+                    PhaseTitle(Session?.LocalGameView?.Phase ?? GamePhase.FirstNight) :
                 screen == Screen.Accessibilité ? "Accessibilité" : "Salon terminé";
             Label(title, 28, Ivory, 50, true);
             switch (screen)
@@ -626,12 +627,23 @@ namespace Werewolf.Multiplayer
         {
             var game = Session?.LocalGameView;
             if (game == null) return;
-            Label(game.Phase == GamePhase.FirstNight ? "Première nuit" : game.Phase.ToString(), 20, Ivory, 50, true);
+            Label(PhaseTitle(game.Phase), 20, Ivory, 50, true);
             Label(game.CanSeeGaze ? "Vous êtes éveillé." : "Vous dormez. Le tour continue.", 16, Muted, 55);
             Button("Voir autour du feu", () => Show(Screen.Vue), true);
             Button("Voir ma carte", () => Show(Screen.Carte));
             Button("Accessibilité", ShowAccessibility);
             Button("Quitter la partie", LeaveLobby, false, true);
+        }
+        static string PhaseTitle(GamePhase phase)
+        {
+            switch (phase)
+            {
+                case GamePhase.FirstNight: return "Première nuit";
+                case GamePhase.Wolves: return "Les loups se réveillent";
+                case GamePhase.Dawn: return "Aube";
+                case GamePhase.Day: return "Jour";
+                default: return "Résultat";
+            }
         }
         public static string InvitationPreview(string code)
         { return string.IsNullOrEmpty(code) ? "" : "Code prêt à copier (" + code.Length + " caractères)"; }
