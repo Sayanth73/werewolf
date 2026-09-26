@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 using Werewolf.Multiplayer;
@@ -139,6 +140,68 @@ namespace Werewolf.Game.Tests
             Assert.That(ends, Is.EqualTo(2));
             Assert.That(released, Is.EquivalentTo(created));
             Assert.That(created.TrueForAll(clip => clip == null), Is.True);
+        }
+
+        [TestCase(48000, 2)]
+        [TestCase(44100, 1)]
+        public void IrregularSegmentsKeepOneSecondResamplingPhaseWithinOneSample(int frequency, int channels)
+        {
+            var input = new Input(); input.Clip.Frequency = frequency; input.Clip.Channels = channels;
+            input.Clip.Frames = frequency;
+            double now = 0;
+            var capture = new VoiceCapture(input, () => now);
+            var blocks = new List<byte[]>();
+            Assert.That(capture.Start("fake"), Is.True);
+            var segments = new[] { 11, 27, 7, 39, 13, 21, 18, 41, 6, 53, 24, 17, 32, 25, 38, 19, 47, 14, 31, 20,
+                33, 27, 26, 29, 21, 33, 30, 42, 31, 28, 32, 24, 31, 27, 21, 12, 15, 18, 17, 13 };
+            int advanced = 0;
+            foreach (var millis in segments)
+            {
+                var next = Math.Min(frequency, advanced + (int)Math.Round(millis * frequency / 1000.0));
+                if (next == advanced) continue;
+                advanced = next; now = advanced / (double)frequency;
+                input.Position = advanced % frequency;
+                capture.Tick(blocks.Add);
+                if (advanced == frequency) break;
+            }
+            if (advanced < frequency)
+            { advanced = frequency; now = 1; input.Position = 0; capture.Tick(blocks.Add); }
+            var trailing = (int)typeof(VoiceCapture).GetField("blockLength", BindingFlags.NonPublic |
+                BindingFlags.Instance).GetValue(capture);
+            var produced = blocks.Count * VoiceCodec.SamplesPerBlock + trailing;
+            Assert.That(produced, Is.InRange(15999, 16001), "Fractional resampling phase must survive irregular polls");
+        }
+
+        [Test]
+        public void ThreeHundredMillisecondPauseEmitsOnlyFreshTwoHundredMilliseconds()
+        {
+            var input = new Input(); double now = 0;
+            var capture = new VoiceCapture(input, () => now);
+            var blocks = new List<byte[]>();
+            Assert.That(capture.Start("fake"), Is.True);
+            now = .1; input.Position = 4800; capture.Tick(blocks.Add); blocks.Clear();
+            now = .4; input.Position = 19200; capture.Tick(blocks.Add);
+            Assert.That(blocks.Count, Is.GreaterThan(0));
+            Assert.That(blocks.Count, Is.LessThanOrEqualTo(10),
+                "Audio older than the 200 ms input age budget must not be newly encoded after a pause");
+        }
+
+        [Test]
+        public void EightySyntheticStartStopCyclesReleaseEveryInput()
+        {
+            var input = new Input();
+            var capture = new VoiceCapture(input);
+            for (var cycle = 0; cycle < 80; cycle++)
+            {
+                input.Position = 0;
+                Assert.That(capture.Start("fake"), Is.True);
+                input.Position = 320;
+                capture.Tick(_ => { });
+                capture.Stop();
+                Assert.That(capture.Active, Is.False);
+            }
+            Assert.That(input.Starts, Is.EqualTo(80));
+            Assert.That(input.Stops, Is.EqualTo(80));
         }
     }
 }
