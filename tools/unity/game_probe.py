@@ -202,6 +202,18 @@ def verify_capture_dimensions(path, width, height):
 
 
 def self_test():
+    # RED gate: a voice report must carry proof from the real Player callback.
+    # validate_report must reject this before voice scenarios can pass.
+    false_voice = dict(scenario="voice-six", process="host", state="Passed", stage="result",
+                       error="", pid=101, participants=6, qaTlsSessions=4, refused=0,
+                       captureCount=3, tls=True, gameFinished=True, outcome="Village",
+                       gameIdSha256="a" * 64)
+    try:
+        validate_report(false_voice, "voice-six", "host")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Voice validator accepted missing callback and capture proof")
     with tempfile.TemporaryDirectory() as folder:
         capture = Path(folder) / "dimensions.png"
         capture.write_bytes(b"\x89PNG\r\n\x1a\n" + struct.pack(">I", 13) + b"IHDR" +
@@ -245,6 +257,13 @@ def self_test():
                   fiveMurmurs=False, fivePermissions=False, fiveDawn=False,
                   fiveVote=False, fiveConverged=False, fiveReset=False)
     validate_report(sample, "six", "host")
+    fake_voice = {**sample, "scenario": "voice-six"}
+    try:
+        validate_report(fake_voice, "voice-six", "host")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Voice validator accepted a normal report with no audio callback")
     scene = {**sample, "scenario": "vote-scene-six", "outcome": "", "gameFinished": False,
              "scenePresses": 4, "sceneReleases": 4, "sceneResolvedTargets": 4,
              "sceneFirstLabel": 1, "sceneMovedLabel": 2, "sceneCancelledLabel": 0,
