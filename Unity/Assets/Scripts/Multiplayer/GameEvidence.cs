@@ -940,7 +940,8 @@ namespace Werewolf.Multiplayer
                 await Capture(menu, "seer-result-100.png");
                 menu.Preferences.SetTextScale(1.5f);
                 await Capture(menu, "seer-result-150.png");
-                menu.Preferences.SetTextScale(1f);
+                menu.Preferences.SetTextScale(
+                    Environment.GetCommandLineArgs().Contains("--qa-presentation-audit") ? 1.25f : 1f);
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape));
                 await Wait(() => HasText("Voir le résultat") &&
                     !HasText("Dernière consultation — Nuit 1"), 5);
@@ -1126,7 +1127,8 @@ namespace Werewolf.Multiplayer
                 await Capture(menu, "witch-return-150-top.png");
                 ScrollChoice(0f);
                 await Capture(menu, "witch-return-150-bottom.png");
-                menu.Preferences.SetTextScale(inputScale);
+                menu.Preferences.SetTextScale(
+                    Environment.GetCommandLineArgs().Contains("--qa-presentation-audit") ? 1.25f : inputScale);
                 report.stage = "witch-rechoose-focus";
                 await FocusChoice();
                 report.stage = "witch-rechoose-submit";
@@ -1457,6 +1459,14 @@ namespace Werewolf.Multiplayer
             await Capture(menu, "murmurs-empty-150.png");
             report.murmurKeyboard = await ProbeMurmurKeyboard(menu);
             if (!report.murmurKeyboard) throw new InvalidOperationException("Murmurs keyboard return failed");
+            if (Environment.GetCommandLineArgs().Contains("--qa-presentation-audit"))
+            {
+                menu.Preferences.SetTextScale(1.25f);
+                if (!menu.TryOpenDiscussion()) throw new InvalidOperationException("Murmurs 125% reopen unavailable");
+                VisibleButton(menu, "Murmures")?.onClick.Invoke();
+                report.murmurKeyboard &= await ProbeMurmurKeyboard(menu);
+                if (!report.murmurKeyboard) throw new InvalidOperationException("Murmurs 125% keyboard failed");
+            }
             menu.Preferences.SetTextScale(1f);
             File.WriteAllText(invitationPath + ".murmurs-empty", "ready");
             await Wait(() => session.LocalMurmurs.Count == 3, 20);
