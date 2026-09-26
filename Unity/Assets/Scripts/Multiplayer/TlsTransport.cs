@@ -37,10 +37,14 @@ namespace Werewolf.Multiplayer
         private int sendSequence;
         private int receiveSequence;
         private int closed;
+        private int voiceOverflowDrops, voiceAgeDrops, voiceRevocationDrops;
         public TlsPeer(TcpClient socket, SslStream stream) { this.socket = socket; this.stream = stream; }
         public bool Connected => Volatile.Read(ref closed) == 0 && socket.Connected;
         public TimeSpan SinceLastReceive => TimeSpan.FromTicks(Math.Max(0, DateTime.UtcNow.Ticks - Interlocked.Read(ref lastReceiveTicks)));
         public int PendingVoiceCount { get { lock (queueGate) return voiceQueue.Count; } }
+        public int VoiceOverflowDrops => Volatile.Read(ref voiceOverflowDrops);
+        public int VoiceAgeDrops => Volatile.Read(ref voiceAgeDrops);
+        public int VoiceRevocationDrops => Volatile.Read(ref voiceRevocationDrops);
         public bool TryQueueVoice(FrameType type, byte[] payload, Func<bool> permit, Guid senderKey, long epoch)
         {
             if ((type != FrameType.VoiceIntent && type != FrameType.VoiceFrame) ||
@@ -55,9 +59,10 @@ namespace Werewolf.Multiplayer
                 if (same >= 4)
                 {
                     var index = voiceQueue.FindIndex(v => v.Sender == senderKey);
-                    if (index >= 0) voiceQueue.RemoveAt(index);
+                    if (index >= 0) { voiceQueue.RemoveAt(index); Interlocked.Increment(ref voiceOverflowDrops); }
                 }
-                if (voiceQueue.Count >= 44) voiceQueue.RemoveAt(0);
+                if (voiceQueue.Count >= 44)
+                { voiceQueue.RemoveAt(0); Interlocked.Increment(ref voiceOverflowDrops); }
                 voiceQueue.Add(new VoicePending { Type = type, Payload = (byte[])payload.Clone(), Permit = permit,
                     Sender = senderKey, Epoch = epoch, Enqueued = Stopwatch.GetTimestamp() });
                 if (!voiceRunner) { voiceRunner = true; _ = DrainVoice(); }
@@ -65,9 +70,10 @@ namespace Werewolf.Multiplayer
             }
         }
         public void PurgeVoice()
-        { lock (queueGate) voiceQueue.Clear(); }
+        { lock (queueGate) { Interlocked.Add(ref voiceRevocationDrops, voiceQueue.Count); voiceQueue.Clear(); } }
         public void PurgeVoice(Guid sender)
-        { lock (queueGate) voiceQueue.RemoveAll(pending => pending.Sender == sender); }
+        { lock (queueGate) Interlocked.Add(ref voiceRevocationDrops,
+            voiceQueue.RemoveAll(pending => pending.Sender == sender)); }
         private async Task DrainVoice()
         {
             try
@@ -85,9 +91,14 @@ namespace Werewolf.Multiplayer
                             if (pendingWrites == 0 && voiceQueue.Count != 0)
                             { pending = voiceQueue[0]; voiceQueue.RemoveAt(0); }
                         }
-                        if (pending != null && Stopwatch.GetTimestamp() - pending.Enqueued <= Stopwatch.Frequency / 10 &&
-                            Volatile.Read(ref closed) == 0 && pending.Permit())
-                            await WriteFrame(pending.Type, pending.Payload, CancellationToken.None).ConfigureAwait(false);
+                        if (pending != null)
+                        {
+                            if (Stopwatch.GetTimestamp() - pending.Enqueued > Stopwatch.Frequency / 10)
+                                Interlocked.Increment(ref voiceAgeDrops);
+                            else if (Volatile.Read(ref closed) != 0 || !pending.Permit())
+                                Interlocked.Increment(ref voiceRevocationDrops);
+                            else await WriteFrame(pending.Type, pending.Payload, CancellationToken.None).ConfigureAwait(false);
+                        }
                     }
                     finally { writer.Release(); }
                     // Let already queued reliable senders acquire the writer.

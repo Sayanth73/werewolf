@@ -39,6 +39,8 @@ namespace Werewolf.Multiplayer
             public bool Started;
             public Block Playing;
             public long LastAudibleTicks;
+            public int LastPlayedSequence;
+            public long LastPlayedAt;
         }
 
         sealed class Generation
@@ -90,6 +92,22 @@ namespace Werewolf.Multiplayer
                 foreach (var stream in generation.Streams) if (Volatile.Read(ref stream.Active) != 0) count++;
                 return count;
             }
+        }
+
+        // Monotonic metadata for local latency probes; no PCM or identity leaves this component.
+        public bool TryGetLastPlayed(Guid sender, out uint sequence, out long playedAt)
+        {
+            sequence = 0; playedAt = 0;
+            var generation = Volatile.Read(ref current);
+            if (generation == null) return false;
+            foreach (var stream in generation.Streams)
+                if (Volatile.Read(ref stream.Active) != 0 && stream.Sender == sender)
+                {
+                    sequence = unchecked((uint)Volatile.Read(ref stream.LastPlayedSequence));
+                    playedAt = Volatile.Read(ref stream.LastPlayedAt);
+                    return sequence != 0 && playedAt != 0;
+                }
+            return false;
         }
 
         public void Initialize(Guid ownId)
@@ -211,6 +229,11 @@ namespace Werewolf.Multiplayer
                         }
                         if (stream.Offset == 0) { stream.Expected = nextSequence + 1; stream.HasExpected = true; }
                         var pcm = playing.Pcm[stream.Offset];
+                        if (stream.Offset == 0)
+                        {
+                            Volatile.Write(ref stream.LastPlayedAt, now);
+                            Volatile.Write(ref stream.LastPlayedSequence, unchecked((int)nextSequence));
+                        }
                         mixed += pcm / (32768f * MaximumSources);
                         if (pcm != 0 && Volatile.Read(ref volume) > 0f)
                             Volatile.Write(ref stream.LastAudibleTicks, now);
