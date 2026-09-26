@@ -175,7 +175,7 @@ namespace Werewolf.Multiplayer.Tests
             finally { receiver.Dispose(); sender.Dispose(); host.Dispose(); }
         }
         [UnityTest]
-        public IEnumerator StartingGameRevokesLobbyVoiceUntilPhaseMatrixExists()
+        public IEnumerator StartingGamePublishesFirstNightVoicePermissions()
         {
             var host = new LobbySession();
             var guests = new System.Collections.Generic.List<LobbySession>();
@@ -203,8 +203,11 @@ namespace Werewolf.Multiplayer.Tests
                 { host.Pump(); foreach (var guest in guests) guest.Pump(); yield return null; }
                 Assert.That(guests.TrueForAll(g => g.LocalGameView != null), Is.True);
                 var block = new byte[VoiceWire.BlockBytes];
-                Assert.That(host.TrySendVoice(block), Is.False);
-                foreach (var guest in guests) Assert.That(guest.TrySendVoice(block), Is.False);
+                var access = DateTime.UtcNow.AddSeconds(5);
+                while (guests.Exists(g => g.VoiceEpoch != host.VoiceEpoch) && DateTime.UtcNow < access)
+                { host.Pump(); foreach (var guest in guests) guest.Pump(); yield return null; }
+                Assert.That(host.TrySendVoice(block), Is.True);
+                foreach (var guest in guests) Assert.That(guest.TrySendVoice(block), Is.True);
                 Assert.That(host.QueuedVoiceCount, Is.Zero);
                 foreach (var guest in guests) Assert.That(guest.QueuedVoiceCount, Is.Zero);
             }
