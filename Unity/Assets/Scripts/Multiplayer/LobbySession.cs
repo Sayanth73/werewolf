@@ -14,12 +14,20 @@ namespace Werewolf.Multiplayer
 {
     public sealed class LobbySession : IDisposable
     {
-        private sealed class Member { public Guid Id; public string Name; public TlsPeer Peer; }
+        private sealed class Member
+        {
+            public Guid Id; public string Name; public TlsPeer Peer;
+            public double Credits = 40; public DateTime LastCommand = DateTime.UtcNow;
+        }
         private readonly List<Member> members = new List<Member>();
         private readonly ConcurrentQueue<(Action action, int bytes)> events = new ConcurrentQueue<(Action, int)>();
         private readonly SemaphoreSlim lifecycle = new SemaphoreSlim(1, 1);
         private readonly SemaphoreSlim handshakes = new SemaphoreSlim(4, 4);
         private readonly object eventGate = new object();
+        private readonly object admissionGate = new object();
+        private readonly Dictionary<IPAddress, Queue<DateTime>> authFailures = new Dictionary<IPAddress, Queue<DateTime>>();
+        private readonly HashSet<TlsPeer> pendingPeers = new HashSet<TlsPeer>();
+        private readonly ConcurrentQueue<Action> criticalEvents = new ConcurrentQueue<Action>();
         private CancellationTokenSource lifetime;
         private TcpListener listener;
         private SessionCertificate certificate;
@@ -35,6 +43,9 @@ namespace Werewolf.Multiplayer
         public LobbySnapshot PublicSnapshot { get; private set; }
         public string HostInvitation { get; private set; }
         public string CertificateBackend { get; private set; }
+        public Func<DateTime> BudgetClock { get; set; } = () => DateTime.UtcNow;
+        public int HelloTimeoutMilliseconds { get; set; } = 5000;
+        public int QueuedEventCount { get { lock (eventGate) return queuedCount; } }
 
         public async Task HostAsync(HostOptions options, CancellationToken token)
         {
@@ -45,9 +56,13 @@ namespace Werewolf.Multiplayer
                 CloseCore(); State = LobbyState.Opening; Error = LobbyError.None;
                 if (options == null || !LobbyProtocol.TryNormalizeNickname(options.Nickname, out var name) ||
                     options.BindPort < 0 || options.BindPort > 65535) { Fail(LobbyError.CodeInvalid); return; }
-                certificate = SessionCertificate.Create();
+                // Key generation can take seconds on Mono; keep the menu responsive.
+                certificate = await Task.Run(() => SessionCertificate.Create(), token);
+                token.ThrowIfCancellationRequested();
                 CertificateBackend = certificate.Backend;
-                listener = new TcpListener(IPAddress.Any, options.BindPort); listener.Start(16);
+                listener = new TcpListener(IPAddress.IPv6Any, options.BindPort);
+                listener.Server.DualMode = true;
+                listener.Start(16);
                 lifetime = CancellationTokenSource.CreateLinkedTokenSource(token);
                 lobbyId = Guid.NewGuid(); secret = new byte[32];
                 using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(secret);
@@ -55,9 +70,11 @@ namespace Werewolf.Multiplayer
                 revision = 1;
                 HostInvitation = new LobbyInvitation(options.AdvertisedEndpoint,
                     ((IPEndPoint)listener.LocalEndpoint).Port, lobbyId, secret, certificate.Fingerprint).Encode();
+                token.ThrowIfCancellationRequested();
                 isHost = true; RebuildSnapshot(); State = LobbyState.Joined;
                 var current = ++generation; _ = AcceptLoop(current, lifetime.Token);
             }
+            catch (OperationCanceledException) { CloseCore(); State = LobbyState.Idle; }
             catch { CloseCore(); Fail(LobbyError.Unreachable); }
             finally { lifecycle.Release(); }
         }
@@ -75,13 +92,14 @@ namespace Werewolf.Multiplayer
                 var current = ++generation;
                 try { upstream = await TlsTransport.ConnectAsync(code.Endpoint, code.Port, code.Fingerprint, lifetime.Token); }
                 catch (System.Security.Authentication.AuthenticationException) { Fail(LobbyError.CertificateMismatch); return; }
+                catch (OperationCanceledException) { CloseCore(); State = LobbyState.Idle; return; }
                 catch { Fail(LobbyError.Unreachable); return; }
                 try
                 {
                     await upstream.SendAsync(FrameType.Hello, LobbyWire.Hello(code.LobbyId, code.Secret, name), lifetime.Token);
                     using (var deadline = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token))
                     {
-                        deadline.CancelAfter(TimeSpan.FromSeconds(5));
+                        deadline.CancelAfter(TimeSpan.FromMilliseconds(HelloTimeoutMilliseconds));
                         var response = await upstream.ReceiveAsync(deadline.Token);
                         if (response.Type == FrameType.Reject)
                         { Fail(LobbyWire.Rejection(response.Payload)); upstream.Dispose(); upstream = null; return; }
@@ -90,10 +108,12 @@ namespace Werewolf.Multiplayer
                         var snapshot = new byte[response.Payload.Length - 16];
                         Array.Copy(response.Payload, 16, snapshot, 0, snapshot.Length);
                         PublicSnapshot = LobbyWire.ReadSnapshot(snapshot);
-                        State = LobbyState.Joined; _ = ReadUpstream(current, lifetime.Token);
+                        lifetime.Token.ThrowIfCancellationRequested();
+                        State = LobbyState.Joined; _ = ReadUpstream(upstream, current, lifetime.Token);
                         _ = Heartbeat(upstream, lifetime.Token);
                     }
                 }
+                catch (OperationCanceledException) { CloseCore(); State = LobbyState.Idle; }
                 catch { upstream?.Dispose(); upstream = null; Fail(LobbyError.HostClosed); }
             }
             finally { lifecycle.Release(); }
@@ -107,12 +127,14 @@ namespace Werewolf.Multiplayer
         }
         public void Pump()
         {
+            while (criticalEvents.TryDequeue(out var critical)) critical();
             var budget = 64;
             while (budget-- > 0 && events.TryDequeue(out var item))
             {
                 lock (eventGate) { queuedCount--; queuedBytes -= item.bytes; }
                 item.action();
             }
+            while (criticalEvents.TryDequeue(out var critical)) critical();
         }
         private bool Queue(int current, Action action, int bytes)
         {
@@ -136,33 +158,45 @@ namespace Werewolf.Multiplayer
         private async Task AcceptPeer(TcpClient socket, int current, CancellationToken token)
         {
             TlsPeer peer = null;
+            var address = ((IPEndPoint)socket.Client.RemoteEndPoint).Address;
             try
             {
                 peer = await TlsTransport.AuthenticateServerAsync(socket, certificate, token);
                 using (var deadline = CancellationTokenSource.CreateLinkedTokenSource(token))
                 {
-                    deadline.CancelAfter(TimeSpan.FromSeconds(5));
+                    deadline.CancelAfter(TimeSpan.FromMilliseconds(HelloTimeoutMilliseconds));
                     var hello = await peer.ReceiveAsync(deadline.Token);
                     var acceptedPeer = peer;
-                    if (hello.Type != FrameType.Hello || !Queue(current, () => Admit(acceptedPeer, hello.Payload, current), hello.Payload.Length))
+                    lock (admissionGate) pendingPeers.Add(acceptedPeer);
+                    if (hello.Type != FrameType.Hello || !Queue(current, () => Admit(acceptedPeer, hello.Payload, address, current), hello.Payload.Length))
                         throw new InvalidDataException();
                     peer = null;
                 }
             }
-            catch { peer?.Dispose(); socket.Close(); Interlocked.Decrement(ref sockets); }
+            catch
+            {
+                if (peer != null) { lock (admissionGate) pendingPeers.Remove(peer); peer.Dispose(); }
+                socket.Close(); if (current == generation) Interlocked.Decrement(ref sockets);
+            }
             finally { handshakes.Release(); }
         }
-        private void Admit(TlsPeer peer, byte[] payload, int current)
+        private void Admit(TlsPeer peer, byte[] payload, IPAddress address, int current)
         {
+            lock (admissionGate) pendingPeers.Remove(peer);
             if (current != generation || !isHost) { peer.Dispose(); return; }
             LobbyError reason;
-            if (!LobbyWire.TryReadHello(payload, out var version, out var id, out var provided, out var name)) reason = LobbyError.AccessDenied;
+            var validHello = LobbyWire.TryReadHello(payload, out var version, out var id, out var provided, out var name);
+            if (TooManyFailures(address)) reason = LobbyError.AccessDenied;
+            else if (!validHello) reason = LobbyError.AccessDenied;
             else if (version != LobbyProtocol.Version) reason = LobbyError.VersionMismatch;
             else if (id != lobbyId || !LobbyProtocol.FixedTimeEquals(provided, secret)) reason = LobbyError.AccessDenied;
             else if (members.Count >= 12) reason = LobbyError.Full;
             else reason = LobbyError.None;
             if (reason != LobbyError.None)
-            { _ = RejectAndClose(peer, reason); Interlocked.Decrement(ref sockets); return; }
+            {
+                if (reason == LobbyError.AccessDenied || reason == LobbyError.VersionMismatch) RecordFailure(address);
+                _ = RejectAndClose(peer, reason); Interlocked.Decrement(ref sockets); return;
+            }
             var member = new Member { Id = Guid.NewGuid(), Name = name, Peer = peer };
             members.Add(member); revision++; RebuildSnapshot();
             _ = SendWelcome(member);
@@ -196,13 +230,21 @@ namespace Werewolf.Multiplayer
                 while (!token.IsCancellationRequested)
                 {
                     var frame = await member.Peer.ReceiveAsync(token);
+                    if (!ConsumeCommand(member)) throw new InvalidDataException("Command budget exceeded");
                     if (frame.Type == FrameType.Leave) break;
-                    if (frame.Type == FrameType.Ping) await member.Peer.SendAsync(FrameType.Pong, Array.Empty<byte>(), token);
-                    else if (frame.Type != FrameType.Pong) throw new InvalidDataException("Authority frame from client");
+                    if (frame.Type == FrameType.Ping && frame.Payload.Length == 0)
+                        await member.Peer.SendAsync(FrameType.Pong, Array.Empty<byte>(), token);
+                    else if (frame.Type != FrameType.Pong || frame.Payload.Length != 0)
+                        throw new InvalidDataException("Authority frame from client");
                 }
             }
             catch { }
-            finally { member.Peer.Dispose(); Queue(current, () => Remove(member), 0); }
+            finally
+            {
+                member.Peer.Dispose();
+                if (!Queue(current, () => Remove(member), 0) && current == generation)
+                    criticalEvents.Enqueue(() => { if (current == generation) Remove(member); });
+            }
         }
         private void Remove(Member member)
         {
@@ -211,25 +253,32 @@ namespace Werewolf.Multiplayer
             var snapshot = LobbyWire.Snapshot(PublicSnapshot);
             foreach (var other in members.Where(x => x.Peer != null)) _ = SendSafe(other, FrameType.Snapshot, snapshot);
         }
-        private async Task ReadUpstream(int current, CancellationToken token)
+        private async Task ReadUpstream(TlsPeer peer, int current, CancellationToken token)
         {
             try
             {
                 while (!token.IsCancellationRequested)
                 {
-                    var frame = await upstream.ReceiveAsync(token);
+                    var frame = await peer.ReceiveAsync(token);
                     if (frame.Type == FrameType.Snapshot)
                     {
                         var snapshot = LobbyWire.ReadSnapshot(frame.Payload);
                         if (!Queue(current, () => { if (snapshot.Revision > PublicSnapshot.Revision) PublicSnapshot = snapshot; }, frame.Payload.Length))
                             throw new InvalidDataException("Queue full");
                     }
-                    else if (frame.Type == FrameType.Ping) await upstream.SendAsync(FrameType.Pong, Array.Empty<byte>(), token);
-                    else if (frame.Type != FrameType.Pong) throw new InvalidDataException("Invalid host frame");
+                    else if (frame.Type == FrameType.Ping && frame.Payload.Length == 0)
+                        await peer.SendAsync(FrameType.Pong, Array.Empty<byte>(), token);
+                    else if (frame.Type != FrameType.Pong || frame.Payload.Length != 0)
+                        throw new InvalidDataException("Invalid host frame");
                 }
             }
             catch { }
-            finally { upstream?.Dispose(); Queue(current, () => Fail(LobbyError.HostClosed), 0); }
+            finally
+            {
+                peer.Dispose();
+                if (!Queue(current, () => Fail(LobbyError.HostClosed), 0) && current == generation)
+                    criticalEvents.Enqueue(() => { if (current == generation) Fail(LobbyError.HostClosed); });
+            }
         }
         private static async Task Heartbeat(TlsPeer peer, CancellationToken token)
         {
@@ -245,6 +294,45 @@ namespace Werewolf.Multiplayer
             catch { }
             finally { peer.Dispose(); }
         }
+        private bool ConsumeCommand(Member member)
+        {
+            var now = BudgetClock();
+            var elapsed = Math.Max(0, (now - member.LastCommand).TotalSeconds);
+            member.Credits = Math.Min(40, member.Credits + elapsed * 20);
+            member.LastCommand = now;
+            if (member.Credits < 1) return false;
+            member.Credits -= 1;
+            return true;
+        }
+        private bool TooManyFailures(IPAddress address)
+        {
+            var now = BudgetClock();
+            lock (admissionGate)
+            {
+                if (!authFailures.TryGetValue(address, out var attempts)) return false;
+                while (attempts.Count > 0 && now - attempts.Peek() >= TimeSpan.FromSeconds(30)) attempts.Dequeue();
+                if (attempts.Count == 0) { authFailures.Remove(address); return false; }
+                return attempts.Count >= 5;
+            }
+        }
+        private void RecordFailure(IPAddress address)
+        {
+            var now = BudgetClock();
+            lock (admissionGate)
+            {
+                if (!authFailures.TryGetValue(address, out var attempts))
+                {
+                    if (authFailures.Count >= 64)
+                    {
+                        var oldest = authFailures.OrderBy(p => p.Value.Count == 0 ? DateTime.MinValue : p.Value.Peek()).First().Key;
+                        authFailures.Remove(oldest);
+                    }
+                    attempts = new Queue<DateTime>(); authFailures.Add(address, attempts);
+                }
+                while (attempts.Count > 0 && now - attempts.Peek() >= TimeSpan.FromSeconds(30)) attempts.Dequeue();
+                attempts.Enqueue(now);
+            }
+        }
         private void RebuildSnapshot()
         {
             var list = members.Select((m, i) => new PlayerPresence(m.Id, m.Name, i)).ToArray();
@@ -256,19 +344,27 @@ namespace Werewolf.Multiplayer
             generation++; lifetime?.Cancel(); listener?.Stop(); listener = null;
             upstream?.Dispose(); upstream = null;
             foreach (var member in members) member.Peer?.Dispose(); members.Clear();
+            lock (admissionGate)
+            {
+                foreach (var peer in pendingPeers) peer.Dispose();
+                pendingPeers.Clear(); authFailures.Clear();
+            }
             certificate?.Dispose(); certificate = null;
             lifetime?.Dispose(); lifetime = null;
             isHost = false; secret = null; HostInvitation = null; CertificateBackend = null; PublicSnapshot = null;
             LocalPlayerId = Guid.Empty; revision = 0; sockets = 0;
-            while (events.TryDequeue(out _)) { }
-            lock (eventGate) { queuedCount = 0; queuedBytes = 0; }
+            lock (eventGate)
+            {
+                while (events.TryDequeue(out _)) { }
+                queuedCount = 0; queuedBytes = 0;
+            }
+            while (criticalEvents.TryDequeue(out _)) { }
         }
         public void Dispose()
         {
-            LeaveAsync().GetAwaiter().GetResult();
-            lifecycle.Dispose();
-            // In-flight handshake tasks may still release this semaphore after sockets close.
-            // SemaphoreSlim has no native handle until AvailableWaitHandle is requested.
+            // Immediate shutdown avoids waiting on a continuation scheduled on Unity's main thread.
+            CloseCore(); State = LobbyState.Idle; Error = LobbyError.None;
+            // In-flight tasks may still release the semaphore and handshake gate.
         }
     }
 

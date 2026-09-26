@@ -129,10 +129,12 @@ namespace Werewolf.Multiplayer
             if (input == null) return false;
             foreach (var c in input)
                 if (char.IsControl(c) || CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.Format) return false;
-            var normalized = input.Trim().Normalize(NormalizationForm.FormC);
+            string normalized;
+            try { normalized = input.Trim().Normalize(NormalizationForm.FormC); }
+            catch (ArgumentException) { return false; }
             if (normalized.Length == 0 || normalized.IndexOfAny(new[] { '<', '>', '&' }) >= 0) return false;
             var elements = new StringInfo(normalized).LengthInTextElements;
-            if (elements < 1 || elements > 24) return false;
+            if (elements < 1 || elements > 24 || Encoding.UTF8.GetByteCount(normalized) > 96) return false;
             for (var i = 0; i < normalized.Length; i++)
             {
                 var c = normalized[i];

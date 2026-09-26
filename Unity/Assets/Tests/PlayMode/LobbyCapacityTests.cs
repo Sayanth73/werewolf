@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
@@ -64,6 +65,87 @@ namespace Werewolf.Multiplayer.Tests
                         host.PublicSnapshot.Players.Select(p => p.SeatIndex).SequenceEqual(Enumerable.Range(0, 11));
                 }
                 finally { foreach (var guest in guests) guest.Dispose(); }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator SharedAddressFailuresRecoverWithoutBlockingTwelveAdmissions()
+        {
+            var task = FailuresAndRecovery();
+            var until = DateTime.UtcNow.AddSeconds(35);
+            while (!task.IsCompleted && DateTime.UtcNow < until) yield return null;
+            Assert.IsTrue(task.IsCompleted);
+            if (task.IsFaulted) throw task.Exception;
+            Assert.IsTrue(task.Result);
+        }
+        private static async Task<bool> FailuresAndRecovery()
+        {
+            using (var host = new LobbySession())
+            {
+                var clock = DateTime.UtcNow;
+                host.BudgetClock = () => clock;
+                await host.HostAsync(new HostOptions { Nickname = "Host", BindPort = 0,
+                    AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
+                LobbyInvitation.TryParse(host.HostInvitation, out var invitation);
+                var wrong = (byte[])invitation.Secret.Clone(); wrong[0] ^= 1;
+                var wrongCode = new LobbyInvitation(invitation.Endpoint, invitation.Port,
+                    invitation.LobbyId, wrong, invitation.Fingerprint).Encode();
+                for (var i = 0; i < 5; i++)
+                {
+                    using (var guest = new LobbySession())
+                    {
+                        var join = guest.JoinAsync(wrongCode, "Intrus", CancellationToken.None);
+                        for (var n = 0; !join.IsCompleted && n < 300; n++) { host.Pump(); await Task.Delay(5); }
+                        await join;
+                        if (guest.Error != LobbyError.AccessDenied) return false;
+                    }
+                }
+                using (var blocked = new LobbySession())
+                {
+                    var join = blocked.JoinAsync(host.HostInvitation, "Friend", CancellationToken.None);
+                    for (var n = 0; !join.IsCompleted && n < 300; n++) { host.Pump(); await Task.Delay(5); }
+                    await join;
+                    if (blocked.Error != LobbyError.AccessDenied) return false;
+                }
+                clock = clock.AddSeconds(31);
+                using (var recovered = new LobbySession())
+                {
+                    var join = recovered.JoinAsync(host.HostInvitation, "Friend", CancellationToken.None);
+                    for (var n = 0; !join.IsCompleted && n < 300; n++) { host.Pump(); await Task.Delay(5); }
+                    await join;
+                    return recovered.State == LobbyState.Joined && host.PublicSnapshot.Players.Count == 2;
+                }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator IPv4AndIPv6LoopbackReachTheSameHost()
+        {
+            if (!System.Net.Sockets.Socket.OSSupportsIPv6) Assert.Ignore("Host has no IPv6 stack");
+            var task = DualStack();
+            var until = DateTime.UtcNow.AddSeconds(20);
+            while (!task.IsCompleted && DateTime.UtcNow < until) yield return null;
+            Assert.IsTrue(task.IsCompleted);
+            if (task.IsFaulted) throw task.Exception;
+            Assert.IsTrue(task.Result);
+        }
+        private static async Task<bool> DualStack()
+        {
+            using (var host = new LobbySession()) using (var v4 = new LobbySession()) using (var v6 = new LobbySession())
+            {
+                await host.HostAsync(new HostOptions { Nickname = "Host", BindPort = 0,
+                    AdvertisedEndpoint = "::1" }, CancellationToken.None);
+                LobbyInvitation.TryParse(host.HostInvitation, out var code);
+                var ipv4 = new LobbyInvitation("127.0.0.1", code.Port, code.LobbyId,
+                    code.Secret, code.Fingerprint).Encode();
+                var one = v4.JoinAsync(ipv4, "V4", CancellationToken.None);
+                for (var n = 0; !one.IsCompleted && n < 300; n++) { host.Pump(); await Task.Delay(5); }
+                await one;
+                var two = v6.JoinAsync(host.HostInvitation, "V6", CancellationToken.None);
+                for (var n = 0; !two.IsCompleted && n < 300; n++) { host.Pump(); await Task.Delay(5); }
+                await two;
+                return v4.State == LobbyState.Joined && v6.State == LobbyState.Joined &&
+                    host.PublicSnapshot.Players.Count == 3;
             }
         }
     }

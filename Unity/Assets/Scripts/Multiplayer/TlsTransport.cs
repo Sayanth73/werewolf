@@ -102,7 +102,9 @@ namespace Werewolf.Multiplayer
     {
         public static async Task<TlsPeer> ConnectAsync(string host, int port, byte[] fingerprint, CancellationToken token)
         {
-            var socket = new TcpClient();
+            // One dual-mode socket accepts DNS answers and literal IPv4/IPv6 endpoints.
+            var socket = new TcpClient(AddressFamily.InterNetworkV6);
+            socket.Client.DualMode = true;
             SslStream ssl = null;
             var pinMismatch = false;
             try
