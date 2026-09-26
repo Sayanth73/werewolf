@@ -54,6 +54,12 @@ La phase 2 conserve le statut human_needed et quatre essais dans 02-HUMAN-UAT ; 
 
 - 04-01 : composition publique hôte/invités, validation des effectifs, presets et zone de lancement fixe livrés. Composition EditMode 10/10, PlayMode TLS/UI 3/3 ; démarrage 15/15 et 8/8. Revue indépendante sans constat, source ae3d6dd, SUMMARY4093509. LOBBY-05 reste partielle jusqu’à activation éprouvée des cinq rôles.
 
+### Correctif 03-07 en cours
+
+Le vote par visée/clic est implémenté (source `6df2f52`, correctifs `6d8224d` et `74ef2d7`) et les tests ciblés passent. La revue T2 a corrigé rayon partiellement visible, geste après auto-cible, contraste et placement des compteurs ; dernière repasse des badges en cours. La preuve graphique sur deux Players et les scénarios QA 6/12 restent à produire avant clôture de VOTE-01. Deux fixtures historiques ont été corrigées : numéro de commande réutilisé dans GameEnd (`6d75601`, 9/9) et attente du droit de chat loup dans GameFull (`1748283`, filtre 1/1). Le PlayMode complet sera revérifié sur le code final. Aucun pouvoir de 04-02 ni vocal Unity encore exécuté.
+
+Préparation indépendante du vocal : générateur de vecteurs synthétiques FFmpeg suivi `tools/unity/voice_codec_oracle.py` (`d5912ae`), notes05-CODEC-ORACLE. Aucun microphone activé ; cela ne valide pas le futur codec C#.
+
 ## Accumulated Context
 
 ### Decisions
