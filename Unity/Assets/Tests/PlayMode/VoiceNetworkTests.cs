@@ -190,6 +190,69 @@ namespace Werewolf.Multiplayer.Tests
             }
             finally { receiver.Dispose(); sender.Dispose(); host.Dispose(); }
         }
+
+        [UnityTest]
+        public IEnumerator HeldWriterPurgeAndAlreadyWrittenOldEpochCannotReachPlayback()
+        {
+            var host = new LobbySession(); var sender = new LobbySession(); var receiver = new LobbySession();
+            var opening = host.HostAsync(new HostOptions { Nickname = "Host", BindPort = 0,
+                AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
+            while (!opening.IsCompleted) yield return null;
+            if (opening.IsFaulted) throw opening.Exception;
+            SemaphoreSlim held = null;
+            try
+            {
+                foreach (var guest in new[] { sender, receiver })
+                {
+                    var joining = guest.JoinAsync(host.HostInvitation, guest == sender ? "Sender" : "Receiver", CancellationToken.None);
+                    var deadline = DateTime.UtcNow.AddSeconds(8);
+                    while (!joining.IsCompleted && DateTime.UtcNow < deadline)
+                    { host.Pump(); sender.Pump(); receiver.Pump(); yield return null; }
+                    Assert.That(guest.State, Is.EqualTo(LobbyState.Joined));
+                }
+                var ready = DateTime.UtcNow.AddSeconds(5);
+                while ((sender.VoiceEpoch != host.VoiceEpoch || receiver.VoiceEpoch != host.VoiceEpoch) && DateTime.UtcNow < ready)
+                { host.Pump(); sender.Pump(); receiver.Pump(); yield return null; }
+                var previous = host.VoiceEpoch;
+                var senderPeer = (TlsPeer)typeof(LobbySession).GetField("upstream", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(sender);
+                held = (SemaphoreSlim)typeof(TlsPeer).GetField("writer", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(senderPeer);
+                Assert.That(held.Wait(0), Is.True);
+                var seenAtSocket = 0; var heard = 0;
+                var receiverPeer = (TlsPeer)typeof(LobbySession).GetField("upstream", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(receiver);
+                receiverPeer.ReceivedPayload += (type, _) => { if (type == FrameType.VoiceFrame) Interlocked.Increment(ref seenAtSocket); };
+                receiver.VoiceReceived += (_, __, ___, ____) => heard++;
+                Assert.That(sender.TrySendVoice(new byte[VoiceWire.BlockBytes]), Is.True);
+                Assert.That(senderPeer.PendingVoiceCount, Is.EqualTo(1));
+                sender.PurgeLocalVoiceSend();
+                Assert.That(senderPeer.PendingVoiceCount, Is.Zero);
+                held.Release(); held = null;
+                for (int i = 0; i < 5; i++) { host.Pump(); sender.Pump(); receiver.Pump(); yield return null; }
+                Assert.That(seenAtSocket, Is.Zero, "Mute must purge audio before the held writer can write it");
+                Assert.That(heard, Is.Zero);
+
+                // These bytes were already written by an authenticated host. A newer Access
+                // must still reject their old epoch before they enter the local audio queue.
+                Assert.That(host.TrySetNightVoiceSilence(true), Is.True);
+                ready = DateTime.UtcNow.AddSeconds(5);
+                while (receiver.VoiceEpoch == previous && DateTime.UtcNow < ready)
+                { host.Pump(); sender.Pump(); receiver.Pump(); yield return null; }
+                Assert.That(receiver.VoiceEpoch, Is.GreaterThan(previous));
+                var hostMembers = (System.Collections.IEnumerable)typeof(LobbySession).GetField("members", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(host);
+                var receiverMember = hostMembers.Cast<object>().First(m =>
+                    (Guid)m.GetType().GetField("Id").GetValue(m) == receiver.LocalPlayerId);
+                var hostPeer = (TlsPeer)receiverMember.GetType().GetField("Peer").GetValue(receiverMember);
+                var late = hostPeer.SendAsync(FrameType.VoiceFrame,
+                    VoiceWire.WriteFrame(sender.LocalPlayerId, previous, 99, new byte[VoiceWire.BlockBytes]), CancellationToken.None);
+                ready = DateTime.UtcNow.AddSeconds(3);
+                while (!late.IsCompleted && DateTime.UtcNow < ready) yield return null;
+                for (int i = 0; i < 5; i++) { receiver.Pump(); yield return null; }
+                Assert.That(late.IsFaulted, Is.False);
+                Assert.That(seenAtSocket, Is.EqualTo(1), "Wire observer proves the old bytes really arrived");
+                Assert.That(heard, Is.Zero, "Old epoch must be rejected after Access");
+                Assert.That(receiver.QueuedVoiceCount, Is.Zero);
+            }
+            finally { held?.Release(); receiver.Dispose(); sender.Dispose(); host.Dispose(); }
+        }
         [UnityTest]
         public IEnumerator StartingGamePublishesFirstNightVoicePermissions()
         {
