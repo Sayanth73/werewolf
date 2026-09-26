@@ -132,9 +132,29 @@ namespace Werewolf.Game.Tests
                     " allowed=" + menu.SceneInputAllowed + " feedback=" + bootstrap.SceneVote.Feedback);
                 InputSystem.QueueStateEvent(mouse, new MouseState());
                 InputSystem.Update();
+                menu.SendMessage("Update");
                 yield return null;
                 Assert.That(host.LocalGameView.OwnVote, Is.EqualTo(targetId),
                     "A real camera aim and InputSystem mouse press must create the ballot");
+                menu.SendMessage("Escape");
+                Assert.That(menu.ScreenName, Is.EqualTo("Partie"));
+                InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(MouseButton.Left));
+                InputSystem.Update(); menu.SendMessage("Update");
+                Assert.That(host.LocalGameView.OwnVote, Is.EqualTo(targetId),
+                    "A press behind the open menu must not cancel the ballot");
+                InputSystem.QueueStateEvent(mouse, new MouseState());
+                InputSystem.Update(); menu.SendMessage("Update");
+                menu.SendMessage("Escape");
+                yield return null;
+                seated.SetOrientation(seated.Yaw + 180f, -50f);
+                yield return null;
+                bootstrap.SceneVote.SetClockForTests(() => 1000);
+                bootstrap.SceneVote.RefreshTarget();
+                Assert.That(bootstrap.SceneVote.FocusedTargetId, Is.Null);
+                InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(MouseButton.Left));
+                InputSystem.Update(); menu.SendMessage("Update");
+                Assert.That(host.LocalGameView.OwnVote, Is.EqualTo(targetId),
+                    "A sky miss must leave the confirmed ballot unchanged");
             }
             finally
             {
