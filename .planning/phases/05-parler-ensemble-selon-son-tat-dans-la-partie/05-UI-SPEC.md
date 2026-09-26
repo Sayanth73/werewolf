@@ -28,7 +28,7 @@ Avant chaque tâche ou revue, consulter `docs/REFERENCE-LOUPGAROU.md` et `docs/r
 | Preset | Non applicable : projet Unity, pas de shadcn |
 | Component library | UGUI natif et composants projet |
 | Icon library | Aucune requise ; icône micro facultative avec libellé textuel permanent |
-| Font | Police de phase 2 (`LegacyRuntime.ttf` provisoire), glyphes français à vérifier en Player |
+| Font | Police système disponible à l’exécution : macOS SF Pro Text si exposée par Unity, puis Helvetica Neue/Arial ; Windows Segoe UI, puis Arial. `LegacyRuntime.ttf` uniquement en secours si la recherche ou les glyphes français échouent. Aucun fichier de police redistribué. |
 
 Le statut micro reste trouvable dans la vue assise et le menu, sans masquer phase/temps, votes ou chats. Un réglage audio regroupe périphérique d’entrée et volume d’écoute. Aucun nouvel habillage, asset, écran web, transcription ou service cloud payé.
 
@@ -50,14 +50,14 @@ Exceptions héritées : cible/focus au moins 44 × 44 px, bouton primaire haut d
 
 ## Typography
 
-Reprendre uniquement les quatre tailles et deux poids des phases précédentes, à 100/125/150 % selon préférence locale.
+Reprendre quatre rôles typographiques et deux poids, à 100/125/150 % selon préférence locale. Le rôle est décidé sur la taille logique avant agrandissement ; un texte de corps à150 % conserve son interligne de corps. Le titre et la section sont plus serrés, le corps et l’aide plus aérés. Le calcul des hauteurs de contenu et le défilement suivent la taille réellement affichée.
 
 | Role | Size | Weight | Line Height |
 |---|---:|---:|---:|
-| Aide / étiquette | 14 px | 400 ou 700 | 1.5 |
-| Corps / champ / bouton | 16 px | 400 ou 700 | 1.5 |
-| Titre de section / statut | 20 px | 700 | 1.3 |
-| Titre d’écran | 28 px | 700 | 1.2 |
+| Aide / étiquette | 14 px | 400 ou 700 | 1.4 |
+| Corps / champ / bouton | 16 px | 400 ou 700 | 1.3 |
+| Titre de section / statut | 20 px | 700 | 1.12 |
+| Titre d’écran | 28 px | 700 | 1.05 |
 
 État, canal, périphérique et cause d’erreur sont des mots lisibles, jamais une seule icône. Aligner les contrôles et explications à gauche ; agrandir les `RectTransform` avec le texte et éviter les ellipses sur les actions.
 

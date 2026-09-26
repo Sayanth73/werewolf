@@ -3,6 +3,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
+using Werewolf.Multiplayer;
 
 namespace Werewolf.Phase01
 {
@@ -141,10 +142,8 @@ namespace Werewolf.Phase01
             rect.sizeDelta = new Vector2(520, 44);
             var text = go.GetComponent<Text>();
             text.text = value;
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            text.fontSize = size;
-            text.alignment = TextAnchor.MiddleCenter;
-            text.color = Color.white;
+            UiStyle.Text(text, size, true, TextAnchor.MiddleCenter, Color.white,
+                size >= 28 ? UiTextRole.Title : UiTextRole.Section);
             return text;
         }
 

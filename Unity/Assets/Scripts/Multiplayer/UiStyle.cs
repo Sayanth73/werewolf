@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -15,10 +17,42 @@ namespace Werewolf.Multiplayer
         public static readonly Color Muted = Hex("CBD3D0");
         public static readonly Color Error = Hex("E48777");
         static Font font;
-        public static string FontFamily => "LegacyRuntime.ttf";
+        static string fontFamily;
+        public static string FontFamily { get { _ = Font; return fontFamily; } }
         static Sprite rounded;
-        public static Font Font => font != null ? font :
-            (font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
+        public static Font Font => font != null ? font : (font = ResolveFont());
+        static Font ResolveFont()
+        {
+            try
+            {
+                var installed = Font.GetOSInstalledFontNames();
+                var mac = Application.platform == RuntimePlatform.OSXEditor ||
+                    Application.platform == RuntimePlatform.OSXPlayer;
+                var preferred = mac ? new[] { "SF Pro Text", "SF Pro", "Helvetica Neue", "Helvetica", "Arial", "Arial Unicode MS" } :
+                    new[] { "Segoe UI", "Arial", "Helvetica Neue", "Liberation Sans" };
+                var available = new List<string>();
+                foreach (var family in preferred)
+                    foreach (var actual in installed)
+                        if (string.Equals(actual, family, StringComparison.OrdinalIgnoreCase))
+                        { available.Add(actual); break; }
+                if (available.Count > 0)
+                {
+                    var selected = Font.CreateDynamicFontFromOSFont(available.ToArray(), 16);
+                    if (selected != null)
+                    {
+                        selected.RequestCharactersInTexture("éèàùçœÉÀ’…", 16);
+                        const string french = "éèàùçœÉÀ’…";
+                        var complete = true;
+                        foreach (var glyph in french) if (!selected.HasCharacter(glyph)) complete = false;
+                        if (complete) { fontFamily = available[0]; return selected; }
+                        UnityEngine.Object.Destroy(selected);
+                    }
+                }
+            }
+            catch (Exception) { /* Keep a readable Unity fallback if system font lookup fails. */ }
+            fontFamily = "LegacyRuntime.ttf";
+            return Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        }
         static Color Hex(string value)
         { ColorUtility.TryParseHtmlString("#" + value, out var color); return color; }
         public static Color Panel(bool highContrast)
@@ -71,8 +105,11 @@ namespace Werewolf.Multiplayer
             UiTextRole role = UiTextRole.Body)
         {
             text.font = Font; text.fontSize = size;
-            text.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;
-            text.alignment = align; text.color = color ?? Ivory; text.lineSpacing = 1.15f;
+            text.fontStyle = bold || role == UiTextRole.Title || role == UiTextRole.Section ?
+                FontStyle.Bold : FontStyle.Normal;
+            text.alignment = align; text.color = color ?? Ivory;
+            text.lineSpacing = role == UiTextRole.Title ? 1.05f : role == UiTextRole.Section ? 1.12f :
+                role == UiTextRole.Caption ? 1.4f : 1.3f;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             text.verticalOverflow = VerticalWrapMode.Truncate;
             text.supportRichText = false; text.raycastTarget = false;

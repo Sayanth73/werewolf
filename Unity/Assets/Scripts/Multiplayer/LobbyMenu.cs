@@ -226,7 +226,7 @@ namespace Werewolf.Multiplayer
             rect.sizeDelta = new Vector2(300 * scale, 48 * scale);
             voiceHudButton.GetComponent<LayoutElement>().preferredHeight = 48 * scale;
             UiStyle.Text(voiceHudLabel, Mathf.RoundToInt(15 * scale), true,
-                TextAnchor.MiddleLeft, Ivory);
+                TextAnchor.MiddleLeft, Ivory, UiTextRole.Caption);
         }
         void ToggleVoice()
         {
@@ -398,6 +398,7 @@ namespace Werewolf.Multiplayer
             var current = EventSystem.current.currentSelectedGameObject;
             var index = enabled.FindIndex(x => x.gameObject == current);
             index = index < 0 ? (direction > 0 ? 0 : enabled.Count - 1) : (index + direction + enabled.Count) % enabled.Count;
+            pendingScrollPositions = null; // Keyboard navigation supersedes a deferred scroll restore.
             EventSystem.current.SetSelectedGameObject(enabled[index].gameObject);
             KeepFocusedControlVisible(enabled[index]);
         }
@@ -926,9 +927,14 @@ namespace Werewolf.Multiplayer
             Label("Microphone", 20, Ivory, 36, true);
             var game = Session?.LocalGameView;
             var self = game?.Seats?.FirstOrDefault(seat => seat.PlayerId == game.SelfId);
+            var silentNight = game != null && game.Phase != GamePhase.Result &&
+                game.ScenePeriod == ScenePeriod.Night && Session?.PublicSnapshot?.SilenceVoiceAtNight == true;
             Label(game == null || game.Phase == GamePhase.Result ?
-                "Canal commun : vous entendez les autres joueurs." : self?.Alive == false ?
+                "Canal commun : vous entendez les autres joueurs." : self?.Alive == false && silentNight ?
+                "Canal des morts : vous parlez aux morts. Le canal des vivants est coupé cette nuit." :
+                self?.Alive == false ?
                 "Canal des morts : vous parlez aux morts. Vous entendez aussi les vivants quand leur canal est ouvert." :
+                silentNight ? "Canal des vivants : vocal coupé pendant la nuit." :
                 "Canal des vivants : les morts peuvent vous entendre ; vous entendez les vivants.",
                 14, Muted, self?.Alive == false ? 72 : 52);
             voiceStatusLabel = Label(Voice?.StatusText ?? "Micro coupé", 15, Muted, 48);
@@ -1015,7 +1021,7 @@ namespace Werewolf.Multiplayer
             textRect.offsetMin = new Vector2(12, 0); textRect.offsetMax = new Vector2(-12, 0);
             phaseCountdown = labelObject.GetComponent<Text>();
             UiStyle.Text(phaseCountdown, Mathf.RoundToInt(14 * preferences.TextScale), true,
-                TextAnchor.MiddleLeft, Ivory);
+                TextAnchor.MiddleLeft, Ivory, UiTextRole.Caption);
             panelObject.transform.Find("Viewport").GetComponent<RectTransform>().offsetMax =
                 new Vector2(-24, -48 - navigationHeight - height);
             UpdatePhaseCountdown();
@@ -1736,8 +1742,9 @@ namespace Werewolf.Multiplayer
             rect.offsetMax = new Vector2(background.HasValue ? -12 : 0, 0);
             var text = child.GetComponent<Text>(); text.text = value;
             UiStyle.Text(text, Mathf.RoundToInt(size * preferences.TextScale), bold,
-                TextAnchor.MiddleLeft, preferences.HighContrast && color == Muted ? Ivory : color);
-            text.lineSpacing = size <= 16 ? 1.25f : 1.15f;
+                TextAnchor.MiddleLeft, preferences.HighContrast && color == Muted ? Ivory : color,
+                size >= 26 ? UiTextRole.Title : size >= 18 ? UiTextRole.Section :
+                    size <= 14 ? UiTextRole.Caption : UiTextRole.Body);
             text.verticalOverflow = VerticalWrapMode.Overflow;
             var available = Mathf.Max(120, panelRect.rect.width - 64 - (currentContent != contentObject.transform ? 32 : 0));
             var settings = text.GetGenerationSettings(new Vector2(available, 0));

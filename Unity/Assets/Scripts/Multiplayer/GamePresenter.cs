@@ -84,11 +84,13 @@ namespace Werewolf.Multiplayer
             var contrast = preferences?.HighContrast ?? false;
             compactHud = CompactVoteHud(current);
             UiStyle.Surface(surface, UiStyle.Panel(contrast), true);
-            UiStyle.Text(phaseLabel, Mathf.RoundToInt(20 * scale), true);
-            UiStyle.Text(status, Mathf.RoundToInt(14 * scale), color: contrast ? UiStyle.Ivory : UiStyle.Muted);
+            UiStyle.Text(phaseLabel, Mathf.RoundToInt(20 * scale), true, role: UiTextRole.Section);
+            UiStyle.Text(status, Mathf.RoundToInt(14 * scale), color: contrast ? UiStyle.Ivory : UiStyle.Muted,
+                role: UiTextRole.Caption);
             UiStyle.Text(timerCaption, Mathf.RoundToInt(14 * scale), align: TextAnchor.MiddleRight,
-                color: contrast ? UiStyle.Ivory : UiStyle.Muted);
-            UiStyle.Text(timer, Mathf.RoundToInt(22 * scale), align: TextAnchor.MiddleRight);
+                color: contrast ? UiStyle.Ivory : UiStyle.Muted, role: UiTextRole.Caption);
+            UiStyle.Text(timer, Mathf.RoundToInt(22 * scale), align: TextAnchor.MiddleRight,
+                role: UiTextRole.Section);
             var factor = Mathf.Sqrt(Mathf.Max(1, Screen.width) / 1280f * Mathf.Max(1, Screen.height) / 720f);
             var width = Mathf.Min(compactHud ? 500 + 100 * (scale - 1) :
                 570 + 280 * (scale - 1), Screen.width / factor - 48);

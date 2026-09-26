@@ -9,6 +9,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
+using Werewolf.Phase01;
 
 namespace Werewolf.Multiplayer.Tests
 {
@@ -18,6 +19,7 @@ namespace Werewolf.Multiplayer.Tests
         public void SharedTypographyUsesInstalledSystemFontAndLogicalTextRoles()
         {
             var installed = Font.GetOSInstalledFontNames();
+            TestContext.WriteLine("Resolved UI font: " + UiStyle.FontFamily);
             if (Application.platform == RuntimePlatform.OSXEditor || Application.platform == RuntimePlatform.OSXPlayer)
                 Assert.That(UiStyle.FontFamily, Is.Not.EqualTo("LegacyRuntime.ttf"),
                     "A macOS Player with installed system fonts should not render every screen in Unity's legacy font");
@@ -38,9 +40,17 @@ namespace Werewolf.Multiplayer.Tests
                 Assert.That(title.lineSpacing, Is.LessThan(body.lineSpacing));
                 Assert.That(body.lineSpacing, Is.LessThan(caption.lineSpacing));
                 Assert.That(title.fontStyle, Is.EqualTo(FontStyle.Bold));
-                UiStyle.Font.RequestCharactersInTexture("éèàùçœ’", 16);
-                foreach (var glyph in "éèàùçœ’")
+                var bodyLeading = body.lineSpacing;
+                UiStyle.Text(body, 24, role: UiTextRole.Body); // 150% of a 16px body
+                Assert.That(body.lineSpacing, Is.EqualTo(bodyLeading));
+                UiStyle.Font.RequestCharactersInTexture("éèàùçœÉÀ’…", 16);
+                foreach (var glyph in "éèàùçœÉÀ’…")
                     Assert.That(UiStyle.Font.HasCharacter(glyph), Is.True, "Missing French glyph: " + glyph);
+                var previewLabel = (Text)typeof(PreviewControls).GetMethod("Label",
+                    BindingFlags.NonPublic | BindingFlags.Static).Invoke(null,
+                    new object[] { owner.transform, "Réglages de test", 28, Vector2.zero });
+                Assert.That(previewLabel.font, Is.SameAs(UiStyle.Font));
+                Assert.That(previewLabel.lineSpacing, Is.EqualTo(title.lineSpacing));
             }
             finally { UnityEngine.Object.DestroyImmediate(owner); }
         }

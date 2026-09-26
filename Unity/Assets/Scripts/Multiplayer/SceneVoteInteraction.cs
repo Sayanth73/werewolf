@@ -438,7 +438,8 @@ namespace Werewolf.Multiplayer
             obj.transform.SetParent(parent != null ? parent : canvas.transform, false);
             var rect = obj.GetComponent<RectTransform>(); rect.sizeDelta = dimensions;
             var label = obj.GetComponent<Text>();
-            UiStyle.Text(label, size, false, TextAnchor.MiddleCenter, UiStyle.Ivory);
+            UiStyle.Text(label, size, false, TextAnchor.MiddleCenter, UiStyle.Ivory,
+                size >= 18 ? UiTextRole.Section : size <= 14 ? UiTextRole.Caption : UiTextRole.Body);
             label.verticalOverflow = VerticalWrapMode.Truncate;
             return label;
         }

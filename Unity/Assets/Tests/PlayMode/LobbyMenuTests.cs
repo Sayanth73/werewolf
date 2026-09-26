@@ -295,7 +295,11 @@ namespace Werewolf.Multiplayer.Tests
             yield return null;
             var scroll = menu.GetComponentInChildren<ScrollRect>();
             Assert.IsNotNull(scroll);
-            for (var i = 0; i < 5; i++) menu.SendMessage("MoveFocus", 1);
+            // Audio devices and listening volume add controls before Return; traverse the
+            // actual focus order so every newly added control remains keyboard reachable.
+            for (var i = 0; i < 32 && EventSystem.current.currentSelectedGameObject
+                ?.GetComponentInChildren<Text>()?.text != "Retour"; i++)
+                menu.SendMessage("MoveFocus", 1);
             yield return null;
             var selected = EventSystem.current.currentSelectedGameObject;
             Assert.IsNotNull(selected);
