@@ -33,6 +33,19 @@ def contained(path: Path, parent: Path) -> bool:
     return path.resolve() == parent.resolve() or parent.resolve() in path.resolve().parents
 
 
+def source_digest() -> str:
+    paths = subprocess.run(["git", "ls-files", "-z", "--", "Unity", "tools/unity"],
+                           cwd=ROOT, capture_output=True, check=True).stdout.split(b"\0")
+    digest = hashlib.sha256()
+    for name in sorted(item for item in paths if item):
+        path = ROOT / os.fsdecode(name)
+        if not path.is_file():
+            raise ValueError(f"Tracked build source missing: {path}")
+        digest.update(name + b"\0")
+        digest.update(bytes.fromhex(sha256(path)))
+    return digest.hexdigest()
+
+
 def self_test() -> None:
     # A successful BuildReport and executable must not hide a Mac-only bundle
     # in the Windows package. This is deliberately a malformed fixture.
@@ -67,9 +80,16 @@ def verify_package(folder: Path, target: str) -> dict:
                                   text=True, capture_output=True, check=False)
         if verified.returncode:
             raise ValueError(f"Invalid macOS Player signature: {verified.stderr}")
+        native = subprocess.run([sys.executable, str(ROOT / "tools" / "unity" /
+                                "build_voice_permission.py"), "--verify-player", str(folder)],
+                                text=True, capture_output=True, check=False)
+        if native.returncode:
+            raise ValueError(f"Invalid Mac consent bridge or usage description: {native.stderr}")
     else:
         if not (folder / "WerewolfPhase01.exe").is_file() or not (folder / "WerewolfPhase01_Data").is_dir() or not (folder / "UnityPlayer.dll").is_file():
             raise ValueError("Incomplete Windows Player")
+        if list(folder.rglob("WerewolfVoicePermission.bundle")) or list(folder.rglob("VoiceMicrophonePermission.mm")):
+            raise ValueError("Mac-only microphone bridge leaked into Windows Player")
     return report
 
 
@@ -92,7 +112,7 @@ def resign_mac_after_plist_change(app: Path) -> None:
             raise RuntimeError(f"Could not re-sign Mac Player: {signed.stderr}")
 
 
-def archive_package(folder: Path, target: str) -> dict:
+def archive_package(folder: Path, target: str, source_hash: str) -> dict:
     package = folder / ("WerewolfPhase01.tar.gz" if target == "macos" else "WerewolfPhase01.zip")
     if target == "macos":
         with tarfile.open(package, "w:gz") as archive:
@@ -108,12 +128,12 @@ def archive_package(folder: Path, target: str) -> dict:
             files.append({"path": str(path.relative_to(folder)), "size": path.stat().st_size, "sha256": sha256(path)})
     manifest = {"target": target, "architecture": "arm64" if target == "macos" else "x64",
                 "backend": "Mono", "unityVersion": "6000.3.17f1", "archive": package.name,
-                "archiveSha256": sha256(package), "files": files}
+                "archiveSha256": sha256(package), "sourceSha256": source_hash, "files": files}
     (folder / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     return manifest
 
 
-def build_target(target: str, run_folder: Path) -> Path:
+def build_target(target: str, run_folder: Path, source_hash: str) -> Path:
     folder = run_folder / target
     folder.mkdir(parents=True)
     log = folder / "editor.log"
@@ -133,6 +153,8 @@ def build_target(target: str, run_folder: Path) -> Path:
             raise RuntimeError(f"Unity {target} build timed out; inspect {log}") from exc
     if result.returncode:
         raise RuntimeError(f"Unity {target} exited {result.returncode}; inspect {log}")
+    if source_digest() != source_hash:
+        raise RuntimeError("Tracked Player source changed during build")
     if target == "macos":
         resign_mac_after_plist_change(folder / "WerewolfPhase01.app")
     report = verify_package(folder, target)
@@ -141,7 +163,7 @@ def build_target(target: str, run_folder: Path) -> Path:
                                  "--verify-player", str(folder)], text=True, capture_output=True, check=False)
         if native.returncode:
             raise RuntimeError(f"Mac consent package verification failed: {native.stderr}")
-    manifest = archive_package(folder, target)
+    manifest = archive_package(folder, target, source_hash)
     print(f"{target}: {report['result']}, {manifest['architecture']}, archive SHA-256 {manifest['archiveSha256']}")
     print(f"Build directory: {folder}")
     return folder
@@ -162,10 +184,14 @@ def main() -> int:
         root = args.verify_artifacts.resolve()
         if not contained(root, ROOT / "artifacts"):
             parser.error("Release verification is limited to repo artifacts")
+        source_hashes = set()
         for target in ("macos", "windows"):
             folder = root / target
             verify_package(folder, target)
             manifest = json.loads((folder / "manifest.json").read_text())
+            if len(manifest.get("sourceSha256", "")) != 64:
+                raise ValueError(f"Missing source provenance: {folder}")
+            source_hashes.add(manifest["sourceSha256"])
             archive = folder / manifest["archive"]
             if sha256(archive) != manifest["archiveSha256"]:
                 raise ValueError(f"Archive hash mismatch: {archive}")
@@ -173,6 +199,8 @@ def main() -> int:
                 path = folder / entry["path"]
                 if not contained(path, folder) or not path.is_file() or path.stat().st_size != entry["size"] or sha256(path) != entry["sha256"]:
                     raise ValueError(f"File missing or changed: {path}")
+        if len(source_hashes) != 1:
+            raise ValueError("Mac and Windows packages were built from different sources")
         print(f"Both packages verified: {root}")
         return 0
     if not EDITOR.is_file():
@@ -180,8 +208,9 @@ def main() -> int:
     BUILDS.mkdir(parents=True, exist_ok=True)
     run_id = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()) + "-" + uuid.uuid4().hex[:8]
     run_folder = BUILDS / run_id
+    source_hash = source_digest()
     for target in (("macos", "windows") if args.target == "all" else (args.target,)):
-        build_target(target, run_folder)
+        build_target(target, run_folder, source_hash)
     print(f"Run directory: {run_folder}")
     return 0
 
