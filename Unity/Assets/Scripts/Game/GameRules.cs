@@ -310,22 +310,27 @@ namespace Werewolf.Game
                 return;
             }
             var tieCaptain = State.Phase == GamePhase.CaptainTieBreak && State.CaptainId == participant;
+            var interruptedDeadline = State.Deadline;
+            var lostCaptain = State.CaptainId == participant;
             player.Connected = false; EffectiveDeath(participant, "Disconnected");
             State.Voting?.RemovePlayer(participant);
             State.TieCandidates.Remove(participant);
-            if (State.Voting != null && State.Phase != GamePhase.CaptainTieBreak)
+            if (State.Voting != null && State.Phase != GamePhase.CaptainTieBreak && !lostCaptain)
             { State.Voting.ShortenIfAllVoted(clock.NowSeconds); State.Deadline = State.Voting.Deadline; }
             State.PendingDeaths.RemoveAll(d => d.TargetId == participant); State.Revision++;
             State.PermissionEpoch++; permissionEpochCounter = Math.Max(permissionEpochCounter, State.PermissionEpoch);
-            CheckTerminal();
-            if (State.Phase == GamePhase.Result) return;
             if (tieCaptain)
+            {
                 ResolveVillageDeath(Pick(State.TieCandidates.Where(IsLiving).OrderBy(id => id).ToArray()),
                     clock.NowSeconds);
-            else if (NeedsSuccession())
+                return;
+            }
+            CheckTerminal();
+            if (State.Phase == GamePhase.Result) return;
+            if (NeedsSuccession())
                 OpenSuccession(new PendingContinuation { Kind = ContinuationKind.InterruptedTurn,
                     ScenePeriod = IsNight(State.Phase) ? ScenePeriod.Night : ScenePeriod.Day,
-                    InterruptedPhase = State.Phase, OriginalDeadline = State.Deadline,
+                    InterruptedPhase = State.Phase, OriginalDeadline = interruptedDeadline,
                     Ballots = State.Voting, OldCaptainId = participant });
         }
         static bool IsNight(GamePhase phase) => phase == GamePhase.FirstNight || phase == GamePhase.NightAnnouncement ||

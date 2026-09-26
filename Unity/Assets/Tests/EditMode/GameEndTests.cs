@@ -39,6 +39,8 @@ namespace Werewolf.Game.Tests
             var view = f.rules.Project(village[2].PlayerId);
             Assert.DoesNotThrow(() => GameWire.ReadView(GameWire.WriteView(view)));
             Assert.That(view.Phase, Is.EqualTo(GamePhase.Result));
+            Assert.That(view.CanSeeGaze, Is.False);
+            Assert.That(view.CanSendGaze, Is.False);
             Assert.That(view.Seats.Count(s => s.Alive), Is.EqualTo(2));
             Assert.That(view.GetType().GetProperty("WinnerIds"), Is.Not.Null, "Result needs all camp members, including dead ones");
             Assert.That((System.Collections.Generic.IReadOnlyList<Guid>)view.GetType().GetProperty("WinnerIds").GetValue(view),
@@ -114,6 +116,54 @@ namespace Werewolf.Game.Tests
             Assert.That(f.rules.State.Phase, Is.EqualTo(GamePhase.NightEndTransition));
             Assert.That(f.rules.State.Deadline, Is.EqualTo(553));
             Assert.That(originalDeadline, Is.EqualTo(546));
+        }
+
+        [Test]
+        public void CaptainDepartureDoesNotShortenInterruptedPublicBallot()
+        {
+            var f = Start(); f.clock.NowSeconds = 148; f.rules.Tick();
+            var captain = f.players[0].PlayerId;
+            Choose(f, captain, captain, 2);
+            f.clock.NowSeconds = 328; f.rules.Tick();
+            var target = f.players[1].PlayerId;
+            foreach (var voter in f.players.Skip(1))
+                Assert.That(Choose(f, voter.PlayerId, target, 2).Status,
+                    Is.EqualTo(GameCommandStatus.Accepted));
+            Assert.That(f.rules.State.Deadline, Is.EqualTo(508));
+            f.clock.NowSeconds = 400; f.rules.Disconnect(captain);
+            Assert.That(f.rules.State.Phase, Is.EqualTo(GamePhase.CaptainSuccession));
+            f.clock.NowSeconds = 430; f.rules.Tick();
+            Assert.That(f.rules.State.Phase, Is.EqualTo(GamePhase.VillageVote));
+            Assert.That(f.rules.State.Deadline, Is.EqualTo(508));
+            Assert.That(f.rules.Project(target).Ballots.Count, Is.EqualTo(5));
+        }
+
+        [Test]
+        public void LastCaptainAndLastWolfDieInSameTieResolutionSoOutcomeIsDraw()
+        {
+            var f = Start(); f.clock.NowSeconds = 148; f.rules.Tick();
+            var wolves = f.players.Where(p => f.rules.Project(p.PlayerId).Role == GameRole.Wolf).ToArray();
+            var village = f.players.Where(p => f.rules.Project(p.PlayerId).Role == GameRole.Villager).ToArray();
+            var captain = village[0].PlayerId;
+            Choose(f, f.players[0].PlayerId, captain, 2);
+            f.clock.NowSeconds = 328; f.rules.Tick();
+            Choose(f, village[1].PlayerId, wolves[0].PlayerId, 2);
+            Choose(f, village[2].PlayerId, village[3].PlayerId, 2);
+            f.clock.NowSeconds = 508; f.rules.Tick();
+            Assert.That(f.rules.State.Phase, Is.EqualTo(GamePhase.CaptainTieBreak));
+            var participants = (System.Collections.IEnumerable)typeof(GameState).GetProperty("Participants",
+                BindingFlags.Instance | BindingFlags.NonPublic).GetValue(f.rules.State);
+            foreach (var person in participants)
+            {
+                var id = (Guid)person.GetType().GetField("Id").GetValue(person);
+                if (id != captain && id != wolves[0].PlayerId)
+                    person.GetType().GetField("Alive").SetValue(person, false);
+            }
+            f.rules.Disconnect(captain);
+            var view = f.rules.Project(wolves[0].PlayerId);
+            Assert.That(view.Phase, Is.EqualTo(GamePhase.Result));
+            Assert.That(view.Outcome, Is.EqualTo(GameOutcome.Draw));
+            Assert.That(view.SurvivorIds, Is.Empty);
         }
 
         [Test]

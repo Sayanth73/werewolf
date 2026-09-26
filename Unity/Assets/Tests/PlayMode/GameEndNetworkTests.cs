@@ -178,6 +178,7 @@ namespace Werewolf.Game.Tests
                     while (host.LocalGameView?.Phase != GamePhase.Result && DateTime.UtcNow < deadline)
                     { host.Pump(); foreach (var guest in guests) guest.Pump(); yield return null; }
                     Assert.That(host.LocalGameView.Phase, Is.EqualTo(GamePhase.Result));
+                    Assert.That(host.TrySendGaze(14f, 0f), Is.False);
                     Assert.That(host.LocalGameView.Seats.Count(s => !s.Connected), Is.EqualTo(losers.Length));
                     var returnMethod = typeof(LobbySession).GetMethod("TryReturnToLobby");
                     Assert.That(returnMethod, Is.Not.Null, "Host must explicitly return to lobby over the same TLS session");
