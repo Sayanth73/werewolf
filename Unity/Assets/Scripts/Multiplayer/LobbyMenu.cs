@@ -214,7 +214,7 @@ namespace Werewolf.Multiplayer
             if (!LobbyProtocol.TryNormalizeNickname(nickname, out _))
             { fieldError = "Saisissez un pseudo de 1 à 24 caractères, sans caractères de contrôle."; Refresh(); return false; }
             if (!int.TryParse(port, out var parsedPort) || parsedPort < 1 || parsedPort > 65535 ||
-                !LobbyInvitation.IsValidEndpoint(address))
+                !LobbyInvitation.IsRoutableDestination(address))
             { fieldError = "Vérifiez l'adresse annoncée et le port TCP."; advanced = true; Refresh(); return false; }
             fieldError = ""; opening = true; pendingHost = true; operation++; operationToken = new CancellationTokenSource();
             Show(Screen.Attente); _ = OpenAsync(operation, parsedPort, operationToken.Token); return true;
@@ -290,7 +290,7 @@ namespace Werewolf.Multiplayer
         public void SetEvidenceRedaction(bool enabled)
         {
             redacted = enabled;
-            if (invitationValue != null) invitationValue.text = enabled ? "[invitation masquée]" : Session?.HostInvitation ?? "";
+            if (invitationValue != null) invitationValue.text = enabled ? "[invitation masquée]" : InvitationPreview(Session?.HostInvitation);
             if (invitationField != null)
             {
                 invitationField.contentType = enabled ? InputField.ContentType.Password : InputField.ContentType.Standard;
@@ -335,7 +335,7 @@ namespace Werewolf.Multiplayer
                     Button("Accessibilité", ShowAccessibility);
                     break;
                 case Screen.Création:
-                    Input("Votre pseudo", nickname, SetNickname, 24);
+                    Input("Votre pseudo", nickname, SetNickname, 96);
                     Label("1 à 24 caractères", 14, Muted, 32);
                     Button("Connexion avancée", () => { advanced = !advanced; Refresh(); });
                     if (advanced)
@@ -351,7 +351,7 @@ namespace Werewolf.Multiplayer
                     ErrorLabel(); Button("Créer le salon", () => BeginHost(), true); Button("Retour", () => Show(Screen.Accueil));
                     break;
                 case Screen.Rejoindre:
-                    Input("Votre pseudo", nickname, SetNickname, 24);
+                    Input("Votre pseudo", nickname, SetNickname, 96);
                     Label("1 à 24 caractères", 14, Muted, 32);
                     invitationField = Input("Code ou invitation", invitation, SetInvitation, 2048, true);
                     if (redacted) { invitationField.contentType = InputField.ContentType.Password; invitationField.ForceLabelUpdate(); }
@@ -485,13 +485,15 @@ namespace Werewolf.Multiplayer
             if (Session.HostInvitation != null)
             {
                 Label("Invitation", 20, Ivory, 40, true);
-                invitationValue = Label(redacted ? "[invitation masquée]" : Session.HostInvitation, 14, Muted, 75);
+                invitationValue = Label(redacted ? "[invitation masquée]" : InvitationPreview(Session.HostInvitation), 14, Muted, 75);
                 Button("Copier l'invitation", CopyInvitation, true);
                 Label("Partagez-la seulement avec vos invités.", 14, Muted, 40);
             }
             var launch = Button("Lancer la partie", () => { }); launch.interactable = false;
             Label("La partie sera disponible dans la prochaine étape.", 14, Muted, 42);
         }
+        public static string InvitationPreview(string code)
+        { return string.IsNullOrEmpty(code) ? "" : "Code prêt à copier (" + code.Length + " caractères)"; }
         void BuildAccessibility()
         {
             Button("Mouvement réduit : " + (preferences.ReduceMotion ? "Oui" : "Non"),

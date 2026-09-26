@@ -15,6 +15,34 @@ namespace Werewolf.Multiplayer.Tests
 {
     public sealed class LobbyMenuTests
     {
+        [Test]
+        public void AdvertisedDestinationAndLongCodeStaySafe()
+        {
+            foreach (var invalid in new[] { "0.0.0.0", "::", "255.255.255.255", "224.0.0.1", "ff02::1" })
+                Assert.IsFalse(LobbyInvitation.IsRoutableDestination(invalid), invalid);
+            Assert.IsTrue(LobbyInvitation.IsRoutableDestination("127.0.0.1"));
+            Assert.IsTrue(LobbyInvitation.IsRoutableDestination("192.168.1.10"));
+            var synthetic = "WW1" + new string('x', 500);
+            var preview = LobbyMenu.InvitationPreview(synthetic);
+            Assert.Less(preview.Length, 60);
+            Assert.IsFalse(preview.Contains("WW1"));
+        }
+
+        [UnityTest]
+        public IEnumerator NicknameFieldAcceptsValidUnicodeGraphemes()
+        {
+            SceneManager.LoadScene("Campfire"); yield return null;
+            var bootstrap = UnityEngine.Object.FindFirstObjectByType<MultiplayerBootstrap>();
+            bootstrap.StartMultiplayer(); yield return null;
+            var menu = bootstrap.Menu;
+            menu.TryOpenCreate();
+            var name = string.Concat(System.Linq.Enumerable.Repeat("🐺", 13));
+            Assert.IsTrue(LobbyProtocol.TryNormalizeNickname(name, out _));
+            var field = System.Array.Find(menu.GetComponentsInChildren<InputField>(), input => input.gameObject.name == "Votre pseudo");
+            Assert.IsNotNull(field);
+            field.text = name;
+            Assert.AreEqual(name, field.text);
+        }
         [UnityTest]
         public IEnumerator CampfireOffersRealLobbyControls()
         {

@@ -71,6 +71,7 @@ namespace Werewolf.Multiplayer
                 if (State != LobbyState.Idle && State != LobbyState.Failed) throw new InvalidOperationException("Already active");
                 CloseCore(); State = LobbyState.Opening; Error = LobbyError.None;
                 if (options == null || !LobbyProtocol.TryNormalizeNickname(options.Nickname, out var name) ||
+                    !LobbyInvitation.IsRoutableDestination(options.AdvertisedEndpoint) ||
                     options.BindPort < 0 || options.BindPort > 65535) { Fail(LobbyError.CodeInvalid); return; }
                 // Key generation can take seconds on Mono; keep the menu responsive.
                 certificate = await Task.Run(() => SessionCertificate.Create(), token);
