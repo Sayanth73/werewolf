@@ -17,6 +17,50 @@ namespace Werewolf.Multiplayer.Tests
     public sealed class LobbyTransportTests
     {
         [UnityTest]
+        public IEnumerator SaturatedVoiceDropsWithoutConsumingReliableBudgetOrTlsSequence()
+        {
+            var host = new LobbySession(); var guest = new LobbySession();
+            var opening = host.HostAsync(new HostOptions { Nickname = "Host", BindPort = 0,
+                AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
+            while (!opening.IsCompleted) yield return null;
+            if (opening.IsFaulted) throw opening.Exception;
+            try
+            {
+                var joining = guest.JoinAsync(host.HostInvitation, "Guest", CancellationToken.None);
+                var until = DateTime.UtcNow.AddSeconds(10);
+                while (!joining.IsCompleted && DateTime.UtcNow < until) { host.Pump(); yield return null; }
+                Assert.That(guest.State, Is.EqualTo(LobbyState.Joined));
+                var peer = (TlsPeer)typeof(LobbySession).GetField("upstream", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(guest);
+                var writer = (SemaphoreSlim)typeof(TlsPeer).GetField("writer", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(peer);
+                var sequence = (int)typeof(TlsPeer).GetField("sendSequence", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(peer);
+                writer.Wait();
+                Task reliable;
+                try
+                {
+                    for (int s = 0; s < 12; s++)
+                    {
+                        var author = Guid.NewGuid();
+                        for (int i = 0; i < 10; i++)
+                            Assert.That(peer.TryQueueVoice(FrameType.VoiceIntent,
+                                VoiceWire.WriteIntent(1, (uint)(i + 1), new byte[VoiceWire.BlockBytes]),
+                                () => false, author, 1), Is.True);
+                    }
+                    Assert.That(peer.PendingVoiceCount, Is.LessThanOrEqualTo(44));
+                    reliable = peer.SendAsync(FrameType.Ping, Array.Empty<byte>(), CancellationToken.None);
+                }
+                finally { writer.Release(); }
+                until = DateTime.UtcNow.AddSeconds(3);
+                while ((!reliable.IsCompleted || peer.PendingVoiceCount != 0) && DateTime.UtcNow < until)
+                { host.Pump(); guest.Pump(); yield return null; }
+                if (reliable.IsFaulted) throw reliable.Exception;
+                Assert.That(peer.PendingVoiceCount, Is.Zero);
+                Assert.That((int)typeof(TlsPeer).GetField("sendSequence", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(peer),
+                    Is.EqualTo(sequence + 1), "Discarded audio must not allocate TLS sequence numbers");
+                Assert.That(guest.State, Is.EqualTo(LobbyState.Joined));
+            }
+            finally { guest.Dispose(); host.Dispose(); }
+        }
+        [UnityTest]
         public IEnumerator ReliableCommandPrecedesQueuedVoiceWithoutTlsSequenceHole()
         {
             var host = new LobbySession(); var guest = new LobbySession();
