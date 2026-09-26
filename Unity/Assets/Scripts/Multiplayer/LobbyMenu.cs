@@ -1527,7 +1527,9 @@ namespace Werewolf.Multiplayer
             UiStyle.Text(label, Mathf.RoundToInt(16 * preferences.TextScale), primary,
                 TextAnchor.MiddleLeft, destructive ? ErrorColor : unavailable ? Muted :
                     primary ? Charcoal : Ivory);
-            if (button.IsInteractable())
+            // Register locally enabled controls even while the parent menu is fading in
+            // or consuming its opening gesture. MoveFocus checks the live group later.
+            if (button.interactable)
             { focusOrder.Add(button); if (initialFocus == null) initialFocus = button; }
             return button;
         }

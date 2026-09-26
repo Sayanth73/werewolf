@@ -1046,9 +1046,18 @@ namespace Werewolf.Multiplayer
                 !HasVisibleText(menu, "Passer ce tour"))
                 throw new InvalidOperationException("Witch choice controls unavailable");
             report.witchMenu = true;
+            void ScrollChoice(float position)
+            {
+                var scroll = menu.GetComponentInChildren<UnityEngine.UI.ScrollRect>();
+                if (scroll != null) scroll.verticalNormalizedPosition = position;
+            }
+            ScrollChoice(1f);
             await Capture(menu, "witch-choice-100.png");
             menu.Preferences.SetTextScale(1.5f);
-            await Capture(menu, "witch-choice-150.png");
+            ScrollChoice(1f);
+            await Capture(menu, "witch-choice-150-top.png");
+            ScrollChoice(0f);
+            await Capture(menu, "witch-choice-150-bottom.png");
             menu.Preferences.SetTextScale(1f);
             var initialRevision = session.LocalGameView.Revision;
             var initialCommand = session.LastGameResult?.CommandId;
@@ -1088,7 +1097,19 @@ namespace Werewolf.Multiplayer
                     session.LocalGameView.Witch?.CanAct != true)
                     throw new InvalidOperationException("Witch Escape consumed a resource");
                 report.witchEscapeFree = true;
+                report.stage = "witch-rechoose-menu";
+                await Wait(() => menu.GetComponentInChildren<UnityEngine.CanvasGroup>(true)?.interactable == true, 5);
+                ScrollChoice(1f);
+                await Capture(menu, "witch-return-100.png");
+                menu.Preferences.SetTextScale(1.5f);
+                ScrollChoice(1f);
+                await Capture(menu, "witch-return-150-top.png");
+                ScrollChoice(0f);
+                await Capture(menu, "witch-return-150-bottom.png");
+                menu.Preferences.SetTextScale(1f);
+                report.stage = "witch-rechoose-focus";
                 await FocusChoice();
+                report.stage = "witch-rechoose-submit";
                 await KeyState(submit);
                 await Wait(() => menu.ScreenName == "Vue" && interaction.SelectedPotion == kind, 5);
                 await KeyState();
