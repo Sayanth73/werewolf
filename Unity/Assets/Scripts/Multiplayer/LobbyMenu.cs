@@ -22,6 +22,7 @@ namespace Werewolf.Multiplayer
         SeatedView view;
         LobbyUiPreferences preferences;
         GameObject canvasObject, panelObject, contentObject;
+        GameObject stickyComposition;
         Transform currentContent;
         CanvasGroup group;
         RectTransform panelRect;
@@ -464,6 +465,9 @@ namespace Werewolf.Multiplayer
         void Rebuild(UiState restore)
         {
             if (contentObject == null || screen == Screen.Vue) return;
+            if (stickyComposition != null)
+            { stickyComposition.SetActive(false); Destroy(stickyComposition); stickyComposition = null; }
+            panelObject.transform.Find("Viewport").GetComponent<RectTransform>().offsetMax = new Vector2(-24, -24);
             foreach (Transform child in contentObject.transform)
             { child.gameObject.SetActive(false); Destroy(child.gameObject); }
             focusOrder.Clear(); initialFocus = null; invitationValue = null; invitationField = null;
@@ -555,6 +559,7 @@ namespace Werewolf.Multiplayer
             var snapshot = Session?.PublicSnapshot;
             if (snapshot == null) return;
             shownRevision = snapshot.Revision;
+            BuildStickyComposition(snapshot);
             var factor = canvasObject.GetComponent<CanvasScaler>().scaleFactor;
             var desktop = UnityEngine.Screen.width / Mathf.Max(.1f, factor) - 48 >= 1100;
             if (desktop)
@@ -594,6 +599,34 @@ namespace Werewolf.Multiplayer
                 Button("Voir autour du feu", () => Show(Screen.Vue));
             }
             BuildChat();
+        }
+        void BuildStickyComposition(LobbySnapshot snapshot)
+        {
+            var height = 170 * preferences.TextScale;
+            stickyComposition = new GameObject("Composition fixe", typeof(RectTransform), typeof(Image),
+                typeof(VerticalLayoutGroup));
+            stickyComposition.transform.SetParent(panelObject.transform, false);
+            var rect = stickyComposition.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0, 1); rect.anchorMax = new Vector2(1, 1);
+            rect.pivot = new Vector2(.5f, 1); rect.offsetMin = new Vector2(24, -24 - height);
+            rect.offsetMax = new Vector2(-24, -24);
+            stickyComposition.GetComponent<Image>().color = Slate;
+            var layout = stickyComposition.GetComponent<VerticalLayoutGroup>();
+            layout.padding = new RectOffset(12, 12, 6, 6); layout.spacing = 4;
+            layout.childControlHeight = true; layout.childControlWidth = true;
+            layout.childForceExpandHeight = false; layout.childForceExpandWidth = true;
+            var previous = currentContent; currentContent = stickyComposition.transform;
+            Label("Composition · " + snapshot.Composition.Total + "/" + snapshot.Players.Count + " joueurs", 20,
+                Ivory, 32, true);
+            Label(string.IsNullOrEmpty(snapshot.CompositionIssue) ? "Prête à lancer" : snapshot.CompositionIssue,
+                15, string.IsNullOrEmpty(snapshot.CompositionIssue) ? Amber : ErrorColor, 56);
+            if (Session.HostInvitation != null)
+                Button(launching ? "Lancement en cours…" : "Lancer la partie", () => TryLaunchGame(),
+                    true, unavailable: launching || !string.IsNullOrEmpty(snapshot.CompositionIssue));
+            else Label("L'hôte choisit la composition et lance la partie.", 15, Muted, 40);
+            currentContent = previous;
+            panelObject.transform.Find("Viewport").GetComponent<RectTransform>().offsetMax =
+                new Vector2(-24, -36 - height);
         }
         void BuildChat()
         {
@@ -688,17 +721,13 @@ namespace Werewolf.Multiplayer
             var snapshot = Session?.PublicSnapshot;
             var count = snapshot?.Players.Count ?? 0;
             var composition = snapshot?.Composition;
-            Label(count + "/12 joueurs présents", 16, Ivory, 36, true);
             if (composition != null)
             {
-                Label("Composition · " + composition.Total + "/" + count, 20, Ivory, 42, true);
                 Label("Villageois " + composition.Villagers + " · Loups-Garous " + composition.Wolves +
                     " · Voyante " + composition.Seers + " · Sorcière " + composition.Witches +
                     " · Petite Fille " + composition.LittleGirls, 15, Muted, 76);
                 Label("Choix : " + (composition.Mode == CompositionMode.Custom ? "Personnalisé" :
                     composition.Mode == CompositionMode.FiveRoles ? "Cinq rôles" : "Villageois et Loups"), 15, Amber, 32);
-                if (!string.IsNullOrEmpty(snapshot.CompositionIssue))
-                    Label(snapshot.CompositionIssue, 15, ErrorColor, 58);
             }
             if (Session.HostInvitation != null)
             {
@@ -712,8 +741,6 @@ namespace Werewolf.Multiplayer
                     CompositionCounter("Sorcière", composition.Witches, 3);
                     CompositionCounter("Petite Fille", composition.LittleGirls, 4);
                 }
-                Button(launching ? "Lancement en cours…" : "Lancer la partie", () => TryLaunchGame(),
-                    true, unavailable: launching || !string.IsNullOrEmpty(snapshot?.CompositionIssue));
                 Label("Invitation", 20, Ivory, 40, true);
                 invitationValue = Label(redacted ? "[invitation masquée]" : InvitationPreview(Session.HostInvitation), 14, Muted, 75);
                 Button("Copier l'invitation", CopyInvitation);
