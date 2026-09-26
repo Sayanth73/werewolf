@@ -15,6 +15,54 @@ namespace Werewolf.Game.Tests
     public sealed class GameEndNetworkTests
     {
         [UnityTest]
+        public IEnumerator ReceivedResultSurvivesLaterHostClosure()
+        {
+            var host = new LobbySession();
+            var opening = host.HostAsync(new HostOptions { Nickname = "Hote", BindPort = 0,
+                AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
+            while (!opening.IsCompleted) yield return null;
+            if (opening.IsFaulted) throw opening.Exception;
+            var guests = new List<LobbySession>();
+            try
+            {
+                for (var i = 0; i < 5; i++)
+                {
+                    var guest = new LobbySession(); guests.Add(guest);
+                    var joining = guest.JoinAsync(host.HostInvitation, "Invite" + i, CancellationToken.None);
+                    var until = DateTime.UtcNow.AddSeconds(10);
+                    while (!joining.IsCompleted && DateTime.UtcNow < until) { host.Pump(); yield return null; }
+                    Assert.That(guest.State, Is.EqualTo(LobbyState.Joined));
+                }
+                Assert.That(host.TryStartGame(Guid.NewGuid()), Is.True);
+                var deadline = DateTime.UtcNow.AddSeconds(10);
+                while (guests.Any(g => g.LocalGameView == null) && DateTime.UtcNow < deadline)
+                { host.Pump(); foreach (var guest in guests) guest.Pump(); yield return null; }
+                var losers = guests.Where(g => g.LocalGameView.Camp != host.LocalGameView.Camp).ToArray();
+                var observer = guests.Except(losers).First();
+                foreach (var loser in losers)
+                {
+                    var leave = loser.LeaveAsync();
+                    while (!leave.IsCompleted) { host.Pump(); yield return null; }
+                }
+                deadline = DateTime.UtcNow.AddSeconds(10);
+                while (observer.LocalGameView?.Phase != GamePhase.Result && DateTime.UtcNow < deadline)
+                { host.Pump(); observer.Pump(); yield return null; }
+                Assert.That(observer.LocalGameView?.Phase, Is.EqualTo(GamePhase.Result));
+                var finalView = observer.LocalGameView;
+                host.Dispose();
+                deadline = DateTime.UtcNow.AddSeconds(10);
+                while (observer.State != LobbyState.Failed && DateTime.UtcNow < deadline)
+                { observer.Pump(); yield return null; }
+                Assert.That(observer.Error, Is.EqualTo(LobbyError.HostClosed));
+                Assert.That(observer.WasGameInterrupted, Is.False);
+                Assert.That(observer.LocalGameView?.GameId, Is.EqualTo(finalView.GameId));
+                Assert.That(observer.LocalGameView?.Outcome, Is.EqualTo(finalView.Outcome));
+                Assert.That(observer.LocalGameView?.WinnerIds, Is.EquivalentTo(finalView.WinnerIds));
+            }
+            finally { foreach (var guest in guests) guest.Dispose(); host.Dispose(); }
+        }
+
+        [UnityTest]
         public IEnumerator TlsHostLossLeavesNoInventedOutcome()
         {
             var host = new LobbySession();

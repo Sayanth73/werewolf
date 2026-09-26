@@ -673,7 +673,8 @@ namespace Werewolf.Multiplayer
         private void Fail(LobbyError error)
         {
             State = LobbyState.Failed; Error = error;
-            if (error == LobbyError.HostClosed && LocalGameView != null)
+            if (error == LobbyError.HostClosed && LocalGameView != null &&
+                LocalGameView.Phase != GamePhase.Result)
             { WasGameInterrupted = true; ResetGameView(); }
         }
         private void CloseCore()
