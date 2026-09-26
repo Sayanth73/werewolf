@@ -41,6 +41,9 @@ namespace Werewolf.Multiplayer
         Text connectionStatus;
         Text chatCountLabel;
         GameChatPanel chatPanel;
+        SceneVoteInteraction sceneVote;
+        int sceneEnteredFrame = -1;
+        bool sceneMouseDown;
         float copyFeedbackUntil;
         bool retryConnection;
         bool launching;
@@ -63,6 +66,10 @@ namespace Werewolf.Multiplayer
         public LobbySession Session => bootstrap != null ? bootstrap.Session : null;
         public string VisibleStatus => status;
         public int VisiblePlayerCount => Session?.PublicSnapshot?.Players?.Count ?? 0;
+        public bool SceneInputAllowed => screen == Screen.Vue && Time.frameCount > sceneEnteredFrame &&
+            view != null && view.InputCaptured && view.CaptureFrame != Time.frameCount &&
+            !(EventSystem.current?.currentSelectedGameObject?.GetComponent<InputField>() is InputField);
+        public void SetSceneVote(SceneVoteInteraction interaction) { sceneVote = interaction; }
 
         public void Initialize(MultiplayerBootstrap owner, SeatedView seated, LobbyUiPreferences local)
         {
@@ -195,6 +202,28 @@ namespace Werewolf.Multiplayer
                     canvasObject.SetActive(false);
             }
             var keyboard = Keyboard.current;
+            var sceneMouse = Mouse.current;
+            var mouseDown = sceneMouse != null && sceneMouse.leftButton.isPressed;
+            var sceneMousePress = mouseDown && !sceneMouseDown;
+            sceneMouseDown = mouseDown;
+            if (screen == Screen.Vue && Session?.LocalGameView?.CanVote == true)
+            {
+                if (SceneInputAllowed)
+                {
+                    if (sceneMousePress) sceneVote?.ActivateFocusedTarget();
+                    if (keyboard != null)
+                    {
+                        if (keyboard.tabKey.wasPressedThisFrame)
+                            sceneVote?.CycleTarget(keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed ? -1 : 1);
+                        if (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame ||
+                            keyboard.spaceKey.wasPressedThisFrame) sceneVote?.ActivateFocusedTarget();
+                        if (keyboard.leftArrowKey.isPressed) view.ApplyLook(new Vector2(-3f, 0));
+                        if (keyboard.rightArrowKey.isPressed) view.ApplyLook(new Vector2(3f, 0));
+                        if (keyboard.upArrowKey.isPressed) view.ApplyLook(new Vector2(0, 3f));
+                        if (keyboard.downArrowKey.isPressed) view.ApplyLook(new Vector2(0, -3f));
+                    }
+                }
+            }
             if (keyboard == null) return;
             if (keyboard.escapeKey.wasPressedThisFrame) Escape();
             if (canvasObject != null && canvasObject.activeSelf && keyboard.tabKey.wasPressedThisFrame)
@@ -260,7 +289,8 @@ namespace Werewolf.Multiplayer
             if (shownGameId != received.GameId)
             { shownGameId = received.GameId; Show(Screen.Carte); }
             else if (phaseChanged && received.Phase == GamePhase.Result) Show(Screen.Partie);
-            else if (phaseChanged && received.CanVote && screen == Screen.Vue) Show(Screen.Partie);
+            else if (phaseChanged && received.Phase == GamePhase.CaptainSuccession &&
+                received.ScenePeriod == ScenePeriod.Night && received.CanVote && screen == Screen.Vue) Show(Screen.Partie);
             else if (screen == Screen.Carte || screen == Screen.Partie) Refresh();
         }
         void OnGameResult(CommandResult result)
@@ -423,6 +453,7 @@ namespace Werewolf.Multiplayer
         void Show(Screen next, UiState restore = null)
         {
             screen = next;
+            if (next == Screen.Vue) sceneEnteredFrame = Time.frameCount;
             if (canvasObject != null && next != Screen.Vue) canvasObject.SetActive(true);
             view?.SetMenuOpen(next != Screen.Vue);
             if (next == Screen.Vue)
@@ -794,7 +825,7 @@ namespace Werewolf.Multiplayer
                 Label("Capitaine : " + DisplayName(game.Seats.First(s => s.PlayerId == game.CaptainId.Value), counts),
                     16, Ivory, 32);
             }
-            if (game.Phase == GamePhase.CaptainSuccession)
+            if (game.Phase == GamePhase.CaptainSuccession && game.ScenePeriod == ScenePeriod.Night)
             {
                 if (game.CanVote)
                 {
@@ -811,6 +842,11 @@ namespace Werewolf.Multiplayer
                 }
                 else Label("Le Capitaine choisit son successeur. Vous attendez la décision.", 16, Muted, 54);
             }
+            else if (game.Phase == GamePhase.CaptainSuccession)
+            {
+                Label(game.CanVote ? "Visez un personnage vivant pour choisir le successeur." :
+                    "Le Capitaine choisit son successeur.", 16, Ivory, 54);
+            }
             else if (game.CanObserveVote)
             {
                 var publicVote = game.Phase == GamePhase.CaptainElection ||
@@ -823,35 +859,12 @@ namespace Werewolf.Multiplayer
                 else Label("Choix reçus : " + game.Ballots.Count + " / " +
                     (game.WolfPartners.Count(p => p.Alive && p.Connected) + (game.CanVote ? 1 : 0)), 16, Muted, 42);
                 if (game.CanVote)
-                {
-                    var own = game.OwnVote;
-                    var duplicates = game.Seats.GroupBy(s => s.Name).ToDictionary(g => g.Key, g => g.Count());
-                    Label(own.HasValue ? "Votre choix confirmé : " +
-                        DisplayName(game.Seats.First(s => s.PlayerId == own.Value), duplicates) :
-                        game.Phase == GamePhase.CaptainTieBreak ? "Choisissez parmi les ex æquo" :
-                        game.Phase == GamePhase.CaptainSuccession ? "Choisissez un successeur vivant" :
-                        "Aucun choix enregistré", 16, Ivory, 32);
-                    if (!string.IsNullOrEmpty(voteFeedback)) Label(voteFeedback, 16, Muted, 36);
-                    foreach (var target in game.EligibleTargets)
-                    {
-                        var seat = game.Seats.First(s => s.PlayerId == target);
-                        var confirmed = own == target;
-                        var id = target;
-                        var name = DisplayName(seat, duplicates);
-                        Button(confirmed ? "Annuler mon choix pour " + name : "Choisir " + name,
-                            () => ChooseVote(confirmed && game.Phase != GamePhase.CaptainTieBreak &&
-                                game.Phase != GamePhase.CaptainSuccession ? (Guid?)null : id),
-                            confirmed && pendingVoteCommand == Guid.Empty,
-                            unavailable: pendingVoteCommand != Guid.Empty);
-                    }
-                    if (game.Phase != GamePhase.CaptainTieBreak && game.Phase != GamePhase.CaptainSuccession)
-                        Label("Choisissez une autre personne pour changer ; choisissez à nouveau pour annuler.",
-                            14, Muted, 40);
-                }
+                    Label("Visez un personnage et cliquez pour choisir ; cliquez encore pour annuler.",
+                        16, Ivory, 58);
                 else if (publicVote) Label("Vous observez ce vote", 16, Muted, 36);
-                if (publicVote && game.Ballots.Count > 0)
+                if (game.Ballots.Count > 0)
                 {
-                    Label("Bulletins publics", 16, Ivory, 32, true);
+                    Label(publicVote ? "Bulletins publics" : "Choix de la meute", 16, Ivory, 32, true);
                     var duplicateNames = game.Seats.GroupBy(s => s.Name).ToDictionary(g => g.Key, g => g.Count());
                     foreach (var ballot in game.Ballots)
                     {

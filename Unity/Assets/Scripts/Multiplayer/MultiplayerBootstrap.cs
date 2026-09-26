@@ -18,11 +18,13 @@ namespace Werewolf.Multiplayer
         LobbyMenu menu;
         LobbyScenePresenter presenter;
         GamePresenter gamePresenter;
+        SceneVoteInteraction sceneVote;
         GameObject ownedEvents;
         bool started;
         public LobbySession Session => session;
         public LobbyMenu Menu => menu;
         public GamePresenter GamePresenter => gamePresenter;
+        public SceneVoteInteraction SceneVote => sceneVote;
         public void Configure(PreviewControls controls, SeatedView view, SeatRing ring)
         { preview = controls; seatedView = view; seatRing = ring; }
 
@@ -71,6 +73,9 @@ namespace Werewolf.Multiplayer
                 Environment.GetCommandLineArgs().Contains("--qa-game")));
             gamePresenter = gameObject.AddComponent<GamePresenter>();
             gamePresenter.Initialize(session, menu.Preferences);
+            sceneVote = gameObject.AddComponent<SceneVoteInteraction>();
+            sceneVote.Initialize(session, seatRing, seatedView, menu, menu.Preferences);
+            menu.SetSceneVote(sceneVote);
         }
         void Update() { session?.Pump(); }
         async void OnDestroy() { await Shutdown(); }

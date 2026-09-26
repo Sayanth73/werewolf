@@ -18,11 +18,21 @@ namespace Werewolf.Phase01
         private bool menuOpen;
         private bool focused = true;
         private bool suppressNextLook;
+        private bool sceneTargeting;
 
         public float Yaw { get; private set; }
         public float Pitch { get; private set; }
         public Transform SeatAnchor => seatAnchor;
         public bool InputCaptured => inputCaptured;
+        public int CaptureFrame { get; private set; } = -1;
+        public Transform CameraTransform => cameraTransform;
+
+        public void SetSceneTargeting(bool enabled)
+        {
+            sceneTargeting = enabled;
+            if (!enabled && Pitch > maxPitch)
+                suppressNextLook = true; // Keep the current angle until the next deliberate gesture.
+        }
 
         public void Configure(Transform seat, Transform camera, InputActionAsset actions)
         {
@@ -93,7 +103,8 @@ namespace Werewolf.Phase01
         {
             if (!float.IsFinite(yaw) || !float.IsFinite(pitch)) return false;
             Yaw = yaw;
-            Pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
+            var ceiling = sceneTargeting ? 75f : Mathf.Max(maxPitch, Pitch);
+            Pitch = Mathf.Clamp(pitch, minPitch, ceiling);
             transform.localRotation = Quaternion.Euler(0f, Mathf.Repeat(Yaw, 360f), 0f);
             if (cameraTransform != null)
                 cameraTransform.localRotation = Quaternion.Euler(Pitch, 0f, 0f);
@@ -104,7 +115,7 @@ namespace Werewolf.Phase01
         {
             var wasCaptured = inputCaptured;
             inputCaptured = captured && !menuOpen && focused;
-            if (inputCaptured && !wasCaptured) suppressNextLook = true;
+            if (inputCaptured && !wasCaptured) { suppressNextLook = true; CaptureFrame = Time.frameCount; }
             Cursor.lockState = inputCaptured ? CursorLockMode.Locked : CursorLockMode.None;
             Cursor.visible = !inputCaptured;
         }
