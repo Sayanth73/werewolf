@@ -1,7 +1,7 @@
 ---
 phase: 4
 slug: jouer-avec-les-cinq-r-les-et-leurs-permissions
-status: approved
+status: revised_pending_check
 reviewed_at: 2026-09-26
 shadcn_initialized: false
 preset: none
@@ -12,11 +12,15 @@ created: 2026-09-26
 
 > Extension ciblée de [03-UI-SPEC.md](../03-terminer-une-premi-re-partie-villageois-et-loups-garous/03-UI-SPEC.md). Tous ses écrans, votes, résultats, délais publics et règles d’accessibilité restent applicables. Choix de l’agent dans la délégation du 26 septembre 2026 ; aucune validation artistique personnelle ou preuve Player n’est présumée. Le skill obligatoire [apple-design](/Users/sayanth/.agents/skills/apple-design/SKILL.md) s’applique à la conception, à l’implémentation et à la revue, adapté à Unity UGUI et au clavier/souris Mac/Windows.
 
+## Mise à jour du ciblage — 03-07
+
+La décision du créateur dans DECISION-VOTE-DANS-LA-SCENE et le contrat03-VOTE-SCENE-PATTERNS prévalent : aucun scrutin par fiche/liste, Voyante par visée/clic, potion de mort par visée puis confirmation privée. Les boutons de choix de potion, confirmation, carte et résultat restent des contrôles de menu ; ils ne sélectionnent pas les personnages par liste. La succession nocturne conserve son sélecteur exceptionnel pour l’ancien Capitaine sans révéler d’avatar. Les règles, consommations, durées et permissions de04-CONTEXT restent inchangées. Les anciens six PASS de contrôle ci-dessous sont historiques ; ce delta attend son contrôle indépendant et ses preuves neuves, sans approbation artistique présumée.
+
 ## Design System
 
 | Property | Value |
 |---|---|
-| Tool | Unity 6000.3 UGUI/Input System de phases 2–3 ; réutiliser panneau d’action, liste de cibles, carte, chat et composition |
+| Tool | Unity 6000.3 UGUI/Input System de phases 2–3 ; réutiliser ciblage de scène03-07, contrôles de pouvoir, carte, chat et composition |
 | Preset | Non applicable : projet Unity, pas de shadcn |
 | Component library | UGUI natif et composants projet |
 | Icon library | Aucune ; libellés lisibles sans symbole |
@@ -38,7 +42,7 @@ Même échelle UGUI `CanvasScaler` à 1280 × 720 que phases 2–3.
 | 2xl | 48 px | Zones principales |
 | 3xl | 64 px | Marge externe normale |
 
-Exceptions héritées : cible cliquable/focus au moins 44 × 44 px, bouton primaire haut de 52 px, focus 2 px ou 3 px en contraste renforcé, gouttière minimale 24 px. Composition et cibles défilent si nécessaire ; le total et le motif d’invalidité restent visibles hors de la liste. Panneau d’action au plus 560 px de large ; les boutons de potion, « Passer » et l’état du délai restent lisibles à 150 % de texte.
+Exceptions héritées : cible cliquable/focus au moins 44 × 44 px, bouton primaire haut de 52 px, focus 2 px ou 3 px en contraste renforcé, gouttière minimale 24 px. La composition défile si nécessaire ; son total et son motif d’invalidité restent visibles hors de la liste. Les cibles sont les personnages dans la scène, sans liste de sélection ; leurs marqueurs compacts suivent les bornes12 joueurs/150 % de03-VOTE-SCENE-PATTERNS. Panneau d’action au plus 560 px de large ; les boutons de potion, « Passer » et l’état du délai restent lisibles à 150 % de texte.
 
 ## Typography
 
@@ -78,7 +82,7 @@ Tous les textes sont en français. Aucun texte ne suppose qu’un clic local a c
 | Composition invalide | « Ajustez la composition : {motif}. » ; selon le cas « Le total doit être égal aux {n} joueurs connectés. », « Il faut au moins un Loup-Garou et un membre du Village. » ou « Une seule Voyante, Sorcière ou Petite Fille au maximum. » |
 | Variation d’effectif | Preset : « Composition ajustée pour {n} joueurs. » ; personnalisée : « Le groupe a changé. Vérifiez la composition avant de lancer. » |
 | Carte Voyante | « Chaque nuit, découvrez le rôle d’un autre joueur vivant. Un seul choix par nuit. » |
-| Voyante | « Choisissez un autre joueur vivant » ; « Révélation en cours… » ; « Rôle de {nom} : {rôle} » ; « Dernière consultation — Nuit {n} » ; sans choix « Vous n’avez consulté personne cette nuit. » |
+| Voyante | « Visez un autre joueur vivant et cliquez pour consulter son rôle » ; « Révélation en cours… » ; « Rôle de {nom} : {rôle} » ; « Dernière consultation — Nuit {n} » ; sans choix « Vous n’avez consulté personne cette nuit. » |
 | Carte Sorcière | « Vous avez une potion de vie et une potion de mort pour la partie. Utilisez au plus une potion par nuit, ou passez. » |
 | Ressources Sorcière | « Potion de vie : {disponible/utilisée} » ; « Potion de mort : {disponible/utilisée} » ; « Victime des loups : {nom/aucune} » |
 | Actions Sorcière | « Sauver {nom} » ; « Choisir une cible pour la potion de mort » ; « Passer ce tour » |
@@ -86,7 +90,7 @@ Tous les textes sont en français. Aucun texte ne suppose qu’un clic local a c
 | Confirmation mort | « Utiliser la potion de mort contre {nom} ? Vous n’en aurez plus après validation. » ; « Confirmer la cible » / « Revenir aux choix » |
 | Validation Sorcière | « Action en cours de validation… » puis « {potion} utilisée » uniquement après accusé/snapshot ; afficher les ressources confirmées par l’hôte |
 | Refus de pouvoir — tour clos | Voyante/Sorcière : « Ce tour est terminé. Attendez la prochaine nuit. » ; fermer les choix devenus interdits ; conserver résultat et ressources confirmés, sans inviter à réessayer ce tour |
-| Refus de pouvoir — cible invalide | Voyante/Sorcière, si le tour reste ouvert : « Cette cible n’est plus disponible. Choisissez un autre joueur. » ; revenir à la liste actualisée ; aucune consommation ou révélation locale |
+| Refus de pouvoir — cible invalide | Voyante/Sorcière, si le tour reste ouvert : « Cette cible n’est plus disponible. Choisissez un autre joueur. » ; revenir au ciblage de scène avec les droits actualisés ; aucune consommation ou révélation locale |
 | Refus Sorcière — cible déjà condamnée | « Cette potion ne peut pas agir sur cette cible. Choisissez un autre joueur ou passez ce tour. » ; ressource inchangée seulement si confirmé par l’hôte |
 | Refus Sorcière — ressource indisponible | « Cette potion n’est plus disponible. Consultez vos ressources restantes. » ; actualiser les actions depuis la projection reçue |
 | Vie indisponible | « Aucune victime des loups à sauver cette nuit. » ; la commande Sauver est absente ou désactivée avec ce motif |
@@ -102,13 +106,13 @@ La Voyante ne voit son résultat que dans son panneau personnel, après réponse
 | Salon / hôte | Deux presets calculés sur 6–12 connectés : « Villageois et Loups » conserve 2 loups pour 6–8 et 3 pour 9–12 ; « Cinq rôles » ajoute 1 Voyante, 1 Sorcière, 1 Petite Fille, le reste Villageois. L’édition « Personnalisée » permet 0 ou 1 de chaque rôle spécial, au moins 1 loup et 1 Village au total ; Villageois/Loups ajustables. Afficher cinq compteurs, total et motif exact ; le CTA reste indisponible tant que l’autorité juge la composition invalide. |
 | Arrivée / départ au salon | Un preset suit le nouvel effectif et l’annonce ; une personnalisation reste intacte et indique à corriger. Ne jamais modifier silencieusement une composition personnalisée. Options figées au lancement. L’invité voit la composition publique, sans édition ni lancement. |
 | Chronologie | Barre publique de phase 3 ; tours présents dans l’ordre Voyante 15 s maximum → Loups 30 s maximum → Sorcière 30 s maximum, transitions de 3 s avant chaque tour et après le dernier vers l'aube. Un succès Voyante, une potion ou « Passer » ferme immédiatement le tour individuel avant la transition. Rôle absent/mort sauté ; Villageois/Petite Fille sans tour individuel. Le client n’ouvre une commande que si sa projection l’autorise, indépendamment de son compte à rebours local. |
-| Voyante | Liste des autres vivants seulement. Sélection unique par nuit ; montrer un état d’envoi, puis le rôle de la cible seulement après confirmation autoritaire. Après succès et fermeture du tour, le dernier résultat reste consultable dans un panneau personnel en lecture seule ; Échap le ferme, « Voir le résultat » le rouvre pour elle, même après sa mort. Indiquer sa nuit d'origine pour distinguer une ancienne consultation d'une nouvelle. Une consultation suivante remplace ce résultat ; le retour au salon le purge. Expiration sans choix ne crée aucun résultat, et un résultat ancien n'est jamais présenté comme celui de la nuit expirée. |
-| Sorcière | Afficher les deux ressources depuis l’autorité et l’unique victime loup reçue, même si la potion de vie a déjà servi. Son tour existe aussi après épuisement des deux potions, avec « Passer » et l'expiration disponibles. « Sauver » exige une vraie attaque et la ressource disponible ; « Mort » propose tout vivant, soi compris. Le premier clic ouvre une confirmation privée avec cible et potion exactes. « Revenir aux choix » ou Échap annule cette préparation sans commande ni coût. Après confirmation, état envoi ; consommation, mort programmée et fermeture du tour uniquement après accusé/snapshot. « Passer ce tour » ferme aussi le tour après confirmation, sans consommation. |
+| Voyante | Viser un autre vivant admissible et visible, puis cliquer dans la scène avec le resolveur03-07 ; navigation clavier identique, sans liste de noms. Sélection unique par nuit ; montrer un état d’envoi, puis le rôle de la cible seulement après confirmation autoritaire. Après succès et fermeture du tour, le dernier résultat reste consultable dans un panneau personnel en lecture seule ; Échap le ferme, « Voir le résultat » le rouvre pour elle, même après sa mort. Indiquer sa nuit d'origine pour distinguer une ancienne consultation d'une nouvelle. Une consultation suivante remplace ce résultat ; le retour au salon le purge. Expiration sans choix ne crée aucun résultat, et un résultat ancien n'est jamais présenté comme celui de la nuit expirée. |
+| Sorcière | Afficher les deux ressources depuis l’autorité et l’unique victime loup reçue, même si la potion de vie a déjà servi. Son tour existe aussi après épuisement des deux potions, avec « Passer » et l'expiration disponibles. « Sauver » exige une vraie attaque et la ressource disponible ; « Mort » ouvre la visée de scène de tout vivant admissible, soi compris selon la projection. Le clic sur le personnage ouvre ensuite une confirmation privée avec cible et potion exactes ; aucun envoi de pouvoir à ce clic de préparation. « Sauver » utilise directement l’unique victime reçue pour sa confirmation. « Revenir aux choix » ou Échap annule cette préparation sans commande ni coût. Après confirmation, état envoi ; consommation, mort programmée et fermeture du tour uniquement après accusé/snapshot. « Passer ce tour » ferme aussi le tour après confirmation, sans consommation. |
 | Refus Sorcière | Si cible devenue interdite, déjà condamnée, tour expiré ou commande rejetée, conserver les ressources selon snapshot, fermer la confirmation devenue caduque et expliquer le refus. Si le tour reste ouvert, permettre un autre choix. Un envoi répété avec le même identifiant ne crée ni deuxième effet ni nouvelle potion ; une intention nouvelle reçoit un nouvel identifiant. Aucun état local ne prétend que deux potions ont été utilisées la même nuit. |
 | Petite Fille | « Murmures » visible seulement pendant droit de lecture ; messages anonymes « Murmure {n} » et texte, sans vrai pseudo, siège, identifiant, vote, cible, compte, saisie ou annonce privée. Aucun champ d’écriture ni activation Entrée. Après fin du tour/mort, plus de nouveaux messages ; historique déjà autorisé peut rester consultable dans une vue personnelle, sans rattrapage brut de la meute. |
 | Vue nocturne | Tous masquent immédiatement les autres à l’entrée de nuit. Pendant leur propre tour, Voyante et Sorcière voient tous les vivants ; loups vivants voient tous les vivants pendant leur tour ; Petite Fille et morts restent visuellement endormis. Masquer réellement avatars et indicateurs non autorisés et ne pas transmettre leurs regards. À chaque changement de droit, purger regards en attente ; reprendre sur l’état courant autorisé sans rejouer une orientation de sélection. |
 
-**Focus et accès.** Une seule instance `EventSystem`/`InputSystemUIInputModule`. Tab/Maj+Tab parcourent uniquement contrôles visibles et autorisés ; Entrée/Espace activent ; Échap revient du dialogue de potion au choix, puis ferme le panneau supérieur. Après fermeture, restaurer le focus au déclencheur si encore autorisé, sinon au premier contrôle permis. Les zones de saisie ne pilotent ni caméra ni action. Menu ouvert : aucun clic sur la scène ou cible cachée. Garder mouvement réduit, contraste renforcé et taille 100/125/150 % de phase 2 ; transitions de panneau 160 ms interruptibles, 80 ms ou instantanées en mouvement réduit.
+**Focus et accès.** Une seule instance `EventSystem`/`InputSystemUIInputModule`. Dans un menu, Tab/Maj+Tab parcourent uniquement ses contrôles visibles et autorisés ; Entrée/Espace activent. Dans la scène de ciblage, Tab/Maj+Tab parcourt les personnages admissibles visibles dans le champ, les flèches orientent la caméra sans translation, Entrée/Espace active la cible ; le mouvement souris reprend la visée centrale. LobbyMenu reste le seul propriétaire d’activation, SceneVoteInteraction est réutilisé avec un seul mode de pouvoir ou de vote actif ; Échap revient du dialogue de potion au choix, puis ferme le panneau supérieur. Après fermeture, restaurer le focus au déclencheur si encore autorisé, sinon au premier contrôle permis. Les zones de saisie ne pilotent ni caméra ni action. Menu ouvert : aucun clic sur la scène ou cible cachée. Garder mouvement réduit, contraste renforcé et taille 100/125/150 % de phase 2 ; transitions de panneau 160 ms interruptibles, 80 ms ou instantanées en mouvement réduit.
 
 **Confidentialité.** Les annonces publiques peuvent nommer le tour appelé, jamais l’identité active. Petite Fille reçoit des messages anonymisés côté hôte ; la présentation « Murmure {n} » ne dérive ni du siège ni de l’ordre d’arrivée. Aucun effet de sélection, son, mouvement de tête/bras, marqueur de cible ou notification ne fuit vers un dormeur. Permission appliquée avant le fondu jour/nuit provisoire de 3 s ; le fondu n’allonge pas le tour. Vérifier octets/DTO des projections Voyante, Loup, Sorcière, Petite Fille, Villageois et mort, notamment avant/après transition et mort. Masquer seulement l’UI ne remplit pas ce contrat.
 
@@ -139,4 +143,4 @@ Les APIs et composants réels seront mappés après livraison de la phase 3. Ce 
 - [x] Dimension 5 Spacing: PASS
 - [x] Dimension 6 Registry Safety: PASS
 
-**Approval:** approved — contrôle technique gsd-ui-checker, sans validation artistique personnelle du créateur.
+**Approval historique :** approved — contrôle technique gsd-ui-checker du contrat antérieur. **Delta ciblage03-07 : contrôle à refaire** ; aucune validation artistique personnelle du créateur.
