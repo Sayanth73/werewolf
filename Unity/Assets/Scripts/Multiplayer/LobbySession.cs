@@ -56,6 +56,11 @@ namespace Werewolf.Multiplayer
         public LobbyState State { get; private set; } = LobbyState.Idle;
         public LobbyError Error { get; private set; } = LobbyError.None;
         public Guid LocalPlayerId { get; private set; }
+        public Guid SessionId => lobbyId;
+        public Werewolf.Game.GameView LocalGameView { get; private set; }
+        public event Action<Werewolf.Game.GameView> GameViewChanged;
+        public bool TryStartGame(Guid commandId) => false;
+        public bool TryGameCommand(Werewolf.Game.GameCommand command) => false;
         public LobbySnapshot PublicSnapshot { get; private set; }
         public string HostInvitation { get; private set; }
         public string CertificateBackend { get; private set; }
