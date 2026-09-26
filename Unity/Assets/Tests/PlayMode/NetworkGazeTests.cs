@@ -83,9 +83,17 @@ namespace Werewolf.Multiplayer.Tests
                 var target = ring.Seats[1].Avatar.GetComponent<ExternalGaze>();
                 target.GetComponentInChildren<Animator>().enabled = false;
                 var head = Array.Find(target.GetComponentsInChildren<Transform>(), t => t.name == "Head");
-                var other = ring.Seats[0].Avatar.transform.rotation;
+                var otherAvatar = ring.Seats[0].Avatar;
+                otherAvatar.GetComponentInChildren<Animator>().enabled = false;
+                var otherBones = otherAvatar.GetComponentsInChildren<Transform>();
+                var otherHead = Array.Find(otherBones, t => t.name == "Head");
+                var otherNeck = Array.Find(otherBones, t => t.name == "Neck");
+                Assert.IsNotNull(otherHead);
+                Assert.IsNotNull(otherNeck);
                 yield return null;
                 var rest = head.localRotation;
+                var otherHeadRest = otherHead.localRotation;
+                var otherNeckRest = otherNeck.localRotation;
                 Guid deliveredId = Guid.Empty;
                 host.GazeReceived += sample => { if (sample.PlayerId == guest.LocalPlayerId) deliveredId = sample.PlayerId; };
                 Assert.IsTrue(guest.TrySendGaze(60f, 15f));
@@ -97,7 +105,8 @@ namespace Werewolf.Multiplayer.Tests
                 yield return new WaitForSecondsRealtime(.15f);
                 Assert.Greater(Quaternion.Angle(rest, head.localRotation), 10f);
                 Assert.Less(Quaternion.Angle(rest, head.localRotation), 55f);
-                Assert.AreEqual(other, ring.Seats[0].Avatar.transform.rotation);
+                Assert.Less(Quaternion.Angle(otherHeadRest, otherHead.localRotation), .1f);
+                Assert.Less(Quaternion.Angle(otherNeckRest, otherNeck.localRotation), .1f);
                 Guid projectedId = Guid.Empty;
                 guest.GazeReceived += sample => projectedId = sample.PlayerId;
                 presenter.enabled = false;
