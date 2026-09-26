@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace Werewolf.Game
 {
-    public enum GameVoteKind : byte { Wolves = 1 }
+    public enum GameVoteKind : byte { Wolves = 1, Election = 2, Village = 3 }
     public sealed class GameBallot
     {
         public Guid VoterId { get; }
@@ -19,9 +19,10 @@ namespace Werewolf.Game
         public HashSet<Guid> EligibleTargets { get; }
         public Dictionary<Guid, Guid> Ballots { get; } = new Dictionary<Guid, Guid>();
         public double Deadline { get; private set; }
+        readonly double finalWindow;
         public GameVoting(GameVoteKind kind, IEnumerable<Guid> voters, IEnumerable<Guid> targets, double deadline)
         { Kind = kind; EligibleVoters = new HashSet<Guid>(voters); EligibleTargets = new HashSet<Guid>(targets);
-          Deadline = deadline; }
+          Deadline = deadline; finalWindow = kind == GameVoteKind.Wolves ? 10 : 20; }
         public bool ToggleChoice(Guid actor, Guid? target, bool newIntent, double now)
         {
             if (now >= Deadline || !EligibleVoters.Contains(actor)) return false;
@@ -41,7 +42,7 @@ namespace Werewolf.Game
         public void ShortenIfAllVoted(double now)
         {
             if (now < Deadline && EligibleVoters.Count > 0 && EligibleVoters.All(Ballots.ContainsKey))
-                Deadline = Math.Min(Deadline, now + 10);
+                Deadline = Math.Min(Deadline, now + finalWindow);
         }
         public bool RemovePlayer(Guid id)
         {
@@ -60,6 +61,14 @@ namespace Werewolf.Game
             if (leaders.Length == 1) return leaders[0];
             var nonWolves = leaders.Where(id => !isWolf(id)).ToArray();
             return nonWolves.Length == 0 ? (Guid?)null : nonWolves[random.NextExclusive(nonWolves.Length)];
+        }
+        public Guid[] Leaders()
+        {
+            var groups = Ballots.Values.Where(EligibleTargets.Contains).GroupBy(id => id)
+                .Select(g => new { Id = g.Key, Count = g.Count() }).ToArray();
+            if (groups.Length == 0) return Array.Empty<Guid>();
+            var max = groups.Max(g => g.Count);
+            return groups.Where(g => g.Count == max).Select(g => g.Id).OrderBy(id => id).ToArray();
         }
     }
 }

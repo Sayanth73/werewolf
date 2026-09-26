@@ -82,11 +82,13 @@ namespace Werewolf.Game
             history.HighWater = command.Sequence;
             var result = Reject(actorFromConnection, command);
             if (State != null && command.SessionId == sessionId && command.GameId == State.GameId &&
-                command.TurnId == State.TurnId && State.Phase == GamePhase.Wolves &&
-                command.Kind == GameCommandKind.ToggleVote && clock.NowSeconds < State.Deadline &&
-                State.Participants.Any(p => p.Id == actorFromConnection && p.Alive && p.Connected && p.Role == GameRole.Wolf))
+                command.TurnId == State.TurnId && clock.NowSeconds < State.Deadline &&
+                State.Participants.Any(p => p.Id == actorFromConnection && p.Alive && p.Connected) &&
+                ((State.Phase == GamePhase.Wolves && command.Kind == GameCommandKind.ToggleVote &&
+                    State.Participants.Any(p => p.Id == actorFromConnection && p.Role == GameRole.Wolf)) ||
+                 ((State.Phase == GamePhase.CaptainElection || State.Phase == GamePhase.VillageVote) &&
+                    command.Kind == GameCommandKind.ChooseTarget)))
             {
-                var before = State.Voting.Deadline;
                 if (State.Voting.ToggleChoice(actorFromConnection, command.TargetId,
                     command.TargetId.HasValue, clock.NowSeconds))
                 {
@@ -95,6 +97,17 @@ namespace Werewolf.Game
                     result = new CommandResult(command.CommandId, GameCommandStatus.Accepted,
                         Project(actorFromConnection).Revision);
                 }
+            }
+            else if (State != null && command.SessionId == sessionId && command.GameId == State.GameId &&
+                command.TurnId == State.TurnId && State.Phase == GamePhase.CaptainTieBreak &&
+                command.Kind == GameCommandKind.ChooseTieTarget && clock.NowSeconds < State.Deadline &&
+                State.CaptainId == actorFromConnection && command.TargetId.HasValue &&
+                State.TieCandidates.Contains(command.TargetId.Value) && IsLiving(command.TargetId.Value))
+            {
+                var chosen = command.TargetId.Value;
+                ResolveVillageDeath(chosen, clock.NowSeconds);
+                result = new CommandResult(command.CommandId, GameCommandStatus.Accepted,
+                    Project(actorFromConnection).Revision);
             }
             history.Results[command.CommandId] = (command, result); history.Order.Enqueue(command.CommandId);
             if (history.Order.Count > 256) history.Results.Remove(history.Order.Dequeue());
@@ -125,6 +138,9 @@ namespace Werewolf.Game
                         if (target.HasValue) State.PendingDeaths.Add(new GamePendingDeath
                         { TargetId = target.Value, NightNumber = State.NightNumber, Reason = "Wolves" });
                         State.Voting = null;
+                        Enter(GamePhase.NightEndTransition, endedAt + 3);
+                        break;
+                    case GamePhase.NightEndTransition:
                         Enter(GamePhase.Dawn, endedAt);
                         ResolveDawn();
                         if (State.Phase != GamePhase.Result) Enter(GamePhase.PreDay, endedAt + 2);
@@ -134,7 +150,30 @@ namespace Werewolf.Game
                         if (State.Phase != GamePhase.Result) Enter(GamePhase.PreDay, endedAt + 2);
                         break;
                     case GamePhase.PreDay:
-                        Enter(GamePhase.Day, double.MaxValue); return; // 03-03 owns day votes.
+                        if (!State.CaptainId.HasValue && Living().Length > 2)
+                            StartPublicVote(GamePhase.CaptainElection, GameVoteKind.Election, endedAt);
+                        else StartPublicVote(GamePhase.VillageVote, GameVoteKind.Village, endedAt);
+                        break;
+                    case GamePhase.CaptainElection:
+                        var leaders = State.Voting.Leaders();
+                        var living = Living();
+                        State.CaptainId = Pick(leaders.Length == 0 ? living : leaders);
+                        State.Voting = null;
+                        StartPublicVote(GamePhase.VillageVote, GameVoteKind.Village, endedAt);
+                        break;
+                    case GamePhase.VillageVote:
+                        var top = State.Voting.Leaders();
+                        if (top.Length > 1 && State.CaptainId.HasValue && IsLiving(State.CaptainId.Value))
+                        {
+                            State.TieCandidates.Clear();
+                            foreach (var id in top) State.TieCandidates.Add(id);
+                            Enter(GamePhase.CaptainTieBreak, endedAt + 30);
+                        }
+                        else ResolveVillageDeath(top.Length == 1 ? (Guid?)top[0] : null, endedAt);
+                        break;
+                    case GamePhase.CaptainTieBreak:
+                        ResolveVillageDeath(Pick(State.TieCandidates.Where(IsLiving).OrderBy(id => id).ToArray()), endedAt);
+                        break;
                     default: return;
                 }
             }
@@ -142,12 +181,39 @@ namespace Werewolf.Game
         void Enter(GamePhase phase, double deadline)
         { PermissionChanging?.Invoke(State.PermissionEpoch + 1);
           State.Phase = phase; State.Deadline = deadline; State.Revision++; State.PermissionEpoch++; }
+        Guid[] Living() => State.Participants.Where(p => p.Alive && p.Connected)
+            .OrderBy(p => p.SeatIndex).Select(p => p.Id).ToArray();
+        bool IsLiving(Guid id) => State.Participants.Any(p => p.Id == id && p.Alive && p.Connected);
+        Guid? Pick(Guid[] candidates) => candidates.Length == 0 ? (Guid?)null :
+            candidates[random.NextExclusive(candidates.Length)];
+        void StartPublicVote(GamePhase phase, GameVoteKind kind, double startedAt)
+        {
+            var living = Living();
+            Enter(phase, startedAt + 180);
+            State.Voting = new GameVoting(kind, living, living, State.Deadline);
+        }
+        void ResolveVillageDeath(Guid? target, double endedAt)
+        {
+            if (target.HasValue && IsLiving(target.Value))
+            {
+                var victim = State.Participants.First(p => p.Id == target.Value);
+                victim.Alive = false; State.Voting?.RemovePlayer(victim.Id); State.Revision++;
+            }
+            State.Voting = null; State.TieCandidates.Clear();
+            CheckTerminal();
+            if (State.Phase != GamePhase.Result) BeginNextNight(endedAt);
+        }
         // Invoked by the day authority after its vote resolves (03-03).
         public void BeginNextNight()
         {
-            if (State == null || State.Phase != GamePhase.Day) return;
+            if (State == null || (State.Phase != GamePhase.Day && State.Phase != GamePhase.VillageVote &&
+                State.Phase != GamePhase.CaptainTieBreak)) return;
+            BeginNextNight(clock.NowSeconds);
+        }
+        void BeginNextNight(double startedAt)
+        {
             State.NightNumber++; State.TurnId++; State.WolfResult = null;
-            Enter(GamePhase.NightAnnouncement, clock.NowSeconds + 5);
+            Enter(GamePhase.NightAnnouncement, startedAt + 5);
         }
         void ResolveDawn()
         {
@@ -181,11 +247,15 @@ namespace Werewolf.Game
             if (player == null || !player.Connected) return;
             PermissionChanging?.Invoke(State.PermissionEpoch + 1);
             player.Connected = false; player.Alive = false; State.Voting?.RemovePlayer(participant);
-            if (State.Phase == GamePhase.Wolves && State.Voting != null)
+            State.TieCandidates.Remove(participant);
+            if (State.Voting != null)
             { State.Voting.ShortenIfAllVoted(clock.NowSeconds); State.Deadline = State.Voting.Deadline; }
             State.PendingDeaths.RemoveAll(d => d.TargetId == participant); State.Revision++;
             State.PermissionEpoch++;
             CheckTerminal();
+            if (State.Phase == GamePhase.CaptainTieBreak && State.CaptainId == participant)
+                ResolveVillageDeath(Pick(State.TieCandidates.Where(IsLiving).OrderBy(id => id).ToArray()),
+                    clock.NowSeconds);
         }
         public GameView Project(Guid recipient)
         {

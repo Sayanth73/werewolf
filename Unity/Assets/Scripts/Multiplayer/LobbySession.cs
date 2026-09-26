@@ -83,10 +83,13 @@ namespace Werewolf.Multiplayer
         {
             commandId = Guid.Empty;
             var view = LocalGameView;
-            if (view == null || !view.CanVote || view.Phase != GamePhase.Wolves) return false;
+            if (view == null || !view.CanVote) return false;
             commandId = Guid.NewGuid();
             return TryGameCommand(new GameCommand(lobbyId, view.GameId, view.TurnId,
-                commandId, ++localCommandSequence, GameCommandKind.ToggleVote, target));
+                commandId, ++localCommandSequence,
+                view.Phase == GamePhase.Wolves ? GameCommandKind.ToggleVote :
+                view.Phase == GamePhase.CaptainTieBreak ? GameCommandKind.ChooseTieTarget :
+                GameCommandKind.ChooseTarget, target));
         }
         public bool TryStartGame(Guid commandId)
         {

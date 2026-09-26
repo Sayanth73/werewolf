@@ -4,10 +4,11 @@ using System.Collections.Generic;
 namespace Werewolf.Game
 {
     public enum GamePhase : byte { FirstNight = 1, Wolves = 2, Dawn = 3, Day = 4, Result = 5,
-        RoleTransition = 6, PreDay = 7, NightAnnouncement = 8 }
+        RoleTransition = 6, PreDay = 7, NightAnnouncement = 8,
+        CaptainElection = 9, VillageVote = 10, CaptainTieBreak = 11, NightEndTransition = 12 }
     public enum GameRole : byte { Villager = 1, Wolf = 2 }
     public enum GameCamp : byte { Village = 1, Wolves = 2 }
-    public enum GameCommandKind : byte { Start = 1, ToggleVote = 2 }
+    public enum GameCommandKind : byte { Start = 1, ToggleVote = 2, ChooseTarget = 3, ChooseTieTarget = 4 }
     public enum GameCommandStatus : byte { Accepted = 1, Rejected = 2, Duplicate = 3 }
 
     public sealed class GameCommand
@@ -46,6 +47,8 @@ namespace Werewolf.Game
         public int NightNumber { get; internal set; }
         public double Deadline { get; internal set; }
         public Guid? CaptainId { get; internal set; }
+        internal HashSet<Guid> TieCandidates { get; } = new HashSet<Guid>();
+        internal PendingContinuation Continuation { get; set; }
         internal List<GameParticipant> Participants { get; } = new List<GameParticipant>();
         internal GameVoting Voting { get; set; }
         internal List<GamePendingDeath> PendingDeaths { get; } = new List<GamePendingDeath>();
@@ -53,6 +56,7 @@ namespace Werewolf.Game
         public GameCamp? Winner { get; internal set; }
         public bool IsDraw { get; internal set; }
     }
+    public enum PendingContinuation : byte { None = 0, ScenePeriodDay = 1, ScenePeriodNight = 2 }
     internal sealed class GamePendingDeath { public Guid TargetId; public int NightNumber; public string Reason; }
     internal sealed class GameParticipant
     {
@@ -101,6 +105,7 @@ namespace Werewolf.Game
         public bool CanObserveVote { get; }
         public Guid? OwnVote { get; }
         public Guid? WolfResult { get; }
+        public Guid? CaptainId { get; }
         public IReadOnlyList<Guid> EligibleTargets { get; }
         public IReadOnlyList<GameBallot> Ballots { get; }
         public IReadOnlyList<Guid> VisiblePlayerIds { get; }
@@ -111,13 +116,13 @@ namespace Werewolf.Game
             bool isAsleep = true, bool canVote = false, bool canObserveVote = false,
             Guid? ownVote = null, Guid? wolfResult = null,
             IReadOnlyList<Guid> eligibleTargets = null, IReadOnlyList<GameBallot> ballots = null,
-            IReadOnlyList<Guid> visiblePlayerIds = null)
+            IReadOnlyList<Guid> visiblePlayerIds = null, Guid? captainId = null)
         { SessionId = sessionId; GameId = gameId; TurnId = turnId; Revision = revision;
           PermissionEpoch = permissionEpoch; Phase = phase; NightNumber = nightNumber;
           Deadline = deadline; ServerNow = serverNow; SelfId = selfId; Role = role; Camp = camp;
           Seats = seats; WolfPartners = wolfPartners; CanSeeGaze = canSeeGaze; CanSendGaze = canSendGaze;
           IsAsleep = isAsleep; CanVote = canVote; CanObserveVote = canObserveVote;
-          OwnVote = ownVote; WolfResult = wolfResult;
+          OwnVote = ownVote; WolfResult = wolfResult; CaptainId = captainId;
           EligibleTargets = eligibleTargets ?? Array.AsReadOnly(Array.Empty<Guid>());
           Ballots = ballots ?? Array.AsReadOnly(Array.Empty<GameBallot>());
           VisiblePlayerIds = visiblePlayerIds ?? Array.AsReadOnly(Array.Empty<Guid>()); }

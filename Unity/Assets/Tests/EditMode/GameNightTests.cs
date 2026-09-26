@@ -32,18 +32,22 @@ namespace Werewolf.Game.Tests
             Assert.That(rules.Project(target.PlayerId).Seats.First(s => s.PlayerId == target.PlayerId).Alive, Is.True);
             Assert.That(rules.Project(target.PlayerId).Seats.First(s => s.PlayerId == target.PlayerId).RevealedRole, Is.Null);
             clock.NowSeconds = 143; rules.Tick();
+            Assert.That(rules.State.Phase, Is.EqualTo(GamePhase.NightEndTransition));
+            Assert.That(rules.Project(target.PlayerId).Seats.First(s => s.PlayerId == target.PlayerId).Alive, Is.True);
+            clock.NowSeconds = 146; rules.Tick();
             var after = rules.Project(target.PlayerId);
             Assert.That(after.Seats.First(s => s.PlayerId == target.PlayerId).Alive, Is.False);
             Assert.That(after.Seats.First(s => s.PlayerId == target.PlayerId).RevealedRole, Is.EqualTo(GameRole.Villager));
             var revision = after.Revision; rules.Tick();
             Assert.That(rules.Project(target.PlayerId).Revision, Is.EqualTo(revision));
             Assert.That(rules.State.Phase, Is.EqualTo(GamePhase.PreDay));
-            clock.NowSeconds = 145; rules.Tick();
-            Assert.That(rules.State.Phase, Is.EqualTo(GamePhase.Day));
-            rules.BeginNextNight();
+            clock.NowSeconds = 148; rules.Tick();
+            Assert.That(rules.State.Phase, Is.EqualTo(GamePhase.CaptainElection));
+            clock.NowSeconds = 328; rules.Tick();
+            clock.NowSeconds = 508; rules.Tick();
             Assert.That(rules.State.NightNumber, Is.EqualTo(2));
             Assert.That(rules.State.TurnId, Is.EqualTo(turn + 1));
-            Assert.That(rules.State.Deadline, Is.EqualTo(150));
+            Assert.That(rules.State.Deadline, Is.EqualTo(513));
         }
 
         [Test]
@@ -194,7 +198,9 @@ namespace Werewolf.Game.Tests
             rules.TryStart(players[0].PlayerId, players,
                 new GameCommand(session, Guid.Empty, 0, Guid.NewGuid(), 1, GameCommandKind.Start));
             clock.NowSeconds = 145; rules.Tick();
-            Assert.That(rules.State.Phase, Is.EqualTo(GamePhase.Day));
+            Assert.That(rules.State.Phase, Is.EqualTo(GamePhase.NightEndTransition));
+            clock.NowSeconds = 148; rules.Tick();
+            Assert.That(rules.State.Phase, Is.EqualTo(GamePhase.CaptainElection));
             Assert.That(rules.State.NightNumber, Is.EqualTo(1));
             Assert.That(rules.Project(players[0].PlayerId).Seats.All(p => p.Alive), Is.True);
             var old = rules.Project(players[0].PlayerId).Revision;

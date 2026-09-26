@@ -165,6 +165,8 @@ namespace Werewolf.Game.Tests
                         Assert.That(sleepingHostGaze, Is.EqualTo(0),
                             "Sleeping host must not receive the authorized wolf's gaze locally");
                         clock.NowSeconds = 143; host.Pump();
+                        Assert.That(host.LocalGameView.Phase, Is.EqualTo(GamePhase.NightEndTransition));
+                        clock.NowSeconds = 146; host.Pump();
                     }
                     finally { writer.Release(); }
                     var untilDawn = DateTime.UtcNow.AddSeconds(10);

@@ -100,7 +100,7 @@ namespace Werewolf.Multiplayer
         {
             if (view == null || view.Seats == null || view.WolfPartners == null || view.Seats.Count < 6 ||
                 view.Seats.Count > 12 || view.WolfPartners.Count > 2 || view.Role == GameRole.Villager && view.WolfPartners.Count != 0 ||
-                view.EligibleTargets.Count > 12 || view.Ballots.Count > 3 || view.VisiblePlayerIds.Count > 12 ||
+                view.EligibleTargets.Count > 12 || view.Ballots.Count > 12 || view.VisiblePlayerIds.Count > 12 ||
                 (!view.CanObserveVote && (view.EligibleTargets.Count != 0 || view.Ballots.Count != 0 || view.OwnVote.HasValue)))
                 throw new InvalidDataException("Invalid view");
             using (var stream = new MemoryStream()) using (var writer = new BinaryWriter(stream))
@@ -117,6 +117,7 @@ namespace Werewolf.Multiplayer
                 writer.Write(view.IsAsleep); writer.Write(view.CanVote); writer.Write(view.CanObserveVote);
                 writer.Write(view.OwnVote.HasValue); if (view.OwnVote.HasValue) Id(writer, view.OwnVote.Value);
                 writer.Write(view.WolfResult.HasValue); if (view.WolfResult.HasValue) Id(writer, view.WolfResult.Value);
+                writer.Write(view.CaptainId.HasValue); if (view.CaptainId.HasValue) Id(writer, view.CaptainId.Value);
                 writer.Write((byte)view.EligibleTargets.Count);
                 foreach (var id in view.EligibleTargets) Id(writer, id);
                 writer.Write((byte)view.Ballots.Count);
@@ -151,11 +152,12 @@ namespace Werewolf.Multiplayer
                 var asleep = reader.ReadByte(); var canVote = reader.ReadByte(); var observe = reader.ReadByte();
                 var ownFlag = reader.ReadByte(); Guid? own = ownFlag == 1 ? Id(reader) : (Guid?)null;
                 var resultFlag = reader.ReadByte(); Guid? result = resultFlag == 1 ? Id(reader) : (Guid?)null;
-                if (asleep > 1 || canVote > 1 || observe > 1 || ownFlag > 1 || resultFlag > 1)
+                var captainFlag = reader.ReadByte(); Guid? captain = captainFlag == 1 ? Id(reader) : (Guid?)null;
+                if (asleep > 1 || canVote > 1 || observe > 1 || ownFlag > 1 || resultFlag > 1 || captainFlag > 1)
                     throw new InvalidDataException("Invalid vote flags");
                 var targetCount = reader.ReadByte(); if (targetCount > 12) throw new InvalidDataException("Target count");
                 var targets = new Guid[targetCount]; for (var i = 0; i < targetCount; i++) targets[i] = Id(reader);
-                var ballotCount = reader.ReadByte(); if (ballotCount > 3) throw new InvalidDataException("Ballot count");
+                var ballotCount = reader.ReadByte(); if (ballotCount > 12) throw new InvalidDataException("Ballot count");
                 var ballots = new GameBallot[ballotCount];
                 for (var i = 0; i < ballotCount; i++) ballots[i] = new GameBallot(Id(reader), Id(reader));
                 var visibleCount = reader.ReadByte(); if (visibleCount > 12) throw new InvalidDataException("Visible count");
@@ -176,13 +178,14 @@ namespace Werewolf.Multiplayer
                     (canVote == 1 && observe != 1) || (asleep == 1 && (see || send || visibleCount != 0)) ||
                     targets.Any(id => !seats.Any(s => s.PlayerId == id && s.Alive && s.Connected)) ||
                     visible.Any(id => !seats.Any(s => s.PlayerId == id && s.Alive && s.Connected)) ||
+                    (captain.HasValue && !seats.Any(s => s.PlayerId == captain.Value)) ||
                     ballots.Any(b => !seats.Any(s => s.PlayerId == b.VoterId && s.Alive && s.Connected) ||
-                        !targets.Contains(b.TargetId)))
+                        !seats.Any(s => s.PlayerId == b.TargetId && s.Alive && s.Connected)))
                     throw new InvalidDataException("Invalid view");
                 return new GameView(session, game, turn, sequence, epoch, phase, night, deadline, now,
                     self, role, camp, Array.AsReadOnly(seats), Array.AsReadOnly(partners), see, send,
                     asleep == 1, canVote == 1, observe == 1, own, result,
-                    Array.AsReadOnly(targets), Array.AsReadOnly(ballots), Array.AsReadOnly(visible));
+                    Array.AsReadOnly(targets), Array.AsReadOnly(ballots), Array.AsReadOnly(visible), captain);
             }
         }
     }

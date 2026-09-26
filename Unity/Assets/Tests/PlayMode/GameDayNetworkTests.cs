@@ -42,19 +42,42 @@ namespace Werewolf.Game.Tests
                     typeof(GameRules).GetField("random", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(rules, new Random());
                     Assert.That(host.TryStartGame(Guid.NewGuid()), Is.True);
                     var all = new[] { host }.Concat(guests).ToArray();
-                    clock.NowSeconds = 145; host.Pump();
                     var deadline = DateTime.UtcNow.AddSeconds(10);
+                    while (all.Any(s => s.LocalGameView == null) && DateTime.UtcNow < deadline)
+                    { host.Pump(); foreach (var guest in guests) guest.Pump(); yield return null; }
+                    Assert.That(all.All(s => s.LocalGameView != null), Is.True);
+                    clock.NowSeconds = 113; host.Pump();
+                    deadline = DateTime.UtcNow.AddSeconds(10);
+                    while (all.Any(s => s.LocalGameView?.Phase != GamePhase.Wolves) && DateTime.UtcNow < deadline)
+                    { host.Pump(); foreach (var guest in guests) guest.Pump(); yield return null; }
+                    var wolf = all.First(s => s.LocalGameView.Role == GameRole.Wolf);
+                    var victim = all.First(s => s.LocalGameView.Role == GameRole.Villager);
+                    Assert.That(wolf.TryVote(victim.LocalPlayerId, out _), Is.True);
+                    deadline = DateTime.UtcNow.AddSeconds(10);
+                    while (wolf.LocalGameView.OwnVote != victim.LocalPlayerId && DateTime.UtcNow < deadline)
+                    { host.Pump(); foreach (var guest in guests) guest.Pump(); yield return null; }
+                    clock.NowSeconds = 143; host.Pump();
+                    Assert.That(host.LocalGameView.Phase, Is.EqualTo(GamePhase.NightEndTransition));
+                    Assert.That(host.LocalGameView.Seats.First(s => s.PlayerId == victim.LocalPlayerId).Alive, Is.True);
+                    clock.NowSeconds = 148; host.Pump();
+                    deadline = DateTime.UtcNow.AddSeconds(10);
                     while (all.Any(s => s.LocalGameView?.Phase != (GamePhase)9) && DateTime.UtcNow < deadline)
                     { host.Pump(); foreach (var guest in guests) guest.Pump(); yield return null; }
                     Assert.That(all.All(s => s.LocalGameView?.Phase == (GamePhase)9), Is.True);
-                    Assert.That(host.TryVote(guests[0].LocalPlayerId, out _), Is.True);
+                    Assert.That(victim.LocalGameView.Seats.First(s => s.PlayerId == victim.LocalPlayerId).Alive, Is.False);
+                    Assert.That(victim.LocalGameView.CanVote, Is.False);
+                    Assert.That(victim.LocalGameView.CanObserveVote, Is.True);
+                    Assert.That(victim.TryVote(host.LocalPlayerId, out _), Is.False);
+                    var elector = all.First(s => s != victim && s.LocalGameView.CanVote);
+                    var choice = all.First(s => s != victim && s != elector);
+                    Assert.That(elector.TryVote(choice.LocalPlayerId, out _), Is.True);
                     deadline = DateTime.UtcNow.AddSeconds(10);
                     while (all.Any(s => s.LocalGameView?.Ballots.Count != 1) && DateTime.UtcNow < deadline)
                     { host.Pump(); foreach (var guest in guests) guest.Pump(); yield return null; }
                     Assert.That(all.All(s => s.LocalGameView.Ballots.Count == 1), Is.True);
                     Assert.That(all.Select(s => s.LocalGameView.Ballots[0].TargetId).Distinct().Single(),
-                        Is.EqualTo(guests[0].LocalPlayerId));
-                    var bytes = GameWire.WriteView(guests[4].LocalGameView);
+                        Is.EqualTo(choice.LocalPlayerId));
+                    var bytes = GameWire.WriteView(victim.LocalGameView);
                     Assert.That(GameWire.ReadView(bytes).Ballots.Count, Is.EqualTo(1));
                 }
                 finally { foreach (var guest in guests) guest.Dispose(); }
