@@ -241,6 +241,8 @@ namespace Werewolf.Multiplayer
             var phaseChanged = received.Phase != shownPhase;
             shownPhase = received.Phase;
             launching = false;
+            if (phaseChanged)
+            { pendingVoteCommand = Guid.Empty; pendingVoteTarget = null; voteFeedback = ""; }
             if (pendingVoteCommand != Guid.Empty && received.OwnVote == pendingVoteTarget)
             { pendingVoteCommand = Guid.Empty; voteFeedback = ""; }
             if (shownGameId != received.GameId)
@@ -262,7 +264,7 @@ namespace Werewolf.Multiplayer
             if (!Session.TryVote(target, out var id))
             { voteFeedback = "Votre choix n’a pas changé. Le tour est peut-être terminé."; Refresh(); return; }
             pendingVoteCommand = id; pendingVoteTarget = target;
-            voteFeedback = target.HasValue ? "Envoi du choix…" : "Annulation en cours d’envoi…";
+            voteFeedback = target.HasValue ? "Choix en cours d’envoi…" : "Annulation en cours d’envoi…";
             if (Session.LastGameResult?.CommandId == id) OnGameResult(Session.LastGameResult);
             if (Session.LocalGameView?.OwnVote == target)
             { pendingVoteCommand = Guid.Empty; voteFeedback = ""; }
@@ -659,32 +661,62 @@ namespace Werewolf.Multiplayer
             if (game == null) return;
             Label(PhaseTitle(game.Phase), 20, Ivory, 50, true);
             Label(game.CanSeeGaze ? "Vous êtes éveillé." : "Vous dormez. Le tour continue.", 16, Muted, 55);
+            if (game.CaptainId.HasValue && game.Seats.Any(s => s.PlayerId == game.CaptainId.Value))
+            {
+                var counts = game.Seats.GroupBy(s => s.Name).ToDictionary(g => g.Key, g => g.Count());
+                Label("Capitaine : " + DisplayName(game.Seats.First(s => s.PlayerId == game.CaptainId.Value), counts),
+                    16, Ivory, 42);
+            }
             if (game.CanObserveVote)
             {
-                Label("Vote des loups", 20, Ivory, 46, true);
-                Label("Choix reçus : " + game.Ballots.Count + " / " +
+                var publicVote = game.Phase == GamePhase.CaptainElection ||
+                    game.Phase == GamePhase.VillageVote || game.Phase == GamePhase.CaptainTieBreak;
+                Label(publicVote ? PhaseTitle(game.Phase) : "Vote des loups", 20, Ivory, 46, true);
+                if (publicVote)
+                {
+                    Label("Vote en cours : " + game.Ballots.Count + " choix reçus", 16, Muted, 42);
+                    var duplicates = game.Seats.GroupBy(s => s.Name).ToDictionary(g => g.Key, g => g.Count());
+                    foreach (var ballot in game.Ballots)
+                    {
+                        var voter = game.Seats.First(s => s.PlayerId == ballot.VoterId);
+                        var target = game.Seats.First(s => s.PlayerId == ballot.TargetId);
+                        Label("• " + DisplayName(voter, duplicates) + " → " + DisplayName(target, duplicates),
+                            16, Ivory, 36);
+                    }
+                }
+                else Label("Choix reçus : " + game.Ballots.Count + " / " +
                     (game.WolfPartners.Count(p => p.Alive && p.Connected) + (game.CanVote ? 1 : 0)), 16, Muted, 42);
                 if (game.CanVote)
                 {
                     var own = game.OwnVote;
-                    Label(own.HasValue ? "Choix confirmé : " + game.Seats.First(s => s.PlayerId == own.Value).Name :
+                    var duplicates = game.Seats.GroupBy(s => s.Name).ToDictionary(g => g.Key, g => g.Count());
+                    Label(own.HasValue ? "Votre choix confirmé : " +
+                        DisplayName(game.Seats.First(s => s.PlayerId == own.Value), duplicates) :
+                        game.Phase == GamePhase.CaptainTieBreak ? "Choisissez parmi les ex æquo" :
                         "Aucun choix enregistré", 16, Ivory, 44);
+                    if (game.Phase != GamePhase.CaptainTieBreak)
+                        Label("Choisissez une autre personne pour changer ; choisissez à nouveau pour annuler.",
+                            14, Muted, 48);
                     if (!string.IsNullOrEmpty(voteFeedback)) Label(voteFeedback, 16, Muted, 44);
                     foreach (var target in game.EligibleTargets)
                     {
                         var seat = game.Seats.First(s => s.PlayerId == target);
                         var confirmed = own == target;
                         var id = target;
-                        Button(confirmed ? "Annuler mon choix pour " + seat.Name : "Choisir " + seat.Name,
-                            () => ChooseVote(confirmed ? (Guid?)null : id),
+                        var name = DisplayName(seat, duplicates);
+                        Button(confirmed ? "Annuler mon choix pour " + name : "Choisir " + name,
+                            () => ChooseVote(confirmed && game.Phase != GamePhase.CaptainTieBreak ? (Guid?)null : id),
                             confirmed && pendingVoteCommand == Guid.Empty,
                             unavailable: pendingVoteCommand != Guid.Empty);
                     }
                 }
+                else if (publicVote) Label("Vous observez ce vote", 16, Muted, 44);
             }
             else if (game.IsAsleep) Label("Les décisions de nuit restent privées.", 16, Muted, 42);
             if (game.Role == GameRole.Wolf && game.Seats.First(s => s.PlayerId == game.SelfId).Alive &&
-                (game.Phase == GamePhase.PreDay || game.Phase == GamePhase.Day))
+                (game.Phase == GamePhase.NightEndTransition || game.Phase == GamePhase.PreDay ||
+                    game.Phase == GamePhase.CaptainElection || game.Phase == GamePhase.VillageVote ||
+                    game.Phase == GamePhase.CaptainTieBreak))
             {
                 var resultName = game.WolfResult.HasValue ?
                     game.Seats.First(s => s.PlayerId == game.WolfResult.Value).Name : null;
@@ -696,6 +728,8 @@ namespace Werewolf.Multiplayer
             Button("Accessibilité", ShowAccessibility);
             Button("Quitter la partie", LeaveLobby, false, true);
         }
+        static string DisplayName(GameSeat seat, Dictionary<string, int> duplicateCounts)
+            => duplicateCounts[seat.Name] > 1 ? seat.Name + " · " + seat.PlayerId.ToString("N").Substring(0, 4) : seat.Name;
         static string PhaseTitle(GamePhase phase)
         {
             switch (phase)
@@ -704,9 +738,13 @@ namespace Werewolf.Multiplayer
                 case GamePhase.NightAnnouncement: return "La nuit tombe";
                 case GamePhase.RoleTransition: return "Les loups vont se réveiller";
                 case GamePhase.Wolves: return "Les loups se réveillent";
+                case GamePhase.NightEndTransition: return "La nuit se termine";
                 case GamePhase.Dawn: return "Aube";
                 case GamePhase.PreDay: return "L’aube se lève";
                 case GamePhase.Day: return "Jour";
+                case GamePhase.CaptainElection: return "Élection du Capitaine";
+                case GamePhase.VillageVote: return "Vote du village";
+                case GamePhase.CaptainTieBreak: return "Départage du Capitaine";
                 default: return "Résultat";
             }
         }
