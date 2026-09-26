@@ -45,10 +45,10 @@ La scène s'appuie sur le personnage actuel dans `art/blender/personnage-rig-v02
 - [ ] **GAME-02**: Les participants suivent une même chronologie commençant par une première nuit, puis alternant actions nocturnes, aube et journée avec vote ; aucun débat chronométré supplémentaire n'est imposé au-delà de la référence.
 - [ ] **GAME-03**: Une action non effectuée avant la fin de son délai suit l'expiration prévue pour le rôle ou le vote, puis la partie continue sans rester bloquée.
 - [ ] **GAME-04**: Les morts nocturnes sont résolues à l'aube après les pouvoirs concernés ; chaque victime ne meurt qu'une fois et son rôle est révélé selon la référence.
-- [ ] **VOTE-01**: Pendant un vote où il est participant, un vivant peut choisir une cible admissible, changer de cible ou annuler en sélectionnant à nouveau la même cible ; les observateurs autorisés voient le résultat de ce changement.
-- [ ] **VOTE-02**: Les joueurs élisent un Capitaine lorsque la référence le prévoit ; sa voix n'est pas doublée et il peut départager les égalités du vote d'élimination.
+- [x] **VOTE-01**: Pendant un vote où il est participant, un vivant peut choisir une cible admissible, changer de cible ou annuler en sélectionnant à nouveau la même cible ; les observateurs autorisés voient le résultat de ce changement.
+- [x] **VOTE-02**: Les joueurs élisent un Capitaine lorsque la référence le prévoit ; sa voix n'est pas doublée et il peut départager les égalités du vote d'élimination.
 - [ ] **VOTE-03**: À la mort du Capitaine, son successeur est choisi dans le délai et selon les règles de remplacement de la référence.
-- [ ] **VOTE-04**: Le vote d'élimination applique la pluralité, l'absence de vote, les égalités et les expirations de départage selon la référence.
+- [x] **VOTE-04**: Le vote d'élimination applique la pluralité, l'absence de vote, les égalités et les expirations de départage selon la référence.
 - [ ] **END-01**: La partie annonce la victoire du village ou des loups selon l'élimination du camp adverse, ou l'égalité si aucun camp ne subsiste ; la parité numérique seule ne termine pas la partie.
 - [ ] **END-02**: Chaque participant peut consulter l'issue de la partie et les gagnants, y compris les morts appartenant au camp vainqueur, sans qu'un nouveau tour soit lancé après la fin.
 
@@ -139,10 +139,10 @@ Répartition approuvée dans [ROADMAP.md](ROADMAP.md). Chaque exigence `v1` appa
 | GAME-02 | Phase 3 | Pending |
 | GAME-03 | Phase 3 | Pending |
 | GAME-04 | Phase 3 | Pending |
-| VOTE-01 | Phase 3 | Pending |
-| VOTE-02 | Phase 3 | Pending |
+| VOTE-01 | Phase 3 | Complete |
+| VOTE-02 | Phase 3 | Complete |
 | VOTE-03 | Phase 3 | Pending |
-| VOTE-04 | Phase 3 | Pending |
+| VOTE-04 | Phase 3 | Complete |
 | END-01 | Phase 3 | Pending |
 | END-02 | Phase 3 | Pending |
 | ROLE-01 | Phase 3 | Pending |
