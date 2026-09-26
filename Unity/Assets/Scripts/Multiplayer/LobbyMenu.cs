@@ -42,6 +42,7 @@ namespace Werewolf.Multiplayer
         bool retryConnection;
         bool launching;
         Guid shownGameId;
+        GamePhase shownPhase;
         Guid pendingVoteCommand;
         Guid? pendingVoteTarget;
         string voteFeedback = "";
@@ -237,11 +238,14 @@ namespace Werewolf.Multiplayer
         void OnGameView(GameView received)
         {
             if (received == null) { shownGameId = Guid.Empty; launching = false; return; }
+            var phaseChanged = received.Phase != shownPhase;
+            shownPhase = received.Phase;
             launching = false;
             if (pendingVoteCommand != Guid.Empty && received.OwnVote == pendingVoteTarget)
             { pendingVoteCommand = Guid.Empty; voteFeedback = ""; }
             if (shownGameId != received.GameId)
             { shownGameId = received.GameId; Show(Screen.Carte); }
+            else if (phaseChanged && received.CanVote && screen == Screen.Vue) Show(Screen.Partie);
             else if (screen == Screen.Carte || screen == Screen.Partie) Refresh();
         }
         void OnGameResult(CommandResult result)

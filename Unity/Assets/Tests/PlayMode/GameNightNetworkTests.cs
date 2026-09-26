@@ -49,10 +49,11 @@ namespace Werewolf.Game.Tests
                 typeof(GameRules).GetField("random", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(rules, new Random());
                 Assert.That(host.TryStartGame(Guid.NewGuid()), Is.True);
                 Assert.That(host.LocalGameView.Role, Is.EqualTo(GameRole.Wolf));
-                clock.NowSeconds = 113; host.Pump(); yield return null;
                 var menu = bootstrap.Menu;
                 Assert.That(menu.ScreenName, Is.EqualTo("Carte"));
-                menu.SendMessage("Escape"); menu.SendMessage("Escape");
+                menu.SendMessage("Escape");
+                Assert.That(menu.ScreenName, Is.EqualTo("Vue"));
+                clock.NowSeconds = 113; host.Pump(); yield return null;
                 Assert.That(menu.ScreenName, Is.EqualTo("Partie"));
                 var targets = menu.GetComponentsInChildren<Button>()
                     .Where(b => b.gameObject.name.StartsWith("Choisir ")).ToArray();
