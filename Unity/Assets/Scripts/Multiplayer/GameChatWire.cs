@@ -97,7 +97,7 @@ namespace Werewolf.Multiplayer
                         !LobbyProtocol.TryNormalizeNickname(entry.DisplayName, out var name) || name != entry.DisplayName)
                         throw new InvalidDataException();
                     var title = Encoded(entry.DisplayName, 96); var body = Encoded(entry.Text, 4096);
-                    writer.Write(entry.MessageId); Id(writer, entry.AuthorId);
+                    writer.Write(entry.MessageId); writer.Write(entry.Order); Id(writer, entry.AuthorId);
                     writer.Write((byte)title.Length); writer.Write(title);
                     writer.Write((ushort)body.Length); writer.Write(body);
                 }
@@ -120,15 +120,16 @@ namespace Werewolf.Multiplayer
                 var result = new ChatEntry[count]; long previous = 0;
                 for (var i = 0; i < count; i++)
                 {
-                    var number = reader.ReadInt64(); var author = Id(reader); var nameLength = reader.ReadByte();
+                    var number = reader.ReadInt64(); var order = reader.ReadInt64();
+                    var author = Id(reader); var nameLength = reader.ReadByte();
                     if (nameLength == 0 || nameLength > 96) throw new InvalidDataException();
                     var name = Utf8.GetString(reader.ReadBytes(nameLength)); var length = reader.ReadUInt16();
                     if (length == 0 || length > 4096 || stream.Length - stream.Position < length) throw new InvalidDataException();
                     var text = Utf8.GetString(reader.ReadBytes(length));
-                    if (number <= previous || author == Guid.Empty ||
+                    if (number <= previous || order <= 0 || order > 100 || author == Guid.Empty ||
                         !LobbyProtocol.TryNormalizeNickname(name, out var cleanName) || cleanName != name ||
                         !GameChat.TryNormalizeText(text, out var cleanText) || cleanText != text) throw new InvalidDataException();
-                    result[i] = new ChatEntry(number, author, name, page.Channel, text); previous = number;
+                    result[i] = new ChatEntry(number, author, name, page.Channel, text, order); previous = number;
                 }
                 if (stream.Position != stream.Length) throw new InvalidDataException();
                 page.Entries = Array.AsReadOnly(result); return page;

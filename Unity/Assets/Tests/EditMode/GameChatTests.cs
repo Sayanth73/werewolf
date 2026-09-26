@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using NUnit.Framework;
@@ -124,6 +125,28 @@ namespace Werewolf.Game.Tests
             var frame = GameChatWire.WritePage(page);
             Assert.That(GameChatWire.ReadPage(frame).Entries[0].MessageId, Is.EqualTo(1));
             Assert.Throws<InvalidDataException>(() => GameChatWire.ReadPage(frame.Concat(new byte[] { 1 }).ToArray()));
+        }
+        [Test]
+        public void ClientMergeKeepsNewestHundredAcrossReadableChannels()
+        {
+            using (var session = new LobbySession())
+            {
+                typeof(LobbySession).GetProperty("LocalChatPermissions").SetValue(session,
+                    new ChatPermissions(ChatChannel.Common | ChatChannel.Dead, ChatChannel.None));
+                var pages = (Dictionary<ChatChannel, List<ChatEntry>>)typeof(LobbySession)
+                    .GetField("chatPages", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(session);
+                var author = Guid.NewGuid();
+                pages[ChatChannel.Dead] = new List<ChatEntry>
+                { new ChatEntry(1, author, "Alice", ChatChannel.Dead, "Ancien", 1) };
+                pages[ChatChannel.Common] = Enumerable.Range(1, 100)
+                    .Select(i => new ChatEntry(i, author, "Bob", ChatChannel.Common, "Récent" + i, i + 1L))
+                    .ToList();
+                typeof(LobbySession).GetMethod("PublishClientChat", BindingFlags.Instance | BindingFlags.NonPublic)
+                    .Invoke(session, null);
+                Assert.That(session.LocalChatEntries.Count, Is.EqualTo(100));
+                Assert.That(session.LocalChatEntries.Any(e => e.Text == "Ancien"), Is.False);
+                Assert.That(session.LocalChatEntries.Last().Text, Is.EqualTo("Récent100"));
+            }
         }
     }
 }

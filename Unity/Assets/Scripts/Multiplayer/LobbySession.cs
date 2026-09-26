@@ -48,10 +48,21 @@ namespace Werewolf.Multiplayer
         private readonly Dictionary<ChatChannel, List<ChatEntry>> chatPages = new Dictionary<ChatChannel, List<ChatEntry>>();
         private readonly Dictionary<ChatChannel, int> chatNextPage = new Dictionary<ChatChannel, int>();
         private readonly ConcurrentDictionary<Guid, ChatChannel> chatReadPermissions = new ConcurrentDictionary<Guid, ChatChannel>();
+        private readonly ConcurrentDictionary<Guid, long> chatRecipientVersions = new ConcurrentDictionary<Guid, long>();
         private readonly Dictionary<Guid, string> chatProjectionStamps = new Dictionary<Guid, string>();
         private readonly ConcurrentDictionary<ChatChannel, long> chatChannelVersions = new ConcurrentDictionary<ChatChannel, long>();
+        private sealed class ChatSendSlot
+        {
+            public readonly object Gate = new object();
+            public byte[][] Pending;
+            public Func<bool> PendingPermit;
+            public long Version;
+            public bool Running;
+        }
+        private readonly Dictionary<(Guid, ChatChannel), ChatSendSlot> chatSlots =
+            new Dictionary<(Guid, ChatChannel), ChatSendSlot>();
         private GameChat chat = new GameChat();
-        private long chatContext = 1, chatSendVersion, localChatSequence;
+        private long chatContext = 1, receivedChatContext, chatSendVersion, localChatSequence;
         private Guid localChatGameId;
         private long localChatEpoch, localChatTurn;
         private CancellationTokenSource lifetime;
@@ -95,10 +106,10 @@ namespace Werewolf.Multiplayer
         {
             commandId = Guid.Empty;
             if (State != LobbyState.Joined || !LocalChatPermissions.CanWrite(channel) ||
-                !GameChat.TryNormalizeText(text, out _)) return false;
+                !GameChat.TryNormalizeText(text, out var clean)) return false;
             var view = LocalGameView;
             var command = new ChatCommand(lobbyId, view?.GameId ?? Guid.Empty, view?.TurnId ?? 0,
-                Guid.NewGuid(), ++localChatSequence, channel, text);
+                Guid.NewGuid(), ++localChatSequence, channel, clean);
             commandId = command.CommandId;
             if (isHost)
             {
@@ -129,7 +140,10 @@ namespace Werewolf.Multiplayer
             Interlocked.Increment(ref chatContext);
             Interlocked.Increment(ref chatSendVersion);
             chat.Reset(); chatPages.Clear(); chatNextPage.Clear();
-            chatReadPermissions.Clear(); chatProjectionStamps.Clear(); chatChannelVersions.Clear();
+            chatReadPermissions.Clear(); chatRecipientVersions.Clear(); chatProjectionStamps.Clear(); chatChannelVersions.Clear();
+            foreach (var slot in chatSlots.Values)
+                lock (slot.Gate) { slot.Version++; slot.Pending = null; slot.PendingPermit = null; }
+            chatSlots.Clear();
             LastChatAck = null; localChatSequence = 0;
             localChatGameId = Guid.Empty; localChatEpoch = 0; localChatTurn = 0;
             LocalChatEntries = Array.AsReadOnly(Array.Empty<ChatEntry>());
@@ -167,10 +181,11 @@ namespace Werewolf.Multiplayer
                 pending.Add((member, permission, stamp));
             }
             if (pending.Count == 0) return;
-            var version = Interlocked.Increment(ref chatSendVersion);
+            var version = Volatile.Read(ref chatSendVersion);
             foreach (var item in pending)
             {
                 var member = item.member; var permission = item.permission;
+                var recipientVersion = chatRecipientVersions.AddOrUpdate(member.Id, 1, (_, old) => old + 1);
                 chatProjectionStamps[member.Id] = item.stamp;
                 chatReadPermissions[member.Id] = permission.Read;
                 var access = new ChatAccess { SessionId = lobbyId, GameId = state?.GameId ?? Guid.Empty,
@@ -179,7 +194,9 @@ namespace Werewolf.Multiplayer
                 var expectedLife = Volatile.Read(ref gameLifecycle);
                 Func<bool> permit = () => State == LobbyState.Joined &&
                     expectedLife == Volatile.Read(ref gameLifecycle) &&
-                    version == Volatile.Read(ref chatSendVersion);
+                    version == Volatile.Read(ref chatSendVersion) &&
+                    chatRecipientVersions.TryGetValue(member.Id, out var currentVersion) &&
+                    currentVersion == recipientVersion;
                 _ = SendSafe(member, FrameType.ChatAccess, GameChatWire.WriteAccess(access), permit);
                 var visible = chat.GetView(permission);
                 foreach (var channel in new[] { ChatChannel.Common, ChatChannel.Dead, ChatChannel.Wolves })
@@ -204,34 +221,73 @@ namespace Werewolf.Multiplayer
                     Permissions = ChatPermissions.For(state, member.Id, true) };
                 var version = Volatile.Read(ref chatSendVersion);
                 var life = Volatile.Read(ref gameLifecycle);
-                SendChatPages(member, access, channel,
-                    chat.GetView(access.Permissions).Where(e => e.Channel == channel).ToArray(),
-                    () => version == Volatile.Read(ref chatSendVersion) &&
+                var visible = chat.GetView(access.Permissions);
+                chatRecipientVersions.TryGetValue(member.Id, out var recipientVersion);
+                Func<bool> permit = () => version == Volatile.Read(ref chatSendVersion) &&
                         life == Volatile.Read(ref gameLifecycle) &&
                         chatChannelVersions.TryGetValue(channel, out var latest) && latest == token &&
-                        chatReadPermissions.TryGetValue(member.Id, out var mask) && (mask & channel) == channel);
+                        chatRecipientVersions.TryGetValue(member.Id, out var currentVersion) &&
+                        currentVersion == recipientVersion &&
+                        chatReadPermissions.TryGetValue(member.Id, out var mask) && (mask & channel) == channel;
+                foreach (var readable in new[] { ChatChannel.Common, ChatChannel.Dead, ChatChannel.Wolves })
+                    if (access.Permissions.CanRead(readable))
+                        SendChatPages(member, access, readable,
+                            visible.Where(e => e.Channel == readable).ToArray(), permit);
             }
         }
         private void SendChatPages(Member member, ChatAccess access, ChatChannel channel,
             ChatEntry[] items, Func<bool> permit)
         {
             var total = Math.Max(1, (items.Length + 5) / 6);
+            var payloads = new byte[total][];
             for (var index = 0; index < total; index++)
             {
                 var page = new ChatPage { GameId = access.GameId, Context = access.Context,
                     TurnId = access.TurnId, PermissionEpoch = access.PermissionEpoch,
                     Channel = channel, Index = (byte)index, Total = (byte)total,
                     Entries = Array.AsReadOnly(items.Skip(index * 6).Take(6).ToArray()) };
-                _ = SendSafe(member, FrameType.ChatPage, GameChatWire.WritePage(page), permit);
+                payloads[index] = GameChatWire.WritePage(page);
             }
+            var key = (member.Id, channel);
+            if (!chatSlots.TryGetValue(key, out var slot)) chatSlots[key] = slot = new ChatSendSlot();
+            lock (slot.Gate)
+            {
+                slot.Pending = payloads; slot.PendingPermit = permit; slot.Version++;
+                if (slot.Running) return;
+                slot.Running = true;
+            }
+            _ = FlushChatPages(member, slot);
+        }
+        private async Task FlushChatPages(Member member, ChatSendSlot slot)
+        {
+            try
+            {
+                while (true)
+                {
+                    byte[][] payloads; Func<bool> permit; long version;
+                    lock (slot.Gate)
+                    {
+                        payloads = slot.Pending; permit = slot.PendingPermit;
+                        version = slot.Version; slot.Pending = null; slot.PendingPermit = null;
+                        if (payloads == null) { slot.Running = false; return; }
+                    }
+                    foreach (var payload in payloads)
+                    {
+                        if (!await member.Peer.SendIfAsync(FrameType.ChatPage, payload, lifetime.Token,
+                            () => permit() && version == Volatile.Read(ref slot.Version))) break;
+                    }
+                }
+            }
+            catch { member.Peer.Dispose(); lock (slot.Gate) slot.Running = false; }
         }
         private void ApplyChatAccess(ChatAccess access)
         {
             if (State != LobbyState.Joined || access.SessionId != lobbyId ||
-                access.Context < chatContext || access.GameId != (LocalGameView?.GameId ?? Guid.Empty) ||
+                access.Context < receivedChatContext || access.GameId != (LocalGameView?.GameId ?? Guid.Empty) ||
                 access.PermissionEpoch != (LocalGameView?.PermissionEpoch ?? 0) ||
                 access.TurnId != (LocalGameView?.TurnId ?? 0)) return;
-            if (access.Context > chatContext) { chatPages.Clear(); chatNextPage.Clear(); chatContext = access.Context; }
+            if (access.Context > receivedChatContext)
+            { chatPages.Clear(); chatNextPage.Clear(); receivedChatContext = access.Context; }
             foreach (var channel in chatPages.Keys.ToArray())
                 if (!access.Permissions.CanRead(channel)) { chatPages.Remove(channel); chatNextPage.Remove(channel); }
             LocalChatPermissions = access.Permissions;
@@ -239,7 +295,7 @@ namespace Werewolf.Multiplayer
         }
         private void ApplyChatPage(ChatPage page)
         {
-            if (State != LobbyState.Joined || page.Context != chatContext ||
+            if (State != LobbyState.Joined || page.Context != receivedChatContext ||
                 page.GameId != (LocalGameView?.GameId ?? Guid.Empty) ||
                 page.PermissionEpoch != (LocalGameView?.PermissionEpoch ?? 0) ||
                 page.TurnId != (LocalGameView?.TurnId ?? 0) ||
@@ -253,7 +309,7 @@ namespace Werewolf.Multiplayer
         private void PublishClientChat()
         {
             LocalChatEntries = Array.AsReadOnly(chatPages.Where(p => LocalChatPermissions.CanRead(p.Key))
-                .SelectMany(p => p.Value).Take(100).ToArray());
+                .SelectMany(p => p.Value).OrderBy(e => e.Order).TakeLast(100).ToArray());
             ChatChanged?.Invoke();
         }
         private void RevokeGazeBeforeTransition(long nextEpoch)
@@ -906,6 +962,7 @@ namespace Werewolf.Multiplayer
         private void CloseCore()
         {
             generation++; lifetime?.Cancel(); listener?.Stop(); listener = null;
+            receivedChatContext = 0;
             upstream?.Dispose(); upstream = null;
             foreach (var member in members) member.Peer?.Dispose(); members.Clear();
             lock (admissionGate)
