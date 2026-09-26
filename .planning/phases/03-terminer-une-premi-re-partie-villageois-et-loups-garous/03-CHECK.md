@@ -22,3 +22,7 @@ Verdict indépendant : **VERIFICATION PASSED**, consigné par l'orchestrateur ap
 Avant 03-01, relire les signatures et le SUMMARY effectivement livrés par 02-03. Les APIs encore prévues lors de la rédaction sont étiquetées comme telles ; cette vérification est une dépendance obligatoire d'exécution.
 
 La phase 2 est encore en cours au moment du contrôle. Ce verdict autorise les plans ; il ne signifie ni exécution ni validation de la phase 3.
+
+## Complément ciblé sur les métadonnées et files
+
+Une seconde relecture ciblée a identifié, avant toute exécution, des ambiguïtés sur les révisions globales, les identifiants de chat et les regards déjà en attente du writer TLS. **VERIFICATION PASSED pour ces trois corrections** : D-05 et 03-01 gardent `GameState.Revision` interne, donnent aux vues et accusés une séquence propre au destinataire et comparent les projections sémantiques hors `ServerNow` avant émission ; 03-05 borne les IDs, révisions et curseurs au canal autorisé ou à la vue ; 03-01 et 03-02 imposent une garde d’epoch après acquisition du writer et avant séquence/écriture, avec abandon sans `Dispose` ni trou TLS et rejet côté client de l’ancien epoch. Les tests prévus couvrent la mutation privée sans vue au tiers, les messages secrets intercalés et un writer retenu pendant la révocation. Les changements d’échéance publique restent observables selon les règles ; aucune défense générale contre l’analyse du trafic n’est revendiquée. Ce verdict porte sur les plans révisés, sans exécution Unity.
