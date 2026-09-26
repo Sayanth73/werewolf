@@ -77,6 +77,12 @@ namespace Werewolf.Multiplayer
         public event Action<GameView> GameViewChanged;
         public CommandResult LastGameResult { get; private set; }
         public event Action<CommandResult> GameResultChanged;
+        public IReadOnlyList<ChatEntry> LocalChatEntries { get; private set; } = Array.AsReadOnly(Array.Empty<ChatEntry>());
+        public ChatPermissions LocalChatPermissions { get; private set; } =
+            new ChatPermissions(ChatChannel.None, ChatChannel.None);
+        public event Action ChatChanged;
+        public bool TrySendChat(ChatChannel channel, string text, out Guid commandId)
+        { commandId = Guid.Empty; return false; }
         private void RevokeGazeBeforeTransition(long nextEpoch)
         {
             Volatile.Write(ref gazeEpoch, checked((int)nextEpoch));
