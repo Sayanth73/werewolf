@@ -37,6 +37,14 @@ namespace Werewolf.Multiplayer
             public SeerRandom(bool guest) { target = guest ? 1 : 0; }
             public int NextExclusive(int upperBound) => upperBound == 6 ? target : upperBound - 1;
         }
+        // With 3 villagers, 2 wolves and 1 witch, the final role starts at index 5.
+        // Only the first Fisher-Yates draw moves it; later identity draws preserve it.
+        sealed class WitchRandom : IGameRandom
+        {
+            readonly int target;
+            public WitchRandom(bool guest) { target = guest ? 1 : 0; }
+            public int NextExclusive(int upperBound) => upperBound == 6 ? target : upperBound - 1;
+        }
         const string WolfCanary = "QA_WOLF_ONLY_9a84b7c3";
         const string DeadCanary = "QA_WOLF_AFTER_DEATH_b52f13d7";
         [Serializable] sealed class Report
@@ -58,6 +66,9 @@ namespace Werewolf.Multiplayer
             public bool deadUiAudience, livingUiAudience;
             public bool seerConsulted, seerPrivate, seerResultPersisted, seerPanelStable,
                 seerKeyboardAction, seerChronologyVisible;
+            public bool witchMenu, witchChoiceNoSend, witchEscapeFree, witchHeldNoSend,
+                witchFirstClick, witchAuthoritative, witchPrivate, witchWolfStable,
+                witchDawnPublic;
         }
         readonly List<LobbySession> qaSessions = new List<LobbySession>();
         Clock clock;
@@ -120,10 +131,12 @@ namespace Werewolf.Multiplayer
             clock = new Clock();
             var scene = report.scenario.StartsWith("vote-scene-", StringComparison.Ordinal);
             var seer = report.scenario.StartsWith("seer-", StringComparison.Ordinal);
+            var witch = report.scenario.StartsWith("witch-", StringComparison.Ordinal);
             var visualAudit = scene || report.scenario == "ui";
             var count = report.scenario.EndsWith("twelve", StringComparison.Ordinal) ? 12 : 6;
             session.GameClockFactory = () => clock;
-            session.GameRandomFactory = () => seer ? new SeerRandom(report.scenario == "seer-guest") :
+            session.GameRandomFactory = () => witch ? new WitchRandom(report.scenario == "witch-guest") :
+                seer ? new SeerRandom(report.scenario == "seer-guest") :
                 new FixedRandom(count, scene);
             menu.SetEvidenceRedaction(true);
             if (visualAudit)
@@ -209,6 +222,8 @@ namespace Werewolf.Multiplayer
             report.stage = "start";
             if (seer && !session.TrySetComposition(new GameComposition(3, 2, 1, 0, 0,
                 CompositionMode.Custom))) throw new InvalidOperationException("Seer composition unavailable");
+            if (witch && !session.TrySetComposition(new GameComposition(3, 2, 0, 1, 0,
+                CompositionMode.Custom))) throw new InvalidOperationException("Witch composition unavailable");
             if (!session.TryStartGame(Guid.NewGuid())) throw new InvalidOperationException("Normal start failed");
             var originalId = session.LocalGameView.GameId;
             report.gameIdSha256 = HashId(originalId);
@@ -222,6 +237,8 @@ namespace Werewolf.Multiplayer
             { await RunHostScene(bootstrap, invitationPath, report); return; }
             if (seer)
             { await RunHostSeer(bootstrap, invitationPath, report); return; }
+            if (witch)
+            { await RunHostWitch(bootstrap, invitationPath, report); return; }
             if (report.scenario == "host-loss")
             {
                 report.stage = "host-loss-before-verdict";
@@ -420,6 +437,8 @@ namespace Werewolf.Multiplayer
             { await RunGuestScene(bootstrap, invitationPath, report); return; }
             if (report.scenario.StartsWith("seer-", StringComparison.Ordinal))
             { await RunGuestSeer(bootstrap, invitationPath, report); return; }
+            if (report.scenario.StartsWith("witch-", StringComparison.Ordinal))
+            { await RunGuestWitch(bootstrap, invitationPath, report); return; }
             if (report.scenario == "host-loss")
             {
                 File.WriteAllText(invitationPath + ".guest-ready", "ready");
@@ -491,7 +510,7 @@ namespace Werewolf.Multiplayer
             seated.SendMessage("OnApplicationFocus", true);
             seated.TryRecapturePointer();
             await Wait(() => menu.SceneInputAllowed && ring?.LocalSeat != null, 5);
-            if (target == session.LocalPlayerId) seated.SetOrientation(seated.Yaw, 70f);
+            if (target == session.LocalPlayerId) seated.SetOrientation(seated.Yaw, 75f);
             else
             {
                 var seat = ring.Seats.First(s => s.PlayerId == target.ToString("N"));
@@ -1003,6 +1022,261 @@ namespace Werewolf.Multiplayer
             if (!report.seerResultPersisted) throw new InvalidOperationException("Guest Seer persistence/privacy failed");
             report.turnId = session.LocalGameView.TurnId; report.revision = session.LocalGameView.Revision;
             File.WriteAllText(invitationPath + ".ready", "ready");
+        }
+        static bool HasVisibleText(LobbyMenu menu, string value) =>
+            menu.GetComponentsInChildren<UnityEngine.UI.Text>()
+                .Any(t => t.gameObject.activeInHierarchy && t.text == value);
+
+        static bool FocusedButton(string value)
+        {
+            var selected = EventSystem.current?.currentSelectedGameObject;
+            return selected != null && selected.GetComponent<UnityEngine.UI.Button>() != null &&
+                selected.GetComponentInChildren<UnityEngine.UI.Text>()?.text == value;
+        }
+
+        async Task WitchAct(MultiplayerBootstrap bootstrap, Report report, bool life)
+        {
+            var session = bootstrap.Session; var menu = bootstrap.Menu;
+            var interaction = bootstrap.SceneVote;
+            var kind = life ? GameCommandKind.HealWolfVictim : GameCommandKind.PoisonTarget;
+            var label = life ? "Potion de vie" : "Potion de mort";
+            report.stage = "witch-menu";
+            await Wait(() => menu.ScreenName == "Partie" && session.LocalGameView?.Witch?.CanAct == true, 8);
+            if (!HasVisibleText(menu, "Potion de vie") || !HasVisibleText(menu, "Potion de mort") ||
+                !HasVisibleText(menu, "Passer ce tour"))
+                throw new InvalidOperationException("Witch choice controls unavailable");
+            report.witchMenu = true;
+            await Capture(menu, "witch-choice-100.png");
+            menu.Preferences.SetTextScale(1.5f);
+            await Capture(menu, "witch-choice-150.png");
+            menu.Preferences.SetTextScale(1f);
+            var initialRevision = session.LocalGameView.Revision;
+            var initialCommand = session.LastGameResult?.CommandId;
+            var native = Keyboard.current;
+            if (native != null) InputSystem.DisableDevice(native);
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            async Task KeyState(params Key[] keys)
+            { InputSystem.QueueStateEvent(keyboard, new KeyboardState(keys)); await Task.Delay(70); }
+            async Task FocusChoice()
+            {
+                for (var i = 0; i < 28 && !FocusedButton(label); i++)
+                { await KeyState(Key.Tab); await KeyState(); }
+                if (!FocusedButton(label)) throw new InvalidOperationException("Witch choice keyboard unreachable");
+            }
+            try
+            {
+                await KeyState();
+                await FocusChoice();
+                var submit = life ? Key.Space : Key.Enter;
+                await KeyState(submit);
+                await Wait(() => menu.ScreenName == "Vue" && interaction.SelectedPotion == kind, 5);
+                // The choice key stays down across natural Player frames. It must
+                // never become a scene action or consume a potion.
+                await Task.Delay(180);
+                if (session.LocalGameView.Revision != initialRevision ||
+                    session.LastGameResult?.CommandId != initialCommand ||
+                    session.LocalGameView.Witch?.CanAct != true || interaction.HasPendingIntent)
+                    throw new InvalidOperationException("Held choice sent a Witch command");
+                report.witchHeldNoSend = report.witchChoiceNoSend = true;
+                await KeyState();
+                report.stage = "witch-escape";
+                await KeyState(Key.Escape);
+                await Wait(() => menu.ScreenName == "Partie" && interaction.SelectedPotion == null, 5);
+                await KeyState();
+                if (session.LocalGameView.Revision != initialRevision ||
+                    session.LastGameResult?.CommandId != initialCommand ||
+                    session.LocalGameView.Witch?.CanAct != true)
+                    throw new InvalidOperationException("Witch Escape consumed a resource");
+                report.witchEscapeFree = true;
+                await FocusChoice();
+                await KeyState(submit);
+                await Wait(() => menu.ScreenName == "Vue" && interaction.SelectedPotion == kind, 5);
+                await KeyState();
+            }
+            finally
+            { InputSystem.RemoveDevice(keyboard); if (native != null) InputSystem.EnableDevice(native); }
+            report.stage = "witch-aim";
+            Guid? target = null;
+            if (life)
+            {
+                var self = session.LocalPlayerId;
+                if (session.LocalGameView.Witch.WolfVictimId != self ||
+                    !await SceneCanFocus(bootstrap, self, report))
+                    throw new InvalidOperationException("Witch self rescue target unavailable");
+                target = self;
+            }
+            else
+            {
+                var view = session.LocalGameView;
+                foreach (var candidate in view.Seats.Where(s => s.Alive &&
+                    s.PlayerId != view.Witch.WolfVictimId &&
+                    view.EligibleTargets.Contains(s.PlayerId) &&
+                    view.VisiblePlayerIds.Contains(s.PlayerId)).OrderBy(s => s.SeatIndex))
+                    if (await SceneCanFocus(bootstrap, candidate.PlayerId, report))
+                    { target = candidate.PlayerId; break; }
+                if (!target.HasValue) throw new InvalidOperationException("No visible poison target");
+            }
+            report.sceneResolvedTargets++;
+            if (interaction.SelectedPotion != kind || interaction.FocusedTargetId != target ||
+                session.LocalGameView.Revision != initialRevision || interaction.HasPendingIntent)
+                throw new InvalidOperationException("Witch aim changed before scene click");
+            await Capture(menu, "witch-target-100.png");
+            menu.Preferences.SetTextScale(1.5f);
+            await Capture(menu, "witch-target-150.png");
+            menu.Preferences.SetTextScale(1f);
+            if (!await SceneCanFocus(bootstrap, target.Value, report) ||
+                interaction.FocusedTargetId != target)
+                throw new InvalidOperationException("Witch target lost after capture");
+            report.stage = "witch-click";
+            var nativeMouse = Mouse.current;
+            if (nativeMouse != null) InputSystem.DisableDevice(nativeMouse);
+            var mouse = InputSystem.AddDevice<Mouse>();
+            try
+            {
+                InputSystem.QueueStateEvent(mouse, new MouseState());
+                await Task.Delay(70);
+                InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(MouseButton.Left));
+                report.scenePresses++;
+                await Task.Delay(90);
+                InputSystem.QueueStateEvent(mouse, new MouseState());
+                report.sceneReleases++;
+                await Task.Delay(80);
+            }
+            finally
+            { InputSystem.RemoveDevice(mouse); if (nativeMouse != null) InputSystem.EnableDevice(nativeMouse); }
+            await Wait(() => session.LocalGameView?.Witch?.CanAct == false &&
+                session.LastGameResult?.Status == GameCommandStatus.Accepted &&
+                session.LastGameResult?.CommandId != initialCommand && !interaction.HasPendingIntent, 10);
+            var projected = session.LocalGameView.Witch;
+            report.witchAuthoritative = life ? !projected.LifeAvailable && projected.DeathAvailable :
+                projected.LifeAvailable && !projected.DeathAvailable;
+            report.witchFirstClick = report.scenePresses == 1 && report.sceneReleases == 1 &&
+                report.witchAuthoritative && interaction.SelectedPotion == null &&
+                menu.ScreenName == "Partie";
+            if (!report.witchFirstClick) throw new InvalidOperationException("Witch first click not projected");
+        }
+
+        async Task RunHostWitch(MultiplayerBootstrap bootstrap, string invitationPath, Report report)
+        {
+            var session = bootstrap.Session; var menu = bootstrap.Menu;
+            var hostId = session.LocalPlayerId;
+            report.stage = "witch-wolves";
+            clock.NowSeconds = 113; session.Pump();
+            await Wait(() => session.LocalGameView?.Phase == GamePhase.Wolves, 5);
+            await Wait(() => File.Exists(invitationPath + ".guest-wolves"), 15);
+            var wolves = qaSessions.Where(s => s.LocalGameView?.Role == GameRole.Wolf).ToArray();
+            if (wolves.Length != 2) throw new InvalidOperationException("QA wolf roster unavailable");
+            foreach (var wolf in wolves)
+            {
+                if (!wolf.TryVote(hostId, out var command) || command == Guid.Empty)
+                    throw new InvalidOperationException("QA wolf vote failed");
+                await Wait(() => wolf.LocalGameView?.OwnVote == hostId &&
+                    wolf.LastGameResult?.Status == GameCommandStatus.Accepted, 5);
+            }
+            await Wait(() => session.LocalGameView?.Deadline <= clock.NowSeconds + 11, 5);
+            var wolfDeadline = session.LocalGameView.Deadline;
+            if (wolfDeadline < clock.NowSeconds + 9 || wolfDeadline > clock.NowSeconds + 11)
+                throw new InvalidOperationException("Unanimous wolf window is not ten seconds");
+            clock.NowSeconds = wolfDeadline; session.Pump();
+            await Wait(() => session.LocalGameView?.Phase == GamePhase.RoleTransition, 5);
+            clock.NowSeconds = session.LocalGameView.Deadline; session.Pump();
+            await Wait(() => session.LocalGameView?.Phase == GamePhase.Witch, 5);
+            await Wait(() => wolves.All(s => s.LocalGameView?.WolfResult == hostId), 5);
+            report.witchWolfStable = wolves.All(s => s.LocalGameView?.WolfResult == hostId);
+            if (!report.witchWolfStable) throw new InvalidOperationException("Wolf result not stable for wolves");
+            File.WriteAllText(invitationPath + ".witch-ready", "ready");
+            var acting = report.scenario == "witch-host";
+            if (acting)
+            {
+                if (session.LocalGameView.Role != GameRole.Witch ||
+                    session.LocalGameView.Witch?.WolfVictimId != hostId)
+                    throw new InvalidOperationException("Host Witch victim projection wrong");
+                await Wait(() => File.Exists(invitationPath + ".private-checked"), 15);
+                await WitchAct(bootstrap, report, true);
+                File.WriteAllText(invitationPath + ".acted", "ready");
+            }
+            else
+            {
+                report.witchPrivate = session.LocalGameView.Witch == null &&
+                    session.LocalGameView.Phase == GamePhase.Witch &&
+                    session.LocalGameView.WolfResult == null &&
+                    session.LocalGameView.Ballots.Count == 0 &&
+                    session.LocalGameView.EligibleTargets.Count == 0 &&
+                    bootstrap.SceneVote.Labels.Count == 0;
+                if (!report.witchPrivate) throw new InvalidOperationException("Host sleeper saw Witch private data");
+                await Capture(menu, "witch-sleeper-100.png");
+                menu.Preferences.SetTextScale(1.5f);
+                await Capture(menu, "witch-sleeper-150.png");
+                menu.Preferences.SetTextScale(1f);
+                File.WriteAllText(invitationPath + ".private-checked", "ready");
+                await Wait(() => File.Exists(invitationPath + ".acted"), 20);
+            }
+            await Wait(() => wolves.All(s => s.LocalGameView?.Phase == GamePhase.NightEndTransition &&
+                s.LocalGameView.WolfResult == hostId), 5);
+            report.witchWolfStable &= wolves.All(s => s.LocalGameView?.WolfResult == hostId);
+            if (!report.witchWolfStable) throw new InvalidOperationException("Wolf result changed before dawn");
+            clock.NowSeconds = session.LocalGameView.Deadline + 3; session.Pump();
+            await Wait(() => session.LocalGameView?.ScenePeriod == ScenePeriod.Day, 6);
+            report.witchDawnPublic = WitchDawnIsPublic(session.LocalGameView, hostId, acting);
+            if (!report.witchDawnPublic) throw new InvalidOperationException("Host dawn projection wrong");
+            await Wait(() => File.Exists(invitationPath + ".dawn-checked"), 15);
+            report.witchPrivate = true;
+            report.turnId = session.LocalGameView.TurnId; report.revision = session.LocalGameView.Revision;
+            await session.LeaveAsync();
+        }
+
+        async Task RunGuestWitch(MultiplayerBootstrap bootstrap, string invitationPath, Report report)
+        {
+            var session = bootstrap.Session; var menu = bootstrap.Menu;
+            report.participants = session.LocalGameView.Seats.Count;
+            report.stage = "witch-guest-wolves";
+            await Wait(() => session.LocalGameView?.Phase == GamePhase.Wolves, 15);
+            File.WriteAllText(invitationPath + ".guest-wolves", "ready");
+            await Wait(() => File.Exists(invitationPath + ".witch-ready") &&
+                session.LocalGameView?.Phase == GamePhase.Witch, 15);
+            var acting = report.scenario == "witch-guest";
+            var hostId = session.LocalGameView.Seats.First(s => s.Name == "Hote QA").PlayerId;
+            if (acting)
+            {
+                if (session.LocalGameView.Role != GameRole.Witch ||
+                    session.LocalGameView.Witch?.WolfVictimId != hostId)
+                    throw new InvalidOperationException("Guest Witch victim projection wrong");
+                await Wait(() => File.Exists(invitationPath + ".private-checked"), 15);
+                await WitchAct(bootstrap, report, false);
+                File.WriteAllText(invitationPath + ".acted", "ready");
+                report.witchPrivate = true;
+            }
+            else
+            {
+                report.witchPrivate = session.LocalGameView.Witch == null &&
+                    session.LocalGameView.Phase == GamePhase.Witch &&
+                    session.LocalGameView.WolfResult == null &&
+                    session.LocalGameView.Ballots.Count == 0 &&
+                    session.LocalGameView.EligibleTargets.Count == 0 &&
+                    bootstrap.SceneVote.Labels.Count == 0;
+                if (!report.witchPrivate) throw new InvalidOperationException("Guest sleeper saw Witch private data");
+                await Capture(menu, "witch-sleeper-100.png");
+                menu.Preferences.SetTextScale(1.5f);
+                await Capture(menu, "witch-sleeper-150.png");
+                menu.Preferences.SetTextScale(1f);
+                File.WriteAllText(invitationPath + ".private-checked", "ready");
+                await Wait(() => File.Exists(invitationPath + ".acted"), 20);
+            }
+            await Wait(() => session.LocalGameView?.ScenePeriod == ScenePeriod.Day, 15);
+            report.witchDawnPublic = WitchDawnIsPublic(session.LocalGameView, hostId, !acting);
+            if (!report.witchDawnPublic) throw new InvalidOperationException("Guest dawn projection wrong");
+            File.WriteAllText(invitationPath + ".dawn-checked", "ready");
+            report.turnId = session.LocalGameView.TurnId; report.revision = session.LocalGameView.Revision;
+        }
+
+        static bool WitchDawnIsPublic(GameView view, Guid hostId, bool life)
+        {
+            var host = view.Seats.First(s => s.PlayerId == hostId);
+            var deaths = view.Seats.Where(s => !s.Alive).ToArray();
+            return view.ScenePeriod == ScenePeriod.Day && view.WolfResult == null &&
+                (life ? host.Alive && deaths.Length == 0 :
+                    !host.Alive && host.DeathReason == "Night" && deaths.Length == 2 &&
+                    deaths.All(s => s.DeathReason == "Night"));
         }
         async Task Capture(LobbyMenu menu, string name, bool privateCard = false)
         {

@@ -14,7 +14,8 @@ import uuid
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "artifacts" / "game"
 SCENARIOS = ("six", "twelve", "permissions", "ui", "host-loss",
-             "vote-scene-six", "vote-scene-twelve", "seer-host", "seer-guest")
+             "vote-scene-six", "vote-scene-twelve", "seer-host", "seer-guest",
+             "witch-host", "witch-guest")
 CANARIES = (b"QA_WOLF_ONLY_9a84b7c3", b"QA_WOLF_AFTER_DEATH_b52f13d7")
 FIELDS = {"scenario", "process", "state", "stage", "error", "clock", "gameIdSha256",
           "outcome", "pid", "participants", "qaTlsSessions", "refused", "captureCount", "revision",
@@ -29,7 +30,10 @@ FIELDS = {"scenario", "process", "state", "stage", "error", "clock", "gameIdSha2
           "sceneGuestIsWolf", "sceneGuestCanVote", "sceneGuestCanObserveVote",
           "keyboardAccess", "deadUiAudience", "livingUiAudience",
           "seerConsulted", "seerPrivate", "seerResultPersisted", "seerPanelStable",
-          "seerKeyboardAction", "seerChronologyVisible"}
+          "seerKeyboardAction", "seerChronologyVisible",
+          "witchMenu", "witchChoiceNoSend", "witchEscapeFree", "witchHeldNoSend",
+          "witchFirstClick", "witchAuthoritative", "witchPrivate", "witchWolfStable",
+          "witchDawnPublic"}
 
 
 def validate_report(report, scenario, process):
@@ -39,7 +43,22 @@ def validate_report(report, scenario, process):
         raise ValueError(f"Player did not pass at stage {report.get('stage')}")
     if not report["tls"]:
         raise ValueError("Player TLS proof missing")
-    if scenario.startswith("seer-"):
+    if scenario.startswith("witch-"):
+        acting = scenario.removeprefix("witch-") == process
+        if not report["witchPrivate"] or not report["witchDawnPublic"]:
+            raise ValueError("Witch private projection or shared dawn proof missing")
+        if process == "host" and not report["witchWolfStable"]:
+            raise ValueError("Wolf result changed through Witch turn")
+        if acting and not all(report[key] for key in (
+                "witchMenu", "witchChoiceNoSend", "witchEscapeFree", "witchHeldNoSend",
+                "witchFirstClick", "witchAuthoritative")):
+            raise ValueError("Witch graphical choice, direct click or authority proof missing")
+        if acting and (report["scenePresses"] != 1 or report["sceneReleases"] != 1 or
+                       report["sceneResolvedTargets"] < 1 or report["captureCount"] < 6):
+            raise ValueError("Witch one-click scene input or 100/150% captures missing")
+        if report["outcome"] or report["gameFinished"]:
+            raise ValueError("Witch turn invented a game verdict")
+    elif scenario.startswith("seer-"):
         acting = scenario.removeprefix("seer-") == process
         if not all(report[key] for key in ("seerPrivate", "seerResultPersisted", "seerPanelStable")):
             raise ValueError("Seer privacy, persistence or panel proof missing")
@@ -128,7 +147,10 @@ def self_test():
                   sceneGuestCanVote=False, sceneGuestCanObserveVote=False,
                   keyboardAccess=False, deadUiAudience=False, livingUiAudience=False,
                   seerConsulted=False, seerPrivate=False, seerResultPersisted=False,
-                  seerPanelStable=False, seerKeyboardAction=False, seerChronologyVisible=False)
+                  seerPanelStable=False, seerKeyboardAction=False, seerChronologyVisible=False,
+                  witchMenu=False, witchChoiceNoSend=False, witchEscapeFree=False,
+                  witchHeldNoSend=False, witchFirstClick=False, witchAuthoritative=False,
+                  witchPrivate=False, witchWolfStable=False, witchDawnPublic=False)
     validate_report(sample, "six", "host")
     scene = {**sample, "scenario": "vote-scene-six", "outcome": "", "gameFinished": False,
              "scenePresses": 4, "sceneReleases": 4, "sceneResolvedTargets": 4,
@@ -139,6 +161,29 @@ def self_test():
     validate_report({**scene, "process": "guest", "sceneGuestIsWolf": True,
                      "sceneGuestCanVote": True, "sceneGuestCanObserveVote": True},
                     "vote-scene-six", "guest")
+    witch = {**sample, "scenario": "witch-host", "outcome": "", "gameFinished": False,
+             "witchMenu": True, "witchChoiceNoSend": True, "witchEscapeFree": True,
+             "witchHeldNoSend": True, "witchFirstClick": True, "witchAuthoritative": True,
+             "witchPrivate": True, "witchWolfStable": True, "witchDawnPublic": True,
+             "scenePresses": 1, "sceneReleases": 1, "sceneResolvedTargets": 1,
+             "captureCount": 6}
+    validate_report(witch, "witch-host", "host")
+    validate_report({**witch, "process": "guest", "scenePresses": 0,
+                     "sceneReleases": 0, "sceneResolvedTargets": 0,
+                     "witchMenu": False, "witchChoiceNoSend": False,
+                     "witchEscapeFree": False, "witchHeldNoSend": False,
+                     "witchFirstClick": False, "witchAuthoritative": False},
+                    "witch-host", "guest")
+    validate_report({**witch, "scenario": "witch-guest", "process": "guest"},
+                    "witch-guest", "guest")
+    for key in ("witchHeldNoSend", "witchEscapeFree", "witchFirstClick",
+                "witchAuthoritative", "witchDawnPublic"):
+        try:
+            validate_report({**witch, key: False}, "witch-host", "host")
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"Witch validator accepted missing {key}")
     for invalid in ({**scene, "scenePresses": 0}, {**scene, "sceneMovedLabel": 0},
                     {**scene, "sceneRemoteConverged": False}):
         try:
@@ -244,7 +289,7 @@ def run_scenario(player, manifest, run_dir, scenario, width=1280, height=720):
                     raise ValueError("Both Players did not converge on rendered counters")
                 if width <= 960 and not data["host"]["keyboardAccess"]:
                     raise ValueError("960×540 keyboard and scroll access proof missing")
-            elif scenario.startswith("seer-"):
+            elif scenario.startswith(("seer-", "witch-")):
                 pass
             elif scenario == "host-loss":
                 if not data["guest"]["hostClosedObserved"]:
@@ -290,6 +335,10 @@ def run_scenario(player, manifest, run_dir, scenario, width=1280, height=720):
                       "sceneMovedLabel": {role: data[role]["sceneMovedLabel"] for role in reports},
                       "sceneCancelledLabel": {role: data[role]["sceneCancelledLabel"] for role in reports},
                       "sceneRemoteConverged": all(data[role]["sceneRemoteConverged"] for role in reports),
+                      "witchPrivate": {role: data[role]["witchPrivate"] for role in reports},
+                      "witchDawnPublic": all(data[role]["witchDawnPublic"] for role in reports),
+                      "witchWolfStable": data["host"]["witchWolfStable"],
+                      "witchAuthoritative": {role: data[role]["witchAuthoritative"] for role in reports},
                       "captures": sum(data[role]["captureCount"] for role in reports)}
             (folder / "result.json").write_text(json.dumps(result, indent=2) + "\n")
             print(f"{scenario} passed: {expected} TLS participants, two Mac Players, {folder}")
