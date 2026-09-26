@@ -1,7 +1,7 @@
 # Roadmap: Loup-Garou 3D — premier jalon jouable
 
 **Statut : ordre révisé et exécution autonome des phases 2 à 5 autorisés le 26 septembre 2026. Phase 1 partielle (01-01 à 01-03 livrés) ; village, lumière et recette visuelle différés après la phase 5.**
-**Workflow status:** phases 2–5 autonomous run — phase 2 preparation
+**Workflow status:** phases 2–5 autonomous run — phase 3 execution ; phase 2 human UAT pending
 **Granularity:** standard
 
 ## Overview
@@ -73,7 +73,8 @@ Blender est l'outil de création retenu : suivre [le parcours des assets](../doc
 
 ### Phase 2: Réunir ses amis dans un salon privé
 
-**Goal:** En tant que joueur, je peux créer ou rejoindre un salon privé avec mes amis, retrouver nos présences et nos places autour du feu et voir vers qui chacun regarde.
+**Goal:** As a player, I want to create or join a private lobby with my friends and share our seats and gaze, so that we can gather around the campfire together.
+**Source française :** En tant que joueur, je peux créer ou rejoindre un salon privé avec mes amis, retrouver nos présences et nos places autour du feu et voir vers qui chacun regarde.
 **Mode:** mvp
 **Depends on:** Phase 1 (socle 01-01 à 01-03 uniquement ; 01-04 à 01-06 différés)
 **Requirements:** LOBBY-01, LOBBY-02, LOBBY-03, LOBBY-04, SCENE-04
@@ -85,7 +86,7 @@ Blender est l'outil de création retenu : suivre [le parcours des assets](../doc
   4. Tous les participants voient la même liste de présence ; un treizième participant joueur ne peut pas entrer.
   5. Pour 6 à 12 participants connectés, les clients partagent la même disposition des bancs et la même association joueur/place. Quand un joueur regarde successivement deux autres participants, un observateur distingue vers lequel il se tourne grâce à la tête et au cou de l'avatar. Les mouvements sont cohérents entre les clients ; ce contrôle est repris avec les permissions de visibilité lors de l'ajout du cycle et des pouvoirs.
 
-**Plans:** 3/3 plans exécutés ; vérification de phase en cours
+**Plans:** 3/3 plans exécutés et contrôlés localement ; recette humaine ouverte (`02-HUMAN-UAT.md`)
 
 - [x] 02-01-PLAN.md — Connexion TLS et admission prouvées entre deux Players.
 - [x] 02-02-PLAN.md — Menus du salon, retours réseau et accessibilité.
@@ -97,7 +98,8 @@ Choix agent consignés dans 02-CONTEXT.md : hôte direct TCP/TLS, invitation ave
 
 ### Phase 3: Terminer une première partie Villageois et Loups-Garous
 
-**Goal:** De 6 à 12 amis peuvent terminer une partie privée complète avec Villageois et Loups-Garous, en suivant les règles du plugin et en préservant leurs secrets.
+**Goal:** As a member of a group of six to twelve friends, I want to finish a private game with Villagers and Werewolves, so that we can follow the reference rules while preserving our secrets.
+**Source française :** De 6 à 12 amis peuvent terminer une partie privée complète avec Villageois et Loups-Garous, en suivant les règles du plugin et en préservant leurs secrets.
 **Mode:** mvp
 **Depends on:** Phase 2
 **Requirements:** LOBBY-06, GAME-01, GAME-02, GAME-03, GAME-04, VOTE-01, VOTE-02, VOTE-03, VOTE-04, END-01, END-02, ROLE-01, ROLE-02, TEXT-01, SECRET-01, SECRET-03
@@ -109,16 +111,25 @@ Choix agent consignés dans 02-CONTEXT.md : hôte direct TCP/TLS, invitation ave
   4. Un vivant choisit, change ou annule sa cible de vote, et les observateurs autorisés voient le changement. L'élection du Capitaine, son remplacement après sa mort et le vote d'élimination respectent délais, pluralité, absence de vote et égalités de la référence ; le Capitaine départage sans voix double.
   5. Chaque joueur consulte l'issue et les gagnants, y compris les morts du camp vainqueur. Seule l'élimination du camp adverse donne la victoire ; l'absence des deux camps donne l'égalité, la seule parité numérique ne termine pas la partie et aucun tour ne redémarre après sa fin.
 
-**Plans:** TBD
+**Plans:** 0/6 exécutés ; plans contrôlés, exécution de 03-01
+
+- [ ] 03-01-PLAN.md — Lancement, cartes privées et places figées.
+- [ ] 03-02-PLAN.md — Nuit, attaque des loups, aube et confidentialité.
+- [ ] 03-03-PLAN.md — Élection du Capitaine et votes diurnes.
+- [ ] 03-04-PLAN.md — Successions, déconnexions, victoire et retour au salon.
+- [ ] 03-05-PLAN.md — Canaux textuels et permissions.
+- [ ] 03-06-PLAN.md — Parcours complet, preuves et paquets de test.
+
 **UI hint:** yes
 
 Restriction de cette tranche : seules les compositions Villageois/Loups-Garous validées pour 6 à 12 joueurs sont proposées et acceptées. Aucun rôle non encore disponible ne peut être sélectionné ou lancé. Le choix complet parmi les cinq types de rôles relève exclusivement de LOBBY-05 en phase 4. Les échanges de cette première tranche sont textuels ; le vocal intégré arrive en phase 5.
 
-À préciser avant les plans : compositions de cette tranche, conséquences des déconnexions, cas de votes résiduels et autres anomalies touchant le cycle, les votes ou la résolution. La protection des informations et le refus des actions illégitimes sont acquis dès cette phase et doivent être conservés lors de chaque extension.
+Ces décisions sont consignées dans 03-CONTEXT et les six plans contrôlés ; les précisions sur révisions privées et regards en attente ont passé une revue ciblée supplémentaire. La phase 2 fournit le socle local ; sa recette humaine reste ouverte sans interrompre la tranche autonome autorisée. La protection des informations et le refus des actions illégitimes sont acquis dès cette phase et doivent être conservés lors de chaque extension.
 
 ### Phase 4: Jouer avec les cinq rôles et leurs permissions
 
-**Goal:** Le groupe peut choisir une composition autorisée parmi les cinq types de rôles et vivre leurs pouvoirs sans recevoir d'informations réservées à d'autres joueurs.
+**Goal:** As a player, I want to use an allowed composition of the five roles and their powers, so that our group can play without receiving another player's private information.
+**Source française :** Le groupe peut choisir une composition autorisée parmi les cinq types de rôles et vivre leurs pouvoirs sans recevoir d'informations réservées à d'autres joueurs.
 **Mode:** mvp
 **Depends on:** Phase 3
 **Requirements:** LOBBY-05, ROLE-03, ROLE-04, ROLE-05, TEXT-02, SCENE-02, SECRET-02
@@ -137,7 +148,8 @@ Restriction de cette tranche : seules les compositions Villageois/Loups-Garous v
 
 ### Phase 5: Parler ensemble selon son état dans la partie
 
-**Goal:** Les joueurs peuvent discuter en vocal pendant la partie, avec les permissions des vivants et des morts et le réglage nocturne convenus.
+**Goal:** As a player, I want to talk through integrated voice with the agreed living, dead and night permissions, so that we can enjoy the whole game together.
+**Source française :** Les joueurs peuvent discuter en vocal pendant la partie, avec les permissions des vivants et des morts et le réglage nocturne convenus.
 **Mode:** mvp
 **Depends on:** Phase 4
 **Requirements:** VOICE-01, VOICE-02, VOICE-03, VOICE-04, VOICE-05, VOICE-06
@@ -192,8 +204,8 @@ Ordre révisé le 26 septembre 2026 : **socle 01-01…03 → 2 → 3 → 4 → 5
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Prendre place autour du feu | 3/6 | Partial — suite différée | - |
-| 2. Réunir ses amis dans un salon privé | 3/3 | Vérification en cours | - |
-| 3. Terminer une première partie Villageois et Loups-Garous | 0/TBD | Not started | - |
+| 2. Réunir ses amis dans un salon privé | 3/3 | Livré localement — human_needed | - |
+| 3. Terminer une première partie Villageois et Loups-Garous | 0/6 | Exécution 03-01 | - |
 | 4. Jouer avec les cinq rôles et leurs permissions | 0/TBD | Not started | - |
 | 5. Parler ensemble selon son état dans la partie | 0/TBD | Not started | - |
 | 6. Valider le jalon entre amis sur les deux plateformes | 0/TBD | Not started | - |

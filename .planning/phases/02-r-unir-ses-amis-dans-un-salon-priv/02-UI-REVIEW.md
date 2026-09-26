@@ -1,5 +1,55 @@
 # Phase 2 — Revue UI
 
+## Verdict final ciblé — 26 septembre 2026
+
+**Score actuel : 22/24.** Les deux WARNING encore ouverts lors de la relecture intermédiaire sont fermés sur la source `63fab6a`. L'historique **15/24 → 19/24 → 22/24** est conservé ci-dessous ; les recommandations des deux sections historiques ne sont plus ouvertes.
+
+| Pilier | Score final | Constat justificatif |
+|---|---:|---|
+| Copywriting | **4/4** | Libellés de retry, fermeture, attente et états observés conformes aux textes de phase 2 ; aucun nouvel écart dans la portée ciblée. |
+| Visuels | **4/4** | `host-salon.png` montre l'action destructrice lisible ; `client-salon.png` et `client-salon-bas.png` montrent le lancement désactivé neutre et la vraie sortie distinguée. |
+| Couleur | **3/4** | Couleurs source conformes ; texte charbon `#171B1E` sur corail `#E48777` donne environ **6,63:1** à l'état normal, au-dessus de 4,5:1 (`LobbyMenu.cs:608`, `626`). La répartition surfacique 60/30/10 et le contraste de tous les états ne sont pas mesurés dans les captures disponibles. |
+| Typographie | **4/4** | Interlignes, tailles et message d'erreur à 150 % vérifiés lors de la relecture intermédiaire, sans régression ciblée constatée. |
+| Espacement | **4/4** | Panneau d'attente court, rythme 16 et accès aux sorties compactes déjà vérifiés ; les nouvelles captures gardent ces actions atteignables. |
+| Experience Design | **3/4** | `unavailable: true` rend « Lancer la partie » non interactif avant la composition de l'ordre de focus (`LobbyMenu.cs:560`, `610`, `629-630`). `MoveFocus()` filtre aussi les contrôles non interactifs (`190-195`) et `Rebuild()` restaure uniquement depuis cet ordre (`442-445`). `client-salon-bas.png` montre le focus sur « Quitter le salon ». Seule reste la déviation mineure du fondu de présence décrit plus bas. |
+
+**Fermeture des deux constats :**
+
+1. **Contraste destructif — FERMÉ.** Le bouton « Fermer le salon » conserve le fond corail et prend le texte charbon, visibles dans `host-captures/host-salon.png`. Le ratio des tokens à l'état normal passe d'environ 2,30:1 à 6,63:1. Les variantes survol/pression (`LobbyMenu.cs:612-615`) ne sont pas mesurées sur des captures dédiées ; cela ne rouvre pas le défaut initial.
+2. **Focus du lancement désactivé — FERMÉ.** Le bouton est créé `unavailable`, reste neutre et ne rejoint ni `focusOrder` ni `initialFocus` (`LobbyMenu.cs:560`, `602-630`). Le filtre de Tab et la restauration de sélection ne peuvent donc pas le choisir par ce chemin ; `client-captures/client-salon.png` montre son état neutre, et `client-salon-bas.png` le focus sur « Quitter le salon ».
+
+**Preuves de cette dernière vérification :** `LobbyMenuTests` **10/10** dans `artifacts/tests/20260926T061241Z-85d6dc4a/results.xml` ; deux Players Mac avec `passed: true` et PIDs distincts dans `artifacts/multiplayer/20260926T061345Z-15764e6e/result.json` ; trois captures nommées ci-dessus. Build Mac/Windows dans `artifacts/builds/20260926T061301Z-dcfd587a/`. J'ai relu ces artefacts et le code sans lancer Unity, Player, test ni build. Le build Windows n'est pas une exécution Windows, et ces preuves automatisées ne valent pas acceptation humaine ou esthétique. Aucun BLOCKER ni WARNING actif dans la portée des deux corrections ; le fondu de présence demeure une déviation mineure non bloquante.
+
+---
+
+## Relecture intermédiaire après corrections — 26 septembre 2026
+
+**Verdict intermédiaire : 19/24**, contre **15/24 lors de l'audit initial conservé plus bas**. Base corrigée : source `4cd534f`, bilan `02-UI-FIXES.md` au commit `66d55d8`, captures de deux Players Mac `artifacts/multiplayer/20260926T060836Z-2bdc2dfa/` (`result.json` : `passed: true`) et suite `LobbyMenuTests` **10/10** dans `artifacts/tests/20260926T060731Z-570f6af1/results.xml`. Cette relecture n'a lancé ni Unity ni Player ; elle compare le code et les captures existantes. L'audit initial ci-dessous reste un historique et ses constats corrigés ne sont plus des recommandations actives.
+
+| Pilier | Initial | Actuel | Preuve et limite actuelle |
+|---|---:|---:|---|
+| Copywriting | 3/4 | **4/4** | « Réessayer la connexion », retour à l'accueil pour salon plein/version incompatible, copie limitée à environ deux secondes ; `LobbyMenu.cs:273-286`, `331-337`, `412-418`. Les textes visibles correspondent au contrat dans les états inspectés. |
+| Visuels | 3/4 | **3/4** | `host-attente.png` montre un panneau court et une scène plus visible ; `host-salon.png` garde ses deux régions. Le bouton désactivé « Lancer la partie » paraît toutefois brun/ambre dans `client-salon-bas.png`, presque comme une action mise en avant. |
+| Couleur | 2/4 | **2/4** | Compteur ivoire et poignées neutres (`LobbyMenu.cs:129`, `528`, `537`), fermeture corail (`607`). Le libellé ivoire de ce bouton (`622`) sur `#E48777` ne donne qu'environ **2,30:1** selon les valeurs source, sous la cible de **4,5:1** du contrat pour le texte courant. |
+| Typographie | 3/4 | **4/4** | Interlignes 1,5/1,3/1,2 et hauteur calculée (`LobbyMenu.cs:589-599`, `620-623`) ; l'erreur complète sur deux lignes et le champ ciblé sont visibles ensemble dans `client-erreur-code-150.png`. |
+| Espacement | 2/4 | **4/4** | Rythme principal passé de 12 à 16 (`LobbyMenu.cs:110-115`), panneau d'attente à 260 (`148-150`) ; le bas d'Accessibilité à 150 % et celui du salon compact sont accessibles dans les captures finales. |
+| Experience Design | 2/4 | **2/4** | Focus/scroll restaurés lors des reconstructions et au retour d'Accessibilité (`LobbyMenu.cs:339-372`, `437-445`) ; test 10/10 et erreur à 150 % visible. Mais le premier contrôle ajouté au salon invité est « Lancer la partie », enregistré comme `initialFocus` avant d'être désactivé (`560`, `624`) : la sélection initiale peut donc viser un contrôle non interactif. |
+
+**Corrections confirmées :** focus ramené au champ de code et erreur complète visible dans `client-erreur-code-150.png` ; sauvegarde/restauration du focus et des positions de défilement par nom et occurrence lors des présences ; retour d'Accessibilité au déclencheur testé ; confirmation de copie temporisée sans reconstruction ; routes d'erreur précises ; palette recentrée ; attente raccourcie ; interlignes et hauteur des messages à 150 %. Les captures `host-deux-presences.png`, `host-accessibilite-150-bas.png` et `client-salon-bas.png` corroborent le rendu après correction. Le résultat 10/10 et le code soutiennent les comportements non observables dans une image fixe ; aucun nouvel essai de clavier physique n'a été effectué sur ce build.
+
+**Deux corrections alors ouvertes, fermées dans le verdict final :**
+
+1. **WARNING — Contraste du contrôle destructif.** Pour « Fermer le salon », appliquer `Charcoal` au texte lorsque `destructive == true` dans `Button()` (`LobbyMenu.cs:602-623`) ; le ratio calculé passe alors d'environ 2,30:1 à 6,63:1 sur le corail source. Vérifier ensuite le rendu Player.
+2. **WARNING — Focus initial sur commande indisponible.** Ne pas enregistrer « Lancer la partie » comme focus initial côté invité, ou omettre ce bouton en phase 2 comme l'autorise le contrat (`LobbyMenu.cs:551-561`, `624`). La capture `client-salon-bas.png` montre sa mise en évidence malgré son état désactivé. L'entrée dans le salon doit choisir « Quitter le salon » ou « Voir autour du feu », puis conserver l'ordre clavier prévu.
+
+**Déviation mineure consignée, sans porte de livraison :** le fondu de présence de 120 ms décrit dans `02-UI-SPEC.md` n'est pas implémenté (`LobbyMenu.cs:158-163`, `352-353`, `535-549`). Le changement immédiat et lisible du texte/compteur répond à la priorité de retour instantané du skill `apple-design` ; aucune animation cosmétique supplémentaire n'est exigée pour clore les corrections ciblées.
+
+**Limites de preuve :** Mac loopback automatisé avec deux processus et captures expurgées ; build Windows `artifacts/builds/20260926T060753Z-ab0a8ca3/` construit mais non exécuté ici. Le contrôle clavier physique du build précédent ne vaut pas nouvelle recette native du build corrigé. Contraste réel, essais humains sur deux machines et avis esthétique du créateur restent à établir. La revue n'évalue pas les assets de scène différés.
+
+---
+
+## Audit initial — historique du 26 septembre 2026
+
 **Audit :** 26 septembre 2026  
 **Référence :** `02-UI-SPEC.md` (décisions agent ; acceptation esthétique du créateur non acquise) et skill `apple-design`  
 **Preuves visuelles :** captures de deux Players Mac dans `artifacts/multiplayer/20260926T054704Z-0ce05090/{host,client}-captures/` ; scénario `result.json` réussi. Captures existantes examinées, sans nouveau Player ni capture durant cet audit. Aucun serveur web de développement pertinent pour cette application Unity.  

@@ -54,3 +54,7 @@ Les trois constats de la revue 02-01/02-02 sont résolus : adresses non spécifi
 _Reviewed: 2026-09-26T05:52:00Z_  
 _Reviewer: Codex (gsd-code-reviewer)_  
 _Depth: deep_
+
+## Après corrections UI
+
+Les modifications bornées `4cd534f` puis `63fab6a` ont été contrôlées par la revue UI ciblée et le vérificateur de phase : erreurs/focus, copie transitoire, textes et couleurs corrigés ; aucun nouveau constat produit dans `02-VERIFICATION.md`. LobbyMenuTests final 10/10 et deux Players sur le build `20260926T061301Z-dcfd587a` sont référencés dans `02-UI-FIXES.md`. Cette note ne revendique pas une seconde revue profonde de tout le transport, resté inchangé.

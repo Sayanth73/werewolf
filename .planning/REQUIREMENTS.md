@@ -2,7 +2,7 @@
 
 **Defined:** 2026-09-25
 **Core Value:** Permettre à des amis de vivre une partie complète, conviviale et riche en déduction, avec des règles fiables et des actions secrètes préservées.
-**Statut :** 41 exigences approuvées par le créateur le 25 septembre 2026, avec la feuille de route en six phases. Leur réalisation et leur vérification restent à faire.
+**Statut :** 41 exigences approuvées par le créateur le 25 septembre 2026, avec la feuille de route en six phases. Les plans de phase 2 sont réalisés et vérifiés localement ; la recette humaine demeure ouverte, puis les phases 3–5 s’exécutent en autonomie.
 
 ## Périmètre et référence
 
@@ -21,7 +21,7 @@ Les règles viennent de la [référence du plugin](../docs/REFERENCE-LOUPGAROU.m
 - [ ] **SCENE-01**: Le joueur voit la scène à la première personne depuis une place assise fixe autour du feu et peut orienter son regard sans se déplacer pendant la partie.
 - [ ] **SCENE-02**: Le joueur ne voit les autres personnages et leurs informations que lorsque sa phase, son état et son rôle l'y autorisent, selon la référence.
 - [ ] **SCENE-03**: Pour une configuration de 6 à 12 participants, la scène présente exactement autant de bancs individuels et de places autour du feu que de participants ; les configurations à 6 et à 12 restent lisibles depuis la caméra assise.
-- [x] **SCENE-04**: Lorsque les personnages sont visibles, un joueur peut distinguer vers quel participant un autre joueur tourne son regard grâce à l'orientation de sa tête et de son cou, synchronisée entre les clients.
+- [ ] **SCENE-04**: Lorsque les personnages sont visibles, un joueur peut distinguer vers quel participant un autre joueur tourne son regard grâce à l'orientation de sa tête et de son cou, synchronisée entre les clients.
 
 ### Création visuelle et sources
 
@@ -117,7 +117,7 @@ Dans ce document, « v2 » signifie après ce premier jalon, sans date de livrai
 
 ## Traceability
 
-Répartition approuvée dans [ROADMAP.md](ROADMAP.md). Chaque exigence `v1` appartient à une seule phase ; ses vérifications ultérieures, notamment lors de la recette finale, ne créent pas une seconde affectation. Le statut Pending signifie que l'exigence reste à réaliser ; les phases suivent discussion, planification, exécution et vérification.
+Répartition approuvée dans [ROADMAP.md](ROADMAP.md). Chaque exigence `v1` appartient à une seule phase ; ses vérifications ultérieures, notamment lors de la recette finale, ne créent pas une seconde affectation. Les coches indiquent une fonctionnalité vérifiée dans le périmètre de preuve indiqué ; elles ne constituent pas une recette humaine Windows/Internet. SCENE-04 reste ouverte pour sa lisibilité en groupe. Voir 02-VERIFICATION et 02-HUMAN-UAT. Le statut Pending signifie que l'exigence reste à réaliser ; les phases suivent discussion, planification, exécution et vérification.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
@@ -126,13 +126,13 @@ Répartition approuvée dans [ROADMAP.md](ROADMAP.md). Chaque exigence `v1` appa
 | SCENE-01 | Phase 1 | Livré localement (01-03) ; recette finale à venir |
 | SCENE-02 | Phase 4 | Pending |
 | SCENE-03 | Phase 1 | Livré localement (01-03) ; recette finale à venir |
-| SCENE-04 | Phase 2 | Complete |
+| SCENE-04 | Phase 2 | Livré/testé localement ; lisibilité en groupe à vérifier |
 | ART-01 | Phase 1 | Pending |
 | ART-02 | Phase 1 | Pending |
-| LOBBY-01 | Phase 2 | Complete |
-| LOBBY-02 | Phase 2 | Complete |
-| LOBBY-03 | Phase 2 | Complete |
-| LOBBY-04 | Phase 2 | Complete |
+| LOBBY-01 | Phase 2 | Vérifié localement ; recette Mac/Windows/Internet ouverte |
+| LOBBY-02 | Phase 2 | Vérifié localement ; recette Mac/Windows/Internet ouverte |
+| LOBBY-03 | Phase 2 | Vérifié localement ; recette Mac/Windows/Internet ouverte |
+| LOBBY-04 | Phase 2 | Vérifié localement ; recette Mac/Windows/Internet ouverte |
 | LOBBY-05 | Phase 4 | Pending |
 | LOBBY-06 | Phase 3 | Pending |
 | GAME-01 | Phase 3 | Pending |

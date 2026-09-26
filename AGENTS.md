@@ -9,6 +9,7 @@
 ## Autonomie active — 26 septembre 2026
 - Le créateur autorise désormais la réalisation autonome des phases **2 à 5**, dans cet ordre, sur la scène actuelle. Cette demande remplace le point d’arrêt après 01-03 pour cette tranche. Consigner les choix courants et avancer sans redemander les préférences déjà décidées.
 - Les plans 01-04 à 01-06 sont différés après la phase 5 ; la phase 1 demeure partielle. Conserver les tests techniques caméra, réseau, données secrètes et compatibilité pendant les nouvelles phases. La phase 6, les nouveaux rôles hors des cinq et Steam restent hors de cette tranche.
+- Progression du 26 septembre : les trois plans de phase 2 et leurs corrections UI sont livrés ; 02-VERIFICATION indique human_needed et quatre recettes restent dans 02-HUMAN-UAT. Les six plans de phase 3 sont contrôlés, avec garanties explicites sur métadonnées privées et regards en attente. Poursuivre leur exécution séquentielle sans présenter cette autonomie comme une approbation humaine de phase 2.
 - Poursuivre plan par plan avec tests, revue et preuves ; distinguer les vérifications automatiques/locales des essais humains Mac/Windows/microphones encore nécessaires. Une absence de compte cloud ne doit pas être masquée par une prétendue validation Internet.
 - Ne pas engager de dépense, créer d’abonnement ni publier de service public sans autorisation spécifique. Les choix sont délégués à l’agent ; les validations esthétiques et physiques du créateur ne sont jamais supposées.
 

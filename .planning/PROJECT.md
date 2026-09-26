@@ -1,6 +1,6 @@
 # Loup-Garou 3D — nom de travail
 
-> Cadrage, cinq types de rôles, 41 exigences et feuille de route en six phases approuvés par le créateur le 25 septembre 2026. La phase 1 est planifiée en six plans séquentiels contrôlés ; les trois premiers sont exécutés et la démo Mac locale est disponible. Les trois plans de phase 2 livrent le salon privé TCP/TLS, les invitations, les présences et le regard synchronisé, éprouvés localement sur deux Players Mac ; une correction UI et la vérification globale sont en cours. Les contrats des phases 3–5 et les six plans de phase 3 sont écrits. Les règles de partie et le vocal restent à implémenter ; village, lumière et recette complète restent différés.
+> Cadrage, cinq types de rôles, 41 exigences et feuille de route en six phases approuvés par le créateur le 25 septembre 2026. La phase 1 est planifiée en six plans séquentiels contrôlés ; les trois premiers sont exécutés et la démo Mac locale est disponible. Les trois plans de phase 2 livrent le salon privé TCP/TLS, les invitations, les présences et le regard synchronisé, éprouvés localement sur deux Players Mac ; la revue code est sans constat ouvert et l’audit UI corrigé atteint 22/24. La vérification globale garde quatre recettes humaines ouvertes (02-HUMAN-UAT). Les contrats des phases 3–5 et les six plans de phase 3 sont écrits. Les règles de partie et le vocal restent à implémenter ; village, lumière et recette complète restent différés.
 
 ## Priorité active — 26 septembre 2026
 
@@ -28,7 +28,7 @@ Permettre à un groupe d'amis de vivre une partie complète de Loup-Garou, convi
 
 ### Validated
 
-Les plans 01-01 à 01-03 ont vérifié le lancement d’un Player Mac, le personnage assis, le cercle exact de 6 à 12, le regard à 360° et le corps local par tests et captures réelles. F1, Tab/Entrée et Échap ont été essayés dans le Player. Voir `docs/DEMO-MAC.md`. Un paquet Windows est construit, sans lancement Windows vérifié. La recette de la phase et l’avis artistique du créateur restent à recueillir. Le salon multijoueur de phase 2 est accessible localement : menus, TLS, attribution des places et regard tête/cou sont éprouvés entre deux Players Mac, et la capacité 6/12 avec refus du treizième avec des sockets QA. La partie complète reste à implémenter. Voir `docs/DEMO-MULTIJOUEUR.md` et les SUMMARY 02-01 à 02-03 ; la revue UI globale reste ouverte.
+Les plans 01-01 à 01-03 ont vérifié le lancement d’un Player Mac, le personnage assis, le cercle exact de 6 à 12, le regard à 360° et le corps local par tests et captures réelles. F1, Tab/Entrée et Échap ont été essayés dans le Player. Voir `docs/DEMO-MAC.md`. Un paquet Windows est construit, sans lancement Windows vérifié. La recette de la phase et l’avis artistique du créateur restent à recueillir. Le salon multijoueur de phase 2 est accessible localement : menus, TLS, attribution des places et regard tête/cou sont éprouvés entre deux Players Mac, et la capacité 6/12 avec refus du treizième avec des sockets QA. La partie complète reste à implémenter. Voir `docs/DEMO-MULTIJOUEUR.md` et les SUMMARY 02-01 à 02-03 ; la revue UI est terminée ; la recette humaine reste ouverte.
 
 ### Active
 
@@ -115,4 +115,4 @@ Les contrats de phase distinguent les choix confirmés par le créateur, les rè
 Ce document évoluera aux transitions de phase et aux jalons. Après chaque phase, mettre à jour les exigences selon les résultats des essais, enregistrer les décisions et vérifier que la description du jeu reste fidèle au projet. À chaque jalon, revoir l'ensemble du document, la valeur centrale, le périmètre et les points encore ouverts.
 
 ---
-*Dernière mise à jour : 26 septembre 2026, plans 02-01 à 02-03 livrés ; correction UI et vérification de phase 2 en cours, phases 3–5 autorisées en autonomie.*
+*Dernière mise à jour : 26 septembre 2026, plans 02-01 à 02-03 livrés ; phase 2 contrôlée localement avec recette humaine ouverte ; phase 3 en exécution, puis phases 4–5 autorisées en autonomie.*

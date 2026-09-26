@@ -3,42 +3,42 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 02-03-PLAN.md; phase 02 verification and UI review pending
-last_updated: "2026-09-26T05:55:00.000Z"
-last_activity: 2026-09-26
+stopped_at: Phase 02 locally verified with human UAT pending; starting 03-01
+last_updated: "2026-09-26T06:17:45.818Z"
+last_activity: 2026-09-26 -- Phase 03 execution started
 progress:
   total_phases: 6
-  completed_phases: 0
-  total_plans: 9
+  completed_phases: 1
+  total_plans: 15
   completed_plans: 6
-  percent: 67
+  percent: 17
 ---
 
 # Project State
 
-**Statut : phases 2 à 5 autorisées en autonomie ; plans 02-01 à 02-03 exécutés, vérification et retouches UI de phase 2 en cours. Socle phase 1 conservé, suite visuelle différée.**
+**Statut : phases 2 à 5 autorisées en autonomie ; phase 2 livrée et vérifiée localement, recette humaine ouverte ; lancement de 03-01. Socle phase 1 conservé, suite visuelle différée.**
 
 ## Project Reference
 
 See: .planning/PROJECT.md (updated 2026-09-25)
 
 **Core value:** Permettre à un groupe d'amis de vivre une partie complète de Loup-Garou, conviviale et riche en déduction, avec des règles fiables et des actions secrètes préservées.
-**Current focus:** Phase 02 — Réunir ses amis dans un salon privé
+**Current focus:** Phase 03 — Terminer une première partie Villageois et Loups-Garous
 
 ## Current Position
 
-Phase: 02 (Réunir ses amis dans un salon privé) — VERIFICATION EN COURS
-Plan: 3 of 3
-Status: Plan 02-03 terminé ; revue de phase et passe UI indépendantes ouvertes
-Last activity: 2026-09-26
+Phase: 03 (Terminer une première partie Villageois et Loups-Garous) — EXECUTING
+Plan: 1 of 6
+Status: Executing Phase 03
+Last activity: 2026-09-26 -- Phase 03 execution started
 
-Progress: [███████░░░] 67%
+Progress: [████░░░░░░] 40%
 
-Unity 6000.3.17f1 avec URP est retenu. Le créateur a confirmé un PC Windows de test ; les premiers Players viseront Windows x64 et macOS Apple silicon. Les services réseau/vocal restent à choisir aux phases correspondantes. Le projet Unity et le Player Mac existent depuis 01-01 ; le build Windows est produit mais n’a pas été exécuté sur Windows. Les six exigences et les 17 décisions de phase 1 sont couvertes par les plans contrôlés.
+La phase 2 conserve le statut human_needed et quatre essais dans 02-HUMAN-UAT ; cette attente ne suspend pas les phases 3–5 explicitement autorisées. Unity 6000.3.17f1 avec URP est retenu. Le créateur a confirmé un PC Windows de test ; les premiers Players viseront Windows x64 et macOS Apple silicon. Le transport TCP/TLS direct est livré ; la voix sur ce transport est cadrée pour la phase 5. Le projet Unity et le Player Mac existent depuis 01-01 ; le build Windows est produit mais n’a pas été exécuté sur Windows. Les six exigences et les 17 décisions de phase 1 sont couvertes par les plans contrôlés.
 
 ## Performance Metrics
 
-- Plans terminés : **3/6** pour la phase 1 ; aucune phase complète.
+- Plans terminés : **3/6** phase 1, **3/3** phase 2, **0/6** phase 3 ; aucune phase déclarée entièrement validée humainement.
 - Livrables : Player Mac local, pipeline Blender/Unity, cercle 6–12, caméra et menus.
 - Tests et références des builds : `01-01-SUMMARY.md`, `01-02-SUMMARY.md`, `01-03-SUMMARY.md`.
 - Démo et commandes : `docs/DEMO-MAC.md`.
@@ -80,11 +80,11 @@ Le brief `docs/art/VILLAGE-BRIEF.md` reprend les choix approuvés : place centra
 
 - Plans 01-01 à 01-03 : builds Mac et premier paquet Windows, personnage assis et cinq clips Generic, roundtrip Blender, cercle exact de 6 à 12, position optique stable, corps local et regard externe borné vérifiés par tests et captures. Les sources originales sont conservées.
 - Contrôle UI natif Mac : F1 ouvre les réglages, Tab/Entrée sélectionnent 12 places, Échap ferme sans déplacement visible, Échap ouvre Pause et Entrée reprend. Essai souris natif interrompu par indisponibilité de fenêtre ; ne pas le présenter comme réussi. Recette souris/pavé tactile physiques, essai Windows réel, performance finale et avis artistique restent à recueillir.
-- Le regard externe passe les tests des os, mais ses captures gauche/centre/droite ont été prises trop tôt : preuve visuelle à reprendre lors de la suite.
+- Preuve visuelle du regard reprise en 02-03 : deux Players, orientations tête/cou gauche/droite et caméra normale vers l’hôte. La lisibilité entre 6–12 personnes reste à éprouver.
 - Le village, les moments lumineux et la recette complète restent aux plans 01-04 à 01-06, non démarrés. Le rendu des yeux fermés est différé.
 - Avant phases 2–3 : réseau/hébergement, invitations et prérequis, politique de déconnexion et départ de l'hôte, compositions Villageois/Loups et anomalies du cycle/vote. La phase 3 proposée refuse les rôles encore indisponibles.
 - Phase 02-02 : le Player Mac normal prouve menus, invitation expurgée, retry, perte d'hôte et présences à deux ; sockets réelles éprouvent six/douze et refus treize. Le clavier natif couvre Accueil→Rejoindre→Erreur→Retour. Le build Windows n'a pas été lancé ; LAN/Internet/NAT, autres gestes physiques et avis esthétique du créateur restent à éprouver.
-- Phase 02-03 : siège local non zéro, mapping des places et vrais os tête/cou prouvés sur deux Players Mac ; captures gauche/droite et vue assise orientée vers l'hôte. L'audit UI indépendant demande encore une passe de correction avant vérification de toute la phase. Les essais Windows réels, LAN/Internet/NAT, six/douze humains et revue artistique restent ouverts.
+- Phase 02-03 : siège local non zéro, mapping des places et vrais os tête/cou prouvés sur deux Players Mac ; captures gauche/droite et vue assise orientée vers l'hôte. Les corrections UI sont terminées : audit 22/24, deux derniers écarts fermés, LobbyMenuTests 10/10 et deux Players sur build 20260926T061301Z-dcfd587a. Les essais Windows réels, LAN/Internet/NAT, six/douze humains et revue artistique restent ouverts.
 - Avant phase 4 : compositions parmi les cinq types de rôles, multiplicité des pouvoirs, potions concurrentes, révocation des accès, présentation de la nuit et point de vue des morts.
 - Avant phase 5 : service et contrôles vocaux, comportement sans micro, écoute simultanée et interaction avec le silence nocturne. Avant phase 6 : participants et machines disponibles pour la recette mixte à 6 et 12.
 
@@ -97,6 +97,6 @@ Aucun jalon antérieur clôturé. Les autres rôles, les ressources artistiques 
 ## Session Continuity
 
 Last session: 2026-09-26T05:55:00.000Z
-Stopped at: Completed 02-03-PLAN.md; phase 02 verification and UI review pending
-Resume file: .planning/phases/02-r-unir-ses-amis-dans-un-salon-priv/02-03-SUMMARY.md
-Next action: Corriger les points UI de revue puis vérifier la phase 02 avant de lancer la phase 3. Ne pas démarrer les graphismes différés ni déclarer de tests humains non réalisés.
+Stopped at: Phase 02 locally verified with human UAT pending; starting 03-01
+Resume file: .planning/phases/03-terminer-une-premi-re-partie-villageois-et-loups-garous/03-01-PLAN.md
+Next action: Exécuter 03-01 selon les plans contrôlés, puis 03-02 à 03-06 séquentiellement. Conserver 02-HUMAN-UAT ouverte, sans lancer phase6 ni graphismes différés.
