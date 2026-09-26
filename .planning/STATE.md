@@ -3,20 +3,20 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Phase 02 locally verified with human UAT pending; starting 03-01
-last_updated: "2026-09-26T06:17:45.818Z"
-last_activity: 2026-09-26 -- Phase 03 execution started
+stopped_at: 03-01 terminé ; 03-02 prêt à exécuter
+last_updated: "2026-09-26T06:46:51.798Z"
+last_activity: 2026-09-26
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 15
-  completed_plans: 6
-  percent: 17
+  completed_plans: 7
+  percent: 47
 ---
 
 # Project State
 
-**Statut : phases 2 à 5 autorisées en autonomie ; phase 2 livrée et vérifiée localement, recette humaine ouverte ; lancement de 03-01. Socle phase 1 conservé, suite visuelle différée.**
+**Statut : phases 2 à 5 autorisées en autonomie ; phase 2 livrée et vérifiée localement, recette humaine ouverte ; 03-01 terminé, 03-02 prêt. Socle phase 1 conservé, suite visuelle différée.**
 
 ## Project Reference
 
@@ -28,23 +28,24 @@ See: .planning/PROJECT.md (updated 2026-09-25)
 ## Current Position
 
 Phase: 03 (Terminer une première partie Villageois et Loups-Garous) — EXECUTING
-Plan: 1 of 6
-Status: Executing Phase 03
-Last activity: 2026-09-26 -- Phase 03 execution started
+Plan: 2 of 6
+Status: Ready to execute
+Last activity: 2026-09-26
 
-Progress: [████░░░░░░] 40%
+Progress: [█████░░░░░] 47%
 
 La phase 2 conserve le statut human_needed et quatre essais dans 02-HUMAN-UAT ; cette attente ne suspend pas les phases 3–5 explicitement autorisées. Unity 6000.3.17f1 avec URP est retenu. Le créateur a confirmé un PC Windows de test ; les premiers Players viseront Windows x64 et macOS Apple silicon. Le transport TCP/TLS direct est livré ; la voix sur ce transport est cadrée pour la phase 5. Le projet Unity et le Player Mac existent depuis 01-01 ; le build Windows est produit mais n’a pas été exécuté sur Windows. Les six exigences et les 17 décisions de phase 1 sont couvertes par les plans contrôlés.
 
 ## Performance Metrics
 
-- Plans terminés : **3/6** phase 1, **3/3** phase 2, **0/6** phase 3 ; aucune phase déclarée entièrement validée humainement.
+- Plans terminés : **3/6** phase 1, **3/3** phase 2, **1/6** phase 3 ; aucune phase déclarée entièrement validée humainement.
 - Livrables : Player Mac local, pipeline Blender/Unity, cercle 6–12, caméra et menus.
 - Tests et références des builds : `01-01-SUMMARY.md`, `01-02-SUMMARY.md`, `01-03-SUMMARY.md`.
 - Démo et commandes : `docs/DEMO-MAC.md`.
 - 02-01 : 29 minutes, 3 tâches, 11 fichiers source/test/probe/dépendance ; 4/4 EditMode et 11/11 PlayMode, puis deux vrais Players Mac pour TLS et admission sur le build final. LOBBY-01…04 restent partielles jusqu'aux menus 02-02. Voir `02-01-SUMMARY.md`.
 - 02-02 : environ 38 minutes, 3 tâches, 13 fichiers source/test/outils ; 27/27 PlayMode complet, tests ciblés verts, deux vrais Players Mac sur le build final et revue clavier native CUA. LOBBY-01…04 vérifiées ; phase 02 partielle jusqu'à 02-03. Voir `02-02-SUMMARY.md`.
 - 02-03 : environ 42 minutes, 3 tâches, 7/7 EditMode et 36/36 PlayMode complets avant retouches de revue, suites ciblées vertes après celles-ci ; deux vrais Players Mac avec sièges et tête/cou visibles, douze présences via sockets QA, refus du treizième, paquets Mac/Windows réussis. Voir `02-03-SUMMARY.md` et `docs/DEMO-MULTIJOUEUR.md`.
+- 03-01 : 25 minutes, 3 tâches, 14 fichiers source/test et leurs métadonnées ; EditMode 15/15, PlayMode réseau 4/4 sur sockets 6/12, LobbyMenu 10/10. Lancement, carte et places figées livrés localement ; nuit/cycle et recettes humaines encore ouverts. Voir `03-01-SUMMARY.md`.
 
 ## Accumulated Context
 
@@ -69,6 +70,8 @@ Les décisions de cadrage figurent dans PROJECT.md ; les règles étudiées et l
 - GSD interactif, granularity standard, un plan à la fois, vérifications actives, pas de recherche ni d'avancement automatiques ; Astra high pour planification, Sol medium pour exécution et vérifications courantes.
 - [Phase 02]: Unity Mono session certificates use verified BouncyCastle.Cryptography 2.7.0 fallback — CertificateRequest unsupported; DER PKCS12 private key and pinned SslStream passed two Player Mac proof
 - [Phase 02]: Lobby authority and public presence live in LobbySession with main-thread Pump — Connection identities are assigned by the host and guests only receive bounded revisioned snapshots
+- [Phase 03]: GameState.Revision reste interne ; vues et accusés ont une séquence propre au destinataire, comparée hors ServerNow.
+- [Phase 03]: Les regards en attente revalident l’epoch public sous le writer TLS avant séquence et écriture.
 
 ### Pending Todos
 
@@ -96,7 +99,7 @@ Aucun jalon antérieur clôturé. Les autres rôles, les ressources artistiques 
 
 ## Session Continuity
 
-Last session: 2026-09-26T05:55:00.000Z
-Stopped at: Phase 02 locally verified with human UAT pending; starting 03-01
-Resume file: .planning/phases/03-terminer-une-premi-re-partie-villageois-et-loups-garous/03-01-PLAN.md
-Next action: Exécuter 03-01 selon les plans contrôlés, puis 03-02 à 03-06 séquentiellement. Conserver 02-HUMAN-UAT ouverte, sans lancer phase6 ni graphismes différés.
+Last session: 2026-09-26T06:46:51.795Z
+Stopped at: 03-01 terminé ; 03-02 prêt à exécuter
+Resume file: .planning/phases/03-terminer-une-premi-re-partie-villageois-et-loups-garous/03-02-PLAN.md
+Next action: Exécuter 03-02 puis 03-03 à 03-06 séquentiellement. Conserver 02-HUMAN-UAT ouverte, sans lancer phase6 ni graphismes différés.

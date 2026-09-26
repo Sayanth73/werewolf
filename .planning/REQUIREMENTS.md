@@ -37,11 +37,11 @@ La scène s'appuie sur le personnage actuel dans `art/blender/personnage-rig-v02
 - [x] **LOBBY-03**: Un joueur peut partager une invitation à son salon et un ami peut l'utiliser pour rejoindre ce salon ; le support technique de cette invitation reste à choisir.
 - [x] **LOBBY-04**: Les participants voient la même liste des joueurs présents et le salon refuse un treizième participant joueur.
 - [ ] **LOBBY-05**: L'hôte peut choisir une composition autorisée parmi les cinq types de rôles, dont le nombre total correspond aux participants ; une composition invalide empêche le lancement avec une explication.
-- [ ] **LOBBY-06**: L'hôte peut démarrer une partie avec 6 à 12 participants et une composition valide ; tous les participants rejoignent cette même partie.
+- [x] **LOBBY-06**: L'hôte peut démarrer une partie avec 6 à 12 participants et une composition valide ; tous les participants rejoignent cette même partie.
 
 ### Cycle, votes et résultat
 
-- [ ] **GAME-01**: Chaque participant reçoit son rôle par attribution aléatoire respectant la composition et peut consulter sa propre carte sans révéler celles des autres.
+- [x] **GAME-01**: Chaque participant reçoit son rôle par attribution aléatoire respectant la composition et peut consulter sa propre carte sans révéler celles des autres.
 - [ ] **GAME-02**: Les participants suivent une même chronologie commençant par une première nuit, puis alternant actions nocturnes, aube et journée avec vote ; aucun débat chronométré supplémentaire n'est imposé au-delà de la référence.
 - [ ] **GAME-03**: Une action non effectuée avant la fin de son délai suit l'expiration prévue pour le rôle ou le vote, puis la partie continue sans rester bloquée.
 - [ ] **GAME-04**: Les morts nocturnes sont résolues à l'aube après les pouvoirs concernés ; chaque victime ne meurt qu'une fois et son rôle est révélé selon la référence.
@@ -134,8 +134,8 @@ Répartition approuvée dans [ROADMAP.md](ROADMAP.md). Chaque exigence `v1` appa
 | LOBBY-03 | Phase 2 | Vérifié localement ; recette Mac/Windows/Internet ouverte |
 | LOBBY-04 | Phase 2 | Vérifié localement ; recette Mac/Windows/Internet ouverte |
 | LOBBY-05 | Phase 4 | Pending |
-| LOBBY-06 | Phase 3 | Pending |
-| GAME-01 | Phase 3 | Pending |
+| LOBBY-06 | Phase 3 | Vérifié localement en 03-01 ; recette humaine ouverte |
+| GAME-01 | Phase 3 | Vérifié localement en 03-01 ; recette humaine ouverte |
 | GAME-02 | Phase 3 | Pending |
 | GAME-03 | Phase 3 | Pending |
 | GAME-04 | Phase 3 | Pending |
@@ -164,6 +164,7 @@ Répartition approuvée dans [ROADMAP.md](ROADMAP.md). Chaque exigence `v1` appa
 | PLAY-01 | Phase 6 | Pending |
 
 **Coverage:**
+
 - v1 requirements: 41 total
 - Mapped to phases: 41 — répartition approuvée
 - Unmapped: 0

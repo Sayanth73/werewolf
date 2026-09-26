@@ -111,9 +111,9 @@ Choix agent consignés dans 02-CONTEXT.md : hôte direct TCP/TLS, invitation ave
   4. Un vivant choisit, change ou annule sa cible de vote, et les observateurs autorisés voient le changement. L'élection du Capitaine, son remplacement après sa mort et le vote d'élimination respectent délais, pluralité, absence de vote et égalités de la référence ; le Capitaine départage sans voix double.
   5. Chaque joueur consulte l'issue et les gagnants, y compris les morts du camp vainqueur. Seule l'élimination du camp adverse donne la victoire ; l'absence des deux camps donne l'égalité, la seule parité numérique ne termine pas la partie et aucun tour ne redémarre après sa fin.
 
-**Plans:** 0/6 exécutés ; plans contrôlés, exécution de 03-01
+**Plans:** 1/6 plans executed
 
-- [ ] 03-01-PLAN.md — Lancement, cartes privées et places figées.
+- [x] 03-01-PLAN.md — Lancement, cartes privées et places figées.
 - [ ] 03-02-PLAN.md — Nuit, attaque des loups, aube et confidentialité.
 - [ ] 03-03-PLAN.md — Élection du Capitaine et votes diurnes.
 - [ ] 03-04-PLAN.md — Successions, déconnexions, victoire et retour au salon.
@@ -205,7 +205,7 @@ Ordre révisé le 26 septembre 2026 : **socle 01-01…03 → 2 → 3 → 4 → 5
 |-------|----------------|--------|-----------|
 | 1. Prendre place autour du feu | 3/6 | Partial — suite différée | - |
 | 2. Réunir ses amis dans un salon privé | 3/3 | Livré localement — human_needed | - |
-| 3. Terminer une première partie Villageois et Loups-Garous | 0/6 | Exécution 03-01 | - |
+| 3. Terminer une première partie Villageois et Loups-Garous | 1/6 | 03-01 livré ; 03-02 prêt | - |
 | 4. Jouer avec les cinq rôles et leurs permissions | 0/TBD | Not started | - |
 | 5. Parler ensemble selon son état dans la partie | 0/TBD | Not started | - |
 | 6. Valider le jalon entre amis sur les deux plateformes | 0/TBD | Not started | - |
