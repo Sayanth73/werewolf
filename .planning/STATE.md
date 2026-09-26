@@ -56,7 +56,7 @@ La phase 2 conserve le statut human_needed et quatre essais dans 02-HUMAN-UAT ; 
 
 ### Correctif 03-07 en cours
 
-Dernière demande : refonte des interfaces existantes puis reprise autonome de la suite normale jusqu'au terme2–5. Contrat `UI-REFONTE-2026-09-26.md`. Les captures inspectées confirment le besoin de reprendre hiérarchie, surfaces, densité des menus, HUD et textes sur les personnages. Preuve Player6 verte (`20260926T131510Z-a353b428`) ; preuve12 échouée avant le scrutin loup (`20260926T131545Z-c266c784`), diagnostic en reprise. Aucun de ces résultats ne valide encore le nouveau design.
+Dernière demande : refonte des interfaces existantes puis reprise autonome de la suite normale jusqu'au terme2–5. Contrat `UI-REFONTE-2026-09-26.md`. La preuve12 initialement échouée provenait du pilote visant un avatar masqué par un voisin plus proche dans le cercle : négociation de cible commune sans vote ni contournement du résolveur, correctif54b1300, scénario12 PASS `20260926T133354Z-3d5e9cdc`. Refonte en cours : UiStyle commun, HUD compact, menus centrés, salon à lancement/navigation fixes, discussion séparée et badges sur fond lisible. Preuve6 avec première refonte PASS `20260926T135408Z-174eed28`. Les rendus ultérieurs ont révélé des défauts de layout150%, corrigés itérativement ; finition discussion/réglages/compteurs et vérification960×540 encore en cours. Aucun de ces résultats ne vaut approbation esthétique, ni preuve finale sur le dernier code.
 
 Le vote par visée/clic est implémenté (source `6df2f52`, correctifs `6d8224d` et `74ef2d7`) et les tests ciblés passent. La revue T2 a corrigé rayon partiellement visible, geste après auto-cible, contraste et placement des compteurs ; dernière repasse des badges en cours. La preuve graphique sur deux Players et les scénarios QA 6/12 restent à produire avant clôture de VOTE-01. Deux fixtures historiques ont été corrigées : numéro de commande réutilisé dans GameEnd (`6d75601`, 9/9) et attente du droit de chat loup dans GameFull (`1748283`, filtre 1/1). Le PlayMode complet sera revérifié sur le code final. Aucun pouvoir de 04-02 ni vocal Unity encore exécuté.
 
@@ -106,6 +106,8 @@ Le brief `docs/art/VILLAGE-BRIEF.md` reprend les choix approuvés : place centra
 
 ### Blockers/Concerns
 
+- Réexamen de reprise04-02 : le codec `GameWire` borne encore les partenaires loups à2 alors que la composition Custom04-01 peut contenir davantage de loups. Constat statique complémentaire à la revue historique, à reproduire et corriger par testTLS après03-07 et avant04-02. Ne pas présenter les compositions à forte meute comme vérifiées tant que ce correctif n'est pas livré.
+
 - Plans 01-01 à 01-03 : builds Mac et premier paquet Windows, personnage assis et cinq clips Generic, roundtrip Blender, cercle exact de 6 à 12, position optique stable, corps local et regard externe borné vérifiés par tests et captures. Les sources originales sont conservées.
 - Contrôle UI natif Mac : F1 ouvre les réglages, Tab/Entrée sélectionnent 12 places, Échap ferme sans déplacement visible, Échap ouvre Pause et Entrée reprend. Essai souris natif interrompu par indisponibilité de fenêtre ; ne pas le présenter comme réussi. Recette souris/pavé tactile physiques, essai Windows réel, performance finale et avis artistique restent à recueillir.
 - Preuve visuelle du regard reprise en 02-03 : deux Players, orientations tête/cou gauche/droite et caméra normale vers l’hôte. La lisibilité entre 6–12 personnes reste à éprouver.
@@ -127,4 +129,4 @@ Aucun jalon antérieur clôturé. Les autres rôles, les ressources artistiques 
 Last session: 2026-09-26T12:22:47.843834+00:00
 Stopped at: Reprise explicite, finition 04-01 et préparation du correctif de vote 3D
 Resume file: none (handoff consommé à la reprise)
-Next action: Terminer le plan correctif 03-07 de vote dans la scène, puis reprendre 04-02…07 et la phase 5. Les validations historiques de phase 3 ne prouvent pas encore cette interaction.
+Next action: Terminer la refonte et la preuve finale03-07, corriger la borne réseau des partenaires loups04-01, puis reprendre04-02…07 et la phase5. Les validations historiques de phase3 ne prouvent pas encore l'interface finale.
