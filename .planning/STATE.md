@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Plans05 contrôlés ; exécution05-01 codec et lecture audio
+stopped_at: 05-01 livré localement ; exécution05-02 transport audio
 last_updated: "2026-09-26T19:49:01.734401+00:00"
 last_activity: 2026-09-26 -- Phase 05 execution started
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 31
-  completed_plans: 20
-  percent: 65
+  completed_plans: 21
+  percent: 68
 ---
 
 # Project State
@@ -28,11 +28,11 @@ See: .planning/PROJECT.md (updated 2026-09-26)
 ## Current Position
 
 Phase: 05 (Parler ensemble selon son état dans la partie) — EXECUTING
-Plan: 1 of 8
+Plan: 2 of 8
 Status: Executing Phase 05
 Last activity: 2026-09-26 -- Phase 05 execution started
 
-Progress: [██████░░░░] 65% des plans actuellement définis
+Progress: [███████░░░] 68% des plans actuellement définis
 
 La phase 2 conserve le statut human_needed et quatre essais dans 02-HUMAN-UAT ; cette attente ne suspend pas les phases 3–5 explicitement autorisées. Unity 6000.3.17f1 avec URP est retenu. Le créateur a confirmé un PC Windows de test ; les premiers Players viseront Windows x64 et macOS Apple silicon. Le transport TCP/TLS direct est livré ; la voix sur ce transport est cadrée pour la phase 5. Le projet Unity et le Player Mac existent depuis 01-01 ; le build Windows est produit mais n’a pas été exécuté sur Windows. Les six exigences et les 17 décisions de phase 1 sont couvertes par les plans contrôlés.
 
@@ -69,6 +69,10 @@ Préparation indépendante du vocal : générateur de vecteurs synthétiques FFm
 ### Livraison04-07
 
 Les sept plans04 sont livrés localement. Campagne107EditMode/103PlayMode verts sur9483255, puis10tests menus après correctif du titre ;15sondes Players sur1ddbb78. Dernier38856ba ne modifie que le cadrageQA de composition : six/douze à960×540 rejoués jusqu’au verdict/reset, captures des cinq compteurs inspectées100/150 par root et vérificateur indépendant. Build Mac/Windows192211Z-59a9fb89 vérifié ; notice `docs/DEMO-CINQ-ROLES.md` et04-07-SUMMARY donnent hashes et périmètres exacts. Vérification5/5, sept exigences locales, cinq recettes04-HUMAN-UAT ouvertes. Aucun Windows runtime, Internet, micro humain ou avis esthétique présumé. Vocal05 planifié en huit tranches contrôlées ; exécution05-01, aucune capture micro effectuée.
+
+### Livraison05-01
+
+Codec IMA-WAV et lecture AudioSource synthétique livrés en0b7034e/81b40e3/674f09f, SUMMARY97d6b44. Oracle FFmpeg dans les deux sens : PCM identique, NRMSE0,01370 ;3tests EditMode et2PlayMode verts, XML contrôlés par root. Revue ciblée root : publication SPSC, buffers8×11, reset de génération, silence, exclusion locale et callback réel. Référence plugin04 §§1–6,8,10 : aucun droit texte/vue ni indice d'action secrète ajouté ; vocal reste adaptation Unity. Ce banc ne valide pas encore réseau, microphone ou conversation humaine. VOICE-01 reste partielle ; poursuivre05-02.
 
 ## Accumulated Context
 
@@ -143,6 +147,6 @@ Aucun jalon antérieur clôturé. Les autres rôles, les ressources artistiques 
 ## Session Continuity
 
 Last session: 2026-09-26
-Stopped at: Plans05 contrôlés sans constat ouvert ; début05-01
+Stopped at: 05-01 codec et lecture livrés localement ; prochain05-02
 Resume file: none
-Next action: Exécuter05-01 puis les suivants séquentiellement avec tests ciblés et revue. Référence plugin04 §§1–6,8,10 : préserver secrets, droits textuels et déconnexion ; voix ajout Unity selon05-CONTEXT. Vérifications : oracle indépendant, callback réel, puis TLS et permissions. DECISION-SORCIERE-ACTION-DIRECTE reste prioritaire. Aucun essai humain ni avis esthétique présumé.
+Next action: Exécuter05-02 puis les suivants séquentiellement avec tests ciblés et revue. Référence plugin04 §§1–6,8,10 : préserver secrets, droits textuels et déconnexion ; voix ajout Unity selon05-CONTEXT. Vérifications : oracle indépendant, callback réel, puis TLS et permissions. DECISION-SORCIERE-ACTION-DIRECTE reste prioritaire. Aucun essai humain ni avis esthétique présumé.
