@@ -7,6 +7,7 @@ using System;
 using System.Net;
 using System.Net.Sockets;
 using System.Threading;
+using System.Collections.Generic;
 using Werewolf.Multiplayer;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -78,10 +79,28 @@ namespace Werewolf.Multiplayer.Tests
             menu.SetPort(port.ToString());
             Assert.IsTrue(menu.BeginHost());
             Assert.AreEqual("Attente", menu.ScreenName);
+            Assert.IsNotNull(System.Array.Find(menu.GetComponentsInChildren<Button>(),
+                button => button.gameObject.name == "Annuler l’ouverture"));
             var deadline = DateTime.UtcNow.AddSeconds(15);
             while (menu.ScreenName == "Attente" && DateTime.UtcNow < deadline) yield return null;
             Assert.AreEqual("Salon", menu.ScreenName);
             Assert.AreEqual(1, menu.VisiblePlayerCount);
+            var copy = System.Array.Find(menu.GetComponentsInChildren<Button>(),
+                button => button.gameObject.name == "Copier l'invitation");
+            Assert.IsNotNull(copy);
+            var clipboard = GUIUtility.systemCopyBuffer;
+            try
+            {
+                copy.onClick.Invoke();
+                Assert.AreEqual(bootstrap.Session.HostInvitation, GUIUtility.systemCopyBuffer);
+                Assert.IsTrue(copy.gameObject.activeInHierarchy, "Copy feedback should not rebuild controls");
+                Assert.AreEqual("Invitation copiée", menu.VisibleStatus);
+            }
+            finally { GUIUtility.systemCopyBuffer = clipboard; }
+            var accessibility = System.Array.Find(menu.GetComponentsInChildren<Button>(),
+                button => button.gameObject.name == "Accessibilité");
+            Assert.IsNotNull(accessibility);
+            EventSystem.current.SetSelectedGameObject(accessibility.gameObject);
             using (var guest = new LobbySession())
             {
                 var join = guest.JoinAsync(bootstrap.Session.HostInvitation, "Guest", CancellationToken.None);
@@ -92,7 +111,11 @@ namespace Werewolf.Multiplayer.Tests
                 deadline = DateTime.UtcNow.AddSeconds(8);
                 while (menu.VisiblePlayerCount != 2 && DateTime.UtcNow < deadline) yield return null;
                 Assert.AreEqual(2, menu.VisiblePlayerCount);
-                Assert.AreEqual("Connecté", menu.VisibleStatus);
+                Assert.AreEqual("Accessibilité", EventSystem.current.currentSelectedGameObject.name,
+                    "A new presence must not reset the reader's keyboard focus");
+                var feedbackDeadline = DateTime.UtcNow.AddSeconds(4);
+                while (menu.VisibleStatus != "Connecté" && DateTime.UtcNow < feedbackDeadline) yield return null;
+                Assert.AreEqual("Connecté", menu.VisibleStatus, "Copy feedback must expire");
             }
             menu.LeaveLobby();
             Assert.AreEqual("Confirmation", menu.ScreenName);
@@ -113,6 +136,8 @@ namespace Werewolf.Multiplayer.Tests
             menu.SetNickname("Guest"); menu.SetInvitation("broken");
             Assert.IsFalse(menu.BeginJoin());
             Assert.AreEqual("Rejoindre", menu.ScreenName);
+            Assert.AreEqual("Code ou invitation", EventSystem.current.currentSelectedGameObject.name,
+                "A malformed invitation returns focus to the field that needs correction");
             Assert.IsTrue(menu.VisibleStatus == "" || menu.VisiblePlayerCount == 0);
             menu.SendMessage("Escape");
             Assert.IsTrue(menu.TryOpenCreate());
@@ -126,6 +151,35 @@ namespace Werewolf.Multiplayer.Tests
             while (menu.ScreenName == "Attente" && DateTime.UtcNow < deadline) yield return null;
             Assert.AreEqual("Création", menu.ScreenName);
             Assert.AreEqual(LobbyState.Idle, bootstrap.Session.State);
+        }
+
+        [UnityTest]
+        public IEnumerator AccessibilityReturnsToItsTriggerAfterScaling()
+        {
+            SceneManager.LoadScene("Campfire"); yield return null;
+            var bootstrap = UnityEngine.Object.FindFirstObjectByType<MultiplayerBootstrap>();
+            bootstrap.StartMultiplayer(); yield return null;
+            var menu = bootstrap.Menu;
+            menu.TryOpenJoin();
+            var trigger = System.Array.Find(menu.GetComponentsInChildren<Button>(),
+                button => button.gameObject.name == "Retour");
+            Assert.IsNotNull(trigger);
+            // Open from the landing page to preserve the actual accessibility trigger.
+            trigger.onClick.Invoke();
+            trigger = System.Array.Find(menu.GetComponentsInChildren<Button>(),
+                button => button.gameObject.name == "Accessibilité");
+            EventSystem.current.SetSelectedGameObject(trigger.gameObject);
+            menu.ShowAccessibility();
+            var original = menu.Preferences.TextScale;
+            menu.Preferences.SetTextScale(1.5f);
+            yield return null;
+            var back = System.Array.Find(menu.GetComponentsInChildren<Button>(),
+                button => button.gameObject.name == "Retour");
+            back.onClick.Invoke();
+            yield return null;
+            Assert.AreEqual("Accueil", menu.ScreenName);
+            Assert.AreEqual("Accessibilité", EventSystem.current.currentSelectedGameObject.name);
+            menu.Preferences.SetTextScale(original);
         }
 
         [UnityTest]
@@ -158,6 +212,65 @@ namespace Werewolf.Multiplayer.Tests
                 Assert.AreEqual("Salon", menu.ScreenName,
                     "Retry ended in " + menu.ScreenName + " / " + bootstrap.Session.State + " / " + bootstrap.Session.Error);
                 Assert.AreEqual(2, host.PublicSnapshot.Players.Count);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator UnreachableHostOffersExplicitRetry()
+        {
+            SceneManager.LoadScene("Campfire"); yield return null;
+            var bootstrap = UnityEngine.Object.FindFirstObjectByType<MultiplayerBootstrap>();
+            bootstrap.StartMultiplayer(); yield return null;
+            var menu = bootstrap.Menu;
+            var code = new LobbyInvitation("127.0.0.1", 1, Guid.NewGuid(),
+                new byte[32], new byte[32]).Encode();
+            menu.TryOpenJoin(); menu.SetNickname("Invité"); menu.SetInvitation(code);
+            Assert.IsTrue(menu.BeginJoin());
+            var until = DateTime.UtcNow.AddSeconds(12);
+            while (menu.ScreenName == "Attente" && DateTime.UtcNow < until) yield return null;
+            Assert.AreEqual("Rejoindre", menu.ScreenName);
+            Assert.IsNotNull(System.Array.Find(menu.GetComponentsInChildren<Button>(),
+                button => button.gameObject.name == "Réessayer la connexion"));
+            Assert.AreEqual("Code ou invitation", EventSystem.current.currentSelectedGameObject.name);
+        }
+
+        [UnityTest]
+        public IEnumerator FullLobbyReturnsGuestToWelcomeWithReason()
+        {
+            SceneManager.LoadScene("Campfire"); yield return null;
+            var bootstrap = UnityEngine.Object.FindFirstObjectByType<MultiplayerBootstrap>();
+            bootstrap.StartMultiplayer(); yield return null;
+            using (var host = new LobbySession())
+            {
+                var opening = host.HostAsync(new HostOptions { Nickname = "Hôte", BindPort = 0,
+                    AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
+                var until = DateTime.UtcNow.AddSeconds(12);
+                while (!opening.IsCompleted && DateTime.UtcNow < until) yield return null;
+                Assert.IsTrue(opening.IsCompleted); if (opening.IsFaulted) throw opening.Exception;
+                var guests = new List<LobbySession>();
+                try
+                {
+                    for (var i = 0; i < 11; i++)
+                    {
+                        var guest = new LobbySession(); guests.Add(guest);
+                        var joined = guest.JoinAsync(host.HostInvitation, "Ami " + i, CancellationToken.None);
+                        until = DateTime.UtcNow.AddSeconds(8);
+                        while (!joined.IsCompleted && DateTime.UtcNow < until) { host.Pump(); yield return null; }
+                        Assert.IsTrue(joined.IsCompleted); if (joined.IsFaulted) throw joined.Exception;
+                        Assert.AreEqual(LobbyState.Joined, guest.State);
+                    }
+                    Assert.AreEqual(12, host.PublicSnapshot.Players.Count);
+                    var menu = bootstrap.Menu;
+                    menu.TryOpenJoin(); menu.SetNickname("En trop"); menu.SetInvitation(host.HostInvitation);
+                    Assert.IsTrue(menu.BeginJoin());
+                    until = DateTime.UtcNow.AddSeconds(10);
+                    while (menu.ScreenName == "Attente" && DateTime.UtcNow < until) { host.Pump(); yield return null; }
+                    Assert.AreEqual("Accueil", menu.ScreenName);
+                    Assert.AreEqual(LobbyError.Full, bootstrap.Session.Error);
+                    Assert.IsNotNull(System.Array.Find(menu.GetComponentsInChildren<Text>(),
+                        label => label.text.Contains("12 joueurs")));
+                }
+                finally { foreach (var guest in guests) guest.Dispose(); }
             }
         }
 

@@ -232,6 +232,11 @@ namespace Werewolf.Multiplayer
             if (menu.BeginJoin()) throw new InvalidOperationException("Malformed code accepted");
             menu.SetEvidenceRedaction(true);
             await Capture(captures, "client-erreur-code.png", report);
+            var originalScale = menu.Preferences.TextScale;
+            menu.Preferences.SetTextScale(1.5f);
+            menu.SendMessage("FocusNamed", "Code ou invitation");
+            await Capture(captures, "client-erreur-code-150.png", report);
+            menu.Preferences.SetTextScale(originalScale);
             var real = File.ReadAllText(path);
             if (!LobbyInvitation.TryParse(real, out var parsed)) throw new InvalidDataException("Host invitation invalid");
             var unreachable = new LobbyInvitation(parsed.Endpoint, 1, parsed.LobbyId,
