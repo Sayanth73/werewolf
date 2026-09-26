@@ -30,6 +30,7 @@ namespace Werewolf.Multiplayer
         double gameViewReceivedAt;
         bool seerResultOpen;
         SeerResultView lastSeerResult;
+        WitchView lastWitchView;
         Transform currentContent;
         CanvasGroup group;
         RectTransform panelRect;
@@ -67,6 +68,10 @@ namespace Werewolf.Multiplayer
         Guid pendingVoteCommand;
         Guid? pendingVoteTarget;
         string voteFeedback = "";
+        string witchFeedback = "";
+        long witchOpenedTurn = -1;
+        bool potionGestureBlocked;
+        bool menuGestureBlocked;
         UiState accessibilityReturn;
         float targetAlpha = 1;
         float alphaVelocity;
@@ -85,6 +90,8 @@ namespace Werewolf.Multiplayer
         public LobbyUiPreferences Preferences => preferences;
         public LobbySession Session => bootstrap != null ? bootstrap.Session : null;
         public string VisibleStatus => status;
+        public bool EvidenceRedacted => redacted;
+        public GameCommandKind? SelectedPotion => sceneVote?.SelectedPotion;
         public int VisiblePlayerCount => Session?.PublicSnapshot?.Players?.Count ?? 0;
         public bool SceneInputAllowed => screen == Screen.Vue && Time.frameCount > sceneEnteredFrame &&
             view != null && view.InputCaptured && view.CaptureFrame != Time.frameCount &&
@@ -223,7 +230,8 @@ namespace Werewolf.Multiplayer
             {
                 group.alpha = UiStyle.Motion(group.alpha, targetAlpha, ref alphaVelocity,
                     preferences != null && preferences.ReduceMotion);
-                group.interactable = targetAlpha > .5f && Time.frameCount > menuOpenedBySceneFrame;
+                group.interactable = targetAlpha > .5f && Time.frameCount > menuOpenedBySceneFrame &&
+                    !menuGestureBlocked;
                 group.blocksRaycasts = group.interactable;
                 if (screen == Screen.Vue && group.alpha <= .01f && canvasObject.activeSelf)
                     canvasObject.SetActive(false);
@@ -233,11 +241,18 @@ namespace Werewolf.Multiplayer
             var mouseDown = sceneMouse != null && sceneMouse.leftButton.isPressed;
             var sceneMousePress = mouseDown && !sceneMouseDown;
             sceneMouseDown = mouseDown;
+            if (potionGestureBlocked && !mouseDown &&
+                (keyboard == null || !keyboard.enterKey.isPressed && !keyboard.numpadEnterKey.isPressed &&
+                 !keyboard.spaceKey.isPressed)) potionGestureBlocked = false;
+            if (menuGestureBlocked && !mouseDown &&
+                (keyboard == null || !keyboard.enterKey.isPressed && !keyboard.numpadEnterKey.isPressed &&
+                 !keyboard.spaceKey.isPressed)) menuGestureBlocked = false;
             UpdatePhaseCountdown();
             if (screen == Screen.Vue &&
-                (Session?.LocalGameView?.CanVote == true || Session?.LocalGameView?.CanConsult == true))
+                (Session?.LocalGameView?.CanVote == true || Session?.LocalGameView?.CanConsult == true ||
+                 sceneVote?.SelectedPotion != null))
             {
-                if (SceneInputAllowed)
+                if (SceneInputAllowed && !potionGestureBlocked)
                 {
                     if (sceneMousePress) sceneVote?.ActivateFocusedTarget();
                     if (keyboard != null)
@@ -254,12 +269,14 @@ namespace Werewolf.Multiplayer
                 }
             }
             if (keyboard == null) return;
-            if (keyboard.escapeKey.wasPressedThisFrame) Escape();
-            if (screen != Screen.Vue && Time.frameCount > menuOpenedBySceneFrame &&
+            if (keyboard.escapeKey.wasPressedThisFrame && !menuGestureBlocked) Escape();
+            if (screen != Screen.Vue && group?.interactable == true &&
+                Time.frameCount > menuOpenedBySceneFrame &&
                 canvasObject != null && canvasObject.activeSelf &&
                 keyboard.tabKey.wasPressedThisFrame)
                 MoveFocus(keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed ? -1 : 1);
-            if (screen != Screen.Vue && Time.frameCount > menuOpenedBySceneFrame &&
+            if (screen != Screen.Vue && group?.interactable == true &&
+                Time.frameCount > menuOpenedBySceneFrame &&
                 canvasObject != null && canvasObject.activeSelf &&
                 keyboard.spaceKey.wasPressedThisFrame &&
                 EventSystem.current?.currentSelectedGameObject?.GetComponent<Button>() is Button button)
@@ -308,6 +325,9 @@ namespace Werewolf.Multiplayer
             if (screen == Screen.Discussion) { Show(discussionReturn); return; }
             if (screen == Screen.Partie && seerResultOpen)
             { seerResultOpen = false; Refresh(); return; }
+            if (screen == Screen.Vue && sceneVote?.SelectedPotion != null)
+            { if (sceneVote.HasPendingIntent) return;
+              sceneVote.CancelPotionSelection(); Show(Screen.Partie); return; }
             if (screen == Screen.Carte || screen == Screen.Partie)
             { if (Session?.LocalGameView?.Phase != GamePhase.Result) Show(Screen.Vue); return; }
             if (screen == Screen.ConfirmationPartie) { Show(Screen.Partie); return; }
@@ -323,7 +343,11 @@ namespace Werewolf.Multiplayer
             {
                 shownGameId = Guid.Empty; launching = false; pendingVoteCommand = Guid.Empty;
                 pendingVoteTarget = null; voteFeedback = "";
+                witchFeedback = ""; witchOpenedTurn = -1; potionGestureBlocked = false;
+                menuGestureBlocked = false;
+                sceneVote?.CancelPotionSelection();
                 seerResultOpen = false; lastSeerResult = null; phaseCountdown = null;
+                lastWitchView = null;
                 if (Session?.State == LobbyState.Joined) Show(Screen.Salon);
                 return;
             }
@@ -334,6 +358,17 @@ namespace Werewolf.Multiplayer
                  lastSeerResult.TargetId != received.SeerLastResult.TargetId ||
                  lastSeerResult.Role != received.SeerLastResult.Role);
             lastSeerResult = received.SeerLastResult;
+            var sameGame = shownGameId == received.GameId;
+            var usedLife = sameGame && lastWitchView?.LifeAvailable == true && received.Witch?.LifeAvailable == false;
+            var usedDeath = sameGame && lastWitchView?.DeathAvailable == true && received.Witch?.DeathAvailable == false;
+            var witchTurnClosed = sameGame && lastWitchView?.CanAct == true &&
+                received.Witch?.CanAct == false;
+            lastWitchView = received.Witch;
+            if (usedLife || usedDeath)
+                witchFeedback = usedLife ? "Potion de vie utilisée." :
+                    "Potion de mort utilisée.";
+            else if (witchTurnClosed) witchFeedback = "";
+            else if (phaseChanged && received.Phase != GamePhase.Witch) witchFeedback = "";
             shownPhase = received.Phase;
             launching = false;
             if (phaseChanged)
@@ -344,7 +379,7 @@ namespace Werewolf.Multiplayer
             { shownGameId = received.GameId; Show(Screen.Carte); }
             else if (newSeerResult)
             {
-                menuOpenedBySceneFrame = Time.frameCount;
+                GuardMenuFromSceneGesture();
                 seerResultOpen = true;
                 Show(Screen.Partie);
                 // Host or guest may receive a result during this frame's input routing.
@@ -355,6 +390,16 @@ namespace Werewolf.Multiplayer
                     group.blocksRaycasts = false;
                 }
             }
+            else if (received.Phase == GamePhase.Witch && received.Witch?.CanAct == true &&
+                witchOpenedTurn != received.TurnId)
+            {
+                witchOpenedTurn = received.TurnId; witchFeedback = "";
+                sceneVote?.CancelPotionSelection();
+                GuardMenuFromSceneGesture();
+                Show(Screen.Partie);
+            }
+            else if (usedLife || usedDeath || witchTurnClosed)
+            { GuardMenuFromSceneGesture(); Show(Screen.Partie); }
             else if (phaseChanged && received.Phase == GamePhase.Result) Show(Screen.Partie);
             else if (phaseChanged && received.Phase == GamePhase.CaptainSuccession &&
                 received.ScenePeriod == ScenePeriod.Night && received.CanVote && screen == Screen.Vue) Show(Screen.Partie);
@@ -367,6 +412,37 @@ namespace Werewolf.Multiplayer
             { pendingVoteCommand = Guid.Empty;
               voteFeedback = "Votre choix n’a pas changé. Le tour est peut-être terminé."; }
             if (screen == Screen.Partie) Refresh();
+        }
+        public void OnWitchActionRejected(string message, GameCommandError error)
+        {
+            witchFeedback = message;
+            if (error == GameCommandError.ResourceUnavailable || error == GameCommandError.TurnClosed)
+            { sceneVote?.CancelPotionSelection(); GuardMenuFromSceneGesture(); Show(Screen.Partie); }
+            else if (screen == Screen.Partie) Refresh();
+        }
+        void GuardMenuFromSceneGesture()
+        {
+            menuOpenedBySceneFrame = Time.frameCount;
+            menuGestureBlocked = true;
+            if (group != null)
+            { group.interactable = false; group.blocksRaycasts = false; }
+        }
+        void ChoosePotion(GameCommandKind kind)
+        {
+            if (sceneVote?.SelectPotion(kind) != true) return;
+            witchFeedback = "";
+            potionGestureBlocked = true;
+            Show(Screen.Vue);
+        }
+        void PassWitch()
+        {
+            if (sceneVote?.TryPassWitch() == true)
+                witchFeedback = Session?.LocalGameView?.Witch?.CanAct == true ?
+                    "Action en cours de validation…" : witchFeedback;
+            else
+            { if (string.IsNullOrEmpty(witchFeedback))
+                  witchFeedback = "Ce tour est terminé. Attendez la prochaine nuit."; }
+            Refresh();
         }
         void ChooseVote(Guid? target)
         {
@@ -505,7 +581,8 @@ namespace Werewolf.Multiplayer
                 invitationField.contentType = enabled ? InputField.ContentType.Password : InputField.ContentType.Standard;
                 invitationField.ForceLabelUpdate();
             }
-            if (changed && screen == Screen.Partie && seerResultOpen) Refresh();
+            if (changed && screen == Screen.Partie &&
+                (seerResultOpen || Session?.LocalGameView?.Witch != null)) Refresh();
         }
         void CopyInvitation()
         {
@@ -1178,6 +1255,9 @@ namespace Werewolf.Multiplayer
             if (game.Role == GameRole.Seer)
                 Label("Chaque nuit, découvrez le rôle d’un autre joueur vivant. Un seul choix par nuit.",
                     16, Ivory, 60);
+            if (game.Role == GameRole.Witch)
+                Label("Vous avez une potion de vie et une potion de mort pour la partie. Utilisez au plus une potion par nuit, ou passez.",
+                    16, Ivory, 96);
             Label("Votre place : " + (game.Seats.First(p => p.PlayerId == game.SelfId).SeatIndex + 1), 16, Muted, 44);
             if (game.SeerLastResult != null)
                 Button("Voir le résultat", () => { seerResultOpen = true; Show(Screen.Partie); });
@@ -1201,6 +1281,12 @@ namespace Werewolf.Multiplayer
             }
             if (game.SeerLastResult != null)
                 Button("Voir le résultat", () => { seerResultOpen = true; Refresh(); });
+            if (game.Role == GameRole.Witch &&
+                (game.Phase == GamePhase.Witch || !string.IsNullOrEmpty(witchFeedback)))
+            {
+                BuildWitchMenu(game);
+                return;
+            }
             if (game.CanConsult)
                 Label("Visez un autre joueur vivant et cliquez pour consulter son rôle", 16, Ivory, 60);
             else if (game.Role == GameRole.Seer && game.Phase == GamePhase.Seer &&
@@ -1265,7 +1351,8 @@ namespace Werewolf.Multiplayer
             }
             else if (game.IsAsleep) Label("Les décisions de nuit restent privées.", 16, Muted, 42);
             if (game.Role == GameRole.Wolf && game.Seats.First(s => s.PlayerId == game.SelfId).Alive &&
-                (game.Phase == GamePhase.NightEndTransition || game.Phase == GamePhase.PreDay ||
+                (game.Phase == GamePhase.RoleTransition && game.UpcomingRole == GamePhase.Witch ||
+                 game.Phase == GamePhase.Witch || game.Phase == GamePhase.NightEndTransition || game.Phase == GamePhase.PreDay ||
                     game.Phase == GamePhase.CaptainElection || game.Phase == GamePhase.VillageVote ||
                     game.Phase == GamePhase.CaptainTieBreak))
             {
@@ -1276,6 +1363,35 @@ namespace Werewolf.Multiplayer
             }
             Button("Discussion", OpenDiscussion);
             Button("Quitter la partie", LeaveLobby, false, true);
+        }
+        void BuildWitchMenu(GameView game)
+        {
+            var witch = game.Witch;
+            if (witch == null) return;
+            Label("Potion de vie : " + (witch.LifeAvailable ? "disponible" : "utilisée"), 16, Ivory, 42);
+            Label("Potion de mort : " + (witch.DeathAvailable ? "disponible" : "utilisée"), 16, Ivory, 42);
+            var victim = witch.WolfVictimId.HasValue ?
+                game.Seats.FirstOrDefault(s => s.PlayerId == witch.WolfVictimId.Value) : null;
+            var names = game.Seats.GroupBy(s => s.Name).ToDictionary(g => g.Key, g => g.Count());
+            Label("Victime des loups : " + (redacted && victim != null ? "[victime masquée]" :
+                victim != null ? DisplayName(victim, names) : "aucune"), 16, Ivory, 48);
+            if (!string.IsNullOrEmpty(witchFeedback)) Label(witchFeedback, 16, Muted, 62);
+            if (witch.CanAct)
+            {
+                Button("Potion de vie", () => ChoosePotion(GameCommandKind.HealWolfVictim),
+                    primary: witch.LifeAvailable && witch.WolfVictimId.HasValue,
+                    unavailable: !witch.LifeAvailable || !witch.WolfVictimId.HasValue ||
+                        sceneVote?.HasPendingIntent == true);
+                if (witch.LifeAvailable && !witch.WolfVictimId.HasValue)
+                    Label("Aucune victime des loups à sauver cette nuit.", 14, Muted, 42);
+                Button("Potion de mort", () => ChoosePotion(GameCommandKind.PoisonTarget),
+                    primary: witch.DeathAvailable && (!witch.LifeAvailable || !witch.WolfVictimId.HasValue),
+                    unavailable: !witch.DeathAvailable || sceneVote?.HasPendingIntent == true);
+                Button("Passer ce tour", PassWitch,
+                    unavailable: sceneVote?.HasPendingIntent == true);
+            }
+            else Label("Ce tour est terminé. Attendez la prochaine nuit.", 16, Muted, 48);
+            Button("Fermer", () => Show(Screen.Vue));
         }
         void BuildResult(GameView game)
         {

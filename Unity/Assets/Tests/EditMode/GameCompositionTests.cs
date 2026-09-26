@@ -79,7 +79,7 @@ namespace Werewolf.Game.Tests
             var command = new GameCommand(session, Guid.Empty, 0, Guid.NewGuid(), 1, GameCommandKind.Start);
             Assert.That(rules.TryStart(roster[1].PlayerId, roster, Custom(5, 1), command).Status,
                 Is.EqualTo(GameCommandStatus.Rejected));
-            Assert.That(rules.TryStart(roster[0].PlayerId, roster, Custom(3, 1, 1, 1), command).Status,
+            Assert.That(rules.TryStart(roster[0].PlayerId, roster, Custom(3, 1, 1, 0, 1), command).Status,
                 Is.EqualTo(GameCommandStatus.Rejected));
             Assert.That(rules.State, Is.Null);
         }

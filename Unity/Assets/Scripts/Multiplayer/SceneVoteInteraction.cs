@@ -38,11 +38,14 @@ namespace Werewolf.Multiplayer
         double pendingAt, lastAttempt = double.NegativeInfinity;
         string feedback = "";
         double feedbackUntil;
+        GameCommandKind? selectedPotion;
+        GameCommandKind pendingKind;
         Func<double> clock = () => Time.realtimeSinceStartupAsDouble;
 
         public Guid? FocusedTargetId => focus;
         public bool HasPendingIntent => pendingCommand != Guid.Empty;
         public string Feedback => feedback;
+        public GameCommandKind? SelectedPotion => selectedPotion;
         public IReadOnlyDictionary<Guid, Text> Labels => labels;
         public void SetClockForTests(Func<double> source) { clock = source ?? (() => Time.realtimeSinceStartupAsDouble); }
 
@@ -69,7 +72,9 @@ namespace Werewolf.Multiplayer
              game.Phase == GamePhase.VillageVote || game.Phase == GamePhase.CaptainTieBreak ||
              game.Phase == GamePhase.CaptainSuccession && game.ScenePeriod == ScenePeriod.Day);
         bool ConsultMode => view != null && view.Phase == GamePhase.Seer && view.CanConsult;
-        bool CanTarget => view != null && (SceneVotePhase(view) && view.CanVote || ConsultMode);
+        bool PotionMode => selectedPotion.HasValue && view?.Phase == GamePhase.Witch &&
+            view.Witch?.CanAct == true;
+        bool CanTarget => view != null && (SceneVotePhase(view) && view.CanVote || ConsultMode || PotionMode);
         bool CanAct => CanTarget && !view.IsAsleep &&
             menu != null && menu.SceneInputAllowed;
         bool CanShowCounts => SceneVotePhase(view) && view.CanObserveVote && !view.IsAsleep &&
@@ -83,11 +88,18 @@ namespace Werewolf.Multiplayer
             var consultationArrived = next?.SeerLastResult != null && pendingChoice.HasValue &&
                 next.SeerLastResult.TargetId == pendingChoice.Value &&
                 next.SeerLastResult.NightNumber == next.NightNumber;
-            if (contextChanged || !CanTarget)
-            { ClearIntent(); focus = null; keyboardFocus = false; feedback = ""; PurgeLabels(); }
+            if (contextChanged || next?.Witch?.CanAct != true && next?.Phase == GamePhase.Witch ||
+                selectedPotion.HasValue && !PotionAvailable(selectedPotion.Value))
+            { selectedPotion = null; ClearIntent(); focus = null; keyboardFocus = false; feedback = ""; PurgeLabels(); }
+            else if (!CanTarget && (!HasPendingIntent || pendingKind != GameCommandKind.PassWitch))
+            { ClearIntent(); focus = null; keyboardFocus = false; PurgeLabels(); }
             else if (HasPendingIntent && next.Revision > pendingRevision &&
                 next.GameId == pendingGame && next.TurnId == pendingTurn &&
-                next.PermissionEpoch == pendingEpoch && next.OwnVote == pendingChoice)
+                next.PermissionEpoch == pendingEpoch &&
+                (pendingKind == GameCommandKind.PassWitch ? next.Witch?.CanAct == false :
+                 pendingKind == GameCommandKind.ConsultRole ? consultationArrived :
+                 IsWitchKind(pendingKind) ? next.Witch?.CanAct == false :
+                 next.OwnVote == pendingChoice))
             { projected = true; TryFinishIntent(); }
             ApplyPermission();
             if (consultationArrived)
@@ -102,12 +114,23 @@ namespace Werewolf.Multiplayer
                 view.PermissionEpoch != pendingEpoch) { ClearIntent(); return; }
             if (result.Status == GameCommandStatus.Rejected)
             {
-                var consult = view.Phase == GamePhase.Seer;
+                var consult = pendingKind == GameCommandKind.ConsultRole;
+                var witch = IsWitchKind(pendingKind);
+                var witchError = result.Error == GameCommandError.TurnClosed ?
+                    "Ce tour est terminé. Attendez la prochaine nuit." :
+                    result.Error == GameCommandError.InvalidTarget ?
+                    "Cette cible n’est plus disponible. Choisissez un autre joueur." :
+                    result.Error == GameCommandError.AlreadyCondemned ?
+                    "Cette potion ne peut pas agir sur cette cible. Choisissez un autre joueur ou passez ce tour." :
+                    result.Error == GameCommandError.ResourceUnavailable ?
+                    "Cette potion n’est plus disponible. Consultez vos ressources restantes." :
+                    "Pouvoir indisponible.";
                 ClearIntent();
-                feedback = consult ? result.Error == GameCommandError.TurnClosed ? "Tour terminé" :
+                feedback = witch ? witchError : consult ? result.Error == GameCommandError.TurnClosed ? "Tour terminé" :
                     result.Error == GameCommandError.InvalidTarget ? "Cible indisponible" :
                     "Consultation indisponible" : "Choix refusé";
                 feedbackUntil = clock() + 2;
+                if (witch) menu?.OnWitchActionRejected(witchError, result.Error);
                 return;
             }
             accepted = result.Status == GameCommandStatus.Accepted;
@@ -125,10 +148,40 @@ namespace Werewolf.Multiplayer
             pendingCommand = Guid.Empty; pendingChoice = null;
             accepted = projected = false;
         }
+        static bool IsWitchKind(GameCommandKind kind) => kind == GameCommandKind.HealWolfVictim ||
+            kind == GameCommandKind.PoisonTarget || kind == GameCommandKind.PassWitch;
+        bool PotionAvailable(GameCommandKind kind) => view?.Witch?.CanAct == true &&
+            (kind == GameCommandKind.HealWolfVictim ? view.Witch.LifeAvailable &&
+                view.Witch.WolfVictimId.HasValue : kind == GameCommandKind.PoisonTarget &&
+                view.Witch.DeathAvailable);
+        public bool SelectPotion(GameCommandKind kind)
+        {
+            if (!PotionAvailable(kind) || HasPendingIntent) return false;
+            selectedPotion = kind; focus = null; keyboardFocus = false; feedback = "";
+            ApplyPermission();
+            return true;
+        }
+        public void CancelPotionSelection()
+        { selectedPotion = null; focus = null; keyboardFocus = false; feedback = ""; ApplyPermission(); }
+        public bool TryPassWitch()
+        {
+            if (view?.Witch?.CanAct != true || HasPendingIntent) return false;
+            return SendWitch(GameCommandKind.PassWitch, null);
+        }
+        bool WitchTargetAllowed(Guid id)
+        {
+            if (!PotionMode || !view.EligibleTargets.Contains(id)) return false;
+            var seat = view.Seats.FirstOrDefault(s => s.PlayerId == id);
+            if (seat == null || !seat.Alive || !seat.Connected) return false;
+            return selectedPotion == GameCommandKind.HealWolfVictim ?
+                view.Witch.LifeAvailable && view.Witch.WolfVictimId == id :
+                view.Witch.DeathAvailable && view.Witch.WolfVictimId != id;
+        }
+        bool TargetAllowed(Guid id) => PotionMode ? WitchTargetAllowed(id) :
+            view != null && view.EligibleTargets.Contains(id);
         void ApplyPermission()
         {
-            seated?.SetSceneTargeting(CanTarget &&
-                view.EligibleTargets.Contains(view.SelfId));
+            seated?.SetSceneTargeting(CanTarget && TargetAllowed(view.SelfId));
             if (view == null || !view.CanObserveVote) PurgeLabels();
         }
 
@@ -164,13 +217,15 @@ namespace Werewolf.Multiplayer
 
         public bool ActivateFocusedTarget()
         {
+            if (PotionMode && (!CanAct || HasPendingIntent)) return false;
             var now = clock();
-            var cooled = now - lastAttempt > .2000001; // Avoid binary rounding accepting an exact 200 ms.
-            lastAttempt = now; // Misses and pending attempts consume the same interval.
+            var cooled = PotionMode || now - lastAttempt > .2000001; // Potions use the first distinct click.
+            if (!PotionMode) lastAttempt = now; // Plugin vote resolver retains its attempt spacing.
             if (!cooled || !CanAct || HasPendingIntent) return false;
             if (!keyboardFocus) focus = ResolveCenter();
             if (!focus.HasValue || !CurrentFocusAllowed(focus.Value)) return false;
             var chosen = focus.Value;
+            if (PotionMode) return SendWitch(selectedPotion.Value, chosen);
             var consult = ConsultMode;
             var toggle = !consult && view.Phase != GamePhase.CaptainTieBreak &&
                 view.Phase != GamePhase.CaptainSuccession;
@@ -179,6 +234,7 @@ namespace Werewolf.Multiplayer
             pendingGame = before.GameId; pendingTurn = before.TurnId;
             pendingEpoch = before.PermissionEpoch; pendingRevision = before.Revision;
             pendingChoice = requested; pendingAt = now;
+            pendingKind = consult ? GameCommandKind.ConsultRole : GameCommandKind.ToggleVote;
             feedback = consult ? "Révélation en cours…" :
                 requested.HasValue ? "Choix en cours d’envoi…" : "Annulation en cours d’envoi…";
             var sent = consult ? session.TryConsultRole(chosen, out var id) : session.TryVote(requested, out id);
@@ -195,10 +251,36 @@ namespace Werewolf.Multiplayer
             { projected = true; TryFinishIntent(); }
             return true;
         }
+        bool SendWitch(GameCommandKind kind, Guid? target)
+        {
+            var before = view;
+            if (before?.Witch?.CanAct != true || HasPendingIntent ||
+                kind != GameCommandKind.PassWitch && (!target.HasValue || !WitchTargetAllowed(target.Value)))
+                return false;
+            pendingGame = before.GameId; pendingTurn = before.TurnId;
+            pendingEpoch = before.PermissionEpoch; pendingRevision = before.Revision;
+            pendingChoice = target; pendingKind = kind; pendingAt = clock();
+            feedback = "Action en cours de validation…";
+            if (!session.TryUseWitch(kind, target, out var id))
+            {
+                if (id != Guid.Empty && session.LastGameResult?.CommandId == id)
+                { pendingCommand = id; OnResult(session.LastGameResult); }
+                else
+                { ClearIntent(); feedback = "Pouvoir indisponible."; feedbackUntil = clock() + 2;
+                  menu?.OnWitchActionRejected(feedback, GameCommandError.Forbidden); }
+                return false;
+            }
+            pendingCommand = id;
+            if (session.LastGameResult?.CommandId == id) OnResult(session.LastGameResult);
+            if (session.LocalGameView != null && session.LocalGameView.Revision > pendingRevision &&
+                session.LocalGameView.Witch?.CanAct == false)
+            { projected = true; TryFinishIntent(); }
+            return true;
+        }
 
         bool EligibleVisible(Guid id)
         {
-            if (!CanTarget || !view.EligibleTargets.Contains(id)) return false;
+            if (!CanTarget || !TargetAllowed(id)) return false;
             var seat = view.Seats.FirstOrDefault(s => s.PlayerId == id);
             if (seat == null || !seat.Alive || !seat.Connected) return false;
             if (id == view.SelfId) return seated != null && seated.Pitch > 60f &&
@@ -212,7 +294,7 @@ namespace Werewolf.Multiplayer
 
         bool CurrentFocusAllowed(Guid id)
         {
-            if (!CanTarget || !view.EligibleTargets.Contains(id)) return false;
+            if (!CanTarget || !TargetAllowed(id)) return false;
             var seat = view.Seats.FirstOrDefault(s => s.PlayerId == id);
             if (seat == null || !seat.Alive || !seat.Connected) return false;
             if (id == view.SelfId) return seated != null && seated.Pitch > 60f &&
@@ -227,7 +309,7 @@ namespace Werewolf.Multiplayer
         Guid? ResolveCenter()
         {
             if (view == null || ring == null) return null;
-            if (view.EligibleTargets.Contains(view.SelfId) && seated != null && seated.Pitch > 60f)
+            if (TargetAllowed(view.SelfId) && seated != null && seated.Pitch > 60f)
                 return view.SelfId;
             var camera = CameraForScene();
             if (camera == null) return null;
@@ -236,7 +318,7 @@ namespace Werewolf.Multiplayer
             Guid? resolved = null;
             foreach (var id in view.EligibleTargets)
             {
-                if (id == view.SelfId || !view.VisiblePlayerIds.Contains(id)) continue;
+                if (id == view.SelfId || !TargetAllowed(id) || !view.VisiblePlayerIds.Contains(id)) continue;
                 var instance = Instance(id);
                 if (instance?.Avatar == null || !instance.Avatar.activeInHierarchy ||
                     !TryBounds(instance, out var bounds)) continue;
@@ -256,6 +338,7 @@ namespace Werewolf.Multiplayer
             if (view == null) return result;
             foreach (var id in view.EligibleTargets)
             {
+                if (!TargetAllowed(id)) continue;
                 if (id == view.SelfId)
                 { if (seated != null && seated.Pitch > 60f) result.Add(id); }
                 else if (EligibleVisible(id)) result.Add(id);
@@ -385,11 +468,14 @@ namespace Werewolf.Multiplayer
             reticle.gameObject.SetActive(canAct);
             detailSurface.gameObject.SetActive(canAct);
             var scale = preferences?.TextScale ?? 1f;
+            var detailWidth = PotionMode ? 400 : 360;
+            var detailHeight = PotionMode ? 102 : 76;
             detailTitle.fontSize = Mathf.RoundToInt(18 * scale);
             detailHint.fontSize = Mathf.RoundToInt(14 * scale);
-            detailSurface.rectTransform.sizeDelta = new Vector2(360 * scale, 76 * scale);
+            detailSurface.rectTransform.sizeDelta = new Vector2(detailWidth * scale, detailHeight * scale);
             detailTitle.rectTransform.sizeDelta = new Vector2(332 * scale, 28 * scale);
-            detailHint.rectTransform.sizeDelta = new Vector2(332 * scale, 27 * scale);
+            detailHint.rectTransform.sizeDelta = PotionMode ? new Vector2(370 * scale, 58 * scale) :
+                new Vector2(332 * scale, 27 * scale);
             detailTitle.rectTransform.anchoredPosition = new Vector2(14 * scale, -9 * scale);
             detailHint.rectTransform.anchoredPosition = new Vector2(14 * scale, -40 * scale);
             UiStyle.Surface(detailSurface, UiStyle.Panel(preferences?.HighContrast == true));
@@ -401,11 +487,19 @@ namespace Werewolf.Multiplayer
             if (canAct)
             {
                 var target = focus.HasValue ? view.Seats.FirstOrDefault(s => s.PlayerId == focus.Value) : null;
-                detailTitle.text = target == null ? ConsultMode ? "Consultation de la Voyante" : "Vote dans le cercle" :
-                    focus == view.SelfId ? "Vous" : target.Name + " · place " + (target.SeatIndex + 1);
+                detailTitle.text = target == null ? PotionMode ?
+                    selectedPotion == GameCommandKind.HealWolfVictim ? "Potion de vie" : "Potion de mort" :
+                    ConsultMode ? "Consultation de la Voyante" : "Vote dans le cercle" :
+                    focus == view.SelfId ? "Vous" : menu?.EvidenceRedacted == true ?
+                        "[cible masquée]" : target.Name + " · place " + (target.SeatIndex + 1);
                 detailHint.text = !string.IsNullOrEmpty(feedback) ? feedback : target == null ?
+                    PotionMode ? selectedPotion == GameCommandKind.HealWolfVictim ?
+                        "Visez la victime · clic pour sauver · Échap : retour" :
+                        "Visez un vivant · clic pour agir · Échap : retour" :
                     ConsultMode ? "Visez un autre vivant · clic pour consulter" :
                         "Visez un personnage · clic pour voter" :
+                    PotionMode ? selectedPotion == GameCommandKind.HealWolfVictim ?
+                        "Clic pour sauver · Échap : retour" : "Clic pour utiliser · Échap : retour" :
                     ConsultMode ? "Clic pour consulter son rôle" :
                         view.OwnVote == focus ? "✓ Votre choix confirmé" : "Clic pour choisir";
             }
@@ -427,7 +521,7 @@ namespace Werewolf.Multiplayer
                 hudWidth, hudHeight));
             if (canAct)
                 occupied.Add(new Rect(canvasRect.rect.xMin + 24, canvasRect.rect.yMin + 24,
-                    360 * scale, 76 * scale));
+                    detailWidth * scale, detailHeight * scale));
             if (needed.Contains(view.SelfId))
                 occupied.Add(new Rect(canvasRect.rect.xMax - 24 - 180 * scale,
                     canvasRect.rect.yMin + 24, 180 * scale, 44 * scale));

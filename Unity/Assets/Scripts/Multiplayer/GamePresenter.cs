@@ -142,6 +142,9 @@ namespace Werewolf.Multiplayer
                 current.ScenePeriod == ScenePeriod.Night && current.CanVote ?
                 "Choisissez le successeur dans le menu" :
                 current.IsAsleep ? "Vous dormez. Le tour continue." :
+                current.Witch?.CanAct == true ? menu?.SelectedPotion == GameCommandKind.HealWolfVictim ?
+                    "Potion de vie · visez la victime" : menu?.SelectedPotion == GameCommandKind.PoisonTarget ?
+                    "Potion de mort · visez un vivant" : "Choisissez une potion dans le menu" :
                 current.CanConsult ? "Visez un autre vivant pour consulter" :
                 current.CanVote ? "Visez un personnage pour choisir" : "La partie continue";
             timerCaption.text = indefinite ? "" : "Temps restant";
