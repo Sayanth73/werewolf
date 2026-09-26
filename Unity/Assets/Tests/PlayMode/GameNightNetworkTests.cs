@@ -49,12 +49,22 @@ namespace Werewolf.Game.Tests
                 typeof(GameRules).GetField("random", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(rules, new Random());
                 Assert.That(host.TryStartGame(Guid.NewGuid()), Is.True);
                 Assert.That(host.LocalGameView.Role, Is.EqualTo(GameRole.Wolf));
+                yield return null;
+                var ring = UnityEngine.Object.FindFirstObjectByType<Werewolf.Phase01.SeatRing>();
+                Assert.That(ring, Is.Not.Null);
+                Assert.That(ring.Seats.Where(s => s.PlayerId != host.LocalPlayerId.ToString("N"))
+                    .All(s => !s.Avatar.activeSelf), Is.True, "First night hides remote bodies immediately");
+                var seated = UnityEngine.Object.FindFirstObjectByType<Werewolf.Phase01.SeatedView>();
+                var seatAnchor = seated.transform.position;
                 var menu = bootstrap.Menu;
                 Assert.That(menu.ScreenName, Is.EqualTo("Carte"));
                 menu.SendMessage("Escape");
                 Assert.That(menu.ScreenName, Is.EqualTo("Vue"));
                 clock.NowSeconds = 113; host.Pump(); yield return null;
                 Assert.That(menu.ScreenName, Is.EqualTo("Partie"));
+                Assert.That(Vector3.Distance(seated.transform.position, seatAnchor), Is.LessThan(.001f));
+                Assert.That(ring.Seats.Where(s => s.PlayerId != host.LocalPlayerId.ToString("N"))
+                    .All(s => s.Avatar.activeSelf), Is.True, "Awake wolf sees all living players");
                 var targets = menu.GetComponentsInChildren<Button>()
                     .Where(b => b.gameObject.name.StartsWith("Choisir ")).ToArray();
                 Assert.That(targets.Length, Is.EqualTo(6), "Self and ally remain selectable");
