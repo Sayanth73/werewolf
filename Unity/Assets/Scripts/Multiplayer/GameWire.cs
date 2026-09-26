@@ -83,18 +83,22 @@ namespace Werewolf.Multiplayer
         static void Seat(BinaryWriter writer, GameSeat seat)
         { Id(writer, seat.PlayerId); writer.Write((byte)seat.SeatIndex);
           writer.Write(seat.Alive); writer.Write(seat.Connected);
-          writer.Write((byte)(seat.RevealedRole.HasValue ? seat.RevealedRole.Value : 0)); Name(writer, seat.Name); }
-        static GameSeat Seat(BinaryReader reader)
+          writer.Write((byte)(seat.RevealedRole.HasValue ? seat.RevealedRole.Value : 0));
+          writer.Write((byte)(seat.DeathReason == "Disconnected" ? 3 : seat.DeathReason == "Village" ? 2 :
+              seat.DeathReason == "Wolves" ? 1 : 0)); Name(writer, seat.Name); }
+        static GameSeat Seat(BinaryReader reader, bool terminal = false)
         {
             var id = Id(reader); var index = reader.ReadByte();
             var aliveByte = reader.ReadByte(); var connectedByte = reader.ReadByte();
-            var revealed = reader.ReadByte(); var name = Name(reader);
-            if (aliveByte > 1 || connectedByte > 1 || connectedByte == 0 && aliveByte != 0)
+            var revealed = reader.ReadByte(); var death = reader.ReadByte(); var name = Name(reader);
+            if (aliveByte > 1 || connectedByte > 1 || connectedByte == 0 && aliveByte != 0 && !terminal)
                 throw new InvalidDataException("Invalid seat status");
-            if (revealed > 2 || aliveByte == 1 && revealed != 0) throw new InvalidDataException("Invalid reveal");
+            if (revealed > 2 || death > 3 || aliveByte == 1 && revealed != 0 && !terminal ||
+                aliveByte == 1 && death != 0) throw new InvalidDataException("Invalid reveal");
             if (id == Guid.Empty || index >= 12) throw new InvalidDataException("Invalid seat");
             return new GameSeat(id, name, index, aliveByte == 1, connectedByte == 1,
-                revealed == 0 ? (GameRole?)null : (GameRole)revealed);
+                revealed == 0 ? (GameRole?)null : (GameRole)revealed,
+                death == 3 ? "Disconnected" : death == 2 ? "Village" : death == 1 ? "Wolves" : null);
         }
         public static byte[] WriteView(GameView view)
         {
@@ -124,6 +128,9 @@ namespace Werewolf.Multiplayer
                 foreach (var ballot in view.Ballots) { Id(writer, ballot.VoterId); Id(writer, ballot.TargetId); }
                 writer.Write((byte)view.VisiblePlayerIds.Count);
                 foreach (var id in view.VisiblePlayerIds) Id(writer, id);
+                writer.Write((byte)view.ScenePeriod); writer.Write((byte)view.Outcome);
+                writer.Write((byte)view.WinnerIds.Count); foreach (var id in view.WinnerIds) Id(writer, id);
+                writer.Write((byte)view.SurvivorIds.Count); foreach (var id in view.SurvivorIds) Id(writer, id);
                 if (stream.Length > LobbyProtocol.MaxFrame - 6) throw new InvalidDataException("View exceeds frame");
                 return stream.ToArray();
             }
@@ -144,7 +151,7 @@ namespace Werewolf.Multiplayer
                 var count = reader.ReadByte();
                 if (count < 6 || count > 12) throw new InvalidDataException("Seat count");
                 var seats = new GameSeat[count];
-                for (var i = 0; i < count; i++) seats[i] = Seat(reader);
+                for (var i = 0; i < count; i++) seats[i] = Seat(reader, phase == GamePhase.Result);
                 var partnerCount = reader.ReadByte();
                 if (partnerCount > 2) throw new InvalidDataException("Partner count");
                 var partners = new GameSeat[partnerCount];
@@ -162,10 +169,17 @@ namespace Werewolf.Multiplayer
                 for (var i = 0; i < ballotCount; i++) ballots[i] = new GameBallot(Id(reader), Id(reader));
                 var visibleCount = reader.ReadByte(); if (visibleCount > 12) throw new InvalidDataException("Visible count");
                 var visible = new Guid[visibleCount]; for (var i = 0; i < visibleCount; i++) visible[i] = Id(reader);
+                var period = (ScenePeriod)reader.ReadByte(); var outcome = (GameOutcome)reader.ReadByte();
+                var winnerCount = reader.ReadByte(); if (winnerCount > 12) throw new InvalidDataException("Winner count");
+                var winners = new Guid[winnerCount]; for (var i = 0; i < winnerCount; i++) winners[i] = Id(reader);
+                var survivorCount = reader.ReadByte(); if (survivorCount > 12) throw new InvalidDataException("Survivor count");
+                var survivors = new Guid[survivorCount]; for (var i = 0; i < survivorCount; i++) survivors[i] = Id(reader);
                 if (stream.Position != stream.Length || session == Guid.Empty || game == Guid.Empty || self == Guid.Empty ||
                     turn <= 0 || sequence <= 0 || epoch <= 0 || night == 0 ||
                     !Enum.IsDefined(typeof(GamePhase), phase) || !Enum.IsDefined(typeof(GameRole), role) ||
-                    !Enum.IsDefined(typeof(GameCamp), camp) ||
+                    !Enum.IsDefined(typeof(GameCamp), camp) || !Enum.IsDefined(typeof(ScenePeriod), period) ||
+                    !Enum.IsDefined(typeof(GameOutcome), outcome) ||
+                    (phase == GamePhase.Result) != (outcome != GameOutcome.None) ||
                     (role == GameRole.Wolf ? camp != GameCamp.Wolves : camp != GameCamp.Village) ||
                     role == GameRole.Villager && partnerCount != 0 ||
                     double.IsNaN(deadline) || double.IsInfinity(deadline) || double.IsNaN(now) || double.IsInfinity(now) ||
@@ -180,12 +194,17 @@ namespace Werewolf.Multiplayer
                     visible.Any(id => !seats.Any(s => s.PlayerId == id && s.Alive && s.Connected)) ||
                     (captain.HasValue && !seats.Any(s => s.PlayerId == captain.Value)) ||
                     ballots.Any(b => !seats.Any(s => s.PlayerId == b.VoterId && s.Alive && s.Connected) ||
-                        !seats.Any(s => s.PlayerId == b.TargetId && s.Alive && s.Connected)))
+                        !seats.Any(s => s.PlayerId == b.TargetId && s.Alive && s.Connected)) ||
+                    winners.Distinct().Count() != winnerCount || survivors.Distinct().Count() != survivorCount ||
+                    winners.Any(id => !seats.Any(s => s.PlayerId == id)) ||
+                    survivors.Any(id => !seats.Any(s => s.PlayerId == id && s.Alive)) ||
+                    (outcome == GameOutcome.None && (winnerCount != 0 || survivorCount != 0)))
                     throw new InvalidDataException("Invalid view");
                 return new GameView(session, game, turn, sequence, epoch, phase, night, deadline, now,
                     self, role, camp, Array.AsReadOnly(seats), Array.AsReadOnly(partners), see, send,
                     asleep == 1, canVote == 1, observe == 1, own, result,
-                    Array.AsReadOnly(targets), Array.AsReadOnly(ballots), Array.AsReadOnly(visible), captain);
+                    Array.AsReadOnly(targets), Array.AsReadOnly(ballots), Array.AsReadOnly(visible), captain,
+                    period, outcome, Array.AsReadOnly(winners), Array.AsReadOnly(survivors));
             }
         }
     }

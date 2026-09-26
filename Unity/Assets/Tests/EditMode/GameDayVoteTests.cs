@@ -224,7 +224,7 @@ namespace Werewolf.Game.Tests
             f.Apply(2, GameCommandKind.ChooseTarget, f.Players[3].PlayerId);
             f.Clock.NowSeconds = 508; f.Rules.Tick();
             f.Rules.Disconnect(f.Players[0].PlayerId);
-            Assert.That(f.Rules.State.Phase, Is.EqualTo(GamePhase.NightAnnouncement));
+            Assert.That(f.Rules.State.Phase, Is.EqualTo(GamePhase.CaptainSuccession));
             var alive = f.Rules.Project(f.Players[1].PlayerId).Seats;
             Assert.That(alive.Count(s => !s.Alive), Is.EqualTo(2));
             Assert.That(new[] { f.Players[1].PlayerId, f.Players[3].PlayerId },

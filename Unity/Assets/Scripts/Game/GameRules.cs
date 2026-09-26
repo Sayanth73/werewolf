@@ -21,6 +21,7 @@ namespace Werewolf.Game
         readonly Dictionary<Guid, History> histories = new Dictionary<Guid, History>();
         readonly Dictionary<Guid, GameView> projections = new Dictionary<Guid, GameView>();
         readonly Dictionary<Guid, long> projectionStateRevisions = new Dictionary<Guid, long>();
+        long permissionEpochCounter;
         public event Action<long> PermissionChanging;
         public GameState State { get; private set; }
         public GameRules(Guid sessionId, Guid hostId, IGameClock clock, IGameRandom random)
@@ -54,7 +55,7 @@ namespace Werewolf.Game
                 var seats = Enumerable.Range(0, count).ToArray();
                 Shuffle(seats); // Separate Fisher–Yates pass and random draws.
                 var state = new GameState { SessionId = sessionId, GameId = Guid.NewGuid(),
-                    Revision = 1, PermissionEpoch = 1, TurnId = 1, Phase = GamePhase.FirstNight,
+                    Revision = 1, PermissionEpoch = ++permissionEpochCounter, TurnId = 1, Phase = GamePhase.FirstNight,
                     NightNumber = 1, Deadline = clock.NowSeconds + 10 };
                 for (var i = 0; i < count; i++) state.Participants.Add(new GameParticipant
                 {
@@ -109,17 +110,30 @@ namespace Werewolf.Game
                 result = new CommandResult(command.CommandId, GameCommandStatus.Accepted,
                     Project(actorFromConnection).Revision);
             }
+            else if (State != null && command.SessionId == sessionId && command.GameId == State.GameId &&
+                command.TurnId == State.TurnId && State.Phase == GamePhase.CaptainSuccession &&
+                command.Kind == GameCommandKind.ChooseSuccessor && clock.NowSeconds < State.Deadline &&
+                State.Continuation != null && State.Continuation.OldCaptainId == actorFromConnection &&
+                State.Participants.Any(p => p.Id == actorFromConnection && p.Connected) &&
+                command.TargetId.HasValue && IsLiving(command.TargetId.Value))
+            {
+                CompleteSuccession(command.TargetId.Value);
+                result = new CommandResult(command.CommandId, GameCommandStatus.Accepted,
+                    Project(actorFromConnection).Revision);
+            }
             history.Results[command.CommandId] = (command, result); history.Order.Enqueue(command.CommandId);
             if (history.Order.Count > 256) history.Results.Remove(history.Order.Dequeue());
             return result;
         }
-        public void Tick()
+        public void Tick() => Tick(null);
+        void Tick(double? resumedExpiredTurnAt)
         {
             if (State == null || State.Phase == GamePhase.Result) return;
             // Transition from the preceding authoritative deadline, not delayed Pump time.
             for (var transitions = 0; transitions < 16 && clock.NowSeconds >= State.Deadline; transitions++)
             {
-                var endedAt = State.Deadline;
+                var endedAt = transitions == 0 && resumedExpiredTurnAt.HasValue ?
+                    resumedExpiredTurnAt.Value : State.Deadline;
                 switch (State.Phase)
                 {
                     case GamePhase.FirstNight:
@@ -143,11 +157,11 @@ namespace Werewolf.Game
                     case GamePhase.NightEndTransition:
                         Enter(GamePhase.Dawn, endedAt);
                         ResolveDawn();
-                        if (State.Phase != GamePhase.Result) Enter(GamePhase.PreDay, endedAt + 2);
+                        if (State.Phase == GamePhase.Dawn) Enter(GamePhase.PreDay, endedAt + 2);
                         break;
                     case GamePhase.Dawn:
                         ResolveDawn();
-                        if (State.Phase != GamePhase.Result) Enter(GamePhase.PreDay, endedAt + 2);
+                        if (State.Phase == GamePhase.Dawn) Enter(GamePhase.PreDay, endedAt + 2);
                         break;
                     case GamePhase.PreDay:
                         if (!State.CaptainId.HasValue && Living().Length > 2)
@@ -175,13 +189,17 @@ namespace Werewolf.Game
                     case GamePhase.CaptainTieBreak:
                         ResolveVillageDeath(Pick(State.TieCandidates.Where(IsLiving).OrderBy(id => id).ToArray()), endedAt);
                         break;
+                    case GamePhase.CaptainSuccession:
+                        CompleteSuccession(Pick(Living()));
+                        break;
                     default: return;
                 }
             }
         }
         void Enter(GamePhase phase, double deadline)
         { PermissionChanging?.Invoke(State.PermissionEpoch + 1);
-          State.Phase = phase; State.Deadline = deadline; State.Revision++; State.PermissionEpoch++; }
+          State.Phase = phase; State.Deadline = deadline; State.Revision++; State.PermissionEpoch++;
+          permissionEpochCounter = Math.Max(permissionEpochCounter, State.PermissionEpoch); }
         Guid[] Living() => State.Participants.Where(p => p.Alive && p.Connected)
             .OrderBy(p => p.SeatIndex).Select(p => p.Id).ToArray();
         bool IsLiving(Guid id) => State.Participants.Any(p => p.Id == id && p.Alive && p.Connected);
@@ -196,14 +214,14 @@ namespace Werewolf.Game
         }
         void ResolveVillageDeath(Guid? target, double endedAt)
         {
-            if (target.HasValue && IsLiving(target.Value))
-            {
-                var victim = State.Participants.First(p => p.Id == target.Value);
-                victim.Alive = false; State.Voting?.RemovePlayer(victim.Id); State.Revision++;
-            }
+            if (target.HasValue) EffectiveDeath(target.Value, "Village");
             State.Voting = null; State.TieCandidates.Clear();
             CheckTerminal();
-            if (State.Phase != GamePhase.Result) BeginNextNight(endedAt);
+            if (State.Phase == GamePhase.Result) return;
+            if (NeedsSuccession()) OpenSuccession(new PendingContinuation { Kind = ContinuationKind.ClosedTurn,
+                ScenePeriod = ScenePeriod.Day, NextPhase = NextPhase.NextNight,
+                OldCaptainId = State.CaptainId.Value });
+            else BeginNextNight(endedAt);
         }
         // Invoked by the day authority after its vote resolves (03-03).
         public void BeginNextNight()
@@ -220,13 +238,49 @@ namespace Werewolf.Game
         void ResolveDawn()
         {
             foreach (var pending in State.PendingDeaths.Where(d => d.NightNumber == State.NightNumber).ToArray())
-            {
-                var victim = State.Participants.FirstOrDefault(p => p.Id == pending.TargetId);
-                if (victim != null && victim.Alive)
-                { victim.Alive = false; State.Voting?.RemovePlayer(victim.Id); State.Revision++; }
-            }
+                EffectiveDeath(pending.TargetId, pending.Reason);
             State.PendingDeaths.Clear();
             CheckTerminal();
+            if (State.Phase != GamePhase.Result && NeedsSuccession())
+                OpenSuccession(new PendingContinuation { Kind = ContinuationKind.ClosedTurn,
+                    ScenePeriod = ScenePeriod.Day, NextPhase = NextPhase.PreDay,
+                    OldCaptainId = State.CaptainId.Value });
+        }
+        bool EffectiveDeath(Guid id, string reason)
+        {
+            var player = State.Participants.FirstOrDefault(p => p.Id == id);
+            if (player == null || !player.Alive) return false;
+            player.Alive = false; player.DeathReason = reason;
+            State.Voting?.RemovePlayer(id); State.Continuation?.Ballots?.RemovePlayer(id);
+            State.TieCandidates.Remove(id); State.Revision++;
+            return true;
+        }
+        bool NeedsSuccession() => State.CaptainId.HasValue && !IsLiving(State.CaptainId.Value) &&
+            State.Phase != GamePhase.CaptainSuccession && State.Phase != GamePhase.Result;
+        void OpenSuccession(PendingContinuation continuation)
+        {
+            State.Continuation = continuation;
+            State.Voting = null;
+            State.TurnId++;
+            Enter(GamePhase.CaptainSuccession, clock.NowSeconds + 30);
+        }
+        void CompleteSuccession(Guid? successor)
+        {
+            if (State.Phase != GamePhase.CaptainSuccession || State.Continuation == null) return;
+            var continuation = State.Continuation;
+            State.CaptainId = successor.HasValue && IsLiving(successor.Value) ? successor : Pick(Living());
+            State.Continuation = null; State.TurnId++;
+            if (continuation.Kind == ContinuationKind.InterruptedTurn)
+            {
+                Enter(continuation.InterruptedPhase, continuation.OriginalDeadline);
+                State.Voting = continuation.Ballots;
+                if (State.Voting != null && State.Voting.Deadline < State.Deadline)
+                    State.Deadline = State.Voting.Deadline;
+                if (clock.NowSeconds >= State.Deadline) Tick(clock.NowSeconds);
+            }
+            else if (continuation.NextPhase == NextPhase.PreDay)
+                Enter(GamePhase.PreDay, clock.NowSeconds + 2);
+            else BeginNextNight(clock.NowSeconds);
         }
         void CheckTerminal()
         {
@@ -236,7 +290,8 @@ namespace Werewolf.Game
             if (village && wolves) return;
             State.Winner = village ? GameCamp.Village : wolves ? GameCamp.Wolves : (GameCamp?)null;
             State.IsDraw = !village && !wolves;
-            State.PendingDeaths.Clear(); State.Voting = null;
+            State.Outcome = village ? GameOutcome.Village : wolves ? GameOutcome.Wolves : GameOutcome.Draw;
+            State.PendingDeaths.Clear(); State.Voting = null; State.Continuation = null;
             Enter(GamePhase.Result, double.MaxValue);
         }
         internal void AdvancePrivateRevision()
@@ -248,16 +303,44 @@ namespace Werewolf.Game
             var player = State?.Participants.FirstOrDefault(p => p.Id == participant);
             if (player == null || !player.Connected) return;
             PermissionChanging?.Invoke(State.PermissionEpoch + 1);
-            player.Connected = false; player.Alive = false; State.Voting?.RemovePlayer(participant);
+            if (State.Phase == GamePhase.Result)
+            {
+                player.Connected = false; State.Revision++; State.PermissionEpoch++;
+                permissionEpochCounter = Math.Max(permissionEpochCounter, State.PermissionEpoch);
+                return;
+            }
+            var tieCaptain = State.Phase == GamePhase.CaptainTieBreak && State.CaptainId == participant;
+            player.Connected = false; EffectiveDeath(participant, "Disconnected");
+            State.Voting?.RemovePlayer(participant);
             State.TieCandidates.Remove(participant);
             if (State.Voting != null && State.Phase != GamePhase.CaptainTieBreak)
             { State.Voting.ShortenIfAllVoted(clock.NowSeconds); State.Deadline = State.Voting.Deadline; }
             State.PendingDeaths.RemoveAll(d => d.TargetId == participant); State.Revision++;
-            State.PermissionEpoch++;
+            State.PermissionEpoch++; permissionEpochCounter = Math.Max(permissionEpochCounter, State.PermissionEpoch);
             CheckTerminal();
-            if (State.Phase == GamePhase.CaptainTieBreak && State.CaptainId == participant)
+            if (State.Phase == GamePhase.Result) return;
+            if (tieCaptain)
                 ResolveVillageDeath(Pick(State.TieCandidates.Where(IsLiving).OrderBy(id => id).ToArray()),
                     clock.NowSeconds);
+            else if (NeedsSuccession())
+                OpenSuccession(new PendingContinuation { Kind = ContinuationKind.InterruptedTurn,
+                    ScenePeriod = IsNight(State.Phase) ? ScenePeriod.Night : ScenePeriod.Day,
+                    InterruptedPhase = State.Phase, OriginalDeadline = State.Deadline,
+                    Ballots = State.Voting, OldCaptainId = participant });
+        }
+        static bool IsNight(GamePhase phase) => phase == GamePhase.FirstNight || phase == GamePhase.NightAnnouncement ||
+            phase == GamePhase.RoleTransition || phase == GamePhase.Wolves || phase == GamePhase.NightEndTransition;
+
+        public bool ReturnToLobby(Guid actor, GameCommand command)
+        {
+            if (actor != hostId || State == null || State.Phase != GamePhase.Result || command == null ||
+                command.Kind != GameCommandKind.ReturnToLobby || command.SessionId != sessionId ||
+                command.GameId != State.GameId || command.TurnId != State.TurnId || command.CommandId == Guid.Empty)
+                return false;
+            permissionEpochCounter = Math.Max(permissionEpochCounter, State.PermissionEpoch) + 1;
+            PermissionChanging?.Invoke(permissionEpochCounter);
+            State = null; projections.Clear(); projectionStateRevisions.Clear();
+            return true;
         }
         public GameView Project(Guid recipient)
         {

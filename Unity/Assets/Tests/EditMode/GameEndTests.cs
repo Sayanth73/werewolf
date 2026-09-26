@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
 using Werewolf.Multiplayer;
 
@@ -36,6 +37,7 @@ namespace Werewolf.Game.Tests
             Assert.That(f.rules.State.Phase, Is.Not.EqualTo(GamePhase.Result));
             f.rules.Disconnect(wolves[1].PlayerId);
             var view = f.rules.Project(village[2].PlayerId);
+            Assert.DoesNotThrow(() => GameWire.ReadView(GameWire.WriteView(view)));
             Assert.That(view.Phase, Is.EqualTo(GamePhase.Result));
             Assert.That(view.Seats.Count(s => s.Alive), Is.EqualTo(2));
             Assert.That(view.GetType().GetProperty("WinnerIds"), Is.Not.Null, "Result needs all camp members, including dead ones");
@@ -44,6 +46,12 @@ namespace Werewolf.Game.Tests
             var frozenTurn = view.TurnId;
             f.clock.NowSeconds = 10000; f.rules.Tick(); f.rules.Tick();
             Assert.That(f.rules.State.TurnId, Is.EqualTo(frozenTurn));
+            f.rules.Disconnect(village[2].PlayerId);
+            var afterDeparture = f.rules.Project(village[3].PlayerId);
+            Assert.That(afterDeparture.SurvivorIds, Is.EquivalentTo(view.SurvivorIds));
+            Assert.That(afterDeparture.Seats.Single(s => s.PlayerId == village[2].PlayerId).Alive, Is.True);
+            Assert.That(afterDeparture.Seats.Single(s => s.PlayerId == village[2].PlayerId).Connected, Is.False);
+            Assert.DoesNotThrow(() => GameWire.ReadView(GameWire.WriteView(afterDeparture)));
         }
 
         [Test]
@@ -65,5 +73,97 @@ namespace Werewolf.Game.Tests
             Assert.That(f.rules.State.Deadline, Is.EqualTo(originalDeadline));
             Assert.That(f.rules.State.TurnId, Is.GreaterThan(oldTurn));
         }
+
+        [Test]
+        public void ExpiredInterruptedBallotResolvesOnceAndNewNightGetsFullDuration()
+        {
+            var f = Start(); f.clock.NowSeconds = 148; f.rules.Tick();
+            var captain = f.players[0].PlayerId;
+            Choose(f, captain, captain, 2);
+            f.clock.NowSeconds = 328; f.rules.Tick();
+            Assert.That(f.rules.State.Deadline, Is.EqualTo(508));
+            f.clock.NowSeconds = 500; f.rules.Disconnect(captain);
+            Assert.That(f.rules.State.Phase, Is.EqualTo(GamePhase.CaptainSuccession));
+            f.clock.NowSeconds = 530; f.rules.Tick();
+            Assert.That(f.rules.State.Phase, Is.EqualTo(GamePhase.NightAnnouncement));
+            Assert.That(f.rules.State.Deadline, Is.EqualTo(535));
+            var turn = f.rules.State.TurnId;
+            f.rules.Tick();
+            Assert.That(f.rules.State.TurnId, Is.EqualTo(turn));
+        }
+
+        [Test]
+        public void DeadConnectedCaptainCanChooseOnlySuccessorAndNeverRegainsGaze()
+        {
+            var f = Start(); f.clock.NowSeconds = 148; f.rules.Tick();
+            var captain = f.players[0].PlayerId;
+            Assert.That(Choose(f, captain, captain, 2).Status, Is.EqualTo(GameCommandStatus.Accepted));
+            f.clock.NowSeconds = 328; f.rules.Tick();
+            var successor = f.players[1].PlayerId;
+            Assert.That(Choose(f, successor, captain, 2).Status, Is.EqualTo(GameCommandStatus.Accepted));
+            f.clock.NowSeconds = 508; f.rules.Tick();
+            var view = f.rules.Project(captain);
+            Assert.That(view.Phase, Is.EqualTo(GamePhase.CaptainSuccession));
+            Assert.That(view.CanVote, Is.True);
+            Assert.That(view.CanSendGaze, Is.False);
+            Assert.That(view.EligibleTargets.Contains(captain), Is.False);
+            var turn = view.TurnId;
+            Assert.That(f.rules.Apply(successor, new GameCommand(f.session, f.rules.State.GameId, turn,
+                Guid.NewGuid(), 3, GameCommandKind.ChooseSuccessor, successor)).Status,
+                Is.EqualTo(GameCommandStatus.Rejected));
+            Assert.That(f.rules.Apply(captain, new GameCommand(f.session, f.rules.State.GameId, turn,
+                Guid.NewGuid(), 3, GameCommandKind.ChooseSuccessor, successor)).Status,
+                Is.EqualTo(GameCommandStatus.Accepted));
+            Assert.That(f.rules.State.CaptainId, Is.EqualTo(successor));
+            Assert.That(f.rules.Project(captain).CanVote, Is.False);
+            Assert.That(f.rules.Apply(captain, new GameCommand(f.session, f.rules.State.GameId, turn,
+                Guid.NewGuid(), 4, GameCommandKind.ChooseSuccessor, successor)).Status,
+                Is.EqualTo(GameCommandStatus.Rejected));
+        }
+
+        [Test]
+        public void CaptainDepartureDuringTieResolvesRemainingWolfBeforeSuccession()
+        {
+            var f = Start(); f.clock.NowSeconds = 148; f.rules.Tick();
+            var wolves = f.players.Where(p => f.rules.Project(p.PlayerId).Role == GameRole.Wolf).ToArray();
+            var village = f.players.Where(p => f.rules.Project(p.PlayerId).Role == GameRole.Villager).ToArray();
+            var captain = wolves[0].PlayerId;
+            Choose(f, f.players[0].PlayerId, captain, 2);
+            f.clock.NowSeconds = 328; f.rules.Tick();
+            Choose(f, village[0].PlayerId, wolves[1].PlayerId, 2);
+            Choose(f, village[1].PlayerId, village[2].PlayerId, 2);
+            f.clock.NowSeconds = 508; f.rules.Tick();
+            Assert.That(f.rules.State.Phase, Is.EqualTo(GamePhase.CaptainTieBreak));
+            f.rules.Disconnect(village[2].PlayerId);
+            f.rules.Disconnect(captain);
+            var result = f.rules.Project(village[0].PlayerId);
+            Assert.That(result.Phase, Is.EqualTo(GamePhase.Result));
+            Assert.That(result.Outcome, Is.EqualTo(GameOutcome.Village));
+            Assert.That(result.Seats.Single(s => s.PlayerId == wolves[1].PlayerId).Alive, Is.False);
+            var turn = f.rules.State.TurnId;
+            f.clock.NowSeconds = 10000; f.rules.Tick();
+            Assert.That(f.rules.State.TurnId, Is.EqualTo(turn));
+        }
+
+        [Test]
+        public void SimultaneousEmptyCampsProduceDrawWithNoWinners()
+        {
+            var f = Start();
+            var participants = (System.Collections.IEnumerable)typeof(GameState).GetProperty("Participants",
+                BindingFlags.Instance | BindingFlags.NonPublic).GetValue(f.rules.State);
+            foreach (var person in participants)
+                person.GetType().GetField("Alive").SetValue(person, false);
+            typeof(GameRules).GetMethod("CheckTerminal", BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(f.rules, null);
+            var result = f.rules.Project(f.players[0].PlayerId);
+            Assert.That(result.Outcome, Is.EqualTo(GameOutcome.Draw));
+            Assert.That(result.WinnerIds, Is.Empty);
+            Assert.That(result.SurvivorIds, Is.Empty);
+        }
+
+        static CommandResult Choose((GameRules rules, PlayerPresence[] players, Clock clock, Guid session) f,
+            Guid actor, Guid target, long sequence)
+            => f.rules.Apply(actor, new GameCommand(f.session, f.rules.State.GameId, f.rules.State.TurnId,
+                Guid.NewGuid(), sequence, GameCommandKind.ChooseTarget, target));
     }
 }

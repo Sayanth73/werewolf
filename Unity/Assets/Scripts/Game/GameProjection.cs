@@ -13,7 +13,8 @@ namespace Werewolf.Game
             if (self == null) return null;
             var seats = Array.AsReadOnly(state.Participants.OrderBy(p => p.SeatIndex)
                 .Select(p => new GameSeat(p.Id, p.Name, p.SeatIndex, p.Alive, p.Connected,
-                    !p.Alive ? p.Role : (GameRole?)null)).ToArray());
+                    state.Phase == GamePhase.Result || !p.Alive ? p.Role : (GameRole?)null,
+                    p.DeathReason)).ToArray());
             var partners = self.Role == GameRole.Wolf
                 ? Array.AsReadOnly(state.Participants.Where(p => p.Role == GameRole.Wolf && p.Id != recipient)
                     .OrderBy(p => p.SeatIndex).Select(p => new GameSeat(p.Id, p.Name, p.SeatIndex, p.Alive, p.Connected)).ToArray())
@@ -26,15 +27,22 @@ namespace Werewolf.Game
                  state.Phase == GamePhase.CaptainTieBreak);
             var dayVote = state.Phase == GamePhase.CaptainElection || state.Phase == GamePhase.VillageVote;
             var tie = state.Phase == GamePhase.CaptainTieBreak;
+            var scenePeriod = state.Phase == GamePhase.CaptainSuccession ?
+                state.Continuation.ScenePeriod :
+                state.Phase == GamePhase.PreDay || state.Phase == GamePhase.Day ||
+                state.Phase == GamePhase.Result || dayVote || tie || state.Phase == GamePhase.Dawn
+                    ? ScenePeriod.Day : ScenePeriod.Night;
             var day = state.Phase == GamePhase.PreDay || state.Phase == GamePhase.Day ||
                 state.Phase == GamePhase.Result ||
-                dayVote || tie;
-            var visible = day || wolfTurn
+                dayVote || tie || state.Phase == GamePhase.CaptainSuccession && scenePeriod == ScenePeriod.Day;
+            var visible = (day || wolfTurn) && state.Phase != GamePhase.Result
                 ? Array.AsReadOnly(state.Participants.Where(p => p.Alive && p.Connected && p.Id != recipient)
                     .OrderBy(p => p.SeatIndex).Select(p => p.Id).ToArray())
                 : Array.AsReadOnly(Array.Empty<Guid>());
             var publicVote = dayVote || tie;
             var canTie = tie && self.Alive && self.Connected && state.CaptainId == recipient;
+            var canSucceed = state.Phase == GamePhase.CaptainSuccession && self.Connected &&
+                state.Continuation?.OldCaptainId == recipient;
             var voting = wolfTurn || publicVote ? state.Voting : null;
             Guid ownChoice;
             var ownVote = voting != null && (wolfTurn || dayVote) && voting.Ballots.TryGetValue(recipient, out ownChoice)
@@ -42,19 +50,23 @@ namespace Werewolf.Game
             var ballots = voting == null ? Array.AsReadOnly(Array.Empty<GameBallot>()) :
                 Array.AsReadOnly(voting.Ballots.OrderBy(b => state.Participants.First(p => p.Id == b.Key).SeatIndex)
                     .Select(b => new GameBallot(b.Key, b.Value)).ToArray());
-            var targets = !(wolfTurn || (dayVote && self.Alive && self.Connected) || canTie)
+            var targets = !(wolfTurn || (dayVote && self.Alive && self.Connected) || canTie || canSucceed)
                 ? Array.AsReadOnly(Array.Empty<Guid>()) :
                 Array.AsReadOnly(state.Participants.Where(p => p.Alive && p.Connected &&
-                    (canTie ? state.TieCandidates.Contains(p.Id) : voting.EligibleTargets.Contains(p.Id)))
+                    (canTie ? state.TieCandidates.Contains(p.Id) : canSucceed || voting.EligibleTargets.Contains(p.Id)))
                     .OrderBy(p => p.SeatIndex).Select(p => p.Id).ToArray());
             return new GameView(state.SessionId, state.GameId, state.TurnId, sequence,
                 state.PermissionEpoch, state.Phase, state.NightNumber, state.Deadline,
                 clock.NowSeconds, recipient, self.Role, self.Camp,
                 seats, partners, day || wolfTurn, self.Alive && self.Connected && (day || wolfTurn),
-                !day && !wolfTurn, wolfTurn || (dayVote && self.Alive && self.Connected) || canTie,
-                wolfTurn || publicVote, ownVote,
+                !day && !wolfTurn, wolfTurn || (dayVote && self.Alive && self.Connected) || canTie || canSucceed,
+                wolfTurn || publicVote || canSucceed, ownVote,
                 wolfResultAudience ? state.WolfResult : (Guid?)null, targets, ballots, visible,
-                state.CaptainId);
+                state.CaptainId, scenePeriod, state.Outcome,
+                Array.AsReadOnly(state.Participants.Where(p => state.Winner.HasValue && p.Camp == state.Winner.Value)
+                    .OrderBy(p => p.SeatIndex).Select(p => p.Id).ToArray()),
+                Array.AsReadOnly(state.Participants.Where(p => state.Phase == GamePhase.Result && p.Alive)
+                    .OrderBy(p => p.SeatIndex).Select(p => p.Id).ToArray()));
         }
 
         // ServerNow is deliberately excluded: private actions must not create an
@@ -69,6 +81,8 @@ namespace Werewolf.Game
                 a.CanSendGaze == b.CanSendGaze && a.IsAsleep == b.IsAsleep &&
                 a.CanVote == b.CanVote && a.CanObserveVote == b.CanObserveVote &&
                 a.OwnVote == b.OwnVote && a.WolfResult == b.WolfResult && a.CaptainId == b.CaptainId &&
+                a.ScenePeriod == b.ScenePeriod && a.Outcome == b.Outcome &&
+                SameIds(a.WinnerIds, b.WinnerIds) && SameIds(a.SurvivorIds, b.SurvivorIds) &&
                 SameIds(a.EligibleTargets, b.EligibleTargets) && SameIds(a.VisiblePlayerIds, b.VisiblePlayerIds) &&
                 SameBallots(a.Ballots, b.Ballots) && SameSeats(a.Seats, b.Seats) &&
                 SameSeats(a.WolfPartners, b.WolfPartners);
@@ -87,7 +101,8 @@ namespace Werewolf.Game
             for (var i = 0; i < a.Count; i++)
                 if (a[i].PlayerId != b[i].PlayerId || a[i].Name != b[i].Name ||
                     a[i].SeatIndex != b[i].SeatIndex || a[i].Alive != b[i].Alive ||
-                    a[i].Connected != b[i].Connected || a[i].RevealedRole != b[i].RevealedRole) return false;
+                    a[i].Connected != b[i].Connected || a[i].RevealedRole != b[i].RevealedRole ||
+                    a[i].DeathReason != b[i].DeathReason) return false;
             return true;
         }
     }
