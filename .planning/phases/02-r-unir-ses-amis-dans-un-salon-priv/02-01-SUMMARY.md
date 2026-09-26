@@ -27,8 +27,9 @@ key-files:
 key-decisions:
   - Unity Mono does not support CertificateRequest here; use official BouncyCastle.Cryptography 2.7.0 with DER/3DES PKCS#12 import after runtime validation.
   - Keep host authority and an invitation-scoped CSPRNG secret; expose only revisioned public presence to guests.
-requirements-completed: [LOBBY-01, LOBBY-02, LOBBY-03, LOBBY-04]
-duration: 24min
+requirements-completed: []
+requirements-partial: [LOBBY-01, LOBBY-02, LOBBY-03, LOBBY-04]
+duration: 29min
 completed: 2026-09-26
 ---
 
@@ -39,7 +40,7 @@ completed: 2026-09-26
 ## Performance
 
 - Started: 2026-09-26T04:00:23Z
-- Completed: 2026-09-26T04:24:00Z
+- Completed: 2026-09-26T04:29:00Z
 - Tasks: 3/3
 - Source, test, and probe files: 8, plus Unity metadata and the conditional crypto DLL/license/provenance
 
@@ -55,15 +56,15 @@ completed: 2026-09-26
 - RED protocol: 4 executed EditMode cases failed expected assertions, with no compiler errors: `artifacts/tests/20260926T040131Z-d425d5c8/results.xml`.
 - RED admission: 1 executed PlayMode case failed the expected real-session assertion, with no compiler errors: `artifacts/tests/20260926T041031Z-024c06ab/results.xml`.
 - GREEN protocol: 4/4 EditMode, `artifacts/tests/20260926T041846Z-382517fa/results.xml`.
-- GREEN transport/admission: 11/11 PlayMode, `artifacts/tests/20260926T042247Z-8a902d53/results.xml`. This includes the wrong pin and wrong secret, malformed frame lengths 0/negative/over limit, truncated stream, cancellation, reusable port, forged client Snapshot, 12/13 capacity, 16 concurrent attempts staying under the cap, host loss, and retry.
+- GREEN transport/admission after final shutdown fix: 11/11 PlayMode, `artifacts/tests/20260926T042750Z-97911c01/results.xml`. This includes the wrong pin and wrong secret, malformed frame lengths 0/negative/over limit, truncated stream, cancellation, reusable port, forged client Snapshot, 12/13 capacity, 16 concurrent attempts staying under the cap, host loss, and retry.
 - `python3 tools/unity/multiplayer_probe.py --self-test` passed private-file permissions, cleanup, and report-schema checks.
 
 ## Real Player Evidence
 
-- Final Mac arm64 Mono and Windows x64 Mono builds both succeeded: `artifacts/builds/20260926T042307Z-a5370729/`.
-- Mac archive SHA-256: `ce7e83293d0b8d19212e2debf4b04c815b05cc24ec024b3b018eacd5749d2668`; Windows archive SHA-256: `40305e81617076ed145487566dcd5b4d086826ba4fa39cf10956f27ea6b7a9e8`.
-- Final Mac Player TLS: `artifacts/multiplayer/20260926T042348Z-0058144b/result.json`, two distinct PIDs and certificate route `BouncyCastle.Cryptography/2.7.0`.
-- Final Mac Player admission: `artifacts/multiplayer/20260926T042357Z-4819f879/result.json`, two distinct PIDs, unique local IDs, same host ID and ordered two-player list at revision 2.
+- Final Mac arm64 Mono and Windows x64 Mono builds both succeeded after commit `6b60123`: `artifacts/builds/20260926T042809Z-7e9f00c4/`.
+- Mac archive SHA-256: `b9ca8b64babe23262a93e2c8c67c89b4553a9acc6db7941141fff5f04e35c792`; Windows archive SHA-256: `1b806a33f60adc27f50cfb3978cf2d5fba9ea830267bcd46c351b5c29b0f15bb`.
+- Final Mac Player TLS: `artifacts/multiplayer/20260926T042850Z-703d6ed8/result.json`, two distinct PIDs and certificate route `BouncyCastle.Cryptography/2.7.0`.
+- Final Mac Player admission: `artifacts/multiplayer/20260926T042858Z-2783136a/result.json`, two distinct PIDs, unique local IDs, same host ID and ordered two-player list at revision 2.
 - Windows was built but not run. The Player trials were loopback on one Mac; they do not validate LAN, Internet, NAT, Windows runtime, or two human operators. Those remain for later verification.
 
 ## Task Commits
@@ -75,6 +76,7 @@ completed: 2026-09-26
 5. Task 3 GREEN: `05e0444` — authoritative admission and presence.
 6. Additional verification: `58b8fa1` — concurrent admission and interrupted transport tests.
 7. Typed pin error and spoofed authority test: `0ac3f34`.
+8. Shutdown race correction: `6b60123`.
 
 ## Deviations from Plan
 
@@ -93,12 +95,16 @@ completed: 2026-09-26
 - Found during Task 3 input audit; invitation trim is restricted to literal border spaces, and controls are checked before nickname trim.
 - Verified by 4/4 EditMode XML.
 
+**4. [Rule 1 - Shutdown race] Handshake semaphore could be disposed before an in-flight task released it**
+- Found during final source audit after the first summary commit. `LobbySession.Dispose` now leaves the managed semaphore for the last handshake continuation; socket cancellation and generation checks still end the session.
+- Verified by fresh 11/11 PlayMode XML and rebuilt Mac/Windows Players; final TLS and admission scenarios both passed on that rebuilt Mac package. Commit `6b60123`.
+
 ## Issues and Verification Limits
 
-- One PlayMode run executed 9/9 tests successfully but the unchanged `run_tests.py` reported failure because its broad `Compilation failed` string matched URP ray-tracing shader warnings during package import. A fresh rerun produced 9/9 green and the final 11/11 run was green. No source compilation error was present in that XML.
+- Two PlayMode runs executed tests successfully (9/9 and 11/11) but the unchanged `run_tests.py` reported failure because its broad `Compilation failed` string matched URP ray-tracing shader warnings during package import. Fresh reruns produced green 9/9 and final 11/11 XML. No source compilation error was present in those XMLs.
 - The GSD `state.record-metric` handler could not locate a metrics table in this project's existing prose-form `STATE.md`; the 02-01 metric was recorded in that section manually. Plan advancement, progress, decisions, roadmap, requirements, and session were updated through SDK handlers.
 - Sequence enforcement and the 64-message/256-KiB saturation paths are implemented and inspected, but no dedicated synthetic sequence-falsification or queue-saturation test was run. The protocol remains bounded by those guards; later stress testing should exercise them with hostile peers.
-- No visual menu is delivered in this plan. `02-02` must connect the normal create/join UI to `LobbySession`; the LOBBY requirements are fulfilled here at transport/session API and Player-probe level, with the interactive user journey pending.
+- No visual menu is delivered in this plan. `02-02` must connect the normal create/join UI to `LobbySession`; LOBBY-01…04 are covered here at transport/session API and Player-probe level, with overall requirement status still pending until the interactive user journey works. The SDK's plan-frontmatter completion mark was reverted in `REQUIREMENTS.md` to reflect this.
 
 ## Known Stubs
 
@@ -106,7 +112,7 @@ None in the delivered transport/session path. Empty strings in QA report initial
 
 ## Self-Check: PASSED
 
-All named source files, final XMLs, Player reports, and the seven task commits exist. The final Player reports contain only the expected non-secret schema. Unity asset files added by this plan have matching `.meta` files.
+All named source files, final XMLs, Player reports, and the eight task commits exist. The final Player reports contain only the expected non-secret schema. Unity asset files added by this plan have matching `.meta` files.
 
 ## Next Plan Readiness
 

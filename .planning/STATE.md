@@ -42,7 +42,7 @@ Unity 6000.3.17f1 avec URP est retenu. Le créateur a confirmé un PC Windows de
 - Livrables : Player Mac local, pipeline Blender/Unity, cercle 6–12, caméra et menus.
 - Tests et références des builds : `01-01-SUMMARY.md`, `01-02-SUMMARY.md`, `01-03-SUMMARY.md`.
 - Démo et commandes : `docs/DEMO-MAC.md`.
-- 02-01 : 24 minutes, 3 tâches, 11 fichiers source/test/probe/dépendance ; 4/4 EditMode et 11/11 PlayMode, puis deux vrais Players Mac pour TLS et admission. Voir `02-01-SUMMARY.md`.
+- 02-01 : 29 minutes, 3 tâches, 11 fichiers source/test/probe/dépendance ; 4/4 EditMode et 11/11 PlayMode, puis deux vrais Players Mac pour TLS et admission sur le build final. LOBBY-01…04 restent partielles jusqu'aux menus 02-02. Voir `02-01-SUMMARY.md`.
 
 ## Accumulated Context
 

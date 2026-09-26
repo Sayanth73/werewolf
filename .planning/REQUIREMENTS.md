@@ -32,10 +32,10 @@ La scène s'appuie sur le personnage actuel dans `art/blender/personnage-rig-v02
 
 ### Parties privées
 
-- [x] **LOBBY-01**: Un joueur peut créer un salon privé et obtenir son code de connexion.
-- [x] **LOBBY-02**: Un ami peut rejoindre le bon salon en saisissant un code valide et reçoit un message explicite si le code est invalide ou le salon indisponible.
-- [x] **LOBBY-03**: Un joueur peut partager une invitation à son salon et un ami peut l'utiliser pour rejoindre ce salon ; le support technique de cette invitation reste à choisir.
-- [x] **LOBBY-04**: Les participants voient la même liste des joueurs présents et le salon refuse un treizième participant joueur.
+- [ ] **LOBBY-01**: Un joueur peut créer un salon privé et obtenir son code de connexion.
+- [ ] **LOBBY-02**: Un ami peut rejoindre le bon salon en saisissant un code valide et reçoit un message explicite si le code est invalide ou le salon indisponible.
+- [ ] **LOBBY-03**: Un joueur peut partager une invitation à son salon et un ami peut l'utiliser pour rejoindre ce salon ; le support technique de cette invitation reste à choisir.
+- [ ] **LOBBY-04**: Les participants voient la même liste des joueurs présents et le salon refuse un treizième participant joueur.
 - [ ] **LOBBY-05**: L'hôte peut choisir une composition autorisée parmi les cinq types de rôles, dont le nombre total correspond aux participants ; une composition invalide empêche le lancement avec une explication.
 - [ ] **LOBBY-06**: L'hôte peut démarrer une partie avec 6 à 12 participants et une composition valide ; tous les participants rejoignent cette même partie.
 
@@ -129,10 +129,10 @@ Répartition approuvée dans [ROADMAP.md](ROADMAP.md). Chaque exigence `v1` appa
 | SCENE-04 | Phase 2 | Pending |
 | ART-01 | Phase 1 | Pending |
 | ART-02 | Phase 1 | Pending |
-| LOBBY-01 | Phase 2 | Complete |
-| LOBBY-02 | Phase 2 | Complete |
-| LOBBY-03 | Phase 2 | Complete |
-| LOBBY-04 | Phase 2 | Complete |
+| LOBBY-01 | Phase 2 | Pending |
+| LOBBY-02 | Phase 2 | Pending |
+| LOBBY-03 | Phase 2 | Pending |
+| LOBBY-04 | Phase 2 | Pending |
 | LOBBY-05 | Phase 4 | Pending |
 | LOBBY-06 | Phase 3 | Pending |
 | GAME-01 | Phase 3 | Pending |
