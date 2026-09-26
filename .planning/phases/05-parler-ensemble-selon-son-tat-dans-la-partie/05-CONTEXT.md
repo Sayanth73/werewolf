@@ -55,6 +55,8 @@ Le commun en salle d’attente est un choix agent sous délégation autonome ; l
 </decisions>
 <canonical_refs>
 AGENTS.md ; .planning/AUTONOMY.md ; .planning/PROJECT.md ; .planning/REQUIREMENTS.md ; docs/REFERENCE-LOUPGAROU.md ; .planning/research/NETWORK-VOICE-OPTIONS.md ; .planning/research/FIVE-ROLE-RULES.md ; skill apple-design. Le vocal est un ajout approuvé au projet Unity, pas une fonctionnalité du plugin source.
+
+Reprise du26septembre : appliquer les règles prioritaires communes d’AGENTS à chaque étape, avec passage précis du plugin, comportement conservé et vérification dans chaque plan/tâche/revue. La présentation héritée est celle réellement livrée par la refonte03-07 et la phase04, selon `.planning/UI-REFONTE-2026-09-26.md` ; consulter leurs SUMMARY finaux avant de mapper les APIs. Chaque intervenant UI lit Apple Design lui-même et inspecte le rendu réel, y compris texte150% et petite fenêtre, sans supposer l’avis du créateur.
 </canonical_refs>
 <code_context>
 Préparation fonctionnelle indépendante pendant phase2. Les APIs, limites de débit et fichiers précis seront mappés après phases2–4. Recherche ciblée des APIs audio et preuve runtime avant de figer le plan ; pas de nouvelle dépendance implicite.

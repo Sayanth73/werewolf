@@ -12,6 +12,14 @@ created: 2026-09-26
 
 > Extension vocale des contrats [02](../02-r-unir-ses-amis-dans-un-salon-priv/02-UI-SPEC.md), [03](../03-terminer-une-premi-re-partie-villageois-et-loups-garous/03-UI-SPEC.md) et [04](../04-jouer-avec-les-cinq-r-les-et-leurs-permissions/04-UI-SPEC.md). Le skill obligatoire [apple-design](/Users/sayanth/.agents/skills/apple-design/SKILL.md) s’applique à la conception, l’implémentation et la revue, adapté à Unity UGUI sur Mac et Windows. Choix de l’agent dans la délégation du 26 septembre 2026 ; aucune validation esthétique ni essai humain du micro n’est présumé.
 
+## Règles de reprise après la refonte
+
+Les règles prioritaires d’`AGENTS.md` et [la refonte autorisée](../../UI-REFONTE-2026-09-26.md) prévalent sur les détails de présentation historiques ci-dessous. Chaque intervenant lit lui-même Apple Design. La base d’implémentation est l’interface réellement livrée et vérifiée à la fin de03-07 puis de04, avec `UiStyle` et le propriétaire d’entrée existant. Ne pas réintroduire les contours lourds de texte, les fiches de vote, les panneaux débordants ou les espacements multipliés sans tenir compte de la hauteur réelle du contenu.
+
+Le vocal ajoute ses contrôles à cette base : réutiliser les surfaces, la hiérarchie, les transitions depuis la valeur courante et les règles de focus présentes. Les durées historiques160/80ms ne commandent pas une nouvelle animation linéaire ; conserver la réponse interruptible du composant partagé et sa variante mouvement réduit. Le ciblage en scène, les compteurs au-dessus des têtes et la saisie du chat doivent rester accessibles et non recouverts.
+
+Avant chaque tâche ou revue, consulter `docs/REFERENCE-LOUPGAROU.md` et `docs/reference-plugin/04-visibilite-chats-et-interactions.md` §§1–6,10 : visibilité, canaux textuels et permissions sont distincts ; le vocal demeure l’ajout Unity approuvé dans05-CONTEXT, pas une règle du plugin. Vérifier les droits réels avant toute capture expurgée. Inspecter en Player les contrôles audio, erreurs et navigation à100/150% et à960×540/150%, avec essais de focus et de défilement ; une mention de skill ou un test vert ne remplace pas cette inspection. Aucune capture automatique du micro ambiant pendant ces vérifications.
+
 ## Design System
 
 | Property | Value |
