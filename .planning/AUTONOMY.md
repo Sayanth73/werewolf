@@ -1,5 +1,7 @@
 # Tranche autonome 2–5
 
+**État actuel : en pause sur demande explicite du créateur.** Ne pas enchaîner les phases. Le recadrage des votes est consigné dans `DECISION-VOTE-DANS-LA-SCENE.md` ; attendre une demande de reprise.
+
 Autorisation explicite du créateur, 26 septembre 2026 : « géré les parties phases 2 à phase 5 de manière autonome […] je te laisse vraiment géré tout ».
 
 ## Contrat

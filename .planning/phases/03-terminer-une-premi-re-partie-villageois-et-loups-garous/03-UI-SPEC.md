@@ -8,6 +8,9 @@ preset: none
 created: 2026-09-26
 ---
 
+> **Recadrage prioritaire du créateur — 26 septembre 2026 :** les descriptions de fiche/liste/panneau de vote ci-dessous sont remplacées par le ciblage direct des personnages et les compteurs au-dessus de leur tête. Voir `../../DECISION-VOTE-DANS-LA-SCENE.md`. Modification non encore implémentée ; les validations précédentes restent historiques.
+
+
 # Phase 3 — Contrat UI : première partie Villageois et Loups-Garous
 
 > Contrat fonctionnel et visuel pour Unity UGUI, à vérifier après livraison des composants de phase 2. Choix de l’agent dans la délégation du 26 septembre 2026 ; aucune approbation esthétique personnelle du créateur ni validation en Player n’est présumée. Toute conception, exécution et revue de cette interface applique obligatoirement [apple-design](/Users/sayanth/.agents/skills/apple-design/SKILL.md), adapté au clavier/souris Mac et Windows et à la DA médiévale stylisée.

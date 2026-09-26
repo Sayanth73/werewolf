@@ -45,7 +45,7 @@ La scène s'appuie sur le personnage actuel dans `art/blender/personnage-rig-v02
 - [x] **GAME-02**: Les participants suivent une même chronologie commençant par une première nuit, puis alternant actions nocturnes, aube et journée avec vote ; aucun débat chronométré supplémentaire n'est imposé au-delà de la référence.
 - [x] **GAME-03**: Une action non effectuée avant la fin de son délai suit l'expiration prévue pour le rôle ou le vote, puis la partie continue sans rester bloquée.
 - [x] **GAME-04**: Les morts nocturnes sont résolues à l'aube après les pouvoirs concernés ; chaque victime ne meurt qu'une fois et son rôle est révélé selon la référence.
-- [x] **VOTE-01**: Pendant un vote où il est participant, un vivant peut choisir une cible admissible, changer de cible ou annuler en sélectionnant à nouveau la même cible ; les observateurs autorisés voient le résultat de ce changement.
+- [ ] **VOTE-01**: Pendant un vote où il est participant, un vivant vise et clique sur un personnage admissible dans la scène, avec un repère central de ciblage. Il peut changer de cible ou annuler en recliquant la même personne ; les observateurs autorisés voient le compteur de voix au-dessus de sa tête. La sélection par fiche ne satisfait pas ce parcours (recadrage du créateur le 26 septembre 2026).
 - [x] **VOTE-02**: Les joueurs élisent un Capitaine lorsque la référence le prévoit ; sa voix n'est pas doublée et il peut départager les égalités du vote d'élimination.
 - [x] **VOTE-03**: À la mort du Capitaine, son successeur est choisi dans le délai et selon les règles de remplacement de la référence.
 - [x] **VOTE-04**: Le vote d'élimination applique la pluralité, l'absence de vote, les égalités et les expirations de départage selon la référence.
@@ -139,7 +139,7 @@ Répartition approuvée dans [ROADMAP.md](ROADMAP.md). Chaque exigence `v1` appa
 | GAME-02 | Phase 3 | Vérifié localement en 03-02/03/06 ; vérification globale et recette humaine ouvertes |
 | GAME-03 | Phase 3 | Vérifié localement en 03-02/03/06 ; vérification globale et recette humaine ouvertes |
 | GAME-04 | Phase 3 | Vérifié localement en 03-02/04/06 ; vérification globale et recette humaine ouvertes |
-| VOTE-01 | Phase 3 | Complete |
+| VOTE-01 | Phase 3 | Rouvert — règles vérifiées, ciblage 3D et compteurs au-dessus des têtes à réaliser |
 | VOTE-02 | Phase 3 | Complete |
 | VOTE-03 | Phase 3 | Complete |
 | VOTE-04 | Phase 3 | Complete |

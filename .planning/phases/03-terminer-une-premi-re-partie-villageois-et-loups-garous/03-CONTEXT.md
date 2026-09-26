@@ -1,3 +1,6 @@
+
+> **Recadrage prioritaire du créateur — 26 septembre 2026 :** les descriptions de fiche/liste/panneau de vote ci-dessous sont remplacées par le ciblage direct des personnages et les compteurs au-dessus de leur tête. Voir `../../DECISION-VOTE-DANS-LA-SCENE.md`. Modification non encore implémentée ; les validations précédentes restent historiques.
+
 # Phase 3 — Première partie Villageois et Loups-Garous
 
 **Gathered:** 2026-09-26

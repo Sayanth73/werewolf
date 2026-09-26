@@ -1,0 +1,71 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-09-26T12:16:15.606671+00:00",
+  "phase": "04",
+  "phase_name": "jouer-avec-les-cinq-r-les-et-leurs-permissions",
+  "phase_dir": ".planning/phases/04-jouer-avec-les-cinq-r-les-et-leurs-permissions",
+  "plan": 1,
+  "task": 3,
+  "total_tasks": 3,
+  "status": "paused",
+  "completed_tasks": [
+    {
+      "id": 1,
+      "name": "Contrat RED de composition TLS",
+      "status": "done",
+      "commit": "e026022"
+    },
+    {
+      "id": 2,
+      "name": "Composition partagée et validée",
+      "status": "done",
+      "commit": "1149fa4"
+    },
+    {
+      "id": 3,
+      "name": "Matrices et correction UI fixe",
+      "status": "in_progress",
+      "progress": "Modifications locales conservées ; revue interrompue, pas de SUMMARY04-01."
+    }
+  ],
+  "remaining_tasks": [
+    {
+      "id": "vote-3d",
+      "name": "Recadrer et réaliser le vote directement sur les avatars",
+      "status": "not_started"
+    },
+    {
+      "id": "04-01-finish",
+      "name": "Finir revue et preuves du plan partiel après reprise",
+      "status": "in_progress"
+    },
+    {
+      "id": "04-02..07,05",
+      "name": "Pouvoirs restants et vocal",
+      "status": "not_started"
+    }
+  ],
+  "blockers": [],
+  "human_actions_pending": [
+    {
+      "action": "Reprise après pause explicite du créateur",
+      "context": "Ne pas poursuivre automatiquement les phases.",
+      "blocking": true
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "Vote par ciblage central et clic sur personnage, compteur au-dessus de sa tête ; fiche rejetée.",
+      "rationale": "Demande explicite du créateur et référence-plugin04§5.",
+      "phase": "03"
+    }
+  ],
+  "uncommitted_files": [
+    "Unity/Assets/Scripts/Multiplayer/LobbyMenu.cs",
+    "Unity/Assets/Tests/PlayMode/GameCompositionNetworkTests.cs",
+    "Unity/Assets/Tests/EditMode/GameCompositionTests.cs",
+    "Unity/Assets/Tests/EditMode/GameCompositionTests.cs.meta"
+  ],
+  "next_action": "Attendre reprise. Lire DECISION-VOTE-DANS-LA-SCENE.md puis corriger le vote 3D avant continuation des phases.",
+  "context_notes": "Agents execute_04_01 et review_composition interrompus. Aucun processus Unity/run_tests/game_probe actif au relevé de pause. Préserver les sources artistiques et docs/art/ASSET-WORKFLOW.md préexistantes. Phase03 ancienne preuve : source824c1dd, build115144Z-42f8238e, probe115228Z-6e7ecb10 ; elle ne prouve pas le nouveau vote3D."
+}

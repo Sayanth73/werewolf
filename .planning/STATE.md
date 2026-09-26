@@ -2,9 +2,9 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: executing
-stopped_at: 04-01 prêt — phase 3 livrée localement, human_needed
-last_updated: "2026-09-26T12:03:42.830272+00:00"
+status: paused
+stopped_at: Pause du créateur — remplacer la fiche de vote par le ciblage des personnages
+last_updated: "2026-09-26T12:16:15.606671+00:00"
 last_activity: 2026-09-26
 progress:
   total_phases: 6
@@ -16,7 +16,7 @@ progress:
 
 # Project State
 
-**Statut : phases 2 à 5 autorisées en autonomie ; phase 2 livrée localement avec recette humaine ouverte ; phase 3 livrée et vérifiée localement, cinq recettes humaines ouvertes ; début de phase 4. Socle phase 1 conservé, suite visuelle différée.**
+**Statut : pause explicite du créateur. 04-01 conserve son travail partiel ; VOTE-01 est rouvert pour viser et cliquer les avatars, avec compteur au-dessus des têtes. Ne pas poursuivre les phases automatiquement.**
 
 ## Project Reference
 
@@ -27,9 +27,9 @@ See: .planning/PROJECT.md (updated 2026-09-26)
 
 ## Current Position
 
-Phase: 04 (Jouer avec les cinq rôles et leurs permissions) — EXECUTING
+Phase: 04 (Jouer avec les cinq rôles et leurs permissions) — PAUSED
 Plan: 1 of 7
-Status: Executing
+Status: Paused by user
 Last activity: 2026-09-26
 
 Progress: [█████▌░░░░] 55%
@@ -115,6 +115,6 @@ Aucun jalon antérieur clôturé. Les autres rôles, les ressources artistiques 
 ## Session Continuity
 
 Last session: 2026-09-26T12:03:42.830272+00:00
-Stopped at: 04-01 prêt — phase 3 livrée localement, human_needed
-Resume file: .planning/phases/04-jouer-avec-les-cinq-r-les-et-leurs-permissions/04-01-PLAN.md
-Next action: Exécuter 04-01 puis les six plans suivants de phase 4, séquentiellement, avec tests et revues. Le mapping04 inclut les API réellement livrées par 03-06 (824c1dd). Conserver 02-HUMAN-UAT et 03-HUMAN-UAT ouvertes ; ne pas lancer phase 6 ni graphismes différés.
+Stopped at: Pause du créateur et recadrage du vote 3D
+Resume file: .planning/phases/04-jouer-avec-les-cinq-r-les-et-leurs-permissions/.continue-here.md
+Next action: Attendre la reprise du créateur. Lire DECISION-VOTE-DANS-LA-SCENE.md, puis traiter le ciblage 3D et les compteurs avant de continuer 04-01/les pouvoirs ; préserver ses modifications non commitées. Les validations historiques de phase 3 ne prouvent pas cette interaction nouvellement exigée.
