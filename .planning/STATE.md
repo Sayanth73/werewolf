@@ -3,20 +3,20 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: 05-06 audio et typographie revus ; exécution05-07 charge et révocations
-last_updated: "2026-09-26T22:34:08.170014+00:00"
+stopped_at: 05-07 charge et révocations revues ; exécution05-08 livraison
+last_updated: "2026-09-26T22:58:57.243551+00:00"
 last_activity: 2026-09-26 -- Phase 05 execution started
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 31
-  completed_plans: 26
-  percent: 84
+  completed_plans: 27
+  percent: 87
 ---
 
 # Project State
 
-**Statut : autonomie autorisée jusqu’à livraison des phases 2–5. Les phases 2–4 sont livrées localement ; huit plans05 sont contrôlés et leur exécution commence. Recettes humaines ouvertes ; Apple Design obligatoire.**
+**Statut : autonomie autorisée jusqu’à livraison des phases 2–5. Les phases 2–4 sont livrées localement ; sept plans05 sont livrés et la livraison05-08 commence. Recettes humaines ouvertes ; Apple Design obligatoire.**
 
 ## Project Reference
 
@@ -28,11 +28,11 @@ See: .planning/PROJECT.md (updated 2026-09-26)
 ## Current Position
 
 Phase: 05 (Parler ensemble selon son état dans la partie) — EXECUTING
-Plan: 7 of 8
+Plan: 8 of 8
 Status: Executing Phase 05
 Last activity: 2026-09-26 -- Phase 05 execution started
 
-Progress: [████████░░] 84% des plans actuellement définis
+Progress: [████████░░] 87% des plans actuellement définis
 
 La phase 2 conserve le statut human_needed et quatre essais dans 02-HUMAN-UAT ; cette attente ne suspend pas les phases 3–5 explicitement autorisées. Unity 6000.3.17f1 avec URP est retenu. Le créateur a confirmé un PC Windows de test ; les premiers Players viseront Windows x64 et macOS Apple silicon. Le transport TCP/TLS direct est livré ; la voix sur ce transport est cadrée pour la phase 5. Le projet Unity et le Player Mac existent depuis 01-01 ; le build Windows est produit mais n’a pas été exécuté sur Windows. Les six exigences et les 17 décisions de phase 1 sont couvertes par les plans contrôlés.
 
@@ -93,6 +93,10 @@ Capture circulaire, conversion mono16k avec filtre FIR, contrôleur et bouton mi
 ### Livraison05-06
 
 Périphérique, volume, états et indicateur de voix autorisée livrés. Revue root : réessai en un clic et libellés dynamiques sans chevauchement corrigés d8ac298,11/11 VoiceUi et7/7 cycle ;10/10 menu,8/8permission,2/2matrice,10/10réseau inspectés. Rappel typographique explicite27sept inscrit dans AGENTS : police OS (Helvetica Neue sur Mac), rôles avant150%, glyphes français. Build Mac223048Z-cbef82be et deux sondes Sorcière réelles1280×720/960×540 PASS après correction déclarationmicroUnity, placementHUD et contrôle strict des dimensionsPNG. Voir05-TYPOGRAPHY-REVIEW pour captures effectivement ouvertes et preuves invalidées. Référence plugin04 §§1–6,8,10, action directe Sorcière conservée. La revue complète des nouveaux étatsvocaux/erreurs reste05-08, aucun mic physique ni avis esthétique acquis. Poursuivre05-07.
+
+### Livraison05-07
+
+Douze sessions TLS et onze voix distantes éprouvées30s, capture limitée aux200ms frais après pause. Root a contrôlé le diff et les XML : Network11/11, Capture11/11, charge et80reprises lecteurs PASS. La revue a corrigé la corrélation des séquences après rafale et la publication atomique des métadonnéescallback enbe7385d ; preuve finale225627Z-eab1b74a :1254observations, p95146,5ms, ACKmax69,4ms, transition2Pump, writer301,4ms, reprise1,6ms. SUMMARY03f00c4 conserve les mesures précédentes avec leur source et les limites. Référence plugin04 §§1–6,8,10 : aucune règle texte/vue/action secrète modifiée, voix adaptationD01. Aucun micro physique ni preuveInternet. Poursuivre05-08 : Players, paquets et revue visuelle finale.
 
 ## Accumulated Context
 
@@ -167,6 +171,6 @@ Aucun jalon antérieur clôturé. Les autres rôles, les ressources artistiques 
 ## Session Continuity
 
 Last session: 2026-09-26
-Stopped at: 05-06 audio et typographie revus ; prochain05-07 charge/révocations
+Stopped at: 05-07 charge et révocations revues ; prochain05-08 livraison
 Resume file: none
-Next action: Exécuter05-07 puis les suivants séquentiellement avec tests ciblés et revue. Référence plugin04 §§1–6,8,10 : préserver secrets, droits textuels et déconnexion ; voix ajout Unity selon05-CONTEXT. Vérifications : oracle indépendant, callback réel, puis TLS et permissions. DECISION-SORCIERE-ACTION-DIRECTE reste prioritaire. Aucun essai humain ni avis esthétique présumé.
+Next action: Exécuter05-08, puis revues finales et livraison des phases2–5 ; ne pas lancer phase6. Référence plugin04 §§1–6,8,10 : préserver secrets, droits textuels et déconnexion ; voix ajout Unity selon05-CONTEXT. Vérifications : oracle indépendant, callback réel, puis TLS et permissions. DECISION-SORCIERE-ACTION-DIRECTE reste prioritaire. Aucun essai humain ni avis esthétique présumé.

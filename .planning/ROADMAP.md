@@ -179,11 +179,11 @@ Ces choix sont cadrés dans 04-CONTEXT, 04-PERMISSION-MATRIX et 04-UI-SPEC : com
 - [x] 05-04 — Consentement desktop et pont natif Mac
 - [x] 05-05 — Capture au geste et raccord des contrôles
 - [x] 05-06 — Périphérique, volume et interface accessible
-- [ ] 05-07 — Révocations, retards et charge de douze voix
+- [x] 05-07 — Révocations, retards et charge de douze voix
 - [ ] 05-08 — Preuves Players, revue et livraison Mac/Windows
 **UI hint:** yes
 
-Ces choix sont cadrés dans 05-CONTEXT, 05-TECHNICAL-NOTES et 05-UI-SPEC : voix sur le transport TLS existant, micro au geste, écoute sans microphone, droits distincts des vivants/morts et option nocturne. Les plans techniques s’appuient sur les APIs et preuves finales de phase 4 ; voir 05-PATTERNS, 05-PLAN-AUDIT et 05-PLAN-CHECK. Ils sont prêts à exécuter, pas encore réalisés. Le vocal n'introduit pas de canal secret pour les loups ; leurs échanges secrets restent textuels. Les révélations et réactions volontaires des joueurs dans le vocal commun restent possibles.
+Ces choix sont cadrés dans 05-CONTEXT, 05-TECHNICAL-NOTES et 05-UI-SPEC : voix sur le transport TLS existant, micro au geste, écoute sans microphone, droits distincts des vivants/morts et option nocturne. Les plans techniques s’appuient sur les APIs et preuves finales de phase 4 ; voir 05-PATTERNS, 05-PLAN-AUDIT et 05-PLAN-CHECK. Les plans05-01…07 sont réalisés et revus localement ;05-08 porte la livraison et la revue finale. Le vocal n'introduit pas de canal secret pour les loups ; leurs échanges secrets restent textuels. Les révélations et réactions volontaires des joueurs dans le vocal commun restent possibles.
 
 ### Phase 6: Valider le jalon entre amis sur les deux plateformes
 
@@ -226,7 +226,7 @@ Ordre révisé le 26 septembre 2026 : **socle 01-01…03 → 2 → 3 → 4 → 5
 | 2. Réunir ses amis dans un salon privé | 3/3 | Livré localement — human_needed | - |
 | 3. Terminer une première partie Villageois et Loups-Garous | 7/7 | Vote direct et refonte UI vérifiés localement ; human_needed | - |
 | 4. Jouer avec les cinq rôles et leurs permissions | 7/7 | Livré et vérifié localement — human_needed | - |
-| 5. Parler ensemble selon son état dans la partie | 6/8 | Exécution 05-07 | - |
+| 5. Parler ensemble selon son état dans la partie | 7/8 | Exécution 05-08 | - |
 | 6. Valider le jalon entre amis sur les deux plateformes | 0/TBD | Not started | - |
 
 ---
