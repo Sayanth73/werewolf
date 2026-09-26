@@ -1,7 +1,7 @@
 {
   "name": "Werewolf.PlayModeTests",
   "rootNamespace": "Werewolf.Phase01.Tests",
-  "references": ["Werewolf.Runtime"],
+  "references": ["Werewolf.Runtime", "Unity.InputSystem"],
   "optionalUnityReferences": ["TestAssemblies"],
   "includePlatforms": [],
   "excludePlatforms": [],

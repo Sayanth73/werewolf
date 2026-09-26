@@ -8,10 +8,87 @@ using NUnit.Framework;
 using UnityEngine.TestTools;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using Werewolf.Phase01;
 using Werewolf.Multiplayer;
 
 namespace Werewolf.Game.Tests
 {
+    public sealed class SceneVoteInteractionTests
+    {
+        sealed class Clock : IGameClock { public double NowSeconds { get; set; } = 100; }
+        sealed class Random : IGameRandom { public int NextExclusive(int count) => 0; }
+
+        [UnityTest]
+        public IEnumerator CameraMousePressCreatesAuthoritativeElectionBallot()
+        {
+            yield return SceneManager.LoadSceneAsync("Campfire"); yield return null;
+            var bootstrap = UnityEngine.Object.FindFirstObjectByType<MultiplayerBootstrap>();
+            bootstrap.StartMultiplayer(); yield return null;
+            var host = bootstrap.Session;
+            var opening = host.HostAsync(new HostOptions { Nickname = "Hote", BindPort = 0,
+                AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
+            while (!opening.IsCompleted) yield return null;
+            if (opening.IsFaulted) throw opening.Exception;
+            var guests = new List<LobbySession>();
+            Mouse mouse = null;
+            try
+            {
+                for (var i = 0; i < 5; i++)
+                {
+                    var guest = new LobbySession(); guests.Add(guest);
+                    var joining = guest.JoinAsync(host.HostInvitation, "Invite" + i, CancellationToken.None);
+                    var deadline = DateTime.UtcNow.AddSeconds(10);
+                    while (!joining.IsCompleted && DateTime.UtcNow < deadline)
+                    { host.Pump(); yield return null; }
+                    Assert.That(guest.State, Is.EqualTo(LobbyState.Joined));
+                }
+                var rules = (GameRules)typeof(LobbySession).GetField("gameRules",
+                    BindingFlags.Instance | BindingFlags.NonPublic).GetValue(host);
+                var clock = new Clock();
+                typeof(GameRules).GetField("clock", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(rules, clock);
+                typeof(GameRules).GetField("random", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(rules, new Random());
+                Assert.That(host.TryStartGame(Guid.NewGuid()), Is.True);
+                clock.NowSeconds = 148; host.Pump(); yield return null;
+                Assert.That(host.LocalGameView.Phase, Is.EqualTo(GamePhase.CaptainElection));
+                var menu = bootstrap.Menu;
+                if (menu.ScreenName == "Carte") menu.SendMessage("Escape");
+                if (menu.ScreenName == "Partie") menu.SendMessage("Escape");
+                Assert.That(menu.ScreenName, Is.EqualTo("Vue"));
+                var ring = UnityEngine.Object.FindFirstObjectByType<SeatRing>();
+                var targetId = guests[0].LocalPlayerId;
+                var target = ring.Seats.First(s => s.PlayerId == targetId.ToString("N"));
+                var camera = Camera.main.transform;
+                var bounds = target.Avatar.GetComponentsInChildren<Renderer>()
+                    .Where(r => r.enabled).Select(r => r.bounds).ToArray();
+                Assert.That(bounds.Length, Is.GreaterThan(0));
+                var point = bounds[0].center;
+                var direction = point - camera.position;
+                var horizontal = Vector3.ProjectOnPlane(direction, Vector3.up);
+                var seated = UnityEngine.Object.FindFirstObjectByType<SeatedView>();
+                seated.SetOrientation(Vector3.SignedAngle(seated.SeatAnchor.forward, horizontal, Vector3.up),
+                    -Mathf.Atan2(direction.y, horizontal.magnitude) * Mathf.Rad2Deg);
+                yield return null;
+                mouse = InputSystem.AddDevice<Mouse>();
+                InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(MouseButton.Left));
+                InputSystem.Update();
+                yield return null;
+                InputSystem.QueueStateEvent(mouse, new MouseState());
+                InputSystem.Update();
+                yield return null;
+                Assert.That(host.LocalGameView.OwnVote, Is.EqualTo(targetId),
+                    "A real camera aim and InputSystem mouse press must create the ballot");
+            }
+            finally
+            {
+                if (mouse != null) InputSystem.RemoveDevice(mouse);
+                foreach (var guest in guests) guest.Dispose(); host.Dispose();
+            }
+        }
+    }
+
     public sealed class GameDayNetworkTests
     {
         sealed class Clock : IGameClock { public double NowSeconds { get; set; } = 100; }
