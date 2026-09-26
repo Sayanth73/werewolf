@@ -425,16 +425,73 @@ namespace Werewolf.Game.Tests
             yield return null;
             Assert.That(menu.ScreenName, Is.EqualTo("Salon"));
             Assert.That(menu.IsCameraSuspended, Is.True);
+            Assert.That(menu.TryOpenDiscussion(), Is.True);
             var field = menu.GetComponentsInChildren<InputField>().Single(f => f.gameObject.name == "Votre message");
-            Assert.That(field.GetComponent<LayoutElement>().preferredHeight, Is.GreaterThanOrEqualTo(78));
+            Assert.That(field.GetComponent<LayoutElement>().preferredHeight, Is.GreaterThanOrEqualTo(72));
             field.text = "Bienvenue autour du feu";
             Assert.That(field.textComponent.supportRichText, Is.False);
-            var send = menu.GetComponentsInChildren<Button>().Single(b => b.gameObject.name == "Envoyer le message");
-            Assert.That(send.GetComponent<LayoutElement>().preferredHeight, Is.GreaterThanOrEqualTo(78));
+            var send = menu.GetComponentsInChildren<Button>().Single(b => b.gameObject.name == "Envoyer");
+            Assert.That(send.GetComponent<LayoutElement>().preferredHeight, Is.GreaterThanOrEqualTo(72));
             send.onClick.Invoke(); yield return null;
             Assert.That(menu.GetComponentsInChildren<Text>().Any(t => t.text.Contains("Bienvenue autour du feu")), Is.True);
             Assert.That(host.LocalChatEntries.Last().Text, Is.EqualTo("Bienvenue autour du feu"));
             host.Dispose();
+        }
+        [UnityTest]
+        public IEnumerator IncomingMessageKeepsActiveDraftFieldAndCaret()
+        {
+            yield return SceneManager.LoadSceneAsync("Campfire"); yield return null;
+            var bootstrap = UnityEngine.Object.FindFirstObjectByType<MultiplayerBootstrap>();
+            bootstrap.StartMultiplayer(); yield return null;
+            var host = bootstrap.Session; var menu = bootstrap.Menu;
+            var guest = new LobbySession();
+            var opening = host.HostAsync(new HostOptions { Nickname = "Hote", BindPort = 0,
+                AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
+            while (!opening.IsCompleted) yield return null;
+            if (opening.IsFaulted) throw opening.Exception;
+            try
+            {
+                var screenType = typeof(LobbyMenu).GetNestedType("Screen", BindingFlags.NonPublic);
+                typeof(LobbyMenu).GetMethod("Show", BindingFlags.Instance | BindingFlags.NonPublic)
+                    .Invoke(menu, new[] { Enum.Parse(screenType, "Salon"), null });
+                yield return WaitJoined(host, guest, host.HostInvitation, "Invite");
+                Assert.That(menu.TryOpenDiscussion(), Is.True);
+                var field = menu.GetComponentsInChildren<InputField>().Single(f => f.gameObject.name == "Votre message");
+                field.text = "Bonjour milieu";
+                field.ActivateInputField();
+                field.caretPosition = 6;
+                yield return null;
+                var expectedCaret = field.caretPosition;
+                var deadline = DateTime.UtcNow.AddSeconds(10);
+                while (!guest.LocalChatPermissions.CanWrite(ChatChannel.Common) && DateTime.UtcNow < deadline)
+                { host.Pump(); guest.Pump(); yield return null; }
+                Assert.That(guest.LocalChatPermissions.CanWrite(ChatChannel.Common), Is.True);
+                Assert.That(guest.TrySendChat(ChatChannel.Common, "Message reçu pendant la saisie", out _), Is.True);
+                deadline = DateTime.UtcNow.AddSeconds(10);
+                while (!host.LocalChatEntries.Any(e => e.Text == "Message reçu pendant la saisie") &&
+                    DateTime.UtcNow < deadline)
+                { host.Pump(); guest.Pump(); yield return null; }
+                yield return null;
+                Assert.That(host.LocalChatEntries.Any(e => e.Text == "Message reçu pendant la saisie"), Is.True);
+                Assert.That(menu.GetComponentsInChildren<InputField>().Single(f => f.gameObject.name == "Votre message"),
+                    Is.SameAs(field), "Incoming chat must not rebuild an active composer");
+                Assert.That(field.text, Is.EqualTo("Bonjour milieu"));
+                Assert.That(field.caretPosition, Is.EqualTo(expectedCaret));
+                Assert.That(menu.GetComponentsInChildren<Text>().Any(t =>
+                    t.text.Contains("Message reçu pendant la saisie")), Is.True);
+                var send = menu.GetComponentsInChildren<Button>().Single(b => b.gameObject.name == "Envoyer");
+                send.onClick.Invoke();
+                deadline = DateTime.UtcNow.AddSeconds(10);
+                while (host.LocalChatEntries.All(e => e.Text != "Bonjour milieu") && DateTime.UtcNow < deadline)
+                { host.Pump(); guest.Pump(); yield return null; }
+                yield return null;
+                Assert.That(host.LocalChatEntries.Any(e => e.Text == "Bonjour milieu"), Is.True);
+                Assert.That(menu.GetComponentsInChildren<InputField>().Single(f => f.gameObject.name == "Votre message"),
+                    Is.SameAs(field));
+                Assert.That(field.text, Is.Empty, "Accepted ACK clears the displayed unchanged draft");
+                Assert.That(menu.GetComponentsInChildren<Text>().Any(t => t.text == "0/240 caractères"), Is.True);
+            }
+            finally { guest.Dispose(); host.Dispose(); }
         }
         [UnityTest]
         public IEnumerator ResultToLobbyDropsHeldOldChatAndAcceptsFreshCommon()

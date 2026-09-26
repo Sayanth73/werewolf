@@ -4,7 +4,7 @@ milestone: v1.0
 milestone_name: milestone
 status: executing
 stopped_at: Exécution 03-07 — vote direct dans la scène
-last_updated: "2026-09-26T12:22:47.843834+00:00"
+last_updated: "2026-09-26T14:56:41.443495+00:00"
 last_activity: 2026-09-26
 progress:
   total_phases: 6
@@ -55,6 +55,8 @@ La phase 2 conserve le statut human_needed et quatre essais dans 02-HUMAN-UAT ; 
 - 04-01 : composition publique hôte/invités, validation des effectifs, presets et zone de lancement fixe livrés. Composition EditMode 10/10, PlayMode TLS/UI 3/3 ; démarrage 15/15 et 8/8. Revue indépendante sans constat, source ae3d6dd, SUMMARY4093509. LOBBY-05 reste partielle jusqu’à activation éprouvée des cinq rôles.
 
 ### Correctif 03-07 en cours
+
+Contrôle actualisé : refonte inspectée à100/150% et960×540 ; clavier en petite fenêtre et droits des canaux rendus PASS (`144243Z-fc2508e4`, `144315Z-32cff78e`). EditMode69/69 (`144450Z-80ac9e27`) et PlayMode78/78 (`145503Z-e1566d9d`), XML vérifiés par root. Les six échecs intermédiaires provenaient de fixtures dépendantes des anciens libellés, tailles et défilements ; assertions métier conservées. Dernier build Mac et probes6/12 en préparation ; capture du Commun en lecture seule à reprendre avant fermeture du panneau, car sa précédente image montrait la scène. VOTE-01 et03-07 restent ouverts jusqu’à ces preuves finales.
 
 Dernière demande : refonte des interfaces existantes puis reprise autonome de la suite normale jusqu'au terme2–5. Contrat `UI-REFONTE-2026-09-26.md`. La preuve12 initialement échouée provenait du pilote visant un avatar masqué par un voisin plus proche dans le cercle : négociation de cible commune sans vote ni contournement du résolveur, correctif54b1300, scénario12 PASS `20260926T133354Z-3d5e9cdc`. Refonte en cours : UiStyle commun, HUD compact, menus centrés, salon à lancement/navigation fixes, discussion séparée et badges sur fond lisible. Preuve6 avec première refonte PASS `20260926T135408Z-174eed28`. Les rendus ultérieurs ont révélé des défauts de layout150%, corrigés itérativement ; finition discussion/réglages/compteurs et vérification960×540 encore en cours. Aucun de ces résultats ne vaut approbation esthétique, ni preuve finale sur le dernier code.
 

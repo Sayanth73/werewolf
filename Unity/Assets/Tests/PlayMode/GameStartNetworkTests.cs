@@ -199,13 +199,13 @@ namespace Werewolf.Game.Tests
                 Assert.That(menu.ScreenName, Is.EqualTo("Carte"));
                 Assert.That(bootstrap.Session.LocalGameView, Is.Not.Null);
                 Assert.That(bootstrap.GamePresenter.Current, Is.SameAs(bootstrap.Session.LocalGameView));
-                var roleText = Array.Find(menu.GetComponentsInChildren<Text>(), t => t.text.StartsWith("Votre rôle :"));
+                var roleText = Array.Find(menu.GetComponentsInChildren<Text>(), t => t.text.StartsWith("Votre rôle"));
                 Assert.That(roleText, Is.Not.Null);
                 var game = bootstrap.Session.LocalGameView;
                 Assert.That(roleText.text.Contains(game.Role == GameRole.Wolf ? "Loup-Garou" : "Villageois"), Is.True);
                 menu.Preferences.SetTextScale(1.25f);
                 yield return null;
-                roleText = Array.Find(menu.GetComponentsInChildren<Text>(), t => t.text.StartsWith("Votre rôle :"));
+                roleText = Array.Find(menu.GetComponentsInChildren<Text>(), t => t.text.StartsWith("Votre rôle"));
                 Assert.That(roleText.fontSize, Is.EqualTo(25));
                 var ring = UnityEngine.Object.FindFirstObjectByType<SeatRing>();
                 deadline = DateTime.UtcNow.AddSeconds(10);

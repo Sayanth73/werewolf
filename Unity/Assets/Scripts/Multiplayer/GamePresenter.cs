@@ -5,32 +5,39 @@ using Werewolf.Game;
 
 namespace Werewolf.Multiplayer
 {
-    // Passive status layer. LobbyMenu remains the sole owner of keyboard navigation.
+    // Passive, recipient-projected announcements (reference-plugin/04 §§1–3).
+    // LobbyMenu remains the sole owner of keyboard navigation and scene input.
     public sealed class GamePresenter : MonoBehaviour
     {
         LobbySession session;
         LobbyUiPreferences preferences;
+        LobbyMenu menu;
         GameObject bar;
-        GameObject veil;
-        Image veilImage;
-        Text status;
+        Image surface, veilImage;
+        RectTransform panel;
+        Text phaseLabel, status, timer, timerCaption;
         GameView current;
         double receivedAt;
-        string lastText;
+        float veilVelocity;
+        int lastWidth, lastHeight;
+        bool compactHud;
         public GameView Current => current;
+
         public void Initialize(LobbySession source, LobbyUiPreferences settings)
         {
             if (session != null) session.GameViewChanged -= OnView;
+            if (preferences != null) preferences.Changed -= Restyle;
             session = source; preferences = settings;
+            menu = GetComponentInChildren<LobbyMenu>(true);
             if (session != null) session.GameViewChanged += OnView;
             if (preferences != null) preferences.Changed += Restyle;
-            BuildBar();
-            BuildVeil();
+            BuildBar(); BuildVeil();
             if (session?.LocalGameView != null) OnView(session.LocalGameView);
         }
+
         void BuildVeil()
         {
-            veil = new GameObject("Voile de nuit", typeof(RectTransform), typeof(Canvas), typeof(Image));
+            var veil = new GameObject("Voile de nuit", typeof(RectTransform), typeof(Canvas), typeof(Image));
             veil.transform.SetParent(transform, false);
             var canvas = veil.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 100;
@@ -39,6 +46,7 @@ namespace Werewolf.Multiplayer
             veilImage = veil.GetComponent<Image>(); veilImage.raycastTarget = false;
             veilImage.color = new Color(.025f, .035f, .06f, 0);
         }
+
         void BuildBar()
         {
             bar = new GameObject("GameStatusCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
@@ -49,63 +57,120 @@ namespace Werewolf.Multiplayer
             scaler.referenceResolution = new Vector2(1280, 720); scaler.matchWidthOrHeight = .5f;
             var background = new GameObject("État de la partie", typeof(RectTransform), typeof(Image));
             background.transform.SetParent(bar.transform, false);
-            var rect = background.GetComponent<RectTransform>(); rect.anchorMin = new Vector2(0, 1);
-            rect.anchorMax = new Vector2(1, 1); rect.pivot = new Vector2(.5f, 1);
-            rect.sizeDelta = new Vector2(0, 52); rect.anchoredPosition = Vector2.zero;
-            background.GetComponent<Image>().color = new Color(.09f, .11f, .12f, .95f);
-            background.GetComponent<Image>().raycastTarget = false;
-            var label = new GameObject("Phase et temps restant", typeof(RectTransform), typeof(Text));
-            label.transform.SetParent(background.transform, false);
-            var textRect = label.GetComponent<RectTransform>(); textRect.anchorMin = Vector2.zero;
-            textRect.anchorMax = Vector2.one; textRect.offsetMin = new Vector2(24, 0);
-            textRect.offsetMax = new Vector2(-24, 0);
-            status = label.GetComponent<Text>(); status.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            status.color = new Color(.965f, .941f, .894f); status.alignment = TextAnchor.MiddleLeft;
-            status.fontStyle = FontStyle.Bold; status.supportRichText = false; status.raycastTarget = false;
+            panel = background.GetComponent<RectTransform>();
+            panel.anchorMin = panel.anchorMax = new Vector2(.5f, 1);
+            panel.pivot = new Vector2(.5f, 1); panel.anchoredPosition = new Vector2(0, -24);
+            surface = background.GetComponent<Image>(); surface.raycastTarget = false;
+            phaseLabel = Label("Phase", panel);
+            status = Label("État personnel", panel);
+            timerCaption = Label("Temps restant", panel);
+            timer = Label("Compte à rebours", panel);
             Restyle(); bar.SetActive(false);
         }
+
+        static Text Label(string name, Transform parent)
+        {
+            var label = new GameObject(name, typeof(RectTransform), typeof(Text));
+            label.transform.SetParent(parent, false);
+            return label.GetComponent<Text>();
+        }
+
         void Restyle()
-        { if (status != null) status.fontSize = Mathf.RoundToInt(16 * (preferences?.TextScale ?? 1f)); }
+        {
+            if (panel == null) return;
+            var scale = preferences?.TextScale ?? 1;
+            var contrast = preferences?.HighContrast ?? false;
+            compactHud = CompactVoteHud(current);
+            UiStyle.Surface(surface, UiStyle.Panel(contrast), true);
+            UiStyle.Text(phaseLabel, Mathf.RoundToInt(20 * scale), true);
+            UiStyle.Text(status, Mathf.RoundToInt(14 * scale), color: contrast ? UiStyle.Ivory : UiStyle.Muted);
+            UiStyle.Text(timerCaption, Mathf.RoundToInt(14 * scale), align: TextAnchor.MiddleRight,
+                color: contrast ? UiStyle.Ivory : UiStyle.Muted);
+            UiStyle.Text(timer, Mathf.RoundToInt(22 * scale), align: TextAnchor.MiddleRight);
+            var factor = Mathf.Sqrt(Mathf.Max(1, Screen.width) / 1280f * Mathf.Max(1, Screen.height) / 720f);
+            var width = Mathf.Min(compactHud ? 500 + 100 * (scale - 1) :
+                570 + 280 * (scale - 1), Screen.width / factor - 48);
+            panel.sizeDelta = new Vector2(width, compactHud ? 20 + 32 * scale : 26 + 50 * scale);
+            var timerWidth = 110 * scale;
+            Place(phaseLabel.rectTransform, 20, compactHud ? -10 : -12,
+                width - timerWidth - 48, 28 * scale);
+            Place(status.rectTransform, 20, -14 - 28 * scale, width - timerWidth - 48, 22 * scale);
+            Place(timerCaption.rectTransform, width - timerWidth - 20, -12, timerWidth, 18 * scale);
+            Place(timer.rectTransform, width - timerWidth - 20,
+                compactHud ? -8 : -12 - 18 * scale, timerWidth, 30 * scale);
+            status.gameObject.SetActive(!compactHud);
+            timerCaption.gameObject.SetActive(!compactHud);
+            lastWidth = Screen.width; lastHeight = Screen.height;
+        }
+
+        static void Place(RectTransform rect, float left, float top, float width, float height)
+        {
+            rect.anchorMin = rect.anchorMax = new Vector2(0, 1);
+            rect.pivot = new Vector2(0, 1);
+            rect.anchoredPosition = new Vector2(left, top); rect.sizeDelta = new Vector2(width, height);
+        }
+
         void OnView(GameView view)
         {
-            current = view; receivedAt = Time.realtimeSinceStartupAsDouble; lastText = null;
-            bar?.SetActive(view != null);
+            current = view; receivedAt = Time.realtimeSinceStartupAsDouble;
+            Restyle();
+            bar?.SetActive(view != null && (menu == null || menu.ScreenName == "Vue"));
             if (view == null && veilImage != null)
-            { var color = veilImage.color; color.a = 0; veilImage.color = color; }
+            { var color = veilImage.color; color.a = 0; veilImage.color = color; veilVelocity = 0; }
         }
+
         void Update()
         {
             if (current == null || status == null) return;
+            if (Screen.width != lastWidth || Screen.height != lastHeight ||
+                compactHud != CompactVoteHud(current)) Restyle();
+            // Public phase information is also present in menus; avoid overlaying their content.
+            bar.SetActive(menu == null || menu.ScreenName == "Vue");
             if (veilImage != null)
             {
-                var night = current.ScenePeriod == ScenePeriod.Night;
-                var target = night ? .76f : 0;
-                var duration = preferences != null && preferences.ReduceMotion ? .08f : .16f;
                 var color = veilImage.color;
-                color.a = Mathf.MoveTowards(color.a, target, Time.unscaledDeltaTime * .76f / duration);
+                color.a = UiStyle.Motion(color.a, current.ScenePeriod == ScenePeriod.Night ? .76f : 0,
+                    ref veilVelocity, preferences != null && preferences.ReduceMotion);
                 veilImage.color = color;
             }
             var indefinite = current.Deadline == double.MaxValue;
             var remaining = indefinite ? 0 : Math.Max(0, current.Deadline - current.ServerNow -
                 (Time.realtimeSinceStartupAsDouble - receivedAt));
             var seconds = Math.Max(0, (int)Math.Ceiling(remaining));
-            var phase = current.Phase == GamePhase.FirstNight ? "Première nuit" :
-                current.Phase == GamePhase.NightAnnouncement ? "La nuit tombe" :
-                current.Phase == GamePhase.RoleTransition ? "Les loups vont se réveiller" :
-                current.Phase == GamePhase.Wolves ? "Les loups se réveillent" :
-                current.Phase == GamePhase.NightEndTransition ? "La nuit se termine" :
-                current.Phase == GamePhase.Dawn ? "Aube" : current.Phase == GamePhase.PreDay ? "L’aube se lève" :
-                current.Phase == GamePhase.CaptainElection ? "Élection du Capitaine" :
-                current.Phase == GamePhase.VillageVote ? "Vote du village" :
-                current.Phase == GamePhase.CaptainTieBreak ? "Départage du Capitaine" :
-                current.Phase == GamePhase.CaptainSuccession ? "Succession du Capitaine" :
-                current.Phase == GamePhase.Day ? "Jour" : "Résultat";
-            var personal = current.IsAsleep ? "Vous dormez. Le tour continue." : "Éveillé";
-            var label = indefinite ? phase : phase + "  ·  Temps restant : " + (
-                (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00")) + "  ·  " + personal;
-            if (label == lastText) return;
-            status.text = label; lastText = label;
+            phaseLabel.text = PhaseName(current.Phase);
+            status.text = current.Phase == GamePhase.CaptainSuccession &&
+                current.ScenePeriod == ScenePeriod.Night && current.CanVote ?
+                "Choisissez le successeur dans le menu" :
+                current.IsAsleep ? "Vous dormez. Le tour continue." :
+                current.CanVote ? "Visez un personnage pour choisir" : "La partie continue";
+            timerCaption.text = indefinite ? "" : "Temps restant";
+            timer.text = indefinite ? "" : (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00");
         }
+
+        static bool CompactVoteHud(GameView view) => view != null && view.CanObserveVote &&
+            (view.Phase == GamePhase.Wolves || view.Phase == GamePhase.CaptainElection ||
+             view.Phase == GamePhase.VillageVote || view.Phase == GamePhase.CaptainTieBreak);
+
+        static string PhaseName(GamePhase phase)
+        {
+            switch (phase)
+            {
+                case GamePhase.FirstNight: return "Première nuit";
+                case GamePhase.NightAnnouncement: return "La nuit tombe";
+                case GamePhase.RoleTransition: return "Les loups vont se réveiller";
+                case GamePhase.Wolves: return "Les loups se réveillent";
+                case GamePhase.NightEndTransition: return "La nuit se termine";
+                case GamePhase.Dawn: return "Aube";
+                case GamePhase.PreDay: return "L’aube se lève";
+                case GamePhase.CaptainElection: return "Élection du Capitaine";
+                case GamePhase.VillageVote: return "Vote du village";
+                case GamePhase.CaptainTieBreak: return "Départage du Capitaine";
+                case GamePhase.CaptainSuccession: return "Succession du Capitaine";
+                case GamePhase.Day: return "Jour";
+                default: return "Résultat";
+            }
+        }
+
         void OnDestroy()
         {
             if (session != null) session.GameViewChanged -= OnView;

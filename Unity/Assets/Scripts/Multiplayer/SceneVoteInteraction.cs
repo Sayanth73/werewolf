@@ -21,8 +21,12 @@ namespace Werewolf.Multiplayer
         GameView view;
         Camera sceneCamera;
         Canvas canvas;
-        Text reticle, detail;
+        RectTransform reticle;
+        Image[] reticleMarks;
+        Image detailSurface;
+        Text detailTitle, detailHint;
         readonly Dictionary<Guid, Text> labels = new Dictionary<Guid, Text>();
+        readonly Dictionary<Guid, Image> plates = new Dictionary<Guid, Image>();
         readonly Dictionary<Guid, Image> connectors = new Dictionary<Guid, Image>();
         Guid? focus;
         bool keyboardFocus;
@@ -286,44 +290,70 @@ namespace Werewolf.Multiplayer
             var scaler = root.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1280, 720);
-            reticle = MakeText("Repère de vote", 22, new Vector2(54, 54));
-            reticle.alignment = TextAnchor.MiddleCenter;
-            reticle.rectTransform.anchorMin = reticle.rectTransform.anchorMax = new Vector2(.5f, .5f);
-            reticle.text = "+";
-            detail = MakeText("Cible et confirmation", 18, new Vector2(320, 78));
-            detail.alignment = TextAnchor.MiddleCenter;
-            detail.rectTransform.anchorMin = detail.rectTransform.anchorMax = new Vector2(.5f, .5f);
-            detail.rectTransform.anchoredPosition = new Vector2(0, -84);
+            var sight = new GameObject("Repère de vote", typeof(RectTransform));
+            sight.transform.SetParent(canvas.transform, false);
+            reticle = sight.GetComponent<RectTransform>();
+            reticle.anchorMin = reticle.anchorMax = new Vector2(.5f, .5f);
+            reticle.sizeDelta = new Vector2(32, 32);
+            reticleMarks = new Image[4];
+            var positions = new[] { new Vector2(-8, 0), new Vector2(8, 0),
+                new Vector2(0, -8), new Vector2(0, 8) };
+            for (var i = 0; i < reticleMarks.Length; i++)
+            {
+                var arm = new GameObject("Trait " + (i + 1), typeof(RectTransform), typeof(Image));
+                arm.transform.SetParent(reticle, false);
+                var rect = arm.GetComponent<RectTransform>();
+                rect.anchorMin = rect.anchorMax = new Vector2(.5f, .5f);
+                rect.anchoredPosition = positions[i];
+                rect.sizeDelta = i < 2 ? new Vector2(10, 2) : new Vector2(2, 10);
+                reticleMarks[i] = arm.GetComponent<Image>();
+                reticleMarks[i].raycastTarget = false;
+            }
+            var card = new GameObject("Cible et confirmation", typeof(RectTransform), typeof(Image));
+            card.transform.SetParent(canvas.transform, false);
+            detailSurface = card.GetComponent<Image>();
+            detailSurface.raycastTarget = false;
+            UiStyle.Surface(detailSurface, UiStyle.Panel(preferences?.HighContrast == true));
+            var cardRect = detailSurface.rectTransform;
+            cardRect.anchorMin = cardRect.anchorMax = Vector2.zero;
+            cardRect.pivot = Vector2.zero;
+            cardRect.anchoredPosition = new Vector2(24, 24);
+            cardRect.sizeDelta = new Vector2(360, 76);
+            detailTitle = MakeText("Cible", 18, new Vector2(332, 28), card.transform);
+            detailTitle.rectTransform.anchorMin = detailTitle.rectTransform.anchorMax = new Vector2(0, 1);
+            detailTitle.rectTransform.pivot = new Vector2(0, 1);
+            detailTitle.rectTransform.anchoredPosition = new Vector2(14, -9);
+            detailHint = MakeText("Action", 14, new Vector2(332, 27), card.transform);
+            detailHint.rectTransform.anchorMin = detailHint.rectTransform.anchorMax = new Vector2(0, 1);
+            detailHint.rectTransform.pivot = new Vector2(0, 1);
+            detailHint.rectTransform.anchoredPosition = new Vector2(14, -40);
         }
-        Text MakeText(string name, int size, Vector2 dimensions)
+        Text MakeText(string name, int size, Vector2 dimensions, Transform parent = null)
         {
             var obj = new GameObject(name, typeof(RectTransform), typeof(Text));
-            obj.transform.SetParent(canvas.transform, false);
+            obj.transform.SetParent(parent != null ? parent : canvas.transform, false);
             var rect = obj.GetComponent<RectTransform>(); rect.sizeDelta = dimensions;
             var label = obj.GetComponent<Text>();
-            label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            label.fontSize = size; label.raycastTarget = false;
-            label.color = new Color(.96f, .91f, .77f, 1);
-            var outline = obj.AddComponent<Outline>();
-            outline.effectColor = new Color(.04f, .05f, .06f, .98f);
-            outline.effectDistance = new Vector2(2, -2);
-            label.horizontalOverflow = HorizontalWrapMode.Wrap;
+            UiStyle.Text(label, size, false, TextAnchor.MiddleCenter, UiStyle.Ivory);
             label.verticalOverflow = VerticalWrapMode.Truncate;
             return label;
         }
         void HideLabels()
         {
             foreach (var label in labels.Values) if (label != null) label.gameObject.SetActive(false);
+            foreach (var plate in plates.Values) if (plate != null) plate.gameObject.SetActive(false);
             foreach (var line in connectors.Values) if (line != null) line.gameObject.SetActive(false);
             if (reticle != null) reticle.gameObject.SetActive(false);
-            if (detail != null) detail.gameObject.SetActive(false);
+            if (detailSurface != null) detailSurface.gameObject.SetActive(false);
         }
         void PurgeLabels()
         {
             HideLabels();
             foreach (var label in labels.Values) if (label != null) Destroy(label.gameObject);
+            foreach (var plate in plates.Values) if (plate != null) Destroy(plate.gameObject);
             foreach (var line in connectors.Values) if (line != null) Destroy(line.gameObject);
             labels.Clear();
+            plates.Clear();
             connectors.Clear();
         }
         void LateUpdate()
@@ -332,20 +362,29 @@ namespace Werewolf.Multiplayer
             var canAct = CanAct;
             var counts = CanShowCounts && menu != null && menu.ScreenName == "Vue";
             reticle.gameObject.SetActive(canAct);
-            detail.gameObject.SetActive(canAct);
+            detailSurface.gameObject.SetActive(canAct);
             var scale = preferences?.TextScale ?? 1f;
-            reticle.fontSize = Mathf.RoundToInt(22 * scale);
-            detail.fontSize = Mathf.RoundToInt(18 * scale);
-            var color = preferences?.HighContrast == true ? Color.white :
-                new Color(.96f, .91f, .77f, 1);
-            reticle.color = detail.color = color;
+            detailTitle.fontSize = Mathf.RoundToInt(18 * scale);
+            detailHint.fontSize = Mathf.RoundToInt(14 * scale);
+            detailSurface.rectTransform.sizeDelta = new Vector2(360 * scale, 76 * scale);
+            detailTitle.rectTransform.sizeDelta = new Vector2(332 * scale, 28 * scale);
+            detailHint.rectTransform.sizeDelta = new Vector2(332 * scale, 27 * scale);
+            detailTitle.rectTransform.anchoredPosition = new Vector2(14 * scale, -9 * scale);
+            detailHint.rectTransform.anchoredPosition = new Vector2(14 * scale, -40 * scale);
+            UiStyle.Surface(detailSurface, UiStyle.Panel(preferences?.HighContrast == true));
+            var color = preferences?.HighContrast == true ? Color.white : UiStyle.Ivory;
+            foreach (var mark in reticleMarks) mark.color = focus.HasValue ? UiStyle.Amber :
+                new Color(color.r, color.g, color.b, .65f);
+            detailTitle.color = color;
+            detailHint.color = preferences?.HighContrast == true ? Color.white : UiStyle.Muted;
             if (canAct)
             {
                 var target = focus.HasValue ? view.Seats.FirstOrDefault(s => s.PlayerId == focus.Value) : null;
-                detail.text = !string.IsNullOrEmpty(feedback) ? feedback : target == null ?
+                detailTitle.text = target == null ? "Vote dans le cercle" :
+                    focus == view.SelfId ? "Vous" : target.Name + " · place " + (target.SeatIndex + 1);
+                detailHint.text = !string.IsNullOrEmpty(feedback) ? feedback : target == null ?
                     "Visez un personnage · clic pour voter" :
-                    (focus == view.SelfId ? "Vous" : target.Name + " · place " + (target.SeatIndex + 1)) +
-                    (view.OwnVote == focus ? "\n✓ Votre choix confirmé" : "\nClic pour choisir");
+                    view.OwnVote == focus ? "✓ Votre choix confirmé" : "Clic pour choisir";
             }
             if (!counts) { HideCountLabels(); return; }
             var participants = view.Phase == GamePhase.Wolves ?
@@ -355,25 +394,82 @@ namespace Werewolf.Multiplayer
             if (focus.HasValue) needed.Add(focus.Value);
             if (view.OwnVote.HasValue) needed.Add(view.OwnVote.Value);
             foreach (var pair in labels) pair.Value.gameObject.SetActive(false);
+            foreach (var pair in plates) pair.Value.gameObject.SetActive(false);
             foreach (var pair in connectors) pair.Value.gameObject.SetActive(false);
+            var canvasRect = canvas.GetComponent<RectTransform>();
             var occupied = new List<Rect>();
+            var hudWidth = Mathf.Min(500 + 100 * (scale - 1), canvasRect.rect.width - 48);
+            var hudHeight = 20 + 32 * scale;
+            occupied.Add(new Rect(-hudWidth / 2, canvasRect.rect.yMax - 24 - hudHeight,
+                hudWidth, hudHeight));
+            if (canAct)
+                occupied.Add(new Rect(canvasRect.rect.xMin + 24, canvasRect.rect.yMin + 24,
+                    360 * scale, 76 * scale));
+            if (needed.Contains(view.SelfId))
+                occupied.Add(new Rect(canvasRect.rect.xMax - 24 - 180 * scale,
+                    canvasRect.rect.yMin + 24, 180 * scale, 44 * scale));
+            var headZones = new List<Rect>();
+            var sceneViewCamera = CameraForScene();
+            if (sceneViewCamera != null)
+            foreach (var visibleId in view.VisiblePlayerIds)
+            {
+                var visible = Instance(visibleId);
+                if (visible?.Avatar == null || !visible.Avatar.activeInHierarchy) continue;
+                var visibleHead = visible.Avatar.GetComponentsInChildren<Transform>()
+                    .FirstOrDefault(t => t.name == "Head");
+                if (visibleHead == null) continue;
+                var projected = sceneViewCamera.WorldToViewportPoint(visibleHead.position + Vector3.up * .28f);
+                if (projected.z <= 0) continue;
+                var px = RectTransformUtility.WorldToScreenPoint(sceneViewCamera,
+                    visibleHead.position + Vector3.up * .28f);
+                if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, px,
+                    null, out var center)) continue;
+                headZones.Add(new Rect(center.x - 45 * scale, center.y - 80 * scale,
+                    90 * scale, 84 * scale));
+            }
             foreach (var id in needed.OrderBy(id => view.Seats.First(s => s.PlayerId == id).SeatIndex).Take(12))
             {
                 var seat = view.Seats.FirstOrDefault(s => s.PlayerId == id);
                 if (seat == null || !seat.Alive || !seat.Connected) continue;
                 if (id != view.SelfId && !view.VisiblePlayerIds.Contains(id)) continue;
                 if (!labels.TryGetValue(id, out var label))
-                { label = MakeText("Voix place " + (seat.SeatIndex + 1), 14, new Vector2(160, 48));
-                  label.gameObject.SetActive(false); labels.Add(id, label); }
+                {
+                    var badge = new GameObject("Fond voix place " + (seat.SeatIndex + 1),
+                        typeof(RectTransform), typeof(Image));
+                    badge.transform.SetParent(canvas.transform, false);
+                    badge.transform.SetAsFirstSibling();
+                    var plate = badge.GetComponent<Image>();
+                    plate.raycastTarget = false;
+                    UiStyle.Surface(plate, UiStyle.Panel(preferences?.HighContrast == true));
+                    plate.gameObject.SetActive(false);
+                    plates.Add(id, plate);
+                    label = MakeText("Voix place " + (seat.SeatIndex + 1), 16,
+                        new Vector2(160, 44));
+                    label.gameObject.SetActive(false); labels.Add(id, label);
+                }
+                var background = plates[id];
                 var votes = view.Ballots.Count(b => b.TargetId == id);
                 var percent = participants > 0 ? Mathf.FloorToInt(100f * votes / participants + .5f) : 0;
                 label.text = (id == view.SelfId ? "Vous · " : "") + votes + "/" + participants + " · " + percent + "%" +
                     (view.OwnVote == id ? " ✓" : "");
-                label.fontSize = Mathf.RoundToInt(14 * scale);
+                label.fontSize = Mathf.RoundToInt(16 * scale);
+                label.horizontalOverflow = HorizontalWrapMode.Overflow;
                 label.color = color;
+                background.color = UiStyle.Panel(preferences?.HighContrast == true);
                 if (id == view.SelfId)
-                { label.rectTransform.anchorMin = label.rectTransform.anchorMax = new Vector2(.5f, 0);
-                  label.rectTransform.anchoredPosition = new Vector2(0, 74); label.gameObject.SetActive(true); continue; }
+                {
+                    label.rectTransform.anchorMin = label.rectTransform.anchorMax = Vector2.right;
+                    label.rectTransform.pivot = Vector2.right;
+                    label.rectTransform.sizeDelta = new Vector2(180 * scale, 44 * scale);
+                    label.rectTransform.anchoredPosition = new Vector2(-24, 24);
+                    background.rectTransform.anchorMin = background.rectTransform.anchorMax = Vector2.right;
+                    background.rectTransform.pivot = Vector2.right;
+                    background.rectTransform.sizeDelta = label.rectTransform.sizeDelta;
+                    background.rectTransform.anchoredPosition = label.rectTransform.anchoredPosition;
+                    background.gameObject.SetActive(true);
+                    label.gameObject.SetActive(true);
+                    continue;
+                }
                 var instance = Instance(id);
                 if (instance?.Avatar == null || !instance.Avatar.activeInHierarchy ||
                     !TryBounds(instance, out var bounds)) continue;
@@ -387,70 +483,95 @@ namespace Werewolf.Multiplayer
                 var viewport = camera.WorldToViewportPoint(anchor);
                 if (viewport.z <= 0 || viewport.x < .03f || viewport.x > .97f ||
                     viewport.y < .03f || viewport.y > .97f) continue;
-                var canvasRect = canvas.GetComponent<RectTransform>();
                 var screenPoint = RectTransformUtility.WorldToScreenPoint(camera, anchor);
                 if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, screenPoint,
                     null, out var point)) continue;
                 label.rectTransform.anchorMin = label.rectTransform.anchorMax = new Vector2(.5f, .5f);
-                var labelSize = new Vector2(160 * scale, 48 * scale);
-                var offsets = new[] { new Vector2(0, 16), new Vector2(0, 40),
-                    new Vector2(0, -16), new Vector2(0, -40), new Vector2(-48, 16),
-                    new Vector2(48, 16), new Vector2(-48, -16), new Vector2(48, -16) };
+                var labelSize = new Vector2(Mathf.Ceil(label.preferredWidth) + 16 * scale,
+                    28 * scale);
+                bool Fits(Vector2 candidate, Vector2 size, out Rect rect)
+                {
+                    rect = new Rect(candidate - size / 2, size);
+                    var aboveHead = rect.yMin >= point.y + 10;
+                    var besideHead = rect.xMax <= point.x - 30 * scale ||
+                        rect.xMin >= point.x + 30 * scale;
+                    if (!aboveHead && !besideHead ||
+                        rect.xMin < canvasRect.rect.xMin + 8 ||
+                        rect.xMax > canvasRect.rect.xMax - 8 ||
+                        rect.yMin < canvasRect.rect.yMin + 8 ||
+                        rect.yMax > canvasRect.rect.yMax - 8) return false;
+                    foreach (var other in occupied)
+                        if (rect.Overlaps(other)) return false;
+                    foreach (var headZone in headZones)
+                        if (rect.Overlaps(headZone)) return false;
+                    // A displaced count may use a connector, but it must never
+                    // cross the phase HUD or obscure its title and timer.
+                    if (Vector2.Distance(point, candidate) > 52)
+                        for (var step = 1; step < 20; step++)
+                            if (occupied[0].Contains(Vector2.Lerp(point, candidate, step / 20f)))
+                                return false;
+                    return true;
+                }
                 bool TryPosition(Vector2 size, out Vector2 placed, out Rect box)
                 {
-                    foreach (var offset in offsets)
+                    var candidates = new[]
                     {
-                        var candidate = point + offset;
-                        var rect = new Rect(candidate - size / 2, size);
-                        if (rect.xMin < canvasRect.rect.xMin + 8 || rect.xMax > canvasRect.rect.xMax - 8 ||
-                            rect.yMin < canvasRect.rect.yMin + 8 || rect.yMax > canvasRect.rect.yMax - 8)
-                            continue;
-                        if (occupied.Any(other => rect.Overlaps(other))) continue;
+                        point + new Vector2(0, size.y / 2 + 8),
+                        point + new Vector2(-size.x / 2 - 34, 0),
+                        point + new Vector2(size.x / 2 + 34, 0),
+                        point + new Vector2(-size.x / 2 - 34, -size.y / 2 - 16),
+                        point + new Vector2(size.x / 2 + 34, -size.y / 2 - 16),
+                        point + new Vector2(-size.x / 2 - 34, size.y / 2 + 12),
+                        point + new Vector2(size.x / 2 + 34, size.y / 2 + 12),
+                        point + new Vector2(0, size.y / 2 + 28)
+                    };
+                    foreach (var candidate in candidates)
+                    {
+                        if (!Fits(candidate, size, out var rect)) continue;
                         placed = candidate; box = rect; return true;
                     }
                     placed = default; box = default; return false;
                 }
                 if (!TryPosition(labelSize, out var position, out var chosenBox))
                 {
-                    // At dense angles preserve the vote number in a smaller anchored badge.
-                    label.text = votes.ToString() + (view.OwnVote == id ? " ✓" : "");
-                    labelSize = new Vector2(64 * scale, 30 * scale);
-                    if (!TryPosition(labelSize, out position, out chosenBox))
+                    // Keep the full n/N and percentage at one readable size.
+                    // Displaced counts remain linked to the target without
+                    // covering any projected head or the phase HUD.
+                    var found = false;
+                    for (var radius = 56f; radius <= 320f && !found; radius += 24f)
+                    for (var angle = 0; angle < 360 && !found; angle += 15)
                     {
-                        // Search the rest of the safe canvas before dropping a vote count.
-                        // Extreme crowding may detach a compact number from its head,
-                        // but it remains visible and never covers another vote.
-                        var found = false;
-                        for (var radius = 72f; radius < Mathf.Max(canvasRect.rect.width,
-                            canvasRect.rect.height) && !found; radius += 32f)
-                        for (var angle = 0; angle < 360 && !found; angle += 15)
+                        var radians = angle * Mathf.Deg2Rad;
+                        var candidate = point + new Vector2(Mathf.Cos(radians),
+                            Mathf.Sin(radians)) * radius;
+                        if (!Fits(candidate, labelSize, out var rect)) continue;
+                        position = candidate; chosenBox = rect; found = true;
+                    }
+                    if (!found)
+                    {
+                        var safe = new List<Vector2>();
+                        for (var y = canvasRect.rect.yMin + 8 + labelSize.y / 2;
+                            y <= canvasRect.rect.yMax - 8 - labelSize.y / 2;
+                            y += labelSize.y + 4)
+                        for (var x = canvasRect.rect.xMin + 8 + labelSize.x / 2;
+                            x <= canvasRect.rect.xMax - 8 - labelSize.x / 2;
+                            x += labelSize.x + 4)
+                            safe.Add(new Vector2(x, y));
+                        foreach (var candidate in safe.OrderBy(c => Vector2.Distance(c, point)))
                         {
-                            var radians = angle * Mathf.Deg2Rad;
-                            var candidate = point + new Vector2(Mathf.Cos(radians),
-                                Mathf.Sin(radians)) * radius;
-                            var rect = new Rect(candidate - labelSize / 2, labelSize);
-                            if (rect.xMin < canvasRect.rect.xMin + 8 ||
-                                rect.xMax > canvasRect.rect.xMax - 8 ||
-                                rect.yMin < canvasRect.rect.yMin + 8 ||
-                                rect.yMax > canvasRect.rect.yMax - 8 ||
-                                occupied.Any(other => rect.Overlaps(other))) continue;
-                            position = candidate; chosenBox = rect; found = true;
+                            if (!Fits(candidate, labelSize, out chosenBox)) continue;
+                            position = candidate; found = true; break;
                         }
-                        if (!found)
-                        {
-                            // A small display can saturate; retain the number in a fixed
-                            // two-row rail as a final, explicit fallback.
-                            var columns = 6;
-                            var cell = Mathf.Max(labelSize.x, (canvasRect.rect.width - 16) / columns);
-                            position = new Vector2(canvasRect.rect.xMin + 8 +
-                                cell * (seat.SeatIndex % columns + .5f),
-                                canvasRect.rect.yMax - 24 - labelSize.y * (seat.SeatIndex / columns));
-                            chosenBox = new Rect(position - labelSize / 2, labelSize);
-                        }
+                        if (!found) continue;
                     }
                 }
                 label.rectTransform.sizeDelta = labelSize;
                 label.rectTransform.anchoredPosition = position;
+                background.rectTransform.anchorMin = background.rectTransform.anchorMax =
+                    new Vector2(.5f, .5f);
+                background.rectTransform.pivot = new Vector2(.5f, .5f);
+                background.rectTransform.sizeDelta = labelSize;
+                background.rectTransform.anchoredPosition = position;
                 if (Vector2.Distance(position, point) > 52)
                 {
                     if (!connectors.TryGetValue(id, out var connector))
@@ -475,17 +596,39 @@ namespace Werewolf.Multiplayer
                     connector.gameObject.SetActive(true);
                 }
                 occupied.Add(chosenBox);
+                background.gameObject.SetActive(true);
                 label.gameObject.SetActive(true);
             }
             foreach (var stale in labels.Keys.Where(id => !view.Seats.Any(s => s.PlayerId == id)).ToArray())
             { Destroy(labels[stale].gameObject); labels.Remove(stale); }
+            foreach (var stale in plates.Keys.Where(id => !view.Seats.Any(s => s.PlayerId == id)).ToArray())
+            { Destroy(plates[stale].gameObject); plates.Remove(stale); }
             foreach (var stale in connectors.Keys.Where(id => !view.Seats.Any(s => s.PlayerId == id)).ToArray())
             { Destroy(connectors[stale].gameObject); connectors.Remove(stale); }
         }
         void HideCountLabels()
         {
             foreach (var label in labels.Values) if (label != null) label.gameObject.SetActive(false);
+            foreach (var plate in plates.Values) if (plate != null) plate.gameObject.SetActive(false);
             foreach (var line in connectors.Values) if (line != null) line.gameObject.SetActive(false);
+        }
+        public static bool TryFindEmergencyBadgeSlot(Rect canvasRect, IReadOnlyList<Rect> occupied,
+            Vector2 preferredSize, out Vector2 position, out Vector2 size)
+        {
+            size = preferredSize;
+            var left = canvasRect.xMin + 8 + size.x / 2;
+            var right = canvasRect.xMax - 8 - size.x / 2;
+            var bottom = canvasRect.yMin + 8 + size.y / 2;
+            if (left > right || bottom > canvasRect.yMax - 8 - size.y / 2)
+            { position = default; size = default; return false; }
+            for (var y = canvasRect.yMax - 8 - size.y / 2; y >= bottom; y -= size.y + 4)
+            for (var x = left; x <= right; x += size.x + 4)
+            {
+                var candidate = new Rect(x - size.x / 2, y - size.y / 2, size.x, size.y);
+                if (occupied.Any(other => candidate.Overlaps(other))) continue;
+                position = new Vector2(x, y); return true;
+            }
+            position = default; size = default; return false;
         }
     }
 }

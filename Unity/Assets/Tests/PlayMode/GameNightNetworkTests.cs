@@ -74,7 +74,8 @@ namespace Werewolf.Game.Tests
                 Assert.That(host.LocalGameView.OwnVote, Is.Null);
                 menu.Preferences.SetTextScale(1.5f);
                 yield return SceneVoteInteractionTests.ClickAt(bootstrap, host.LocalPlayerId);
-                Assert.That(bootstrap.SceneVote.Labels[host.LocalPlayerId].fontSize, Is.EqualTo(21));
+                Assert.That(bootstrap.SceneVote.Labels[host.LocalPlayerId].fontSize,
+                    Is.EqualTo(Mathf.RoundToInt(16 * menu.Preferences.TextScale)));
                 menu.Preferences.SetTextScale(1f);
                 var sleepingGuest = guests.First(g => rules.Project(g.LocalPlayerId).Role == GameRole.Villager);
                 var untilView = DateTime.UtcNow.AddSeconds(10);

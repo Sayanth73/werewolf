@@ -15,20 +15,23 @@ namespace Werewolf.Multiplayer
 {
     public sealed class LobbyMenu : MonoBehaviour
     {
-        enum Screen { Accueil, Création, Rejoindre, Attente, Salon, Confirmation, Perte, Accessibilité, Vue, Carte, Partie, ConfirmationPartie }
-        static readonly Color Charcoal = Hex("171B1E"), Slate = Hex("293136"), Amber = Hex("E4AD59");
-        static readonly Color Ivory = Hex("F6F0E4"), Muted = Hex("CBD3D0"), ErrorColor = Hex("E48777");
+        enum Screen { Accueil, Création, Rejoindre, Attente, Salon, Confirmation, Perte,
+            Accessibilité, Vue, Carte, Partie, Discussion, ConfirmationPartie }
+        static readonly Color Charcoal = UiStyle.Charcoal, Slate = UiStyle.Slate,
+            Amber = UiStyle.Amber, Ivory = UiStyle.Ivory, Muted = UiStyle.Muted,
+            ErrorColor = UiStyle.Error;
         MultiplayerBootstrap bootstrap;
         SeatedView view;
         LobbyUiPreferences preferences;
         GameObject canvasObject, panelObject, contentObject;
-        GameObject stickyComposition;
+        GameObject stickyComposition, stickyNavigation, stickyActions, stickyComposer;
         Transform currentContent;
         CanvasGroup group;
         RectTransform panelRect;
         Font font;
         readonly List<Selectable> focusOrder = new List<Selectable>();
         Screen screen = Screen.Accueil, previousScreen;
+        Screen discussionReturn = Screen.Salon;
         string nickname = "", invitation = "", address = "", port = "7777", fieldError = "", status = "";
         bool advanced, noLan, redacted, opening, stopping, pendingHost;
         long shownRevision = -1;
@@ -40,6 +43,12 @@ namespace Werewolf.Multiplayer
         Text errorLabel;
         Text connectionStatus;
         Text chatCountLabel;
+        Text chatFeedbackLabel;
+        InputField chatDraftField;
+        Button chatSendButton;
+        Transform chatHistoryRoot;
+        ChatChannel shownChatReadable, shownChatSelected;
+        bool shownChatCanWrite;
         GameChatPanel chatPanel;
         SceneVoteInteraction sceneVote;
         int sceneEnteredFrame = -1;
@@ -54,11 +63,16 @@ namespace Werewolf.Multiplayer
         string voteFeedback = "";
         UiState accessibilityReturn;
         float targetAlpha = 1;
+        float alphaVelocity;
+        float[] pendingScrollPositions;
+        int pendingScrollFrame = -1;
         sealed class UiState
         {
             public string FocusName;
             public int FocusOccurrence;
             public float[] ScrollPositions;
+            public bool Editing;
+            public int Caret, SelectionAnchor, SelectionFocus;
         }
         public string ScreenName => screen.ToString();
         public bool IsCameraSuspended => view != null && !view.InputCaptured;
@@ -78,7 +92,7 @@ namespace Werewolf.Multiplayer
             if (Session != null) Session.GameViewChanged += OnGameView;
             if (Session != null) Session.GameResultChanged += OnGameResult;
             if (Session != null) chatPanel = new GameChatPanel(Session, OnChatChanged);
-            font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            font = UiStyle.Font;
             address = DetectLan(out noLan);
             BuildRoot(); Show(Screen.Accueil);
         }
@@ -93,8 +107,6 @@ namespace Werewolf.Multiplayer
             catch { }
             unavailable = true; return "127.0.0.1";
         }
-        static Color Hex(string value)
-        { ColorUtility.TryParseHtmlString("#" + value, out var color); return color; }
         void BuildRoot()
         {
             canvasObject = new GameObject("LobbyCanvas", typeof(RectTransform), typeof(Canvas),
@@ -108,7 +120,7 @@ namespace Werewolf.Multiplayer
             group = canvasObject.GetComponent<CanvasGroup>();
             panelObject = new GameObject("LobbyPanel", typeof(RectTransform), typeof(Image));
             panelObject.transform.SetParent(canvasObject.transform, false);
-            panelObject.GetComponent<Image>().color = Charcoal;
+            UiStyle.Surface(panelObject.GetComponent<Image>(), UiStyle.Panel(preferences.HighContrast), true);
             panelRect = panelObject.GetComponent<RectTransform>();
             panelRect.anchorMin = panelRect.anchorMax = new Vector2(.5f, .5f);
             var viewport = new GameObject("Viewport", typeof(RectTransform), typeof(Image), typeof(Mask));
@@ -116,7 +128,8 @@ namespace Werewolf.Multiplayer
             var vr = viewport.GetComponent<RectTransform>();
             vr.anchorMin = Vector2.zero; vr.anchorMax = Vector2.one;
             vr.offsetMin = new Vector2(24, 24); vr.offsetMax = new Vector2(-24, -24);
-            viewport.GetComponent<Image>().color = Charcoal;
+            // Mask needs opaque stencil alpha even when its graphic is hidden.
+            viewport.GetComponent<Image>().color = Color.white;
             viewport.GetComponent<Mask>().showMaskGraphic = false;
             var scroll = panelObject.AddComponent<ScrollRect>();
             scroll.viewport = vr; scroll.horizontal = false; scroll.vertical = true;
@@ -130,7 +143,7 @@ namespace Werewolf.Multiplayer
             layout.childAlignment = TextAnchor.UpperLeft;
             layout.childControlHeight = true; layout.childForceExpandHeight = false;
             layout.childControlWidth = true; layout.childForceExpandWidth = true;
-            layout.spacing = 16;
+            layout.spacing = 12;
             var fitter = contentObject.GetComponent<ContentSizeFitter>();
             fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             scroll.content = cr;
@@ -140,7 +153,7 @@ namespace Werewolf.Multiplayer
             var barRect = scrollbarObject.GetComponent<RectTransform>();
             barRect.anchorMin = new Vector2(1, 0); barRect.anchorMax = Vector2.one;
             barRect.offsetMin = new Vector2(-14, 24); barRect.offsetMax = new Vector2(-4, -24);
-            scrollbarObject.GetComponent<Image>().color = Slate;
+            UiStyle.Surface(scrollbarObject.GetComponent<Image>(), Slate);
             var handle = new GameObject("Poignée", typeof(RectTransform), typeof(Image));
             handle.transform.SetParent(scrollbarObject.transform, false);
             var handleRect = handle.GetComponent<RectTransform>();
@@ -164,27 +177,34 @@ namespace Werewolf.Multiplayer
             factor = Mathf.Max(.1f, factor);
             var availableWidth = UnityEngine.Screen.width / factor - 48;
             var desktopSalon = (screen == Screen.Salon || screen == Screen.Confirmation) && availableWidth >= 1100;
-            var width = Mathf.Min(desktopSalon ? 1040 : compact ? 720 : 560, availableWidth);
+            var broadMenu = screen == Screen.Partie || screen == Screen.Carte ||
+                screen == Screen.Discussion || screen == Screen.Accessibilité;
+            var width = Mathf.Min(desktopSalon ? 1040 : broadMenu || compact ? 720 : 560,
+                availableWidth);
             var desiredHeight = screen == Screen.Accueil ? 340 : screen == Screen.Attente ? 260 :
                 screen == Screen.Accessibilité ? 590 : 640;
             var height = Mathf.Min(desiredHeight, UnityEngine.Screen.height / factor - 48);
             panelRect.sizeDelta = new Vector2(width, height);
-            var anchorX = desktopSalon ? .5f : availableWidth >= 1100 ? .27f : .5f;
+            var anchorX = desktopSalon || broadMenu ? .5f : availableWidth >= 1100 ? .27f : .5f;
             panelRect.anchorMin = panelRect.anchorMax = new Vector2(anchorX, .5f);
             lastWidth = UnityEngine.Screen.width; lastHeight = UnityEngine.Screen.height;
         }
         void Update()
         {
             if (Session != null && Session.State == LobbyState.Failed && Session.WasGameInterrupted &&
-                (screen == Screen.Partie || screen == Screen.Carte || screen == Screen.Vue ||
+                (screen == Screen.Partie || screen == Screen.Carte || screen == Screen.Discussion ||
+                 screen == Screen.Accessibilité ||
+                 screen == Screen.Vue ||
                  screen == Screen.ConfirmationPartie))
             { status = "La partie est interrompue : l'hôte s'est déconnecté. Aucun résultat n'a été attribué.";
               Show(Screen.Perte); }
-            if (screen == Screen.Salon && Session != null)
+            if ((screen == Screen.Salon || screen == Screen.Discussion ||
+                screen == Screen.Accessibilité && previousScreen == Screen.Salon) && Session != null)
             {
                 if (Session.State == LobbyState.Failed)
                 { status = "L'hôte a fermé le salon. Revenez à l'accueil pour créer ou rejoindre un salon."; Show(Screen.Perte); }
-                else if (Session.PublicSnapshot != null && Session.PublicSnapshot.Revision != shownRevision) Refresh();
+                else if (screen == Screen.Salon && Session.PublicSnapshot != null &&
+                    Session.PublicSnapshot.Revision != shownRevision) Refresh();
             }
             if (copyFeedbackUntil > 0 && Time.unscaledTime >= copyFeedbackUntil)
             {
@@ -195,10 +215,10 @@ namespace Werewolf.Multiplayer
             if (UnityEngine.Screen.width != lastWidth || UnityEngine.Screen.height != lastHeight) Resize();
             if (group != null)
             {
-                var duration = preferences != null && preferences.ReduceMotion ? .08f : .16f;
-                group.alpha = Mathf.MoveTowards(group.alpha, targetAlpha, Time.unscaledDeltaTime / duration);
+                group.alpha = UiStyle.Motion(group.alpha, targetAlpha, ref alphaVelocity,
+                    preferences != null && preferences.ReduceMotion);
                 group.interactable = targetAlpha > .5f; group.blocksRaycasts = targetAlpha > .5f;
-                if (screen == Screen.Vue && group.alpha <= 0 && canvasObject.activeSelf)
+                if (screen == Screen.Vue && group.alpha <= .01f && canvasObject.activeSelf)
                     canvasObject.SetActive(false);
             }
             var keyboard = Keyboard.current;
@@ -226,11 +246,23 @@ namespace Werewolf.Multiplayer
             }
             if (keyboard == null) return;
             if (keyboard.escapeKey.wasPressedThisFrame) Escape();
-            if (canvasObject != null && canvasObject.activeSelf && keyboard.tabKey.wasPressedThisFrame)
+            if (screen != Screen.Vue && canvasObject != null && canvasObject.activeSelf &&
+                keyboard.tabKey.wasPressedThisFrame)
                 MoveFocus(keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed ? -1 : 1);
-            if (canvasObject != null && canvasObject.activeSelf && keyboard.spaceKey.wasPressedThisFrame &&
+            if (screen != Screen.Vue && canvasObject != null && canvasObject.activeSelf &&
+                keyboard.spaceKey.wasPressedThisFrame &&
                 EventSystem.current?.currentSelectedGameObject?.GetComponent<Button>() is Button button)
                 button.onClick.Invoke();
+        }
+        void LateUpdate()
+        {
+            if (pendingScrollPositions == null || Time.frameCount <= pendingScrollFrame ||
+                panelObject == null) return;
+            Canvas.ForceUpdateCanvases();
+            var scrolls = panelObject.GetComponentsInChildren<ScrollRect>();
+            for (var i = 0; i < scrolls.Length && i < pendingScrollPositions.Length; i++)
+                scrolls[i].verticalNormalizedPosition = pendingScrollPositions[i];
+            pendingScrollPositions = null;
         }
         void MoveFocus(int direction)
         {
@@ -247,7 +279,8 @@ namespace Werewolf.Multiplayer
         void KeepRectVisible(RectTransform rect)
         {
             var scroll = rect.GetComponentInParent<ScrollRect>();
-            if (scroll == null || scroll.content == null || scroll.viewport == null) return;
+            if (scroll == null || scroll.content == null || scroll.viewport == null ||
+                !rect.IsChildOf(scroll.content)) return;
             Canvas.ForceUpdateCanvases();
             var bounds = RectTransformUtility.CalculateRelativeRectTransformBounds(scroll.viewport, rect);
             var viewRect = scroll.viewport.rect;
@@ -261,6 +294,7 @@ namespace Werewolf.Multiplayer
         void Escape()
         {
             if (screen == Screen.Attente) { CancelPending(); return; }
+            if (screen == Screen.Discussion) { Show(discussionReturn); return; }
             if (screen == Screen.Carte || screen == Screen.Partie)
             { if (Session?.LocalGameView?.Phase != GamePhase.Result) Show(Screen.Vue); return; }
             if (screen == Screen.ConfirmationPartie) { Show(Screen.Partie); return; }
@@ -291,7 +325,7 @@ namespace Werewolf.Multiplayer
             else if (phaseChanged && received.Phase == GamePhase.Result) Show(Screen.Partie);
             else if (phaseChanged && received.Phase == GamePhase.CaptainSuccession &&
                 received.ScenePeriod == ScenePeriod.Night && received.CanVote && screen == Screen.Vue) Show(Screen.Partie);
-            else if (screen == Screen.Carte || screen == Screen.Partie) Refresh();
+            else if (screen == Screen.Carte || screen == Screen.Partie || screen == Screen.Discussion) Refresh();
         }
         void OnGameResult(CommandResult result)
         {
@@ -463,7 +497,48 @@ namespace Werewolf.Multiplayer
         void Refresh()
         { Rebuild(CaptureUiState()); }
         void OnChatChanged()
-        { if (screen == Screen.Salon || screen == Screen.Partie) Refresh(); }
+        {
+            if (screen != Screen.Discussion || chatPanel == null) return;
+            if (chatPanel.Readable != shownChatReadable || chatPanel.Selected != shownChatSelected ||
+                chatPanel.CanWrite != shownChatCanWrite)
+            { Refresh(); return; }
+            UpdateChatHistory();
+            if (chatDraftField != null && chatDraftField.text != chatPanel.Draft)
+                chatDraftField.text = chatPanel.Draft;
+            if (chatCountLabel != null)
+            {
+                chatCountLabel.text = chatPanel.ElementCount + "/240 caractères";
+                chatCountLabel.color = chatPanel.ElementCount > 240 ? ErrorColor : Muted;
+            }
+            if (chatFeedbackLabel != null) chatFeedbackLabel.text = chatPanel.Feedback;
+            if (chatFeedbackLabel != null)
+                chatFeedbackLabel.transform.parent.gameObject.SetActive(!string.IsNullOrEmpty(chatPanel.Feedback));
+            LayoutChatFooter();
+            if (chatSendButton != null)
+            {
+                chatSendButton.interactable = !chatPanel.IsPending;
+                var caption = chatSendButton.GetComponentInChildren<Text>();
+                if (caption != null) caption.text = chatPanel.IsPending ?
+                    "Envoi…" : "Envoyer";
+            }
+        }
+        void OpenDiscussion()
+        { discussionReturn = Session?.LocalGameView == null ? Screen.Salon : Screen.Partie;
+          Show(Screen.Discussion); }
+        public bool TryOpenDiscussion()
+        {
+            if (screen != Screen.Salon && screen != Screen.Partie && screen != Screen.Carte)
+                return false;
+            OpenDiscussion(); return true;
+        }
+        void LayoutChatFooter()
+        {
+            if (screen != Screen.Discussion || stickyActions == null || chatPanel == null) return;
+            var height = (string.IsNullOrEmpty(chatPanel.Feedback) ? 86 : 112) * preferences.TextScale;
+            stickyActions.GetComponent<RectTransform>().offsetMax = new Vector2(-24, 24 + height);
+            panelObject.transform.Find("Viewport").GetComponent<RectTransform>().offsetMin =
+                new Vector2(24, 36 + height);
+        }
         void SetChatDraft(string text)
         {
             chatPanel?.SetDraft(text);
@@ -480,8 +555,18 @@ namespace Werewolf.Multiplayer
             var state = new UiState { FocusName = selected != null ? selected.name : null,
                 ScrollPositions = panelObject.GetComponentsInChildren<ScrollRect>().Select(s => s.verticalNormalizedPosition).ToArray() };
             if (selected != null)
+            {
                 state.FocusOccurrence = focusOrder.TakeWhile(s => s != null && s.gameObject != selected)
                     .Count(s => s.gameObject.name == state.FocusName);
+                var input = selected.GetComponent<InputField>();
+                if (input != null)
+                {
+                    state.Editing = input.isFocused;
+                    state.Caret = input.caretPosition;
+                    state.SelectionAnchor = input.selectionAnchorPosition;
+                    state.SelectionFocus = input.selectionFocusPosition;
+                }
+            }
             return state;
         }
         void FocusNamed(string name)
@@ -496,23 +581,37 @@ namespace Werewolf.Multiplayer
         void Rebuild(UiState restore)
         {
             if (contentObject == null || screen == Screen.Vue) return;
+            UiStyle.Surface(panelObject.GetComponent<Image>(), UiStyle.Panel(preferences.HighContrast), true);
             if (stickyComposition != null)
             { stickyComposition.SetActive(false); Destroy(stickyComposition); stickyComposition = null; }
+            if (stickyNavigation != null)
+            { stickyNavigation.SetActive(false); Destroy(stickyNavigation); stickyNavigation = null; }
+            if (stickyActions != null)
+            { stickyActions.SetActive(false); Destroy(stickyActions); stickyActions = null; }
+            if (stickyComposer != null)
+            { stickyComposer.SetActive(false); Destroy(stickyComposer); stickyComposer = null; }
             panelObject.transform.Find("Viewport").GetComponent<RectTransform>().offsetMax = new Vector2(-24, -24);
+            panelObject.transform.Find("Viewport").GetComponent<RectTransform>().offsetMin = new Vector2(24, 24);
             foreach (Transform child in contentObject.transform)
             { child.gameObject.SetActive(false); Destroy(child.gameObject); }
             focusOrder.Clear(); initialFocus = null; invitationValue = null; invitationField = null;
             connectionStatus = null; errorLabel = null; chatCountLabel = null;
+            chatFeedbackLabel = null; chatSendButton = null; chatHistoryRoot = null; chatDraftField = null;
             currentContent = contentObject.transform;
             var title = screen == Screen.Accueil ? "Jouer entre amis" :
                 screen == Screen.Création ? "Créer un salon" : screen == Screen.Rejoindre ? "Rejoindre un salon" :
                 screen == Screen.Attente ? (pendingHost ? "Ouverture du salon…" : "Connexion à l'hôte…") :
                 screen == Screen.Salon || screen == Screen.Confirmation ? "Salon privé" :
-                screen == Screen.Carte ? "Votre carte" :
+                screen == Screen.Carte ? "Votre carte" : screen == Screen.Discussion ? "Discussion" :
                 screen == Screen.Partie || screen == Screen.ConfirmationPartie ?
                     PhaseTitle(Session?.LocalGameView?.Phase ?? GamePhase.FirstNight) :
                 screen == Screen.Accessibilité ? "Accessibilité" : "Salon terminé";
-            Label(title, 28, Ivory, 50, true);
+            if (Session?.LocalGameView != null &&
+                (screen == Screen.Carte || screen == Screen.Partie || screen == Screen.Discussion))
+                BuildGameNavigation();
+            else if (screen == Screen.Discussion) BuildDiscussionNavigation();
+            if (screen != Screen.Salon && screen != Screen.Discussion)
+                Label(title, 28, Ivory, 50, true);
             switch (screen)
             {
                 case Screen.Accueil:
@@ -551,6 +650,9 @@ namespace Werewolf.Multiplayer
                     Button(pendingHost ? "Annuler l’ouverture" : "Annuler la connexion", CancelPending, true);
                     break;
                 case Screen.Salon: BuildSalon(); break;
+                case Screen.Discussion:
+                    BuildChat();
+                    break;
                 case Screen.Carte: BuildCard(); break;
                 case Screen.Partie: BuildGameMenu(); break;
                 case Screen.ConfirmationPartie:
@@ -574,10 +676,21 @@ namespace Werewolf.Multiplayer
             for (var i = 0; i < scrolls.Length; i++)
                 scrolls[i].verticalNormalizedPosition = restore != null && i < restore.ScrollPositions.Length ?
                     restore.ScrollPositions[i] : 1;
+            pendingScrollPositions = Enumerable.Range(0, scrolls.Length)
+                .Select(i => restore != null && i < restore.ScrollPositions.Length ?
+                    restore.ScrollPositions[i] : 1f).ToArray();
+            pendingScrollFrame = Time.frameCount;
             var focus = restore == null ? null : focusOrder.Where(s => s != null && s.gameObject.name == restore.FocusName)
                 .Skip(restore.FocusOccurrence).FirstOrDefault();
             if (EventSystem.current != null)
                 EventSystem.current.SetSelectedGameObject((focus ?? initialFocus)?.gameObject);
+            if (restore?.Editing == true && focus is InputField editing)
+            {
+                editing.ActivateInputField();
+                editing.caretPosition = Mathf.Min(restore.Caret, editing.text.Length);
+                editing.selectionAnchorPosition = Mathf.Min(restore.SelectionAnchor, editing.text.Length);
+                editing.selectionFocusPosition = Mathf.Min(restore.SelectionFocus, editing.text.Length);
+            }
         }
         static bool IsPrivate(IPAddress ip)
         {
@@ -585,12 +698,60 @@ namespace Werewolf.Multiplayer
             return bytes.Length == 4 && (bytes[0] == 10 || bytes[0] == 192 && bytes[1] == 168 ||
                 bytes[0] == 172 && bytes[1] >= 16 && bytes[1] <= 31);
         }
+        void BuildGameNavigation()
+        {
+            BuildNavigationSurface();
+            var previous = currentContent;
+            currentContent = stickyNavigation.transform;
+            Button("Scène", () => Show(Screen.Vue), screen == Screen.Vue)
+                .GetComponent<LayoutElement>().flexibleWidth = 1;
+            Button("Menu", () => Show(Screen.Partie), screen == Screen.Partie)
+                .GetComponent<LayoutElement>().flexibleWidth = 1;
+            Button("Chat", OpenDiscussion, screen == Screen.Discussion)
+                .GetComponent<LayoutElement>().flexibleWidth = 1;
+            Button("Carte", () => Show(Screen.Carte), screen == Screen.Carte)
+                .GetComponent<LayoutElement>().flexibleWidth = 1;
+            Button("Réglages", ShowAccessibility)
+                .GetComponent<LayoutElement>().flexibleWidth = 1;
+            currentContent = previous;
+        }
+        void BuildDiscussionNavigation()
+        {
+            BuildNavigationSurface();
+            var previous = currentContent;
+            currentContent = stickyNavigation.transform;
+            Button("Salon", () => Show(Screen.Salon), true)
+                .GetComponent<LayoutElement>().flexibleWidth = 1;
+            Button("Réglages", ShowAccessibility)
+                .GetComponent<LayoutElement>().flexibleWidth = 1;
+            currentContent = previous;
+        }
+        void BuildNavigationSurface()
+        {
+            var height = 56 * preferences.TextScale;
+            stickyNavigation = new GameObject("Navigation fixe", typeof(RectTransform),
+                typeof(Image), typeof(HorizontalLayoutGroup));
+            stickyNavigation.transform.SetParent(panelObject.transform, false);
+            var rect = stickyNavigation.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0, 1); rect.anchorMax = new Vector2(1, 1);
+            rect.pivot = new Vector2(.5f, 1);
+            rect.offsetMin = new Vector2(24, -24 - height);
+            rect.offsetMax = new Vector2(-24, -24);
+            UiStyle.Surface(stickyNavigation.GetComponent<Image>(), Slate);
+            var layout = stickyNavigation.GetComponent<HorizontalLayoutGroup>();
+            layout.padding = new RectOffset(8, 8, 6, 6); layout.spacing = 8;
+            layout.childControlWidth = true; layout.childControlHeight = true;
+            layout.childForceExpandWidth = false; layout.childForceExpandHeight = true;
+            panelObject.transform.Find("Viewport").GetComponent<RectTransform>().offsetMax =
+                new Vector2(-24, -36 - height);
+        }
         void BuildSalon()
         {
             var snapshot = Session?.PublicSnapshot;
             if (snapshot == null) return;
             shownRevision = snapshot.Revision;
             BuildStickyComposition(snapshot);
+            BuildSalonActions();
             var factor = canvasObject.GetComponent<CanvasScaler>().scaleFactor;
             var desktop = UnityEngine.Screen.width / Mathf.Max(.1f, factor) - 48 >= 1100;
             if (desktop)
@@ -598,7 +759,7 @@ namespace Werewolf.Multiplayer
                 var row = new GameObject("Présences et invitation", typeof(RectTransform),
                     typeof(HorizontalLayoutGroup), typeof(LayoutElement));
                 row.transform.SetParent(contentObject.transform, false);
-                row.GetComponent<LayoutElement>().preferredHeight = preferences.TextScale >= 1.5f ? 390 : 420;
+                row.GetComponent<LayoutElement>().preferredHeight = preferences.TextScale >= 1.5f ? 370 : 400;
                 var layout = row.GetComponent<HorizontalLayoutGroup>();
                 layout.spacing = 32; layout.childControlWidth = true; layout.childControlHeight = true;
                 layout.childForceExpandWidth = true; layout.childForceExpandHeight = true;
@@ -607,54 +768,73 @@ namespace Werewolf.Multiplayer
                 currentContent = ColumnScroll(row.transform, "Invitation et statut", 400);
                 BuildInvitationAndLaunch();
                 currentContent = contentObject.transform;
-                var footer = new GameObject("Actions du salon", typeof(RectTransform),
-                    typeof(HorizontalLayoutGroup), typeof(LayoutElement));
-                footer.transform.SetParent(currentContent, false);
-                footer.GetComponent<LayoutElement>().preferredHeight = 52 * preferences.TextScale;
-                var footerLayout = footer.GetComponent<HorizontalLayoutGroup>();
-                footerLayout.spacing = 16; footerLayout.childControlWidth = true;
-                footerLayout.childControlHeight = true; footerLayout.childForceExpandWidth = true;
-                var previous = currentContent; currentContent = footer.transform;
-                Button(Session.HostInvitation != null ? "Fermer le salon" : "Quitter le salon", LeaveLobby,
-                    false, Session.HostInvitation != null);
-                Button("Accessibilité", ShowAccessibility);
-                Button("Voir autour du feu", () => Show(Screen.Vue));
-                currentContent = previous;
             }
             else
             {
                 BuildPresence(snapshot); BuildInvitationAndLaunch();
-                Button(Session.HostInvitation != null ? "Fermer le salon" : "Quitter le salon", LeaveLobby,
-                    false, Session.HostInvitation != null);
-                Button("Accessibilité", ShowAccessibility);
-                Button("Voir autour du feu", () => Show(Screen.Vue));
             }
-            BuildChat();
+        }
+        void BuildSalonActions()
+        {
+            var height = 52 * preferences.TextScale;
+            stickyActions = new GameObject("Actions fixes du salon", typeof(RectTransform),
+                typeof(Image), typeof(HorizontalLayoutGroup));
+            stickyActions.transform.SetParent(panelObject.transform, false);
+            var rect = stickyActions.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0, 0); rect.anchorMax = new Vector2(1, 0);
+            rect.pivot = new Vector2(.5f, 0);
+            rect.offsetMin = new Vector2(24, 24);
+            rect.offsetMax = new Vector2(-24, 24 + height);
+            UiStyle.Surface(stickyActions.GetComponent<Image>(), Slate);
+            var layout = stickyActions.GetComponent<HorizontalLayoutGroup>();
+            layout.padding = new RectOffset(6, 6, 4, 4); layout.spacing = 8;
+            layout.childControlWidth = true; layout.childControlHeight = true;
+            layout.childForceExpandWidth = true; layout.childForceExpandHeight = false;
+            var previous = currentContent; currentContent = stickyActions.transform;
+            Button("Discussion", OpenDiscussion);
+            Button("Scène", () => Show(Screen.Vue));
+            Button("Réglages", ShowAccessibility);
+            Button(Session.HostInvitation != null ? "Fermer" : "Quitter", LeaveLobby,
+                false, Session.HostInvitation != null);
+            currentContent = previous;
+            panelObject.transform.Find("Viewport").GetComponent<RectTransform>().offsetMin =
+                new Vector2(24, 36 + height);
         }
         void BuildStickyComposition(LobbySnapshot snapshot)
         {
-            var height = 170 * preferences.TextScale;
+            var height = 72 * preferences.TextScale;
             stickyComposition = new GameObject("Composition fixe", typeof(RectTransform), typeof(Image),
-                typeof(VerticalLayoutGroup));
+                typeof(HorizontalLayoutGroup));
             stickyComposition.transform.SetParent(panelObject.transform, false);
             var rect = stickyComposition.GetComponent<RectTransform>();
             rect.anchorMin = new Vector2(0, 1); rect.anchorMax = new Vector2(1, 1);
             rect.pivot = new Vector2(.5f, 1); rect.offsetMin = new Vector2(24, -24 - height);
             rect.offsetMax = new Vector2(-24, -24);
-            stickyComposition.GetComponent<Image>().color = Slate;
-            var layout = stickyComposition.GetComponent<VerticalLayoutGroup>();
-            layout.padding = new RectOffset(12, 12, 6, 6); layout.spacing = 4;
+            UiStyle.Surface(stickyComposition.GetComponent<Image>(), Slate);
+            var layout = stickyComposition.GetComponent<HorizontalLayoutGroup>();
+            layout.padding = new RectOffset(16, 16, 8, 8); layout.spacing = 16;
             layout.childControlHeight = true; layout.childControlWidth = true;
-            layout.childForceExpandHeight = false; layout.childForceExpandWidth = true;
-            var previous = currentContent; currentContent = stickyComposition.transform;
-            Label("Composition · " + snapshot.Composition.Total + "/" + snapshot.Players.Count + " joueurs", 20,
-                Ivory, 32, true);
+            layout.childForceExpandHeight = false; layout.childForceExpandWidth = false;
+            var summary = new GameObject("État et composition", typeof(RectTransform),
+                typeof(LayoutElement), typeof(VerticalLayoutGroup));
+            summary.transform.SetParent(stickyComposition.transform, false);
+            summary.GetComponent<LayoutElement>().flexibleWidth = 1;
+            var summaryLayout = summary.GetComponent<VerticalLayoutGroup>();
+            summaryLayout.spacing = 4; summaryLayout.childControlHeight = true;
+            summaryLayout.childForceExpandHeight = false;
+            summaryLayout.childControlWidth = true; summaryLayout.childForceExpandWidth = true;
+            var previous = currentContent; currentContent = summary.transform;
+            Label("Salon · " + snapshot.Players.Count + "/12 joueurs", 20, Ivory, 30, true);
             Label(string.IsNullOrEmpty(snapshot.CompositionIssue) ? "Prête à lancer" : snapshot.CompositionIssue,
-                15, string.IsNullOrEmpty(snapshot.CompositionIssue) ? Amber : ErrorColor, 56);
+                14, string.IsNullOrEmpty(snapshot.CompositionIssue) ? Amber : ErrorColor, 40);
+            currentContent = stickyComposition.transform;
             if (Session.HostInvitation != null)
-                Button(launching ? "Lancement en cours…" : "Lancer la partie", () => TryLaunchGame(),
+            {
+                var launch = Button(launching ? "Lancement…" : "Lancer la partie", () => TryLaunchGame(),
                     true, unavailable: launching || !string.IsNullOrEmpty(snapshot.CompositionIssue));
-            else Label("L'hôte choisit la composition et lance la partie.", 15, Muted, 40);
+                launch.GetComponent<LayoutElement>().preferredWidth = 180 * preferences.TextScale;
+                launch.GetComponent<LayoutElement>().preferredHeight = 52 * preferences.TextScale;
+            }
             currentContent = previous;
             panelObject.transform.Find("Viewport").GetComponent<RectTransform>().offsetMax =
                 new Vector2(-24, -36 - height);
@@ -665,33 +845,111 @@ namespace Werewolf.Multiplayer
                 Session.LocalGameView?.Phase != GamePhase.Result) return;
             var readable = chatPanel.Readable;
             if (readable == ChatChannel.None) return;
-            Label("Discussion", 20, Ivory, 46, true);
+            shownChatReadable = readable;
+            shownChatSelected = chatPanel.Selected;
+            shownChatCanWrite = chatPanel.CanWrite;
+            var previous = currentContent;
+            var navHeight = 56 * preferences.TextScale;
+            var composerHeight = (chatPanel.CanWrite ? 90 : 116) * preferences.TextScale;
+            stickyComposer = new GameObject("Composeur fixe", typeof(RectTransform),
+                typeof(Image), typeof(VerticalLayoutGroup));
+            stickyComposer.transform.SetParent(panelObject.transform, false);
+            var composerRect = stickyComposer.GetComponent<RectTransform>();
+            composerRect.anchorMin = new Vector2(0, 1); composerRect.anchorMax = new Vector2(1, 1);
+            composerRect.pivot = new Vector2(.5f, 1);
+            composerRect.offsetMin = new Vector2(24, -36 - navHeight - composerHeight);
+            composerRect.offsetMax = new Vector2(-24, -36 - navHeight);
+            UiStyle.Surface(stickyComposer.GetComponent<Image>(), Slate);
+            var composerLayout = stickyComposer.GetComponent<VerticalLayoutGroup>();
+            composerLayout.padding = new RectOffset(12, 12, 8, 8);
+            composerLayout.spacing = 4;
+            composerLayout.childControlHeight = true; composerLayout.childControlWidth = true;
+            composerLayout.childForceExpandHeight = false; composerLayout.childForceExpandWidth = true;
+            currentContent = stickyComposer.transform;
+            Label("Discussion", 20, Ivory, 30, true);
+            currentContent = HorizontalRow("Canaux de discussion", 44 * preferences.TextScale);
             foreach (var channel in new[] { ChatChannel.Common, ChatChannel.Dead, ChatChannel.Wolves })
             {
                 if ((readable & channel) != channel) continue;
                 var choice = channel;
                 var title = channel == ChatChannel.Common ? "Commun" :
                     channel == ChatChannel.Dead ? "Morts" : "Loups";
-                Button(title + (chatPanel.Selected == channel ? " · sélectionné" : ""),
+                var selected = chatPanel.Selected == channel;
+                var tab = Button(title + (selected ? " ✓" : ""),
                     () => chatPanel.Select(choice));
+                tab.GetComponent<LayoutElement>().flexibleWidth = 1;
+                if (selected)
+                {
+                    UiStyle.Surface(tab.GetComponent<Image>(), Charcoal);
+                    tab.GetComponentInChildren<Text>().color = Amber;
+                }
             }
-            var entries = chatPanel.Entries;
-            if (entries.Count == 0) Label("Aucun message dans ce canal. Les messages apparaîtront ici.", 16, Muted, 42);
-            foreach (var entry in entries.Skip(Math.Max(0, entries.Count - 20)))
-                Label(entry.DisplayName + " : " + entry.Text, 16, Ivory, 44, false, Slate);
+            currentContent = stickyComposer.transform;
             if (!chatPanel.CanWrite)
-                Label("Lecture seule pendant cette phase", 16, Muted, 48);
+                Label("Lecture seule · vous pouvez suivre ce canal pendant cette phase.", 14, Muted, 42);
             else
             {
-                var field = Input("Votre message", chatPanel.Draft, SetChatDraft, 4096);
+                var footerHeight = (string.IsNullOrEmpty(chatPanel.Feedback) ? 86 : 112) * preferences.TextScale;
+                stickyActions = new GameObject("Saisie fixe", typeof(RectTransform),
+                    typeof(Image), typeof(VerticalLayoutGroup));
+                stickyActions.transform.SetParent(panelObject.transform, false);
+                var footerRect = stickyActions.GetComponent<RectTransform>();
+                footerRect.anchorMin = new Vector2(0, 0); footerRect.anchorMax = new Vector2(1, 0);
+                footerRect.pivot = new Vector2(.5f, 0);
+                footerRect.offsetMin = new Vector2(24, 24);
+                footerRect.offsetMax = new Vector2(-24, 24 + footerHeight);
+                UiStyle.Surface(stickyActions.GetComponent<Image>(), Slate);
+                var footerLayout = stickyActions.GetComponent<VerticalLayoutGroup>();
+                footerLayout.padding = new RectOffset(12, 12, 8, 8);
+                footerLayout.spacing = 2;
+                footerLayout.childControlHeight = true; footerLayout.childControlWidth = true;
+                footerLayout.childForceExpandHeight = false; footerLayout.childForceExpandWidth = true;
+                currentContent = stickyActions.transform;
+                currentContent = HorizontalRow("Message et envoi", 50 * preferences.TextScale);
+                var field = Input("Votre message", chatPanel.Draft, SetChatDraft, 4096,
+                    showCaption: false);
+                chatDraftField = field;
+                UiStyle.Surface(field.GetComponent<Image>(), Charcoal);
+                field.GetComponent<LayoutElement>().flexibleWidth = 1;
                 field.onEndEdit.AddListener(_ =>
                 { if (Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame) chatPanel.Send(); });
-                chatCountLabel = Label(chatPanel.ElementCount + "/240 caractères", 14,
-                    chatPanel.ElementCount > 240 ? ErrorColor : Muted, 32);
-                Button(chatPanel.IsPending ? "Envoi en cours…" : "Envoyer le message",
+                chatSendButton = Button(chatPanel.IsPending ? "Envoi…" : "Envoyer",
                     () => chatPanel.Send(), true, unavailable: chatPanel.IsPending);
+                chatSendButton.GetComponent<LayoutElement>().preferredWidth = 135 * preferences.TextScale;
+                currentContent = stickyActions.transform;
+                chatCountLabel = Label(chatPanel.ElementCount + "/240 caractères", 14,
+                    chatPanel.ElementCount > 240 ? ErrorColor : Muted, 28);
+                chatFeedbackLabel = Label(chatPanel.Feedback, 14, Muted, 28);
+                chatFeedbackLabel.transform.parent.gameObject.SetActive(!string.IsNullOrEmpty(chatPanel.Feedback));
+                panelObject.transform.Find("Viewport").GetComponent<RectTransform>().offsetMin =
+                    new Vector2(24, 36 + footerHeight);
             }
-            if (!string.IsNullOrEmpty(chatPanel.Feedback)) Label(chatPanel.Feedback, 14, Muted, 44);
+            currentContent = previous;
+            panelObject.transform.Find("Viewport").GetComponent<RectTransform>().offsetMax =
+                new Vector2(-24, -48 - navHeight - composerHeight);
+            Label("Messages récents", 20, Ivory, 38, true);
+            var history = new GameObject("Historique du canal", typeof(RectTransform),
+                typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
+            history.transform.SetParent(currentContent, false);
+            var layout = history.GetComponent<VerticalLayoutGroup>();
+            layout.spacing = 8; layout.childControlHeight = true; layout.childControlWidth = true;
+            layout.childForceExpandHeight = false; layout.childForceExpandWidth = true;
+            history.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            chatHistoryRoot = history.transform;
+            UpdateChatHistory();
+        }
+        void UpdateChatHistory()
+        {
+            if (chatPanel == null || chatHistoryRoot == null) return;
+            foreach (Transform child in chatHistoryRoot)
+            { child.gameObject.SetActive(false); Destroy(child.gameObject); }
+            var previous = currentContent;
+            currentContent = chatHistoryRoot;
+            var entries = chatPanel.Entries;
+            if (entries.Count == 0) Label("Aucun message pour l'instant.", 14, Muted, 38);
+            foreach (var entry in entries.Skip(Math.Max(0, entries.Count - 12)))
+                Label(entry.DisplayName + " : " + entry.Text, 16, Ivory, 44, false, Slate);
+            currentContent = previous;
         }
         Transform ColumnScroll(Transform parent, string name, float preferredWidth)
         {
@@ -703,7 +961,7 @@ namespace Werewolf.Multiplayer
             viewport.transform.SetParent(root.transform, false);
             var vr = viewport.GetComponent<RectTransform>(); vr.anchorMin = Vector2.zero; vr.anchorMax = Vector2.one;
             vr.offsetMin = new Vector2(16, 16); vr.offsetMax = new Vector2(-16, -16);
-            viewport.GetComponent<Image>().color = Slate;
+            viewport.GetComponent<Image>().color = Color.white;
             viewport.GetComponent<Mask>().showMaskGraphic = false;
             var content = new GameObject("Contenu", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
             content.transform.SetParent(viewport.transform, false);
@@ -754,16 +1012,22 @@ namespace Werewolf.Multiplayer
             var composition = snapshot?.Composition;
             if (composition != null)
             {
+                Label("Composition", 20, Ivory, 36, true);
                 Label("Villageois " + composition.Villagers + " · Loups-Garous " + composition.Wolves +
                     " · Voyante " + composition.Seers + " · Sorcière " + composition.Witches +
-                    " · Petite Fille " + composition.LittleGirls, 15, Muted, 76);
-                Label("Choix : " + (composition.Mode == CompositionMode.Custom ? "Personnalisé" :
-                    composition.Mode == CompositionMode.FiveRoles ? "Cinq rôles" : "Villageois et Loups"), 15, Amber, 32);
+                    " · Petite Fille " + composition.LittleGirls, 14, Muted, 60);
+                Label("Mode · " + (composition.Mode == CompositionMode.Custom ? "Personnalisé" :
+                    composition.Mode == CompositionMode.FiveRoles ? "Cinq rôles" : "Villageois et Loups"), 14, Amber, 28);
             }
             if (Session.HostInvitation != null)
             {
-                Button("Preset Villageois et Loups", () => ChoosePreset(CompositionMode.VillageAndWolves));
-                Button("Preset Cinq rôles", () => ChoosePreset(CompositionMode.FiveRoles));
+                var presets = HorizontalRow("Modes de composition", 48 * preferences.TextScale);
+                var previous = currentContent; currentContent = presets;
+                Button("Villageois et Loups", () => ChoosePreset(CompositionMode.VillageAndWolves))
+                    .GetComponent<LayoutElement>().flexibleWidth = 1;
+                Button("Cinq rôles", () => ChoosePreset(CompositionMode.FiveRoles))
+                    .GetComponent<LayoutElement>().flexibleWidth = 1;
+                currentContent = previous;
                 if (composition != null)
                 {
                     CompositionCounter("Villageois", composition.Villagers, 0);
@@ -787,10 +1051,29 @@ namespace Werewolf.Multiplayer
         }
         void CompositionCounter(string name, int value, int slot)
         {
-            Label(name + " : " + value, 16, Ivory, 32);
-            Button("Retirer " + name, () => ChangeComposition(slot, -1), unavailable: value == 0);
-            Button("Ajouter " + name, () => ChangeComposition(slot, 1),
+            var row = HorizontalRow("Nombre de " + name, 46 * preferences.TextScale);
+            var previous = currentContent; currentContent = row;
+            var label = Label(name + "  " + value, 16, Ivory, 42);
+            label.transform.parent.GetComponent<LayoutElement>().flexibleWidth = 1;
+            var minus = Button("−", () => ChangeComposition(slot, -1), unavailable: value == 0);
+            minus.gameObject.name = "Retirer " + name;
+            minus.GetComponent<LayoutElement>().preferredWidth = 48 * preferences.TextScale;
+            var plus = Button("+", () => ChangeComposition(slot, 1),
                 unavailable: value >= (slot >= 2 ? 1 : 12));
+            plus.gameObject.name = "Ajouter " + name;
+            plus.GetComponent<LayoutElement>().preferredWidth = 48 * preferences.TextScale;
+            currentContent = previous;
+        }
+        Transform HorizontalRow(string name, float height)
+        {
+            var row = new GameObject(name, typeof(RectTransform), typeof(LayoutElement),
+                typeof(HorizontalLayoutGroup));
+            row.transform.SetParent(currentContent, false);
+            row.GetComponent<LayoutElement>().preferredHeight = height;
+            var layout = row.GetComponent<HorizontalLayoutGroup>();
+            layout.spacing = 8; layout.childControlWidth = true; layout.childControlHeight = true;
+            layout.childForceExpandWidth = false; layout.childForceExpandHeight = true;
+            return row.transform;
         }
         void ChangeComposition(int slot, int delta)
         {
@@ -805,13 +1088,12 @@ namespace Werewolf.Multiplayer
         {
             var game = Session?.LocalGameView;
             if (game == null) { Label("Carte en attente…", 16, Muted, 50); return; }
-            Label("Votre rôle : " + (game.Role == GameRole.Wolf ? "Loup-Garou" : "Villageois"), 20, Ivory, 65, true, Slate);
+            Label("Votre rôle · " + RoleName(game.Role), 20, Ivory, 56, true, Slate);
             Label("Votre camp : " + (game.Camp == GameCamp.Wolves ? "Loups-Garous" : "Village"), 16, Ivory, 55);
             if (game.Role == GameRole.Wolf)
                 Label("Autres loups : " + string.Join(", ", game.WolfPartners.Select(p => p.Name)), 16, Ivory, 65);
             Label("Votre place : " + (game.Seats.First(p => p.PlayerId == game.SelfId).SeatIndex + 1), 16, Muted, 44);
             Button("Fermer la carte", () => Show(Screen.Vue), true);
-            Button("Menu de la partie", () => Show(Screen.Partie));
         }
         void BuildGameMenu()
         {
@@ -886,10 +1168,7 @@ namespace Werewolf.Multiplayer
                 Label(resultName == null ? "Aucune cible retenue par la meute." :
                     "Cible retenue par la meute : " + resultName, 16, Ivory, 48);
             }
-            BuildChat();
-            Button("Voir autour du feu", () => Show(Screen.Vue), true);
-            Button("Voir ma carte", () => Show(Screen.Carte));
-            Button("Accessibilité", ShowAccessibility);
+            Button("Discussion", OpenDiscussion);
             Button("Quitter la partie", LeaveLobby, false, true);
         }
         void BuildResult(GameView game)
@@ -922,10 +1201,12 @@ namespace Werewolf.Multiplayer
             foreach (var seat in game.Seats)
                 Label(DisplayName(seat, duplicates) + " · " + RoleName(seat.RevealedRole) + " · " +
                     LifeName(seat), 16, Muted, 40);
-            BuildChat();
+            Button("Discussion", OpenDiscussion);
         }
         static string RoleName(GameRole? role) => role == GameRole.Wolf ? "Loup-Garou" :
-            role == GameRole.Villager ? "Villageois" : "Rôle inconnu";
+            role == GameRole.Villager ? "Villageois" : role == GameRole.Seer ? "Voyante" :
+            role == GameRole.Witch ? "Sorcière" : role == GameRole.LittleGirl ? "Petite Fille" :
+            "Rôle inconnu";
         static string LifeName(GameSeat seat) => !seat.Connected ? "Déconnecté" : seat.Alive ? "Vivant" : "Éliminé";
         static string DisplayName(GameSeat seat, Dictionary<string, int> duplicateCounts)
             => duplicateCounts[seat.Name] > 1 ? seat.Name + " · " + seat.PlayerId.ToString("N").Substring(0, 4) : seat.Name;
@@ -957,9 +1238,16 @@ namespace Werewolf.Multiplayer
             Button("Contraste renforcé : " + (preferences.HighContrast ? "Oui" : "Non"),
                 () => preferences.SetHighContrast(!preferences.HighContrast));
             Label("Taille du texte", 20, Ivory, 42, true);
+            var previous = currentContent;
+            currentContent = HorizontalRow("Tailles de texte", 52 * preferences.TextScale);
             foreach (var size in new[] { 1f, 1.25f, 1.5f })
-            { var choice = size; Button((int)(size * 100) + "%" + (preferences.TextScale == size ? " · sélectionné" : ""),
-                () => preferences.SetTextScale(choice)); }
+            {
+                var choice = size;
+                Button((int)(size * 100) + "%" + (preferences.TextScale == size ? " ✓" : ""),
+                    () => preferences.SetTextScale(choice), preferences.TextScale == size)
+                    .GetComponent<LayoutElement>().flexibleWidth = 1;
+            }
+            currentContent = previous;
             Button("Retour", ReturnFromAccessibility);
         }
         void ErrorLabel() { if (!string.IsNullOrEmpty(fieldError)) errorLabel = Label(fieldError, 14, ErrorColor, 85); }
@@ -967,24 +1255,24 @@ namespace Werewolf.Multiplayer
         {
             var item = new GameObject("Texte", typeof(RectTransform), typeof(LayoutElement));
             item.transform.SetParent(currentContent, false);
-            item.GetComponent<LayoutElement>().preferredHeight = height * preferences.TextScale;
-            if (background.HasValue) { var image = item.AddComponent<Image>(); image.color = background.Value; }
+            if (background.HasValue)
+            { var image = item.AddComponent<Image>(); UiStyle.Surface(image, background.Value); }
             var child = new GameObject("Libellé", typeof(RectTransform), typeof(Text));
             child.transform.SetParent(item.transform, false);
             var rect = child.GetComponent<RectTransform>(); rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one;
             rect.offsetMin = new Vector2(background.HasValue ? 12 : 0, 0);
             rect.offsetMax = new Vector2(background.HasValue ? -12 : 0, 0);
-            var text = child.GetComponent<Text>(); text.text = value; text.font = font;
-            text.fontSize = Mathf.RoundToInt(size * preferences.TextScale);
-            text.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;
-            text.lineSpacing = size <= 16 ? 1.5f : size == 20 ? 1.3f : 1.2f;
-            text.color = preferences.HighContrast && color == Muted ? Ivory : color;
-            text.alignment = TextAnchor.MiddleLeft; text.horizontalOverflow = HorizontalWrapMode.Wrap;
-            text.verticalOverflow = VerticalWrapMode.Overflow; text.supportRichText = false;
+            var text = child.GetComponent<Text>(); text.text = value;
+            UiStyle.Text(text, Mathf.RoundToInt(size * preferences.TextScale), bold,
+                TextAnchor.MiddleLeft, preferences.HighContrast && color == Muted ? Ivory : color);
+            text.lineSpacing = size <= 16 ? 1.25f : 1.15f;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
             var available = Mathf.Max(120, panelRect.rect.width - 64 - (currentContent != contentObject.transform ? 32 : 0));
             var settings = text.GetGenerationSettings(new Vector2(available, 0));
             var needed = text.cachedTextGeneratorForLayout.GetPreferredHeight(value, settings) / text.pixelsPerUnit;
-            item.GetComponent<LayoutElement>().preferredHeight = Mathf.Max(height * preferences.TextScale, needed + 16);
+            var padding = background.HasValue ? 20f : 10f;
+            item.GetComponent<LayoutElement>().preferredHeight = Mathf.Max(
+                size * preferences.TextScale + padding, needed + padding);
             return text;
         }
         Button Button(string caption, Action action, bool primary = false, bool destructive = false,
@@ -992,52 +1280,66 @@ namespace Werewolf.Multiplayer
         {
             var item = new GameObject(caption, typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
             item.transform.SetParent(currentContent, false);
-            item.GetComponent<LayoutElement>().preferredHeight = (primary ? 52 : 48) * preferences.TextScale;
-            var image = item.GetComponent<Image>(); image.color = destructive ? ErrorColor : primary ? Amber : Slate;
+            item.GetComponent<LayoutElement>().preferredHeight = (primary ? 48 : 44) * preferences.TextScale;
+            var image = item.GetComponent<Image>();
+            UiStyle.Surface(image, primary ? Amber : Slate);
             var button = item.GetComponent<Button>(); button.onClick.AddListener(() => action());
             button.interactable = !unavailable;
             var colors = button.colors; colors.normalColor = Color.white;
-            colors.highlightedColor = destructive ? new Color(.95f, .95f, .95f) : new Color(.85f, .85f, .85f);
-            colors.pressedColor = destructive ? new Color(.85f, .85f, .85f) : new Color(.65f, .65f, .65f);
-            colors.selectedColor = destructive ? new Color(.9f, .9f, .9f) : new Color(1, .9f, .72f);
+            colors.highlightedColor = new Color(.94f, .94f, .94f);
+            colors.pressedColor = new Color(.78f, .78f, .78f);
+            colors.selectedColor = new Color(1, .91f, .72f);
             colors.disabledColor = Color.white; button.colors = colors;
             var outline = item.AddComponent<Outline>(); outline.effectColor = Amber;
-            outline.effectDistance = preferences.HighContrast ? new Vector2(3, -3) : new Vector2(2, -2);
+            outline.effectDistance = preferences.HighContrast ? new Vector2(2, -2) : new Vector2(1, -1);
             outline.effectColor = primary ? Ivory : Amber;
             outline.enabled = false; item.AddComponent<FocusOutline>();
             var captionText = new GameObject("Libellé", typeof(RectTransform), typeof(Text));
             captionText.transform.SetParent(item.transform, false);
             var rt = captionText.GetComponent<RectTransform>(); rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
             rt.offsetMin = new Vector2(12, 0); rt.offsetMax = new Vector2(-12, 0);
-            var label = captionText.GetComponent<Text>(); label.font = font; label.text = caption;
-            label.fontSize = Mathf.RoundToInt(16 * preferences.TextScale); label.fontStyle = FontStyle.Bold;
-            label.color = destructive ? Charcoal : unavailable ? Muted : primary ? Charcoal : Ivory;
-            label.alignment = TextAnchor.MiddleLeft; label.supportRichText = false;
-            label.lineSpacing = 1.5f;
+            var label = captionText.GetComponent<Text>(); label.text = caption;
+            UiStyle.Text(label, Mathf.RoundToInt(16 * preferences.TextScale), primary,
+                TextAnchor.MiddleLeft, destructive ? ErrorColor : unavailable ? Muted :
+                    primary ? Charcoal : Ivory);
             if (button.IsInteractable())
             { focusOrder.Add(button); if (initialFocus == null) initialFocus = button; }
             return button;
         }
-        InputField Input(string caption, string value, Action<string> changed, int limit, bool secret = false)
+        InputField Input(string caption, string value, Action<string> changed, int limit,
+            bool secret = false, bool showCaption = true)
         {
-            Label(caption, 14, Ivory, 30, true);
+            if (showCaption) Label(caption, 14, Ivory, 30, true);
             var item = new GameObject(caption, typeof(RectTransform), typeof(Image), typeof(InputField), typeof(LayoutElement));
             item.transform.SetParent(currentContent, false);
-            item.GetComponent<LayoutElement>().preferredHeight = 52 * preferences.TextScale;
-            item.GetComponent<Image>().color = Slate;
+            item.GetComponent<LayoutElement>().preferredHeight = 48 * preferences.TextScale;
+            UiStyle.Surface(item.GetComponent<Image>(), Slate);
             var text = new GameObject("Valeur", typeof(RectTransform), typeof(Text));
             text.transform.SetParent(item.transform, false);
             var rt = text.GetComponent<RectTransform>(); rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
             rt.offsetMin = new Vector2(12, 4); rt.offsetMax = new Vector2(-12, -4);
-            var label = text.GetComponent<Text>(); label.font = font; label.fontSize = Mathf.RoundToInt(16 * preferences.TextScale);
-            label.color = Ivory; label.alignment = TextAnchor.MiddleLeft; label.supportRichText = false;
+            var label = text.GetComponent<Text>();
+            UiStyle.Text(label, Mathf.RoundToInt(16 * preferences.TextScale), false,
+                TextAnchor.MiddleLeft, Ivory);
             var field = item.GetComponent<InputField>(); field.textComponent = label; field.characterLimit = limit;
+            if (!showCaption)
+            {
+                var hint = new GameObject("Indication", typeof(RectTransform), typeof(Text));
+                hint.transform.SetParent(item.transform, false);
+                var hintRect = hint.GetComponent<RectTransform>();
+                hintRect.anchorMin = Vector2.zero; hintRect.anchorMax = Vector2.one;
+                hintRect.offsetMin = new Vector2(12, 4); hintRect.offsetMax = new Vector2(-12, -4);
+                var hintText = hint.GetComponent<Text>(); hintText.text = caption;
+                UiStyle.Text(hintText, Mathf.RoundToInt(16 * preferences.TextScale), false,
+                    TextAnchor.MiddleLeft, Muted);
+                field.placeholder = hintText;
+            }
             field.lineType = InputField.LineType.SingleLine; field.text = value;
             field.onValueChanged.AddListener(v => changed(v));
             if (secret) field.onEndEdit.AddListener(_ =>
             { if (Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame) BeginJoin(); });
             var outline = item.AddComponent<Outline>(); outline.effectColor = Amber;
-            outline.effectDistance = preferences.HighContrast ? new Vector2(3, -3) : new Vector2(2, -2);
+            outline.effectDistance = preferences.HighContrast ? new Vector2(2, -2) : new Vector2(1, -1);
             outline.enabled = false; item.AddComponent<FocusOutline>();
             focusOrder.Add(field); if (initialFocus == null) initialFocus = field;
             return field;

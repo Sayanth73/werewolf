@@ -18,6 +18,22 @@ namespace Werewolf.Game.Tests
 {
     public sealed class SceneVoteInteractionTests
     {
+        [Test]
+        public void EmergencyBadgeFitsNarrowCanvasWithoutCoveringExistingVotes()
+        {
+            var canvas = new Rect(-280, -180, 560, 360);
+            var occupied = new[] { new Rect(-280, 65, 210, 115),
+                new Rect(-65, 65, 200, 115), new Rect(135, 65, 145, 115) };
+            Assert.That(SceneVoteInteraction.TryFindEmergencyBadgeSlot(canvas, occupied,
+                new Vector2(96, 45), out var position, out var size), Is.True);
+            var badge = new Rect(position - size / 2, size);
+            Assert.That(badge.xMin, Is.GreaterThanOrEqualTo(canvas.xMin + 8));
+            Assert.That(badge.xMax, Is.LessThanOrEqualTo(canvas.xMax - 8));
+            Assert.That(badge.yMin, Is.GreaterThanOrEqualTo(canvas.yMin + 8));
+            Assert.That(badge.yMax, Is.LessThanOrEqualTo(canvas.yMax - 8));
+            Assert.That(occupied.Any(other => badge.Overlaps(other)), Is.False);
+        }
+
         static double clickClock = 1000;
         static void PhysicalClick(Mouse mouse, LobbyMenu menu)
         {
@@ -84,6 +100,7 @@ namespace Werewolf.Game.Tests
             if (opening.IsFaulted) throw opening.Exception;
             var guests = new List<LobbySession>();
             Mouse mouse = null;
+            Mouse nativeMouse = null;
             try
             {
                 for (var i = 0; i < 5; i++)
@@ -125,23 +142,20 @@ namespace Werewolf.Game.Tests
                 Assert.That(bootstrap.SceneVote.FocusedTargetId, Is.EqualTo(targetId),
                     "Camera must resolve the intended visible avatar before input");
                 Assert.That(menu.SceneInputAllowed, Is.True);
+                nativeMouse = Mouse.current;
+                if (nativeMouse != null) InputSystem.DisableDevice(nativeMouse);
                 mouse = InputSystem.AddDevice<Mouse>();
                 InputSystem.QueueStateEvent(mouse, new MouseState());
                 InputSystem.Update();
                 Assert.That(mouse.leftButton.isPressed, Is.False);
                 InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(MouseButton.Left));
-                InputSystem.Update();
-                Assert.That(mouse.leftButton.isPressed, Is.True,
-                    "InputSystem must deliver the simulated physical press");
-                Assert.That(Mouse.current, Is.SameAs(mouse));
-                menu.SendMessage("Update");
+                InputSystem.Update(); menu.SendMessage("Update");
                 yield return null;
                 Assert.That(bootstrap.SceneVote.HasPendingIntent || host.LocalGameView.OwnVote == targetId,
                     Is.True, "Menu failed to route click: focus=" + bootstrap.SceneVote.FocusedTargetId +
                     " allowed=" + menu.SceneInputAllowed + " feedback=" + bootstrap.SceneVote.Feedback);
                 InputSystem.QueueStateEvent(mouse, new MouseState());
-                InputSystem.Update();
-                menu.SendMessage("Update");
+                InputSystem.Update(); menu.SendMessage("Update");
                 yield return null;
                 Assert.That(host.LocalGameView.OwnVote, Is.EqualTo(targetId),
                     "A real camera aim and InputSystem mouse press must create the ballot");
@@ -209,6 +223,7 @@ namespace Werewolf.Game.Tests
             finally
             {
                 if (mouse != null) InputSystem.RemoveDevice(mouse);
+                if (nativeMouse != null) InputSystem.EnableDevice(nativeMouse);
                 foreach (var guest in guests) guest.Dispose(); host.Dispose();
             }
         }

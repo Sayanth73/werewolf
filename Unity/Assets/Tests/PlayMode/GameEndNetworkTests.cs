@@ -127,7 +127,7 @@ namespace Werewolf.Game.Tests
                 while (guests.Any(g => g.LocalGameView == null) && DateTime.UtcNow < untilView)
                 { host.Pump(); foreach (var guest in guests) guest.Pump(); yield return null; }
                 var menu = bootstrap.Menu;
-                menu.GetComponentsInChildren<Button>().Single(b => b.gameObject.name == "Menu de la partie")
+                menu.GetComponentsInChildren<Button>().Single(b => b.gameObject.name == "Menu")
                     .onClick.Invoke();
                 Assert.That(menu.ScreenName, Is.EqualTo("Partie"));
                 menu.GetComponentsInChildren<Button>().Single(b => b.gameObject.name == "Quitter la partie")

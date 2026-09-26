@@ -98,7 +98,7 @@ namespace Werewolf.Multiplayer.Tests
             }
             finally { GUIUtility.systemCopyBuffer = clipboard; }
             var accessibility = System.Array.Find(menu.GetComponentsInChildren<Button>(),
-                button => button.gameObject.name == "Accessibilité");
+                button => button.gameObject.name == "Réglages");
             Assert.IsNotNull(accessibility);
             EventSystem.current.SetSelectedGameObject(accessibility.gameObject);
             using (var guest = new LobbySession())
@@ -111,7 +111,7 @@ namespace Werewolf.Multiplayer.Tests
                 deadline = DateTime.UtcNow.AddSeconds(8);
                 while (menu.VisiblePlayerCount != 2 && DateTime.UtcNow < deadline) yield return null;
                 Assert.AreEqual(2, menu.VisiblePlayerCount);
-                Assert.AreEqual("Accessibilité", EventSystem.current.currentSelectedGameObject.name,
+                Assert.AreEqual("Réglages", EventSystem.current.currentSelectedGameObject.name,
                     "A new presence must not reset the reader's keyboard focus");
                 var feedbackDeadline = DateTime.UtcNow.AddSeconds(4);
                 while (menu.VisibleStatus != "Connecté" && DateTime.UtcNow < feedbackDeadline) yield return null;
@@ -212,8 +212,9 @@ namespace Werewolf.Multiplayer.Tests
                 Assert.AreEqual("Salon", menu.ScreenName,
                     "Retry ended in " + menu.ScreenName + " / " + bootstrap.Session.State + " / " + bootstrap.Session.Error);
                 Assert.AreEqual(2, host.PublicSnapshot.Players.Count);
-                Assert.AreEqual("Quitter le salon", EventSystem.current.currentSelectedGameObject.name,
-                    "The guest's initial focus must be an available action");
+                Assert.AreEqual("Discussion", EventSystem.current.currentSelectedGameObject.name,
+                    "The guest's initial focus must be an available fixed action");
+                Assert.IsTrue(EventSystem.current.currentSelectedGameObject.GetComponent<Button>().interactable);
                 for (var i = 0; i < 6; i++)
                 {
                     menu.SendMessage("MoveFocus", 1);
@@ -299,8 +300,13 @@ namespace Werewolf.Multiplayer.Tests
             var selected = EventSystem.current.currentSelectedGameObject;
             Assert.IsNotNull(selected);
             Assert.AreEqual("Retour", selected.GetComponentInChildren<Text>().text);
-            Assert.Less(scroll.verticalNormalizedPosition, .95f,
-                "Keyboard focus should move the scroll viewport to the last action");
+            Canvas.ForceUpdateCanvases();
+            var bounds = RectTransformUtility.CalculateRelativeRectTransformBounds(
+                scroll.viewport, selected.GetComponent<RectTransform>());
+            var viewport = scroll.viewport.rect;
+            Assert.That(bounds.min.y, Is.GreaterThanOrEqualTo(viewport.yMin - 2));
+            Assert.That(bounds.max.y, Is.LessThanOrEqualTo(viewport.yMax + 2),
+                "The focused return action must remain visible at 150%, with or without scrolling");
             menu.Preferences.SetTextScale(originalScale);
         }
     }
