@@ -204,8 +204,9 @@ namespace Werewolf.Multiplayer
                 typeof(Image), typeof(Button), typeof(LayoutElement));
             control.transform.SetParent(voiceHudObject.transform, false);
             var rect = control.GetComponent<RectTransform>();
-            rect.anchorMin = rect.anchorMax = new Vector2(0, 0);
-            rect.pivot = new Vector2(0, 0); rect.anchoredPosition = new Vector2(24, 24);
+            // Scene target details occupy the lower left, including at 150% text.
+            rect.anchorMin = rect.anchorMax = new Vector2(1, 0);
+            rect.pivot = new Vector2(1, 0); rect.anchoredPosition = new Vector2(-24, 24);
             UiStyle.Surface(control.GetComponent<Image>(), Slate);
             voiceHudButton = control.GetComponent<Button>();
             voiceHudButton.onClick.AddListener(ToggleVoice);
