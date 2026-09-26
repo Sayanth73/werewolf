@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: 03-04 terminé — 03-05 prêt
-last_updated: "2026-09-26T08:18:09.712Z"
+stopped_at: 03-05 en cours — canaux textuels et permissions
+last_updated: "2026-09-26T08:24:58.313646+00:00"
 last_activity: 2026-09-26
 progress:
   total_phases: 6
@@ -16,7 +16,7 @@ progress:
 
 # Project State
 
-**Statut : phases 2 à 5 autorisées en autonomie ; phase 2 livrée localement avec recette humaine ouverte ; 03-04 terminé, 03-05 prêt. Socle phase 1 conservé, suite visuelle différée.**
+**Statut : phases 2 à 5 autorisées en autonomie ; phase 2 livrée localement avec recette humaine ouverte ; 03-04 terminé, 03-05 en exécution. Socle phase 1 conservé, suite visuelle différée.**
 
 ## Project Reference
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-09-26)
 
 Phase: 03 (Terminer une première partie Villageois et Loups-Garous) — EXECUTING
 Plan: 5 of 6
-Status: Ready to execute
+Status: Executing
 Last activity: 2026-09-26
 
 Progress: [███████░░░] 67%
@@ -111,6 +111,6 @@ Aucun jalon antérieur clôturé. Les autres rôles, les ressources artistiques 
 ## Session Continuity
 
 Last session: 2026-09-26T08:17:27.845Z
-Stopped at: 03-04 terminé — 03-05 prêt
-Resume file: None
-Next action: Exécuter 03-05 puis 03-06 séquentiellement. Conserver 02-HUMAN-UAT ouverte, sans lancer phase6 ni graphismes différés.
+Stopped at: 03-05 en cours — canaux textuels et permissions
+Resume file: .planning/phases/03-terminer-une-premi-re-partie-villageois-et-loups-garous/03-05-PLAN.md
+Next action: Terminer 03-05 avec revue et preuves, puis exécuter 03-06. Le mapping04 est préparé sur les APIs03-04 ; le compléter avec03-05 avant de planifier04. Conserver 02-HUMAN-UAT ouverte, sans lancer phase6 ni graphismes différés.
