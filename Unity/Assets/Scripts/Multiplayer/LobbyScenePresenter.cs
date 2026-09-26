@@ -46,7 +46,8 @@ namespace Werewolf.Multiplayer
             {
                 if (seat.PlayerId == session.LocalPlayerId.ToString("N")) continue;
                 var participant = gameView.Seats.FirstOrDefault(p => p.PlayerId.ToString("N") == seat.PlayerId);
-                var visible = participant != null && participant.Alive && participant.Connected && gameView.CanSeeGaze;
+                var visible = participant != null && participant.Alive && participant.Connected &&
+                    gameView.VisiblePlayerIds.Contains(participant.PlayerId);
                 if (visible && !seat.Avatar.activeSelf)
                     seat.Avatar.GetComponent<ExternalGaze>()?.SetRemoteAngles(0, 0);
                 seat.Avatar.SetActive(visible);
@@ -56,7 +57,8 @@ namespace Werewolf.Multiplayer
         void ApplyGaze(LobbySession.GazeSample sample)
         {
             if (session == null || ring == null || session.State != LobbyState.Joined ||
-                (gameView != null && !gameView.CanSeeGaze) ||
+                (gameView != null && (!gameView.CanSeeGaze ||
+                    !gameView.VisiblePlayerIds.Contains(sample.PlayerId))) ||
                 sample.PlayerId == session.LocalPlayerId) return;
             var id = sample.PlayerId.ToString("N");
             foreach (var seat in ring.Seats)

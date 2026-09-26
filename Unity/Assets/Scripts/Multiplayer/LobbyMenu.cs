@@ -42,6 +42,9 @@ namespace Werewolf.Multiplayer
         bool retryConnection;
         bool launching;
         Guid shownGameId;
+        Guid pendingVoteCommand;
+        Guid? pendingVoteTarget;
+        string voteFeedback = "";
         UiState accessibilityReturn;
         float targetAlpha = 1;
         sealed class UiState
@@ -62,6 +65,7 @@ namespace Werewolf.Multiplayer
             bootstrap = owner; view = seated; preferences = local;
             preferences.Changed += Refresh;
             if (Session != null) Session.GameViewChanged += OnGameView;
+            if (Session != null) Session.GameResultChanged += OnGameResult;
             font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             address = DetectLan(out noLan);
             BuildRoot(); Show(Screen.Accueil);
@@ -234,9 +238,31 @@ namespace Werewolf.Multiplayer
         {
             if (received == null) { shownGameId = Guid.Empty; launching = false; return; }
             launching = false;
+            if (pendingVoteCommand != Guid.Empty && received.OwnVote == pendingVoteTarget)
+            { pendingVoteCommand = Guid.Empty; voteFeedback = ""; }
             if (shownGameId != received.GameId)
             { shownGameId = received.GameId; Show(Screen.Carte); }
             else if (screen == Screen.Carte || screen == Screen.Partie) Refresh();
+        }
+        void OnGameResult(CommandResult result)
+        {
+            if (result == null || result.CommandId != pendingVoteCommand) return;
+            if (result.Status == GameCommandStatus.Rejected)
+            { pendingVoteCommand = Guid.Empty;
+              voteFeedback = "Votre choix n’a pas changé. Le tour est peut-être terminé."; }
+            if (screen == Screen.Partie) Refresh();
+        }
+        void ChooseVote(Guid? target)
+        {
+            if (pendingVoteCommand != Guid.Empty) return;
+            if (!Session.TryVote(target, out var id))
+            { voteFeedback = "Votre choix n’a pas changé. Le tour est peut-être terminé."; Refresh(); return; }
+            pendingVoteCommand = id; pendingVoteTarget = target;
+            voteFeedback = target.HasValue ? "Envoi du choix…" : "Annulation en cours d’envoi…";
+            if (Session.LastGameResult?.CommandId == id) OnGameResult(Session.LastGameResult);
+            if (Session.LocalGameView?.OwnVote == target)
+            { pendingVoteCommand = Guid.Empty; voteFeedback = ""; }
+            Refresh();
         }
         public bool TryLaunchGame()
         {
@@ -629,6 +655,38 @@ namespace Werewolf.Multiplayer
             if (game == null) return;
             Label(PhaseTitle(game.Phase), 20, Ivory, 50, true);
             Label(game.CanSeeGaze ? "Vous êtes éveillé." : "Vous dormez. Le tour continue.", 16, Muted, 55);
+            if (game.CanObserveVote)
+            {
+                Label("Vote des loups", 20, Ivory, 46, true);
+                Label("Choix reçus : " + game.Ballots.Count + " / " +
+                    (game.WolfPartners.Count(p => p.Alive && p.Connected) + (game.CanVote ? 1 : 0)), 16, Muted, 42);
+                if (game.CanVote)
+                {
+                    var own = game.OwnVote;
+                    Label(own.HasValue ? "Choix confirmé : " + game.Seats.First(s => s.PlayerId == own.Value).Name :
+                        "Aucun choix enregistré", 16, Ivory, 44);
+                    if (!string.IsNullOrEmpty(voteFeedback)) Label(voteFeedback, 16, Muted, 44);
+                    foreach (var target in game.EligibleTargets)
+                    {
+                        var seat = game.Seats.First(s => s.PlayerId == target);
+                        var confirmed = own == target;
+                        var id = target;
+                        Button(confirmed ? "Annuler mon choix pour " + seat.Name : "Choisir " + seat.Name,
+                            () => ChooseVote(confirmed ? (Guid?)null : id),
+                            confirmed && pendingVoteCommand == Guid.Empty,
+                            unavailable: pendingVoteCommand != Guid.Empty);
+                    }
+                }
+            }
+            else if (game.IsAsleep) Label("Les décisions de nuit restent privées.", 16, Muted, 42);
+            if (game.Role == GameRole.Wolf && game.Seats.First(s => s.PlayerId == game.SelfId).Alive &&
+                (game.Phase == GamePhase.PreDay || game.Phase == GamePhase.Day))
+            {
+                var resultName = game.WolfResult.HasValue ?
+                    game.Seats.First(s => s.PlayerId == game.WolfResult.Value).Name : null;
+                Label(resultName == null ? "Aucune cible retenue par la meute." :
+                    "Cible retenue par la meute : " + resultName, 16, Ivory, 48);
+            }
             Button("Voir autour du feu", () => Show(Screen.Vue), true);
             Button("Voir ma carte", () => Show(Screen.Carte));
             Button("Accessibilité", ShowAccessibility);
@@ -639,8 +697,11 @@ namespace Werewolf.Multiplayer
             switch (phase)
             {
                 case GamePhase.FirstNight: return "Première nuit";
+                case GamePhase.NightAnnouncement: return "La nuit tombe";
+                case GamePhase.RoleTransition: return "Les loups vont se réveiller";
                 case GamePhase.Wolves: return "Les loups se réveillent";
                 case GamePhase.Dawn: return "Aube";
+                case GamePhase.PreDay: return "L’aube se lève";
                 case GamePhase.Day: return "Jour";
                 default: return "Résultat";
             }
@@ -742,6 +803,7 @@ namespace Werewolf.Multiplayer
         public void Stop()
         {
             if (Session != null) Session.GameViewChanged -= OnGameView;
+            if (Session != null) Session.GameResultChanged -= OnGameResult;
             if (preferences != null) preferences.Changed -= Refresh;
             operation++; operationToken?.Cancel();
             if (canvasObject != null) Destroy(canvasObject);

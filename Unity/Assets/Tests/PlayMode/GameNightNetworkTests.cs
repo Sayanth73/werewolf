@@ -17,6 +17,8 @@ namespace Werewolf.Game.Tests
     {
         sealed class Clock : IGameClock { public double NowSeconds { get; set; } = 100; }
         sealed class Random : IGameRandom { public int NextExclusive(int upperBound) => 0; }
+        sealed class VillagerHostRandom : IGameRandom
+        { public int NextExclusive(int upperBound) => upperBound == 6 ? 0 : upperBound - 1; }
 
         [UnityTest]
         public IEnumerator HostWolfUsesRealMenuListAndSleeperSceneMask()
@@ -64,6 +66,11 @@ namespace Werewolf.Game.Tests
                 cancel.onClick.Invoke();
                 Assert.That(host.LocalGameView.OwnVote, Is.Null);
                 Assert.That(menu.GetComponentsInChildren<Text>().Any(t => t.text == "Aucun choix enregistré"), Is.True);
+                menu.Preferences.SetTextScale(1.5f);
+                var scaledTarget = menu.GetComponentsInChildren<Button>().First(b =>
+                    b.gameObject.name.StartsWith("Choisir "));
+                Assert.That(scaledTarget.GetComponentInChildren<Text>().fontSize, Is.EqualTo(24));
+                menu.Preferences.SetTextScale(1f);
                 var sleepingGuest = guests.First(g => rules.Project(g.LocalPlayerId).Role == GameRole.Villager);
                 var untilView = DateTime.UtcNow.AddSeconds(10);
                 while (sleepingGuest.LocalGameView?.Phase != GamePhase.Wolves && DateTime.UtcNow < untilView)
@@ -99,7 +106,10 @@ namespace Werewolf.Game.Tests
                         BindingFlags.Instance | BindingFlags.NonPublic).GetValue(host);
                     typeof(GameRules).GetField("clock", BindingFlags.Instance | BindingFlags.NonPublic)
                         .SetValue(rules, clock);
+                    typeof(GameRules).GetField("random", BindingFlags.Instance | BindingFlags.NonPublic)
+                        .SetValue(rules, new VillagerHostRandom());
                     Assert.That(host.TryStartGame(Guid.NewGuid()), Is.True);
+                    Assert.That(host.LocalGameView.Role, Is.EqualTo(GameRole.Villager));
                     clock.NowSeconds = 110; host.Pump();
                     clock.NowSeconds = 113; host.Pump();
                     Assert.That(host.LocalGameView.Phase, Is.EqualTo(GamePhase.Wolves),
@@ -135,11 +145,14 @@ namespace Werewolf.Game.Tests
                     var writer = (SemaphoreSlim)typeof(TlsPeer)
                         .GetField("writer", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(receiverPeer);
                     var leakedGaze = 0; otherWolf.GazeReceived += _ => leakedGaze++;
+                    var sleepingHostGaze = 0; host.GazeReceived += _ => sleepingHostGaze++;
                     writer.Wait();
                     try
                     {
                         Assert.That(wolf.TrySendGaze(35, 0), Is.True);
                         for (var i = 0; i < 12; i++) { host.Pump(); foreach (var guest in guests) guest.Pump(); yield return null; }
+                        Assert.That(sleepingHostGaze, Is.EqualTo(0),
+                            "Sleeping host must not receive the authorized wolf's gaze locally");
                         clock.NowSeconds = 143; host.Pump();
                     }
                     finally { writer.Release(); }

@@ -21,6 +21,7 @@ namespace Werewolf.Game
         readonly Dictionary<Guid, History> histories = new Dictionary<Guid, History>();
         readonly Dictionary<Guid, GameView> projections = new Dictionary<Guid, GameView>();
         readonly Dictionary<Guid, long> projectionStateRevisions = new Dictionary<Guid, long>();
+        public event Action<long> PermissionChanging;
         public GameState State { get; private set; }
         public GameRules(Guid sessionId, Guid hostId, IGameClock clock, IGameRandom random)
         {
@@ -139,7 +140,8 @@ namespace Werewolf.Game
             }
         }
         void Enter(GamePhase phase, double deadline)
-        { State.Phase = phase; State.Deadline = deadline; State.Revision++; State.PermissionEpoch++; }
+        { PermissionChanging?.Invoke(State.PermissionEpoch + 1);
+          State.Phase = phase; State.Deadline = deadline; State.Revision++; State.PermissionEpoch++; }
         // Invoked by the day authority after its vote resolves (03-03).
         public void BeginNextNight()
         {
@@ -166,6 +168,7 @@ namespace Werewolf.Game
             if (village && wolves) return;
             State.Winner = village ? GameCamp.Village : wolves ? GameCamp.Wolves : (GameCamp?)null;
             State.IsDraw = !village && !wolves;
+            State.PendingDeaths.Clear(); State.Voting = null;
             Enter(GamePhase.Result, double.MaxValue);
         }
         internal void AdvancePrivateRevision()
@@ -176,7 +179,10 @@ namespace Werewolf.Game
         {
             var player = State?.Participants.FirstOrDefault(p => p.Id == participant);
             if (player == null || !player.Connected) return;
+            PermissionChanging?.Invoke(State.PermissionEpoch + 1);
             player.Connected = false; player.Alive = false; State.Voting?.RemovePlayer(participant);
+            if (State.Phase == GamePhase.Wolves && State.Voting != null)
+            { State.Voting.ShortenIfAllVoted(clock.NowSeconds); State.Deadline = State.Voting.Deadline; }
             State.PendingDeaths.RemoveAll(d => d.TargetId == participant); State.Revision++;
             State.PermissionEpoch++;
             CheckTerminal();

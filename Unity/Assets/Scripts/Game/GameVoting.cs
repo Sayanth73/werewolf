@@ -35,9 +35,13 @@ namespace Werewolf.Game
             {
                 if (target.HasValue || !Ballots.Remove(actor)) return false;
             }
-            if (EligibleVoters.Count > 0 && EligibleVoters.All(Ballots.ContainsKey))
-                Deadline = Math.Min(Deadline, now + 10);
+            ShortenIfAllVoted(now);
             return true;
+        }
+        public void ShortenIfAllVoted(double now)
+        {
+            if (now < Deadline && EligibleVoters.Count > 0 && EligibleVoters.All(Ballots.ContainsKey))
+                Deadline = Math.Min(Deadline, now + 10);
         }
         public bool RemovePlayer(Guid id)
         {

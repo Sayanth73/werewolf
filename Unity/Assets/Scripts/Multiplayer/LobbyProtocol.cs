@@ -144,19 +144,23 @@ namespace Werewolf.Multiplayer
     {
         public const int Version = 3;
         public const int MaxFrame = 32768;
-        public static byte[] GazeIntent(int sequence, float yaw, float pitch)
+        public static byte[] GazeIntent(int sequence, float yaw, float pitch, long epoch = 0)
         {
             using (var stream = new MemoryStream()) using (var writer = new BinaryWriter(stream))
-            { writer.Write(sequence); writer.Write(yaw); writer.Write(pitch); return stream.ToArray(); }
+            { writer.Write(sequence); writer.Write(yaw); writer.Write(pitch); writer.Write(epoch); return stream.ToArray(); }
         }
         public static bool TryReadGazeIntent(byte[] payload, out int sequence, out float yaw, out float pitch)
+            => TryReadGazeIntent(payload, out sequence, out yaw, out pitch, out _);
+        public static bool TryReadGazeIntent(byte[] payload, out int sequence, out float yaw, out float pitch,
+            out long epoch)
         {
-            sequence = 0; yaw = 0; pitch = 0;
-            if (payload == null || payload.Length != 12) return false;
+            sequence = 0; yaw = 0; pitch = 0; epoch = 0;
+            if (payload == null || payload.Length != 20) return false;
             using (var reader = new BinaryReader(new MemoryStream(payload, false)))
-            { sequence = reader.ReadInt32(); yaw = reader.ReadSingle(); pitch = reader.ReadSingle(); }
+            { sequence = reader.ReadInt32(); yaw = reader.ReadSingle(); pitch = reader.ReadSingle();
+              epoch = reader.ReadInt64(); }
             return sequence > 0 && float.IsFinite(yaw) && float.IsFinite(pitch) &&
-                yaw >= -180f && yaw <= 180f && pitch >= -60f && pitch <= 58f;
+                yaw >= -180f && yaw <= 180f && pitch >= -60f && pitch <= 58f && epoch >= 0;
         }
         public static byte[] GazeView(Guid playerId, int sequence, float yaw, float pitch)
             => GazeView(playerId, sequence, yaw, pitch, 0);
@@ -174,7 +178,7 @@ namespace Werewolf.Multiplayer
             playerId = Guid.Empty; sequence = 0; yaw = 0; pitch = 0; epoch = 0;
             if (payload == null || payload.Length != 36) return false;
             var id = new byte[16]; Array.Copy(payload, id, 16); playerId = new Guid(id);
-            var intent = new byte[12]; Array.Copy(payload, 16, intent, 0, 12);
+            var intent = new byte[20]; Array.Copy(payload, 16, intent, 0, 12);
             epoch = BitConverter.ToInt64(payload, 28);
             return playerId != Guid.Empty && epoch >= 0 && TryReadGazeIntent(intent, out sequence, out yaw, out pitch);
         }

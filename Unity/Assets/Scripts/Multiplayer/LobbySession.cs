@@ -73,6 +73,12 @@ namespace Werewolf.Multiplayer
         public event Action<GameView> GameViewChanged;
         public CommandResult LastGameResult { get; private set; }
         public event Action<CommandResult> GameResultChanged;
+        private void RevokeGazeBeforeTransition(long nextEpoch)
+        {
+            Volatile.Write(ref gazeEpoch, checked((int)nextEpoch));
+            gazeSendPermissions.Clear(); gazeReceivePermissions.Clear();
+            lock (gazeGate) pendingGaze = null;
+        }
         public bool TryVote(Guid? target, out Guid commandId)
         {
             commandId = Guid.Empty;
@@ -178,6 +184,7 @@ namespace Werewolf.Multiplayer
                 LocalPlayerId = Guid.NewGuid(); members.Add(new Member { Id = LocalPlayerId, Name = name });
                 gameRandom = new CryptoGameRandom();
                 gameRules = new GameRules(lobbyId, LocalPlayerId, new MonotonicGameClock(), gameRandom);
+                gameRules.PermissionChanging += RevokeGazeBeforeTransition;
                 revision = 1;
                 HostInvitation = new LobbyInvitation(options.AdvertisedEndpoint,
                     ((IPEndPoint)listener.LocalEndpoint).Port, lobbyId, secret, certificate.Fingerprint).Encode();
@@ -255,13 +262,14 @@ namespace Werewolf.Multiplayer
             if (isHost)
             {
                 var host = members.FirstOrDefault(m => m.Id == LocalPlayerId);
-                return host != null && AcceptGaze(host, sequence, yaw, pitch);
+                return host != null && AcceptGaze(host, sequence, yaw, pitch,
+                    gameRules?.State?.PermissionEpoch ?? 0);
             }
             var peer = upstream;
             if (peer == null || lifetime == null) return false;
             lock (gazeGate)
             {
-                pendingGaze = LobbyProtocol.GazeIntent(sequence, yaw, pitch);
+                pendingGaze = LobbyProtocol.GazeIntent(sequence, yaw, pitch, Volatile.Read(ref gazeEpoch));
                 pendingGazeEpoch = Volatile.Read(ref gazeEpoch);
                 if (!gazeWriterActive)
                 {
@@ -299,13 +307,15 @@ namespace Werewolf.Multiplayer
                     { pendingGaze = null; gazeWriterActive = false; }
             }
         }
-        private bool AcceptGaze(Member sender, int sequence, float yaw, float pitch)
+        private bool AcceptGaze(Member sender, int sequence, float yaw, float pitch, long epoch)
         {
             if (!isHost || !members.Contains(sender) || sequence <= sender.LastGazeSequence ||
+                epoch != (gameRules?.State?.PermissionEpoch ?? 0) ||
                 (gameRules?.State != null && !gameRules.Project(sender.Id).CanSendGaze)) return false;
             sender.LastGazeSequence = sequence;
             var sample = new GazeSample(sender.Id, sequence, yaw, pitch);
-            GazeReceived?.Invoke(sample);
+            if (gameRules?.State == null || gameRules.Project(LocalPlayerId)?.CanSeeGaze == true)
+                GazeReceived?.Invoke(sample);
             var projection = LobbyProtocol.GazeView(sender.Id, sequence, yaw, pitch,
                 gameRules?.State?.PermissionEpoch ?? 0);
             var expected = Volatile.Read(ref gazeEpoch);
@@ -432,9 +442,10 @@ namespace Werewolf.Multiplayer
                     { Interlocked.Exchange(ref member.Departed, 1); break; }
                     if (frame.Type == FrameType.GazeIntent)
                     {
-                        if (!LobbyProtocol.TryReadGazeIntent(frame.Payload, out var sequence, out var yaw, out var pitch))
+                        if (!LobbyProtocol.TryReadGazeIntent(frame.Payload, out var sequence, out var yaw,
+                            out var pitch, out var epoch))
                             throw new InvalidDataException("Invalid gaze intent");
-                        if (!Queue(current, () => AcceptGaze(member, sequence, yaw, pitch), frame.Payload.Length))
+                        if (!Queue(current, () => AcceptGaze(member, sequence, yaw, pitch, epoch), frame.Payload.Length))
                             throw new InvalidDataException("Queue full");
                         continue;
                     }

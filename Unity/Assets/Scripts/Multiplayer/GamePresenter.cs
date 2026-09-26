@@ -11,6 +11,8 @@ namespace Werewolf.Multiplayer
         LobbySession session;
         LobbyUiPreferences preferences;
         GameObject bar;
+        GameObject veil;
+        Image veilImage;
         Text status;
         GameView current;
         double receivedAt;
@@ -23,7 +25,19 @@ namespace Werewolf.Multiplayer
             if (session != null) session.GameViewChanged += OnView;
             if (preferences != null) preferences.Changed += Restyle;
             BuildBar();
+            BuildVeil();
             if (session?.LocalGameView != null) OnView(session.LocalGameView);
+        }
+        void BuildVeil()
+        {
+            veil = new GameObject("Voile de nuit", typeof(RectTransform), typeof(Canvas), typeof(Image));
+            veil.transform.SetParent(transform, false);
+            var canvas = veil.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 100;
+            var rect = veil.GetComponent<RectTransform>(); rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one; rect.offsetMin = Vector2.zero; rect.offsetMax = Vector2.zero;
+            veilImage = veil.GetComponent<Image>(); veilImage.raycastTarget = false;
+            veilImage.color = new Color(.025f, .035f, .06f, 0);
         }
         void BuildBar()
         {
@@ -53,19 +67,38 @@ namespace Werewolf.Multiplayer
         void Restyle()
         { if (status != null) status.fontSize = Mathf.RoundToInt(16 * (preferences?.TextScale ?? 1f)); }
         void OnView(GameView view)
-        { current = view; receivedAt = Time.realtimeSinceStartupAsDouble; lastText = null; bar?.SetActive(view != null); }
+        {
+            current = view; receivedAt = Time.realtimeSinceStartupAsDouble; lastText = null;
+            bar?.SetActive(view != null);
+            if (view == null && veilImage != null)
+            { var color = veilImage.color; color.a = 0; veilImage.color = color; }
+        }
         void Update()
         {
             if (current == null || status == null) return;
-            var remaining = Math.Max(0, current.Deadline - current.ServerNow -
+            if (veilImage != null)
+            {
+                var night = current.Phase == GamePhase.FirstNight || current.Phase == GamePhase.NightAnnouncement ||
+                    current.Phase == GamePhase.RoleTransition || current.Phase == GamePhase.Wolves;
+                var target = night ? .76f : 0;
+                var duration = preferences != null && preferences.ReduceMotion ? .08f : .16f;
+                var color = veilImage.color;
+                color.a = Mathf.MoveTowards(color.a, target, Time.unscaledDeltaTime * .76f / duration);
+                veilImage.color = color;
+            }
+            var indefinite = current.Deadline == double.MaxValue;
+            var remaining = indefinite ? 0 : Math.Max(0, current.Deadline - current.ServerNow -
                 (Time.realtimeSinceStartupAsDouble - receivedAt));
             var seconds = Math.Max(0, (int)Math.Ceiling(remaining));
             var phase = current.Phase == GamePhase.FirstNight ? "Première nuit" :
+                current.Phase == GamePhase.NightAnnouncement ? "La nuit tombe" :
+                current.Phase == GamePhase.RoleTransition ? "Les loups vont se réveiller" :
                 current.Phase == GamePhase.Wolves ? "Les loups se réveillent" :
-                current.Phase == GamePhase.Dawn ? "Aube" : current.Phase == GamePhase.Day ? "Jour" : "Résultat";
-            var personal = current.CanSeeGaze ? "Éveillé" : "Vous dormez";
-            var label = phase + "  ·  Temps restant : " + (seconds / 60).ToString("00") + ":" +
-                (seconds % 60).ToString("00") + "  ·  " + personal;
+                current.Phase == GamePhase.Dawn ? "Aube" : current.Phase == GamePhase.PreDay ? "L’aube se lève" :
+                current.Phase == GamePhase.Day ? "Jour" : "Résultat";
+            var personal = current.IsAsleep ? "Vous dormez" : "Éveillé";
+            var label = phase + "  ·  Temps restant : " + (indefinite ? "--:--" :
+                (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00")) + "  ·  " + personal;
             if (label == lastText) return;
             status.text = label; lastText = label;
         }
