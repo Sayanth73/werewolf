@@ -7,11 +7,173 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using System.Reflection;
 using System.Threading.Tasks;
+using System.Linq;
 
 namespace Werewolf.Multiplayer.Tests
 {
     public sealed class VoiceNetworkTests
     {
+        static System.Collections.IList VoiceQueue(LobbySession session, string name) =>
+            (System.Collections.IList)typeof(LobbySession).GetField(name,
+                BindingFlags.NonPublic | BindingFlags.Instance).GetValue(session);
+
+        static void AddQueuedVoice(System.Collections.IList queue, Guid author, long epoch, uint sequence)
+        {
+            var type = queue.GetType().GetGenericArguments()[0];
+            var args = type.GetGenericArguments().Length == 5
+                ? new object[] { author, epoch, sequence, new byte[VoiceWire.BlockBytes],
+                    System.Diagnostics.Stopwatch.GetTimestamp() }
+                : new object[] { author, epoch, sequence, new byte[VoiceWire.BlockBytes] };
+            queue.Add(Activator.CreateInstance(type, args));
+        }
+
+        [UnityTest]
+        public IEnumerator NewAccessEpochAcceptsFirstSequenceAndStillRejectsDuplicate()
+        {
+            var host = new LobbySession(); var sender = new LobbySession();
+            var receiver = new LobbySession(); var newcomer = new LobbySession();
+            var opening = host.HostAsync(new HostOptions { Nickname = "Host", BindPort = 0,
+                AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
+            while (!opening.IsCompleted) yield return null;
+            if (opening.IsFaulted) throw opening.Exception;
+            try
+            {
+                foreach (var guest in new[] { sender, receiver })
+                {
+                    var joining = guest.JoinAsync(host.HostInvitation, guest == sender ? "Sender" : "Receiver", CancellationToken.None);
+                    var until = DateTime.UtcNow.AddSeconds(10);
+                    while (!joining.IsCompleted && DateTime.UtcNow < until)
+                    { host.Pump(); sender.Pump(); receiver.Pump(); yield return null; }
+                    Assert.That(guest.State, Is.EqualTo(LobbyState.Joined));
+                }
+                var frames = new System.Collections.Generic.List<(long epoch, uint sequence)>();
+                receiver.VoiceReceived += (_, epoch, sequence, __) => frames.Add((epoch, sequence));
+                var deadline = DateTime.UtcNow.AddSeconds(5);
+                while ((sender.VoiceEpoch != host.VoiceEpoch || receiver.VoiceEpoch != host.VoiceEpoch) && DateTime.UtcNow < deadline)
+                { host.Pump(); sender.Pump(); receiver.Pump(); yield return null; }
+                var oldEpoch = host.VoiceEpoch;
+                for (int i = 0; i < 4; i++)
+                {
+                    Assert.That(sender.TrySendVoice(new byte[VoiceWire.BlockBytes]), Is.True);
+                    host.Pump(); sender.Pump(); receiver.Pump();
+                    yield return new WaitForSecondsRealtime(0.02f);
+                }
+                deadline = DateTime.UtcNow.AddSeconds(3);
+                while (!frames.Any(f => f.epoch == oldEpoch && f.sequence == 4) && DateTime.UtcNow < deadline)
+                { host.Pump(); sender.Pump(); receiver.Pump(); yield return null; }
+                Assert.That(frames.Any(f => f.epoch == oldEpoch && f.sequence == 4), Is.True);
+                var joiningNew = newcomer.JoinAsync(host.HostInvitation, "Newcomer", CancellationToken.None);
+                deadline = DateTime.UtcNow.AddSeconds(10);
+                while ((!joiningNew.IsCompleted || sender.VoiceEpoch != host.VoiceEpoch ||
+                    receiver.VoiceEpoch != host.VoiceEpoch || host.VoiceEpoch == oldEpoch) && DateTime.UtcNow < deadline)
+                { host.Pump(); sender.Pump(); receiver.Pump(); newcomer.Pump(); yield return null; }
+                Assert.That(newcomer.State, Is.EqualTo(LobbyState.Joined));
+                Assert.That(sender.VoiceEpoch, Is.EqualTo(receiver.VoiceEpoch));
+                var newEpoch = sender.VoiceEpoch;
+                Assert.That(newEpoch, Is.GreaterThan(oldEpoch));
+                Assert.That(sender.TrySendVoice(new byte[VoiceWire.BlockBytes]), Is.True);
+                deadline = DateTime.UtcNow.AddSeconds(3);
+                while (!frames.Any(f => f.epoch == newEpoch && f.sequence == 1) && DateTime.UtcNow < deadline)
+                { host.Pump(); sender.Pump(); receiver.Pump(); newcomer.Pump(); yield return null; }
+                Assert.That(frames.Any(f => f.epoch == newEpoch && f.sequence == 1), Is.True,
+                    "The first valid frame after access renewal must not inherit the old replay counter");
+                var peer = (TlsPeer)typeof(LobbySession).GetField("upstream", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(sender);
+                var duplicate = peer.SendAsync(FrameType.VoiceIntent,
+                    VoiceWire.WriteIntent(newEpoch, 1, new byte[VoiceWire.BlockBytes]), CancellationToken.None);
+                var count = frames.Count;
+                yield return new WaitForSecondsRealtime(0.1f);
+                host.Pump(); receiver.Pump(); newcomer.Pump();
+                Assert.That(duplicate.IsFaulted, Is.False);
+                Assert.That(frames.Count, Is.EqualTo(count), "A duplicate within one epoch is still rejected");
+            }
+            finally { newcomer.Dispose(); receiver.Dispose(); sender.Dispose(); host.Dispose(); }
+        }
+
+        [UnityTest]
+        public IEnumerator PumpSharesTwentyFourVoiceSlotsAndRotatesAuthors()
+        {
+            var host = new LobbySession();
+            var opening = host.HostAsync(new HostOptions { Nickname = "Host", BindPort = 0,
+                AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
+            while (!opening.IsCompleted) yield return null;
+            if (opening.IsFaulted) throw opening.Exception;
+            try
+            {
+                var incoming = VoiceQueue(host, "voiceIncoming");
+                var intents = VoiceQueue(host, "voiceIntents");
+                var audible = (System.Collections.Generic.HashSet<Guid>)typeof(LobbySession).GetField("localVoiceAudible",
+                    BindingFlags.NonPublic | BindingFlags.Instance).GetValue(host);
+                var authors = Enumerable.Range(0, 12).Select(_ => Guid.NewGuid()).ToArray();
+                foreach (var author in authors)
+                {
+                    audible.Add(author);
+                    for (uint sequence = 1; sequence <= 4; sequence++)
+                        AddQueuedVoice(incoming, author, host.VoiceEpoch, sequence);
+                }
+                var observed = new System.Collections.Generic.List<Guid>();
+                host.VoiceReceived += (author, _, __, ___) => observed.Add(author);
+                host.Pump();
+                Assert.That(observed.Count, Is.GreaterThanOrEqualTo(4));
+                Assert.That(observed.Take(4).Distinct().Count(), Is.EqualTo(4),
+                    "Grouped frames must rotate authors instead of draining one author first");
+                incoming.Clear(); observed.Clear();
+                for (int i = 0; i < 24; i++) AddQueuedVoice(intents, host.LocalPlayerId, host.VoiceEpoch, (uint)(i + 1));
+                foreach (var author in authors.Take(6))
+                    for (uint sequence = 1; sequence <= 4; sequence++)
+                        AddQueuedVoice(incoming, author, host.VoiceEpoch, sequence);
+                var initial = intents.Count + incoming.Count;
+                host.Pump();
+                Assert.That(initial - intents.Count - incoming.Count, Is.LessThanOrEqualTo(24),
+                    "Intent routing and local delivery share one per-Pump audio budget");
+            }
+            finally { host.Dispose(); }
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator AudioWaitingBeyondTwoHundredMillisecondsNeverReachesListener()
+        {
+            var host = new LobbySession(); var sender = new LobbySession(); var receiver = new LobbySession();
+            var opening = host.HostAsync(new HostOptions { Nickname = "Host", BindPort = 0,
+                AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
+            while (!opening.IsCompleted) yield return null;
+            if (opening.IsFaulted) throw opening.Exception;
+            try
+            {
+                foreach (var guest in new[] { sender, receiver })
+                {
+                    var joining = guest.JoinAsync(host.HostInvitation, guest == sender ? "Sender" : "Receiver", CancellationToken.None);
+                    var until = DateTime.UtcNow.AddSeconds(10);
+                    while (!joining.IsCompleted && DateTime.UtcNow < until)
+                    { host.Pump(); sender.Pump(); receiver.Pump(); yield return null; }
+                    Assert.That(guest.State, Is.EqualTo(LobbyState.Joined));
+                }
+                var untilAccess = DateTime.UtcNow.AddSeconds(5);
+                while ((sender.VoiceEpoch != host.VoiceEpoch || receiver.VoiceEpoch != host.VoiceEpoch) &&
+                    DateTime.UtcNow < untilAccess)
+                { host.Pump(); sender.Pump(); receiver.Pump(); yield return null; }
+                var heard = 0;
+                receiver.VoiceReceived += (_, __, ___, ____) => heard++;
+                Assert.That(sender.TrySendVoice(new byte[VoiceWire.BlockBytes]), Is.True);
+                var intents = VoiceQueue(host, "voiceIntents");
+                var untilQueued = DateTime.UtcNow.AddSeconds(3);
+                while (intents.Count == 0 && DateTime.UtcNow < untilQueued) yield return null;
+                Assert.That(intents.Count, Is.GreaterThan(0));
+                yield return new WaitForSecondsRealtime(0.26f);
+                host.Pump(); receiver.Pump();
+                Assert.That(heard, Is.Zero, "The authority must discard stale network intentions before forwarding");
+                Assert.That(intents.Count, Is.Zero);
+                Assert.That(host.TrySendVoice(new byte[VoiceWire.BlockBytes]), Is.True);
+                var incoming = VoiceQueue(receiver, "voiceIncoming");
+                untilQueued = DateTime.UtcNow.AddSeconds(3);
+                while (incoming.Count == 0 && DateTime.UtcNow < untilQueued) yield return null;
+                Assert.That(incoming.Count, Is.GreaterThan(0));
+                yield return new WaitForSecondsRealtime(0.26f);
+                receiver.Pump();
+                Assert.That(heard, Is.Zero, "The recipient must discard stale buffered audio before playback");
+            }
+            finally { receiver.Dispose(); sender.Dispose(); host.Dispose(); }
+        }
         [UnityTest]
         public IEnumerator StartingGameRevokesLobbyVoiceUntilPhaseMatrixExists()
         {
