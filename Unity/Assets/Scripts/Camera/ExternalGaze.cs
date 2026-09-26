@@ -11,6 +11,7 @@ namespace Werewolf.Phase01
         float currentYaw, currentPitch;
         float remoteYaw, remotePitch;
         bool remote;
+        double lastRealtime;
         public float AppliedYaw => currentYaw;
         public float AppliedPitch => currentPitch;
         public void Configure(SeatedView seatedView) { remote = false; view = seatedView; FindBones(); }
@@ -45,8 +46,14 @@ namespace Werewolf.Phase01
             var fade = Mathf.Clamp01((180f - Mathf.Abs(signed)) / 90f);
             var targetYaw = Mathf.Clamp(signed, -75f, 75f) * fade;
             var targetPitch = Mathf.Clamp(remote ? remotePitch : view.Pitch, -30f, 30f) * fade;
-            currentYaw = Mathf.MoveTowards(currentYaw, targetYaw, 240f * Time.deltaTime);
-            currentPitch = Mathf.MoveTowards(currentPitch, targetPitch, 180f * Time.deltaTime);
+            var realtime = Time.realtimeSinceStartupAsDouble;
+            // Occluded desktop Players can render only a few frames while their sockets
+            // keep pumping. Use elapsed wall time so a remote pose still settles.
+            var elapsed = lastRealtime > 0 ? (float)System.Math.Max(0d, System.Math.Min(.25d, realtime - lastRealtime)) : Time.deltaTime;
+            lastRealtime = realtime;
+            var step = Mathf.Max(Time.deltaTime, elapsed);
+            currentYaw = Mathf.MoveTowards(currentYaw, targetYaw, 240f * step);
+            currentPitch = Mathf.MoveTowards(currentPitch, targetPitch, 180f * step);
             if (neck != null) neck.localRotation = neckRest * Quaternion.Euler(currentPitch * .35f, currentYaw * .4f, 0);
             if (head != null) head.localRotation = headRest * Quaternion.Euler(currentPitch * .65f, currentYaw * .6f, 0);
         }

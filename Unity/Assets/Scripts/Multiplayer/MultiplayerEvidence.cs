@@ -5,6 +5,8 @@ using System.Net;
 using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Globalization;
+using Werewolf.Phase01;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -12,6 +14,7 @@ namespace Werewolf.Multiplayer
 {
     public sealed class MultiplayerEvidence : MonoBehaviour
     {
+        static bool installed;
         private LobbySession session;
         [Serializable]
         private sealed class Report
@@ -30,14 +33,33 @@ namespace Werewolf.Multiplayer
             public bool tls;
             public bool reopened;
             public bool hostClosedObserved;
+            public bool staleInvitationRejected;
             public int captureCount;
             public string stage;
+            public string seatMapping;
+            public string seatPositions;
+            public int localSeatIndex;
+            public string localAnchor;
+            public float appliedYaw;
+            public float appliedPitch;
+            public float appliedRightYaw;
+            public float receivedYaw;
+            public int receivedSequence;
+            public int observedFrames;
+            public float observedTimeScale;
+            public bool gazeActive;
+            public int visibleRenderers;
+            public string targetViewport;
+            public string rendererBounds;
+            public int rendererLayer;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Install()
         {
             if (!Environment.GetCommandLineArgs().Contains("--qa-multiplayer")) return;
+            if (installed) return;
+            installed = true;
             var obj = new GameObject("MultiplayerEvidence");
             DontDestroyOnLoad(obj);
             obj.AddComponent<MultiplayerEvidence>();
@@ -61,6 +83,9 @@ namespace Werewolf.Multiplayer
                 else if (mode == "admission-client") await ClientAdmission(invitationPath, report);
                 else if (mode == "menu-host") await HostMenu(invitationPath, report, Arg(args, "--qa-capture-dir"));
                 else if (mode == "menu-client") await ClientMenu(invitationPath, report, Arg(args, "--qa-capture-dir"));
+                else if (mode == "scene-host") await HostScene(invitationPath, report, Arg(args, "--qa-capture-dir"));
+                else if (mode == "scene-client") await ClientScene(invitationPath, report, Arg(args, "--qa-capture-dir"));
+                else if (mode == "capacity-host") await CapacityHost(invitationPath, report);
                 else throw new InvalidOperationException("Unsupported QA mode");
             }
             catch (Exception ex)
@@ -186,6 +211,12 @@ namespace Werewolf.Multiplayer
             report.stage = "host-reopening";
             await WaitUntil(() => menu.ScreenName == "Salon", 15);
             report.reopened = bootstrap.Session.State == LobbyState.Joined;
+            using (var stale = new LobbySession())
+            {
+                await stale.JoinAsync(File.ReadAllText(path), "Ancien invité", CancellationToken.None);
+                report.staleInvitationRejected = stale.State != LobbyState.Joined;
+                if (!report.staleInvitationRejected) throw new InvalidOperationException("Old invitation still admitted");
+            }
             menu.SetEvidenceRedaction(true);
             await Capture(captures, "host-reouvert.png", report);
             await bootstrap.Session.LeaveAsync();
@@ -241,6 +272,171 @@ namespace Werewolf.Multiplayer
             report.hostPlayerId = snapshot.HostPlayerId.ToString("N");
             report.orderedPlayerIds = string.Join(",", snapshot.Players.Select(p => p.PlayerId.ToString("N")));
             report.revision = snapshot.Revision;
+        }
+
+        private static void FillScene(MultiplayerBootstrap bootstrap, Report report)
+        {
+            FillFrom(bootstrap.Session, report);
+            var ring = FindFirstObjectByType<SeatRing>();
+            if (ring == null || ring.Count != report.playerCount || ring.LocalSeat == null)
+                throw new InvalidOperationException("Scene roster not projected");
+            report.seatMapping = string.Join(",", ring.Seats.Select(s => s.PlayerId + ":" + s.Id));
+            report.seatPositions = string.Join(",", ring.Seats.Select(s => s.PlayerId + ":" +
+                s.transform.position.x.ToString("F3", CultureInfo.InvariantCulture) + ":" +
+                s.transform.position.z.ToString("F3", CultureInfo.InvariantCulture)));
+            report.localSeatIndex = ring.LocalSeat.Id;
+            report.localAnchor = ring.LocalSeat.PlayerId + ":" + report.localSeatIndex;
+            var view = FindFirstObjectByType<SeatedView>();
+            if (view == null || view.SeatAnchor != ring.LocalSeat.transform)
+                throw new InvalidOperationException("Local eye not on assigned seat");
+        }
+
+        private static Camera CreateQaCamera(Camera normal, Transform avatar)
+        {
+            var go = Instantiate(normal.gameObject);
+            go.name = "QA exterior camera";
+            go.tag = "Untagged";
+            go.transform.SetParent(null, true);
+            var audio = go.GetComponent<AudioListener>();
+            if (audio != null) audio.enabled = false;
+            var camera = go.GetComponent<Camera>();
+            camera.fieldOfView = 45f;
+            camera.cullingMask = normal.cullingMask;
+            var focus = avatar.position + Vector3.up * 1.35f;
+            camera.transform.position = avatar.position + avatar.forward * 2.2f + Vector3.up * 1.65f;
+            camera.transform.LookAt(focus);
+            camera.depth = normal.depth + 1;
+            normal.enabled = false;
+            return camera;
+        }
+
+        private async Task HostScene(string path, Report report, string captures)
+        {
+            var bootstrap = FindFirstObjectByType<MultiplayerBootstrap>();
+            if (bootstrap == null) throw new InvalidOperationException("Bootstrap missing");
+            bootstrap.Menu.Stop();
+            await bootstrap.Session.HostAsync(new HostOptions { Nickname = "Hôte", BindPort = 0,
+                AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
+            if (bootstrap.Session.State != LobbyState.Joined) throw new InvalidOperationException("Host failed");
+            report.backend = bootstrap.Session.CertificateBackend;
+            File.WriteAllText(path, bootstrap.Session.HostInvitation);
+            report.stage = "scene-await-guest";
+            await WaitUntil(() => bootstrap.Session.PublicSnapshot?.Players.Count == 2, 20);
+            await WaitUntil(() => FindFirstObjectByType<SeatRing>()?.Count == 2, 5);
+            FillScene(bootstrap, report);
+            var ring = FindFirstObjectByType<SeatRing>();
+            var view = FindFirstObjectByType<SeatedView>();
+            view.SetOrientation(-60f, 15f);
+            report.stage = "scene-left";
+            await WaitUntil(() => File.Exists(path + ".left-captured"), 30);
+            view.SetOrientation(60f, 15f);
+            report.stage = "scene-right";
+            await WaitUntil(() => File.Exists(path + ".right-captured"), 30);
+            report.stage = "scene-guest-leave";
+            await WaitUntil(() => bootstrap.Session.PublicSnapshot?.Players.Count == 1, 10);
+            if (ring.Count != 1) await WaitUntil(() => ring.Count == 1, 5);
+            report.stage = "scene-guest-rejoin";
+            await WaitUntil(() => File.Exists(path + ".rejoined") && bootstrap.Session.PublicSnapshot?.Players.Count == 2, 12);
+            await WaitUntil(() => ring.Count == 2, 5);
+            report.reopened = true;
+            report.stage = "scene-host-close";
+            await bootstrap.Session.LeaveAsync();
+        }
+
+        private async Task ClientScene(string path, Report report, string captures)
+        {
+            var bootstrap = FindFirstObjectByType<MultiplayerBootstrap>();
+            if (bootstrap == null) throw new InvalidOperationException("Bootstrap missing");
+            bootstrap.Menu.Stop();
+            var invitation = File.ReadAllText(path);
+            await bootstrap.Session.JoinAsync(invitation, "Invité", CancellationToken.None);
+            if (bootstrap.Session.State != LobbyState.Joined) throw new InvalidOperationException("Join failed");
+            report.stage = "scene-projection";
+            await WaitUntil(() => FindFirstObjectByType<SeatRing>()?.Count == 2, 5);
+            FillScene(bootstrap, report);
+            if (report.localSeatIndex == 0) throw new InvalidOperationException("Guest assigned host seat");
+            var ring = FindFirstObjectByType<SeatRing>();
+            var target = ring.Seats.First(s => s.PlayerId != report.localPlayerId);
+            var gaze = target.Avatar.GetComponent<ExternalGaze>();
+            await Capture(captures, "scene-vue-assise.png", report);
+            var localView = FindFirstObjectByType<SeatedView>();
+            var towardHost = Quaternion.Inverse(ring.LocalSeat.transform.rotation) *
+                (target.transform.position - ring.LocalSeat.transform.position).normalized;
+            localView.SetOrientation(Mathf.Atan2(towardHost.x, towardHost.z) * Mathf.Rad2Deg, 0f);
+            await Capture(captures, "scene-vue-hote.png", report);
+            bootstrap.Session.GazeReceived += sample =>
+            {
+                if (sample.PlayerId.ToString("N") == target.PlayerId)
+                { report.receivedYaw = sample.Yaw; report.receivedSequence = sample.Sequence; }
+            };
+            var normalCamera = Camera.main;
+            var qaCamera = CreateQaCamera(normalCamera, target.Avatar.transform);
+            var viewport = qaCamera.WorldToViewportPoint(target.Avatar.transform.position + Vector3.up * 1.35f);
+            report.targetViewport = viewport.x.ToString("F2", CultureInfo.InvariantCulture) + ":" +
+                viewport.y.ToString("F2", CultureInfo.InvariantCulture) + ":" +
+                viewport.z.ToString("F2", CultureInfo.InvariantCulture);
+            report.visibleRenderers = target.Avatar.GetComponentsInChildren<Renderer>()
+                .Count(r => r.enabled && r.gameObject.activeInHierarchy &&
+                    (qaCamera.cullingMask & (1 << r.gameObject.layer)) != 0);
+            var renderer = target.Avatar.GetComponentInChildren<Renderer>();
+            if (renderer != null)
+            {
+                report.rendererLayer = renderer.gameObject.layer;
+                report.rendererBounds = renderer.bounds.center.ToString("F2") + " / " + renderer.bounds.size.ToString("F2");
+            }
+            var firstFrame = Time.frameCount;
+            try
+            {
+                report.stage = "scene-left";
+                await WaitUntil(() => { report.appliedYaw = gaze.AppliedYaw;
+                    report.observedFrames = Time.frameCount - firstFrame;
+                    report.observedTimeScale = Time.timeScale;
+                    report.gazeActive = gaze.isActiveAndEnabled;
+                    return gaze.AppliedYaw < -50f; }, 30);
+                await Task.Delay(250);
+                report.appliedYaw = gaze.AppliedYaw; report.appliedPitch = gaze.AppliedPitch;
+                await Capture(captures, "scene-regard-gauche.png", report);
+                File.WriteAllText(path + ".left-captured", "ok");
+                report.stage = "scene-right";
+                await WaitUntil(() => gaze.AppliedYaw > 50f, 30);
+                await Task.Delay(250);
+                report.appliedRightYaw = gaze.AppliedYaw;
+                await Capture(captures, "scene-regard-droite.png", report);
+                File.WriteAllText(path + ".right-captured", "ok");
+            }
+            finally { normalCamera.enabled = true; Destroy(qaCamera.gameObject); }
+            await bootstrap.Session.LeaveAsync();
+            await bootstrap.Session.JoinAsync(invitation, "Invité", CancellationToken.None);
+            if (bootstrap.Session.State != LobbyState.Joined) throw new InvalidOperationException("Rejoin failed");
+            await WaitUntil(() => FindFirstObjectByType<SeatRing>()?.LocalSeat?.PlayerId ==
+                bootstrap.Session.LocalPlayerId.ToString("N"), 5);
+            report.reopened = true;
+            File.WriteAllText(path + ".rejoined", "ok");
+            await WaitUntil(() => bootstrap.Session.Error == LobbyError.HostClosed, 20);
+            report.hostClosedObserved = true;
+            report.state = "Joined";
+        }
+
+        private async Task CapacityHost(string path, Report report)
+        {
+            session = new LobbySession();
+            try
+            {
+                await session.HostAsync(new HostOptions { Nickname = "Hôte", BindPort = 0,
+                    AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
+                if (session.State != LobbyState.Joined) throw new InvalidOperationException("Capacity host failed");
+                report.backend = session.CertificateBackend;
+                File.WriteAllText(path, session.HostInvitation);
+                await WaitUntil(() => session.PublicSnapshot?.Players.Count == 6, 20);
+                report.stage = "six-admitted";
+                File.WriteAllText(path + ".six", "ok");
+                await WaitUntil(() => session.PublicSnapshot?.Players.Count == 12, 20);
+                report.stage = "twelve-admitted";
+                FillSessionReport(report);
+                File.WriteAllText(path + ".twelve", "ok");
+                await WaitUntil(() => File.Exists(path + ".capacity-done"), 15);
+            }
+            finally { await session.LeaveAsync(); session.Dispose(); session = null; }
         }
 
         private static async Task WaitUntil(Func<bool> condition, int seconds)

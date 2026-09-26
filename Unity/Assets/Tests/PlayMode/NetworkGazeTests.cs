@@ -1,5 +1,7 @@
 using System;
 using System.Collections;
+using System.IO;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
@@ -105,6 +107,69 @@ namespace Werewolf.Multiplayer.Tests
                 { host.Pump(); guest.Pump(); yield return null; }
                 Assert.AreEqual(host.LocalPlayerId, projectedId);
                 UnityEngine.Object.Destroy(presenter.gameObject);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ClientCannotForgeAnotherPlayersGazeView()
+        {
+            var task = ExerciseMalformedClientGaze(true);
+            var deadline = Time.realtimeSinceStartup + 15f;
+            while (!task.IsCompleted && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.IsTrue(task.IsCompleted);
+            if (task.IsFaulted) throw task.Exception;
+            Assert.IsTrue(task.Result);
+        }
+
+        [UnityTest]
+        public IEnumerator StaleIntentSequenceCannotReplaceAcceptedGaze()
+        {
+            var task = ExerciseMalformedClientGaze(false);
+            var deadline = Time.realtimeSinceStartup + 15f;
+            while (!task.IsCompleted && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.IsTrue(task.IsCompleted);
+            if (task.IsFaulted) throw task.Exception;
+            Assert.IsTrue(task.Result);
+        }
+
+        private static async Task<bool> ExerciseMalformedClientGaze(bool spoof)
+        {
+            using (var host = new LobbySession())
+            {
+                await host.HostAsync(new HostOptions { Nickname = "Hôte", BindPort = 0,
+                    AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
+                LobbyInvitation.TryParse(host.HostInvitation, out var code);
+                using (var peer = await TlsTransport.ConnectAsync(code.Endpoint, code.Port,
+                    code.Fingerprint, CancellationToken.None))
+                {
+                    byte[] hello;
+                    using (var memory = new MemoryStream()) using (var writer = new BinaryWriter(memory))
+                    {
+                        writer.Write((byte)LobbyProtocol.Version); writer.Write(code.LobbyId.ToByteArray());
+                        writer.Write(code.Secret); writer.Write((byte)5); writer.Write(Encoding.UTF8.GetBytes("Guest"));
+                        hello = memory.ToArray();
+                    }
+                    await peer.SendAsync(FrameType.Hello, hello, CancellationToken.None);
+                    var welcome = peer.ReceiveAsync(CancellationToken.None);
+                    for (var i = 0; !welcome.IsCompleted && i < 400; i++) { host.Pump(); await Task.Delay(5); }
+                    if (!welcome.IsCompleted || (await welcome).Type != FrameType.Welcome) return false;
+                    var deliveries = 0; var lastYaw = 0f;
+                    host.GazeReceived += sample => { deliveries++; lastYaw = sample.Yaw; };
+                    if (spoof)
+                    {
+                        await peer.SendAsync(FrameType.GazeView,
+                            LobbyProtocol.GazeView(host.LocalPlayerId, 1, 60f, 0f), CancellationToken.None);
+                        for (var i = 0; host.PublicSnapshot.Players.Count != 1 && i < 400; i++)
+                        { host.Pump(); await Task.Delay(5); }
+                        return host.PublicSnapshot.Players.Count == 1 && deliveries == 0;
+                    }
+                    await peer.SendAsync(FrameType.GazeIntent, LobbyProtocol.GazeIntent(1, -60f, 0f), CancellationToken.None);
+                    for (var i = 0; deliveries == 0 && i < 400; i++) { host.Pump(); await Task.Delay(5); }
+                    if (deliveries != 1 || lastYaw != -60f) return false;
+                    await peer.SendAsync(FrameType.GazeIntent, LobbyProtocol.GazeIntent(1, 60f, 0f), CancellationToken.None);
+                    for (var i = 0; i < 50; i++) { host.Pump(); await Task.Delay(5); }
+                    return host.PublicSnapshot.Players.Count == 2 && deliveries == 1 && lastYaw == -60f;
+                }
             }
         }
     }
