@@ -6,7 +6,7 @@ using System.Text;
 
 namespace Werewolf.Game
 {
-    [Flags] public enum ChatChannel : byte { None = 0, Common = 1, Dead = 2, Wolves = 4 }
+    [Flags] public enum ChatChannel : byte { None = 0, Common = 1, Dead = 2, Wolves = 4, Murmurs = 8 }
     public enum ChatStatus : byte { Accepted = 1, Refused = 2, TooLong = 3, RateLimited = 4 }
 
     public sealed class ChatCommand
@@ -56,6 +56,8 @@ namespace Werewolf.Game
                 if (!self.Alive) { read |= ChatChannel.Dead; write |= ChatChannel.Dead; }
                 if (self.Alive && self.Role == GameRole.Wolf && state.Phase == GamePhase.Wolves)
                 { read |= ChatChannel.Wolves; write |= ChatChannel.Wolves; }
+                if (self.Alive && self.Role == GameRole.LittleGirl && state.Phase == GamePhase.Wolves)
+                    read |= ChatChannel.Murmurs;
             }
             return new ChatPermissions(read, write);
         }
@@ -75,6 +77,15 @@ namespace Werewolf.Game
         { MessageId = messageId; AuthorId = authorId; DisplayName = displayName; Channel = channel; Text = text; Order = order; }
     }
 
+    public sealed class MurmurEntry
+    {
+        public int Alias { get; }
+        public string Text { get; }
+        public long Order { get; }
+        public MurmurEntry(int alias, string text, long order)
+        { Alias = alias; Text = text; Order = order; }
+    }
+
     // Host-only bounded state. No instance is serialized; each recipient receives filtered entries.
     public sealed class GameChat
     {
@@ -92,7 +103,35 @@ namespace Werewolf.Game
           { ChatChannel.Wolves, new Queue<ChatEntry>() } };
         readonly Dictionary<ChatChannel, long> ids = new Dictionary<ChatChannel, long>
         { { ChatChannel.Common, 0 }, { ChatChannel.Dead, 0 }, { ChatChannel.Wolves, 0 } };
+        readonly Queue<MurmurEntry> murmurs = new Queue<MurmurEntry>();
+        readonly Dictionary<Guid, int> wolfAliases = new Dictionary<Guid, int>();
+        readonly IGameRandom aliasRandom;
+        Guid aliasGameId;
         long order;
+        public GameChat(IGameRandom random = null)
+        {
+            aliasRandom = random;
+        }
+        void EnsureAliases(GameState state)
+        {
+            if (aliasGameId == state.GameId) return;
+            aliasGameId = state.GameId; wolfAliases.Clear(); murmurs.Clear();
+            var wolves = state.Participants.Where(p => p.Role == GameRole.Wolf)
+                .Select(p => p.Id).OrderBy(id => id).ToArray();
+            if (wolves.Length > 11) throw new InvalidOperationException("Wolf alias capacity exceeded");
+            var aliases = Enumerable.Range(1, 11).ToArray();
+            if (aliasRandom == null)
+            {
+                using (var crypto = new CryptoGameRandom()) ShuffleAliases(aliases, crypto);
+            }
+            else ShuffleAliases(aliases, aliasRandom);
+            for (var i = 0; i < wolves.Length; i++) wolfAliases[wolves[i]] = aliases[i];
+        }
+        static void ShuffleAliases(int[] aliases, IGameRandom random)
+        {
+            for (var i = aliases.Length - 1; i > 0; i--)
+            { var j = random.NextExclusive(i + 1); var tmp = aliases[i]; aliases[i] = aliases[j]; aliases[j] = tmp; }
+        }
         public static int CountElements(string text)
         { try { return text == null ? 0 : new StringInfo(text.Normalize(NormalizationForm.FormC)).LengthInTextElements; }
           catch (ArgumentException) { return 0; } }
@@ -153,6 +192,16 @@ namespace Werewolf.Game
                         queue.Enqueue(new ChatEntry(++ids[command.Channel], actor, displayName,
                             command.Channel, clean, ++order));
                         while (queue.Count > 100) queue.Dequeue();
+                        if (command.Channel == ChatChannel.Wolves && state != null &&
+                            state.Participants.Any(p => p.Role == GameRole.LittleGirl && p.Alive && p.Connected))
+                        {
+                            EnsureAliases(state);
+                            if (wolfAliases.TryGetValue(actor, out var alias))
+                            {
+                                murmurs.Enqueue(new MurmurEntry(alias, clean, 0));
+                                while (murmurs.Count > 100) murmurs.Dequeue();
+                            }
+                        }
                         status = ChatStatus.Accepted;
                     }
                 }
@@ -175,9 +224,17 @@ namespace Werewolf.Game
         public IReadOnlyList<ChatEntry> GetChannel(ChatChannel channel, ChatPermissions permission)
         { return ValidChannel(channel) && permission.CanRead(channel) ? Array.AsReadOnly(entries[channel].ToArray()) :
             Array.AsReadOnly(Array.Empty<ChatEntry>()); }
+        public IReadOnlyList<MurmurEntry> GetMurmurs(GameState state, Guid recipient, bool connected)
+        {
+            if (state == null || !ChatPermissions.For(state, recipient, connected).CanRead(ChatChannel.Murmurs) ||
+                state.GameId != aliasGameId) return Array.AsReadOnly(Array.Empty<MurmurEntry>());
+            return Array.AsReadOnly(murmurs.Select((entry, index) =>
+                new MurmurEntry(entry.Alias, entry.Text, index + 1)).ToArray());
+        }
+        public void RevokeMurmurs() => murmurs.Clear();
         public void Reset()
         {
-            actors.Clear();
+            actors.Clear(); murmurs.Clear(); wolfAliases.Clear(); aliasGameId = Guid.Empty;
             order = 0;
             foreach (var channel in entries.Keys.ToArray()) { entries[channel].Clear(); ids[channel] = 0; }
         }

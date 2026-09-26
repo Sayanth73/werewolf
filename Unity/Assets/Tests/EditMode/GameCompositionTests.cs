@@ -35,7 +35,7 @@ namespace Werewolf.Game.Tests
             Assert.That(five.Seers, Is.EqualTo(1));
             Assert.That(five.Witches, Is.EqualTo(1));
             Assert.That(five.LittleGirls, Is.EqualTo(1));
-            Assert.That(five.Issue(count, GameRules.SupportedRoles), Does.Contain("pas encore jouables"));
+            Assert.That(five.Issue(count, GameRules.SupportedRoles), Is.Empty);
         }
 
         [Test]
@@ -72,16 +72,20 @@ namespace Werewolf.Game.Tests
         }
 
         [Test]
-        public void AuthorityRejectsUnsupportedRoleAndNonHost()
+        public void AuthorityAdmitsFiveRolesForHostButRejectsNonHost()
         {
             var roster = Roster(6); var session = Guid.NewGuid();
             var rules = new GameRules(session, roster[0].PlayerId, new Clock(), new CountingRandom());
             var command = new GameCommand(session, Guid.Empty, 0, Guid.NewGuid(), 1, GameCommandKind.Start);
             Assert.That(rules.TryStart(roster[1].PlayerId, roster, Custom(5, 1), command).Status,
                 Is.EqualTo(GameCommandStatus.Rejected));
-            Assert.That(rules.TryStart(roster[0].PlayerId, roster, Custom(3, 1, 1, 0, 1), command).Status,
-                Is.EqualTo(GameCommandStatus.Rejected));
             Assert.That(rules.State, Is.Null);
+            Assert.That(rules.TryStart(roster[0].PlayerId, roster, GameComposition.Preset(6,
+                CompositionMode.FiveRoles), command).Status, Is.EqualTo(GameCommandStatus.Accepted));
+            Assert.That(roster.Select(p => rules.Project(p.PlayerId).Role).Distinct().Count(), Is.EqualTo(5));
+            Assert.That(GameComposition.Preset(6, CompositionMode.FiveRoles).Issue(6,
+                Array.AsReadOnly(new[] { GameRole.Villager, GameRole.Wolf, GameRole.Seer, GameRole.Witch })),
+                Does.Contain("pas encore jouables"));
         }
     }
 }
