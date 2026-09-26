@@ -21,3 +21,7 @@ Le paragraphe de précision ajouté au plan 03-03 couvre la transition, les rég
 ## Alignement fonctionnel de 04-UI-SPEC — PASS
 
 Les lignes Voyante, Chronologie et Sorcière de `04-UI-SPEC.md` reflètent `04-CONTEXT.md` et la matrice : durées maximales, fermeture immédiate sur action validée/passer, résultat Voyante personnel étiqueté « Dernière consultation — Nuit {n} », remplacé par la prochaine consultation et purgé au retour salon, sans faire passer un ancien résultat pour celui d'une nuit expirée. La Sorcière garde son tour et la connaissance de la victime malgré l'épuisement des potions ; refus et annulation ne consomment rien. Aucune contradiction fonctionnelle relevée. Vérification documentaire uniquement, sans audit visuel ni code.
+
+## Reprise après succession — PASS
+
+La précision de `03-CONTEXT.md` D-04, `03-04-PLAN.md`, `04-CONTEXT.md` D-02 et `04-PERMISSION-MATRIX.md` est cohérente : l'ancien tour non expiré garde son échéance absolue et ses ressources ; s'il expire pendant la succession, il se résout une fois à la reprise, sans nouvelle action. Une phase encore non ouverte démarre à cette reprise avec sa durée entière, dont les 3 s finaux avant l'aube ou le prochain pouvoir de 15/30 s. Les documents identifient ce choix comme convention d'agent et le distinguent du rattrapage ordinaire d'un `Tick` retardé. Le test prévu pour Wolves expiré pendant succession → transition complète de 3 s → aube rend ce contrat vérifiable. Aucune contradiction relevée ; implémentation non jugée ici.
