@@ -10,7 +10,8 @@ namespace Werewolf.Game
     public enum GameRole : byte { Villager = 1, Wolf = 2, Seer = 3, Witch = 4, LittleGirl = 5 }
     public enum GameCamp : byte { Village = 1, Wolves = 2 }
     public enum GameCommandKind : byte { Start = 1, ToggleVote = 2, ChooseTarget = 3, ChooseTieTarget = 4,
-        ChooseSuccessor = 5, ReturnToLobby = 6, ConsultRole = 7 }
+        ChooseSuccessor = 5, ReturnToLobby = 6, ConsultRole = 7,
+        HealWolfVictim = 8, PoisonTarget = 9, PassWitch = 10 }
     public enum GameOutcome : byte { None = 0, Village = 1, Wolves = 2, Draw = 3 }
     public enum ScenePeriod : byte { Day = 1, Night = 2 }
     internal enum ContinuationKind : byte { ClosedTurn = 1, InterruptedTurn = 2 }
@@ -53,6 +54,18 @@ namespace Werewolf.Game
         public SeerResultView(Guid targetId, GameRole role, int nightNumber)
         { TargetId = targetId; Role = role; NightNumber = nightNumber; }
     }
+    public sealed class WitchView
+    {
+        public bool LifeAvailable { get; }
+        public bool DeathAvailable { get; }
+        public bool CanAct { get; }
+        public Guid? WolfVictimId { get; }
+        public int NightNumber { get; }
+        public WitchView(bool lifeAvailable, bool deathAvailable, bool canAct,
+            Guid? wolfVictimId, int nightNumber)
+        { LifeAvailable = lifeAvailable; DeathAvailable = deathAvailable; CanAct = canAct;
+          WolfVictimId = wolfVictimId; NightNumber = nightNumber; }
+    }
 
     // Authority state never crosses GameWire or reaches Unity presentation code.
     public sealed class GameState
@@ -75,6 +88,9 @@ namespace Werewolf.Game
         internal Guid? SeerResultOwner { get; set; }
         internal SeerResultView SeerLastResult { get; set; }
         internal int SeerUsedNight { get; set; }
+        internal bool WitchLifeUsed { get; set; }
+        internal bool WitchDeathUsed { get; set; }
+        internal int WitchUsedNight { get; set; }
         internal int NightRoleIndex { get; set; }
         internal GamePhase PendingRole { get; set; }
         public GameCamp? Winner { get; internal set; }
@@ -144,6 +160,7 @@ namespace Werewolf.Game
         public bool CanObserveVote { get; }
         public bool CanConsult { get; }
         public SeerResultView SeerLastResult { get; }
+        public WitchView Witch { get; }
         public GamePhase? UpcomingRole { get; }
         public Guid? OwnVote { get; }
         public Guid? WolfResult { get; }
@@ -166,13 +183,13 @@ namespace Werewolf.Game
             ScenePeriod scenePeriod = ScenePeriod.Night, GameOutcome outcome = GameOutcome.None,
             IReadOnlyList<Guid> winnerIds = null, IReadOnlyList<Guid> survivorIds = null,
             bool canConsult = false, SeerResultView seerLastResult = null,
-            GamePhase? upcomingRole = null)
+            GamePhase? upcomingRole = null, WitchView witch = null)
         { SessionId = sessionId; GameId = gameId; TurnId = turnId; Revision = revision;
           PermissionEpoch = permissionEpoch; Phase = phase; NightNumber = nightNumber;
           Deadline = deadline; ServerNow = serverNow; SelfId = selfId; Role = role; Camp = camp;
           Seats = seats; WolfPartners = wolfPartners; CanSeeGaze = canSeeGaze; CanSendGaze = canSendGaze;
           IsAsleep = isAsleep; CanVote = canVote; CanObserveVote = canObserveVote;
-          CanConsult = canConsult; SeerLastResult = seerLastResult; UpcomingRole = upcomingRole;
+          CanConsult = canConsult; SeerLastResult = seerLastResult; UpcomingRole = upcomingRole; Witch = witch;
           OwnVote = ownVote; WolfResult = wolfResult; CaptainId = captainId;
           EligibleTargets = eligibleTargets ?? Array.AsReadOnly(Array.Empty<Guid>());
           Ballots = ballots ?? Array.AsReadOnly(Array.Empty<GameBallot>());

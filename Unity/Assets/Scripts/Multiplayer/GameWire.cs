@@ -88,7 +88,8 @@ namespace Werewolf.Multiplayer
         { Id(writer, seat.PlayerId); writer.Write((byte)seat.SeatIndex);
           writer.Write(seat.Alive); writer.Write(seat.Connected);
           writer.Write((byte)(seat.RevealedRole.HasValue ? seat.RevealedRole.Value : 0));
-          writer.Write((byte)(seat.DeathReason == "Disconnected" ? 3 : seat.DeathReason == "Village" ? 2 :
+          writer.Write((byte)(seat.DeathReason == "Witch" ? 4 :
+              seat.DeathReason == "Disconnected" ? 3 : seat.DeathReason == "Village" ? 2 :
               seat.DeathReason == "Wolves" ? 1 : 0)); Name(writer, seat.Name); }
         static GameSeat Seat(BinaryReader reader, bool terminal = false)
         {
@@ -97,12 +98,13 @@ namespace Werewolf.Multiplayer
             var revealed = reader.ReadByte(); var death = reader.ReadByte(); var name = Name(reader);
             if (aliveByte > 1 || connectedByte > 1 || connectedByte == 0 && aliveByte != 0 && !terminal)
                 throw new InvalidDataException("Invalid seat status");
-            if (revealed > 5 || death > 3 || aliveByte == 1 && revealed != 0 && !terminal ||
+            if (revealed > 5 || death > 4 || aliveByte == 1 && revealed != 0 && !terminal ||
                 aliveByte == 1 && death != 0) throw new InvalidDataException("Invalid reveal");
             if (id == Guid.Empty || index >= 12) throw new InvalidDataException("Invalid seat");
             return new GameSeat(id, name, index, aliveByte == 1, connectedByte == 1,
                 revealed == 0 ? (GameRole?)null : (GameRole)revealed,
-                death == 3 ? "Disconnected" : death == 2 ? "Village" : death == 1 ? "Wolves" : null);
+                death == 4 ? "Witch" : death == 3 ? "Disconnected" :
+                death == 2 ? "Village" : death == 1 ? "Wolves" : null);
         }
         public static byte[] WriteView(GameView view)
         {
@@ -114,7 +116,14 @@ namespace Werewolf.Multiplayer
                     !view.Seats.Any(s => s.PlayerId == p.PlayerId && s.SeatIndex == p.SeatIndex)) ||
                 view.EligibleTargets.Count > 12 || view.Ballots.Count > 12 || view.VisiblePlayerIds.Count > 12 ||
                 (!view.CanObserveVote && (view.Ballots.Count != 0 || view.OwnVote.HasValue)) ||
-                (!view.CanObserveVote && !view.CanConsult && view.EligibleTargets.Count != 0) ||
+                (!view.CanObserveVote && !view.CanConsult && view.Witch?.CanAct != true &&
+                    view.EligibleTargets.Count != 0) ||
+                (view.Witch != null && (view.Role != GameRole.Witch ||
+                    view.Witch.NightNumber != view.NightNumber ||
+                    (view.Witch.WolfVictimId.HasValue && !view.Seats.Any(s =>
+                        s.PlayerId == view.Witch.WolfVictimId.Value)) ||
+                    (view.Witch.CanAct && (view.Phase != GamePhase.Witch || view.IsAsleep ||
+                        view.CanVote || view.CanObserveVote || view.CanConsult)))) ||
                 (view.CanConsult && (view.Role != GameRole.Seer || view.Phase != GamePhase.Seer ||
                     view.CanVote || view.CanObserveVote || view.IsAsleep || view.EligibleTargets.Count == 0)) ||
                 (view.SeerLastResult != null && (view.Role != GameRole.Seer ||
@@ -158,6 +167,14 @@ namespace Werewolf.Multiplayer
                 { Id(writer, view.SeerLastResult.TargetId); writer.Write((byte)view.SeerLastResult.Role);
                   writer.Write((byte)view.SeerLastResult.NightNumber); }
                 writer.Write((byte)(view.UpcomingRole.HasValue ? view.UpcomingRole.Value : 0));
+                writer.Write(view.Witch != null);
+                if (view.Witch != null)
+                {
+                    writer.Write(view.Witch.LifeAvailable); writer.Write(view.Witch.DeathAvailable);
+                    writer.Write(view.Witch.CanAct); writer.Write(view.Witch.WolfVictimId.HasValue);
+                    if (view.Witch.WolfVictimId.HasValue) Id(writer, view.Witch.WolfVictimId.Value);
+                    writer.Write((byte)view.Witch.NightNumber);
+                }
                 if (stream.Length > LobbyProtocol.MaxFrame - 6) throw new InvalidDataException("View exceeds frame");
                 return stream.ToArray();
             }
@@ -215,6 +232,24 @@ namespace Werewolf.Multiplayer
                 }
                 var upcomingByte = reader.ReadByte();
                 GamePhase? upcoming = upcomingByte == 0 ? (GamePhase?)null : (GamePhase)upcomingByte;
+                var witchFlag = reader.ReadByte();
+                if (witchFlag > 1) throw new InvalidDataException("Witch flag");
+                WitchView witch = null;
+                if (witchFlag == 1)
+                {
+                    var life = reader.ReadByte(); var death = reader.ReadByte();
+                    var canAct = reader.ReadByte(); var victimFlag = reader.ReadByte();
+                    if (life > 1 || death > 1 || canAct > 1 || victimFlag > 1)
+                        throw new InvalidDataException("Witch permissions");
+                    Guid? victim = victimFlag == 1 ? Id(reader) : (Guid?)null;
+                    var witchNight = reader.ReadByte();
+                    if (role != GameRole.Witch || witchNight != night ||
+                        (victim.HasValue && !seats.Any(s => s.PlayerId == victim.Value)) ||
+                        (canAct == 1 && (phase != GamePhase.Witch || asleep == 1 ||
+                            canVote == 1 || observe == 1 || consultFlag == 1)))
+                        throw new InvalidDataException("Witch view");
+                    witch = new WitchView(life == 1, death == 1, canAct == 1, victim, witchNight);
+                }
                 if (stream.Position != stream.Length || session == Guid.Empty || game == Guid.Empty || self == Guid.Empty ||
                     turn <= 0 || sequence <= 0 || epoch <= 0 || night == 0 ||
                     !Enum.IsDefined(typeof(GamePhase), phase) || !Enum.IsDefined(typeof(GameRole), role) ||
@@ -235,7 +270,7 @@ namespace Werewolf.Multiplayer
                     partners.Select(p => p.PlayerId).Distinct().Count() != partnerCount ||
                     partners.Any(p => p.PlayerId == self || !seats.Any(s => s.PlayerId == p.PlayerId && s.SeatIndex == p.SeatIndex)) ||
                     (observe != 1 && (ballotCount != 0 || own.HasValue)) ||
-                    (observe != 1 && consultFlag != 1 && targetCount != 0) ||
+                    (observe != 1 && consultFlag != 1 && witch?.CanAct != true && targetCount != 0) ||
                     (canVote == 1 && observe != 1) || (asleep == 1 && (see || send || visibleCount != 0)) ||
                     targets.Any(id => !seats.Any(s => s.PlayerId == id && s.Alive && s.Connected)) ||
                     visible.Any(id => !seats.Any(s => s.PlayerId == id && s.Alive && s.Connected)) ||
@@ -255,7 +290,7 @@ namespace Werewolf.Multiplayer
                     asleep == 1, canVote == 1, observe == 1, own, result,
                     Array.AsReadOnly(targets), Array.AsReadOnly(ballots), Array.AsReadOnly(visible), captain,
                     period, outcome, Array.AsReadOnly(winners), Array.AsReadOnly(survivors),
-                    consultFlag == 1, seerResult, upcoming);
+                    consultFlag == 1, seerResult, upcoming, witch);
             }
         }
     }
