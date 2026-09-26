@@ -12,10 +12,11 @@ namespace Werewolf.Game.Tests
             public int Frequency { get; set; } = 48000;
             public int Channels { get; set; } = 2;
             public int Frames { get; set; } = 48000;
+            public int ToneHz { get; set; } = 440;
             public bool GetData(float[] data, int offsetFrames)
             {
                 for (int i = 0; i < data.Length; i++)
-                    data[i] = (float)(.3 * Math.Sin(2 * Math.PI * 440 * (offsetFrames + i / Channels) / Frequency));
+                    data[i] = (float)(.3 * Math.Sin(2 * Math.PI * ToneHz * (offsetFrames + i / Channels) / Frequency));
                 return true;
             }
         }
@@ -86,6 +87,22 @@ namespace Werewolf.Game.Tests
             now = 1.40; input.Position = 8400;
             capture.Tick(sent.Add);
             Assert.That(sent.Count, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void DownsamplingSuppressesHighFrequencyAlias()
+        {
+            var input = new Input(); input.Clip.ToneHz = 12000;
+            var capture = new VoiceCapture(input);
+            var blocks = new List<byte[]>();
+            Assert.That(capture.Start("fake"), Is.True);
+            input.Position = 4800; capture.Tick(blocks.Add);
+            Assert.That(blocks.Count, Is.GreaterThan(0));
+            var pcm = VoiceCodec.DecodeBlock(blocks[0]);
+            double energy = 0;
+            foreach (var sample in pcm) energy += sample * (double)sample;
+            var rms = Math.Sqrt(energy / pcm.Length);
+            Assert.That(rms, Is.LessThan(2000), "12 kHz input must not alias into audible 4 kHz output");
         }
     }
 }

@@ -50,10 +50,12 @@ namespace Werewolf.Multiplayer
         readonly IVoiceInput input;
         readonly Func<double> seconds;
         readonly short[] block = new short[VoiceCodec.SamplesPerBlock];
+        readonly double[] filter = new double[31];
+        readonly double[] history = new double[31];
         IVoiceClip clip;
         string device;
         double startedAt, polledAt, windowRemaining, sum;
-        int lastPosition, blockLength;
+        int lastPosition, blockLength, historyCursor;
         bool starting, failed;
         public VoiceCapture(IVoiceInput input, Func<double> seconds = null)
         {
@@ -84,6 +86,7 @@ namespace Werewolf.Multiplayer
                     clip.Frames <= 0)
                 { Stop(); failed = true; return false; }
                 startedAt = polledAt = seconds();
+                PrepareFilter();
                 lastPosition = 0; windowRemaining = clip.Frequency / 16000.0;
                 sum = 0; blockLength = 0; starting = true;
                 return true;
@@ -124,7 +127,12 @@ namespace Werewolf.Multiplayer
                         double mono = 0;
                         for (var channel = 0; channel < clip.Channels; channel++)
                             mono += samples[frame * clip.Channels + channel];
-                        AddSample(mono / clip.Channels, send);
+                        history[historyCursor] = mono / clip.Channels;
+                        double filtered = 0;
+                        for (var tap = 0; tap < filter.Length; tap++)
+                            filtered += filter[tap] * history[(historyCursor - tap + history.Length) % history.Length];
+                        historyCursor = (historyCursor + 1) % history.Length;
+                        AddSample(filtered, send);
                     }
                     advanced -= frames; offset = (offset + frames) % clip.Frames;
                 }
@@ -154,13 +162,33 @@ namespace Werewolf.Multiplayer
                 blockLength = 0;
             }
         }
+        void PrepareFilter()
+        {
+            Array.Clear(history, 0, history.Length); historyCursor = 0;
+            const double cutoffHz = 6800;
+            var normalized = cutoffHz / clip.Frequency;
+            double total = 0;
+            for (var tap = 0; tap < filter.Length; tap++)
+            {
+                var distance = tap - (filter.Length - 1) / 2.0;
+                var sinc = distance == 0 ? 2 * normalized :
+                    Math.Sin(2 * Math.PI * normalized * distance) / (Math.PI * distance);
+                var hamming = .54 - .46 * Math.Cos(2 * Math.PI * tap / (filter.Length - 1));
+                filter[tap] = sinc * hamming; total += filter[tap];
+            }
+            for (var tap = 0; tap < filter.Length; tap++) filter[tap] /= total;
+        }
         void ResetResampler()
-        { sum = 0; blockLength = 0; windowRemaining = clip.Frequency / 16000.0; }
+        {
+            sum = 0; blockLength = 0; windowRemaining = clip.Frequency / 16000.0;
+            Array.Clear(history, 0, history.Length); historyCursor = 0;
+        }
         public void Stop()
         {
             if (clip != null) try { input.Stop(device); } catch (Exception) { }
             clip = null; Active = false; starting = false;
             failed = false; sum = 0; blockLength = 0; windowRemaining = 0;
+            Array.Clear(history, 0, history.Length); historyCursor = 0;
         }
     }
 }
