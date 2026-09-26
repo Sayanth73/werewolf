@@ -3,20 +3,20 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 02-01-PLAN.md; next 02-02-PLAN.md
-last_updated: "2026-09-26T04:26:16.853Z"
+stopped_at: Completed 02-02-PLAN.md; next 02-03-PLAN.md
+last_updated: "2026-09-26T05:11:42.840Z"
 last_activity: 2026-09-26
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 9
-  completed_plans: 4
-  percent: 44
+  completed_plans: 5
+  percent: 56
 ---
 
 # Project State
 
-**Statut : phases 2 à 5 autorisées en autonomie ; transport et admission du salon prouvés en 02-01, menu 02-02 suivant. Socle phase 1 conservé, suite visuelle différée.**
+**Statut : phases 2 à 5 autorisées en autonomie ; salon TLS et menus Player prouvés en 02-02, liaison des avatars et regards en 02-03. Socle phase 1 conservé, suite visuelle différée.**
 
 ## Project Reference
 
@@ -28,11 +28,11 @@ See: .planning/PROJECT.md (updated 2026-09-25)
 ## Current Position
 
 Phase: 02 (Réunir ses amis dans un salon privé) — EXECUTING
-Plan: 2 of 3
+Plan: 3 of 3
 Status: Ready to execute
 Last activity: 2026-09-26
 
-Progress: [████░░░░░░] 44%
+Progress: [██████░░░░] 56%
 
 Unity 6000.3.17f1 avec URP est retenu. Le créateur a confirmé un PC Windows de test ; les premiers Players viseront Windows x64 et macOS Apple silicon. Les services réseau/vocal restent à choisir aux phases correspondantes. Le projet Unity et le Player Mac existent depuis 01-01 ; le build Windows est produit mais n’a pas été exécuté sur Windows. Les six exigences et les 17 décisions de phase 1 sont couvertes par les plans contrôlés.
 
@@ -43,10 +43,14 @@ Unity 6000.3.17f1 avec URP est retenu. Le créateur a confirmé un PC Windows de
 - Tests et références des builds : `01-01-SUMMARY.md`, `01-02-SUMMARY.md`, `01-03-SUMMARY.md`.
 - Démo et commandes : `docs/DEMO-MAC.md`.
 - 02-01 : 29 minutes, 3 tâches, 11 fichiers source/test/probe/dépendance ; 4/4 EditMode et 11/11 PlayMode, puis deux vrais Players Mac pour TLS et admission sur le build final. LOBBY-01…04 restent partielles jusqu'aux menus 02-02. Voir `02-01-SUMMARY.md`.
+- 02-02 : environ 38 minutes, 3 tâches, 13 fichiers source/test/outils ; 27/27 PlayMode complet, tests ciblés verts, deux vrais Players Mac sur le build final et revue clavier native CUA. LOBBY-01…04 vérifiées ; phase 02 partielle jusqu'à 02-03. Voir `02-02-SUMMARY.md`.
 
 ## Accumulated Context
 
 ### Decisions
+
+- 2026-09-26 : les admissions réussies n'épuisent pas le quota de cinq échecs d'authentification par adresse en 30 secondes, pour accepter douze amis sous une même adresse NAT ; les commandes ont un budget distinct par pair.
+- 2026-09-26 : le Player hôte continue le traitement réseau en arrière-plan ; les préférences UI du pilote QA sont isolées des préférences persistantes du joueur.
 
 - 2026-09-26 : exécution autonome des phases 2–5 expressément demandée ; ordre révisé, graphismes 01-04…06 reportés après5. Skill apple-design obligatoire pour toutes les interfaces. Voir AUTONOMY.md.
 
@@ -77,7 +81,7 @@ Le brief `docs/art/VILLAGE-BRIEF.md` reprend les choix approuvés : place centra
 - Le regard externe passe les tests des os, mais ses captures gauche/centre/droite ont été prises trop tôt : preuve visuelle à reprendre lors de la suite.
 - Le village, les moments lumineux et la recette complète restent aux plans 01-04 à 01-06, non démarrés. Le rendu des yeux fermés est différé.
 - Avant phases 2–3 : réseau/hébergement, invitations et prérequis, politique de déconnexion et départ de l'hôte, compositions Villageois/Loups et anomalies du cycle/vote. La phase 3 proposée refuse les rôles encore indisponibles.
-- Phase 02-01 : le Player Mac loopback prouve TLS et présences. Le build Windows n'a pas été lancé ; LAN/Internet/NAT restent à éprouver. L'interface normale sera raccordée en 02-02.
+- Phase 02-02 : le Player Mac normal prouve menus, invitation expurgée, retry, perte d'hôte et présences à deux ; sockets réelles éprouvent six/douze et refus treize. Le clavier natif couvre Accueil→Rejoindre→Erreur→Retour. Le build Windows n'a pas été lancé ; LAN/Internet/NAT, autres gestes physiques et avis esthétique du créateur restent à éprouver.
 - Avant phase 4 : compositions parmi les cinq types de rôles, multiplicité des pouvoirs, potions concurrentes, révocation des accès, présentation de la nuit et point de vue des morts.
 - Avant phase 5 : service et contrôles vocaux, comportement sans micro, écoute simultanée et interaction avec le silence nocturne. Avant phase 6 : participants et machines disponibles pour la recette mixte à 6 et 12.
 
@@ -89,7 +93,7 @@ Aucun jalon antérieur clôturé. Les autres rôles, les ressources artistiques 
 
 ## Session Continuity
 
-Last session: 2026-09-26T04:26:16.847Z
-Stopped at: Completed 02-01-PLAN.md; next 02-02-PLAN.md
-Resume file: .planning/phases/02-r-unir-ses-amis-dans-un-salon-priv/02-01-SUMMARY.md
-Next action: Exécuter 02-02-PLAN.md pour les menus du salon avec apple-design, puis 02-03 avant de passer à la phase 3. Ne pas démarrer les graphismes différés ni déclarer de tests humains non réalisés.
+Last session: 2026-09-26T05:11:24.973Z
+Stopped at: Completed 02-02-PLAN.md; next 02-03-PLAN.md
+Resume file: .planning/phases/02-r-unir-ses-amis-dans-un-salon-priv/02-02-SUMMARY.md
+Next action: Exécuter 02-03-PLAN.md pour relier avatars, places et regards aux vraies présences, puis vérifier la phase 02 avant la phase 3. Ne pas démarrer les graphismes différés ni déclarer de tests humains non réalisés.
