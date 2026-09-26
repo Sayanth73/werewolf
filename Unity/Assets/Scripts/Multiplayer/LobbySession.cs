@@ -82,7 +82,9 @@ namespace Werewolf.Multiplayer
         private int gazeEpoch;
         private GameRules gameRules;
         private IGameClock gameClock;
-        private CryptoGameRandom gameRandom;
+        private IDisposable gameRandomLifetime;
+        public Func<IGameClock> GameClockFactory { get; set; } = () => new MonotonicGameClock();
+        public Func<IGameRandom> GameRandomFactory { get; set; } = () => new CryptoGameRandom();
         private DateTime lastGazeSent = DateTime.MinValue;
         private byte[] pendingGaze;
         private int pendingGazeEpoch;
@@ -456,9 +458,10 @@ namespace Werewolf.Multiplayer
                 lobbyId = Guid.NewGuid(); secret = new byte[32];
                 using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(secret);
                 LocalPlayerId = Guid.NewGuid(); members.Add(new Member { Id = LocalPlayerId, Name = name });
-                gameRandom = new CryptoGameRandom();
-                gameClock = new MonotonicGameClock();
-                gameRules = new GameRules(lobbyId, LocalPlayerId, gameClock, gameRandom);
+                gameClock = GameClockFactory();
+                var random = GameRandomFactory();
+                gameRandomLifetime = random as IDisposable;
+                gameRules = new GameRules(lobbyId, LocalPlayerId, gameClock, random);
                 gameRules.PermissionChanging += RevokeGazeBeforeTransition;
                 gameRules.PermissionChanging += RevokeChatBeforeTransition;
                 revision = 1;
@@ -971,7 +974,7 @@ namespace Werewolf.Multiplayer
                 pendingPeers.Clear(); authFailures.Clear();
             }
             certificate?.Dispose(); certificate = null;
-            gameRandom?.Dispose(); gameRandom = null; gameRules = null; gameClock = null;
+            gameRandomLifetime?.Dispose(); gameRandomLifetime = null; gameRules = null; gameClock = null;
             ResetChat();
             if (LocalGameView != null) { LocalGameView = null; GameViewChanged?.Invoke(null); }
             LastGameResult = null; localCommandSequence = 0; gazeEpoch = 0;

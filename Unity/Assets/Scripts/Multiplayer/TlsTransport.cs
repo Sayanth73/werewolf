@@ -15,6 +15,9 @@ namespace Werewolf.Multiplayer
 
     public sealed class TlsPeer : IDisposable
     {
+        // Optional in-memory observer for integration tests. The callback sees the
+        // authenticated payload before the session parses it and is never logged.
+        public Action<FrameType, byte[]> ReceivedPayload;
         private readonly TcpClient socket;
         private readonly SslStream stream;
         private readonly SemaphoreSlim writer = new SemaphoreSlim(1, 1);
@@ -83,6 +86,7 @@ namespace Werewolf.Multiplayer
             Interlocked.Exchange(ref lastReceiveTicks, DateTime.UtcNow.Ticks);
             var payload = new byte[length - 6];
             Buffer.BlockCopy(frame, 6, payload, 0, payload.Length);
+            ReceivedPayload?.Invoke((FrameType)frame[1], payload);
             return ((FrameType)frame[1], payload);
         }
 
