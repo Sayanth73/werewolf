@@ -38,6 +38,7 @@ namespace Werewolf.Multiplayer
             public int GapSamples;
             public bool Started;
             public Block Playing;
+            public long LastAudibleTicks;
         }
 
         sealed class Generation
@@ -57,7 +58,19 @@ namespace Werewolf.Multiplayer
         AudioClip clip;
         float volume = 1f;
         public float ListeningVolume => Volatile.Read(ref volume);
-        public bool HeardRecently(Guid sender) => false;
+        public bool HeardRecently(Guid sender)
+        {
+            if (sender == Guid.Empty || Volatile.Read(ref volume) <= 0f) return false;
+            var generation = Volatile.Read(ref current);
+            if (generation == null) return false;
+            foreach (var stream in generation.Streams)
+                if (Volatile.Read(ref stream.Active) != 0 && stream.Sender == sender)
+                {
+                    var at = Volatile.Read(ref stream.LastAudibleTicks);
+                    return at != 0 && Stopwatch.GetTimestamp() - at <= Stopwatch.Frequency / 3;
+                }
+            return false;
+        }
         int observedNonzero;
         int callbackCount;
         int staleBlocks;
@@ -197,7 +210,10 @@ namespace Werewolf.Multiplayer
                             continue;
                         }
                         if (stream.Offset == 0) { stream.Expected = nextSequence + 1; stream.HasExpected = true; }
-                        mixed += playing.Pcm[stream.Offset] / (32768f * MaximumSources);
+                        var pcm = playing.Pcm[stream.Offset];
+                        mixed += pcm / (32768f * MaximumSources);
+                        if (pcm != 0 && Volatile.Read(ref volume) > 0f)
+                            Volatile.Write(ref stream.LastAudibleTicks, now);
                         if (++stream.Offset == SamplesPerBlock)
                         {
                             stream.Offset = 0;

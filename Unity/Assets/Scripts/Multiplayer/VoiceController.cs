@@ -30,14 +30,22 @@ namespace Werewolf.Multiplayer
                 catch (Exception) { return Array.Empty<string>(); } }
         }
         public bool LocalMicrophoneEnabled => enabled;
+        public bool NeedsActivationRetry => enabled && (requiresGesture || failed || capture.Failed ||
+            permission.GetStatus() == VoicePermissionStatus.Denied ||
+            permission.GetStatus() == VoicePermissionStatus.Restricted ||
+            permission.GetStatus() == VoicePermissionStatus.UnknownDesktop &&
+                Application.platform == RuntimePlatform.OSXPlayer);
         public bool RequiresActivationGesture => requiresGesture;
-        public bool CaptureActive => capture.Active && session?.LocalVoiceCanSend == true;
+        public bool CaptureActive => capture.Active && !failed && session?.LocalVoiceCanSend == true &&
+            (string.IsNullOrEmpty(device) || Array.IndexOf(AvailableDevices, device) >= 0);
         public string StatusText
         {
             get
             {
-                if (!enabled) return "Micro coupé";
-                if (requiresGesture) return "Réactivez le micro pour confirmer son autorisation.";
+                if (!enabled) return session?.PublicSnapshot?.SilenceVoiceAtNight == true &&
+                    session.LocalGameView?.ScenePeriod == ScenePeriod.Night &&
+                    session.LocalVoiceCanSend == false ?
+                    "Micro coupé — vocal coupé pendant la nuit" : "Micro coupé";
                 var access = permission.GetStatus();
                 if (access == VoicePermissionStatus.Pending) return "Autorisation du micro en attente…";
                 if (access == VoicePermissionStatus.Denied || access == VoicePermissionStatus.Restricted)
@@ -49,6 +57,7 @@ namespace Werewolf.Multiplayer
                     return "Ce microphone n’est plus disponible. Choisissez un autre périphérique dans Réglages audio.";
                 if (access == VoicePermissionStatus.UnknownDesktop && Application.platform == RuntimePlatform.OSXPlayer)
                     return "Autorisation du micro indisponible sur ce Mac. Vérifiez les réglages de macOS, puis réessayez.";
+                if (requiresGesture) return "Réactivez le micro pour confirmer son autorisation.";
                 if (failed || capture.Failed) return "Activation échouée. Vérifiez le périphérique et son autorisation, puis réessayez. Vous pouvez continuer à écouter.";
                 if (session?.LocalVoiceCanSend != true)
                     return session?.PublicSnapshot?.SilenceVoiceAtNight == true &&
@@ -120,7 +129,12 @@ namespace Werewolf.Multiplayer
             waitingForPermission = access == VoicePermissionStatus.Pending;
             if (access != VoicePermissionStatus.Authorized &&
                 !(access == VoicePermissionStatus.UnknownDesktop && Application.platform != RuntimePlatform.OSXPlayer))
-            { if (capture.Active || starting) StopCapture(); return; }
+            {
+                if (access == VoicePermissionStatus.Denied || access == VoicePermissionStatus.Restricted ||
+                    access == VoicePermissionStatus.UnknownDesktop && Application.platform == RuntimePlatform.OSXPlayer)
+                    requiresGesture = true;
+                if (capture.Active || starting) StopCapture(); return;
+            }
             if (failed) return;
             if (!capture.Active && !capture.Failed && !starting)
             {

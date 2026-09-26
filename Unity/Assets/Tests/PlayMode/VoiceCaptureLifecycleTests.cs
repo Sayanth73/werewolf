@@ -15,6 +15,8 @@ namespace Werewolf.Game.Tests
 {
     public sealed class VoiceCaptureLifecycleTests
     {
+        static LobbyUiPreferences SyntheticPreferences()
+        { var preferences = new LobbyUiPreferences(true); preferences.SetInputDevice("synthetic"); return preferences; }
         sealed class Permission : IVoicePermission
         {
             public VoicePermissionStatus Status = VoicePermissionStatus.Authorized;
@@ -66,6 +68,7 @@ namespace Werewolf.Game.Tests
             try
             {
                 Assert.That(menu.ScreenName, Is.EqualTo("Salon"));
+                bootstrap.VoiceController.SelectDevice("synthetic");
                 Assert.That(input.Starts, Is.Zero);
                 Assert.That(permission.Requests, Is.Zero);
                 var button = Array.Find(menu.GetComponentsInChildren<Button>(), b =>
@@ -102,7 +105,7 @@ namespace Werewolf.Game.Tests
             var playback = owner.AddComponent<VoicePlayback>();
             var input = new Input(); var permission = new Permission();
             var controller = new VoiceController(permission, input);
-            var prefs = new LobbyUiPreferences(true);
+            var prefs = SyntheticPreferences();
             try
             {
                 playback.Initialize(host.LocalPlayerId);
@@ -127,6 +130,12 @@ namespace Werewolf.Game.Tests
                 Assert.That(controller.CaptureActive, Is.False);
                 Assert.That(controller.StatusText, Does.Contain("refusé"));
                 permission.Status = VoicePermissionStatus.Authorized;
+                controller.Tick();
+                Assert.That(controller.RequiresActivationGesture, Is.True);
+                Assert.That(input.Starts, Is.EqualTo(1),
+                    "Changing desktop privacy settings alone cannot restart a denied microphone");
+                controller.SetMicrophoneEnabled(true); controller.Tick();
+                Assert.That(input.Starts, Is.EqualTo(2));
                 controller.SetMicrophoneEnabled(false);
                 Assert.That(input.Stops, Is.GreaterThan(0));
                 Assert.That(controller.CaptureActive, Is.False);
@@ -188,7 +197,7 @@ namespace Werewolf.Game.Tests
             var controller = new VoiceController(permission, input);
             try
             {
-                controller.Initialize(host, new LobbyUiPreferences(true));
+                controller.Initialize(host, SyntheticPreferences());
                 controller.Tick();
                 controller.SetMicrophoneEnabled(true);
                 controller.Tick();
@@ -215,7 +224,8 @@ namespace Werewolf.Game.Tests
             var controller = new VoiceController(permission, input);
             try
             {
-                controller.Initialize(host, new LobbyUiPreferences(true)); controller.Tick();
+                var preferences = SyntheticPreferences(); preferences.SetInputDevice("");
+                controller.Initialize(host, preferences); controller.Tick();
                 controller.SetMicrophoneEnabled(true); controller.Tick();
                 controller.SelectDevice("synthetic");
                 Assert.That(controller.RequiresActivationGesture, Is.True);
@@ -253,7 +263,7 @@ namespace Werewolf.Game.Tests
                 while (!first.IsCompleted) yield return null;
                 if (first.IsFaulted) throw first.Exception;
                 var oldId = session.SessionId;
-                controller.Initialize(session, new LobbyUiPreferences(true));
+                controller.Initialize(session, SyntheticPreferences());
                 controller.Tick(); controller.SetMicrophoneEnabled(true);
                 input.Position = 2400; controller.Tick();
                 Assert.That(controller.CaptureActive, Is.True);
@@ -305,7 +315,7 @@ namespace Werewolf.Game.Tests
                 { foreach (var peer in all) peer.Pump(); yield return null; }
                 var observer = guests.First(g => g.LocalGameView.Camp == host.LocalGameView.Camp);
                 var input = new Input(); controller = new VoiceController(new Permission(), input);
-                controller.Initialize(observer, new LobbyUiPreferences(true));
+                controller.Initialize(observer, SyntheticPreferences());
                 controller.Tick(); controller.SetMicrophoneEnabled(true); controller.Tick();
                 Assert.That(controller.LocalMicrophoneEnabled, Is.True);
                 Assert.That(input.Starts, Is.Zero, "The first silent night cannot capture living voice");

@@ -26,7 +26,7 @@ namespace Werewolf.Multiplayer
         GameObject canvasObject, panelObject, contentObject;
         GameObject voiceHudObject;
         Button voiceHudButton, voiceMenuButton;
-        Text voiceHudLabel, voiceStatusLabel;
+        Text voiceHudLabel, voiceStatusLabel, voiceSpeakerLabel;
         Text listeningVolumeLabel;
         Slider listeningVolumeSlider;
         bool changingAudioVolume;
@@ -232,7 +232,7 @@ namespace Werewolf.Multiplayer
         {
             if (Voice == null || Session?.State != LobbyState.Joined) return;
             potionGestureBlocked = true; menuGestureBlocked = true;
-            Voice.SetMicrophoneEnabled(Voice.RequiresActivationGesture || !Voice.LocalMicrophoneEnabled);
+            Voice.SetMicrophoneEnabled(Voice.NeedsActivationRetry || !Voice.LocalMicrophoneEnabled);
             UpdateVoicePresentation();
         }
         void UpdateVoicePresentation()
@@ -241,7 +241,7 @@ namespace Werewolf.Multiplayer
             if (voiceHudObject != null)
                 voiceHudObject.SetActive(joined && screen == Screen.Vue);
             if (Voice == null || !joined) return;
-            var action = Voice.RequiresActivationGesture ? "Réactiver le micro" :
+            var action = Voice.NeedsActivationRetry ? "Réessayer l’activation" :
                 Voice.LocalMicrophoneEnabled ? "Couper le micro" : "Activer le micro";
             var state = Voice.StatusText;
             if (voiceHudLabel != null)
@@ -249,11 +249,23 @@ namespace Werewolf.Multiplayer
                     Voice.CaptureActive ? "Micro actif · M" :
                     state.Contains("nuit") ? "Micro activé · nuit muette · M" :
                     state.Contains("attente") ? "Autorisation en attente · M" :
-                    Voice.RequiresActivationGesture ? "Réactiver le micro · M" :
+                    Voice.NeedsActivationRetry ? "Réessayer le micro · M" :
                     state.Contains("refusé") ? "Accès micro refusé · M" :
-                    state.Contains("indisponible") || state.Contains("Aucun") ? "Micro indisponible · M" :
+                    state.Contains("indisponible") || state.Contains("Aucun") ||
+                    state.Contains("échouée") || state.Contains("plus disponible") ? "Micro indisponible · M" :
                     "Activation du micro… · M";
             if (voiceStatusLabel != null) voiceStatusLabel.text = state;
+            if (voiceSpeakerLabel != null)
+            {
+                var playback = bootstrap?.VoicePlayback;
+                var game = Session?.LocalGameView;
+                var names = game != null ? game.Seats.Where(seat => playback?.HeardRecently(seat.PlayerId) == true)
+                    .Select(seat => seat.Name) :
+                    Session?.PublicSnapshot?.Players?.Where(player => playback?.HeardRecently(player.PlayerId) == true)
+                    .Select(player => player.Nickname);
+                voiceSpeakerLabel.text = names == null || !names.Any() ? "Aucune voix reçue" :
+                    "Parle : " + string.Join(", ", names);
+            }
             if (voiceMenuButton != null)
             {
                 var label = voiceMenuButton.GetComponentInChildren<Text>();
@@ -801,7 +813,8 @@ namespace Werewolf.Multiplayer
             { child.gameObject.SetActive(false); Destroy(child.gameObject); }
             focusOrder.Clear(); initialFocus = null; invitationValue = null; invitationField = null;
             connectionStatus = null; errorLabel = null; chatCountLabel = null;
-            voiceMenuButton = null; voiceStatusLabel = null; listeningVolumeLabel = null;
+            voiceMenuButton = null; voiceStatusLabel = null; voiceSpeakerLabel = null;
+            listeningVolumeLabel = null;
             listeningVolumeSlider = null;
             chatFeedbackLabel = null; chatSendButton = null; chatHistoryRoot = null; chatDraftField = null;
             currentContent = contentObject.transform;
@@ -919,8 +932,9 @@ namespace Werewolf.Multiplayer
                 "Canal des vivants : les morts peuvent vous entendre ; vous entendez les vivants.",
                 14, Muted, self?.Alive == false ? 72 : 52);
             voiceStatusLabel = Label(Voice?.StatusText ?? "Micro coupé", 15, Muted, 48);
-            voiceMenuButton = Button(Voice?.RequiresActivationGesture == true ?
-                "Réactiver le micro" : Voice?.LocalMicrophoneEnabled == true ?
+            voiceSpeakerLabel = Label("Aucune voix reçue", 14, Muted, 36);
+            voiceMenuButton = Button(Voice?.NeedsActivationRetry == true ?
+                "Réessayer l’activation" : Voice?.LocalMicrophoneEnabled == true ?
                 "Couper le micro" : "Activer le micro", ToggleVoice, true);
             voiceMenuButton.gameObject.name = "Contrôle du microphone";
             if (screen != Screen.Accessibilité)
@@ -1670,9 +1684,13 @@ namespace Werewolf.Multiplayer
                 }
             }
             Button("Actualiser les microphones", () => { potionGestureBlocked = true; Refresh(); });
-            if (Voice?.RequiresActivationGesture == true || Voice?.StatusText.Contains("échouée") == true ||
-                Voice?.StatusText.Contains("refusé") == true || Voice?.StatusText.Contains("indisponible") == true)
-                Button("Réessayer l’activation", ToggleVoice);
+            if (Voice?.NeedsActivationRetry == true)
+                Button("Réessayer l’activation", () =>
+                { potionGestureBlocked = true; menuGestureBlocked = true;
+                  Voice.SetMicrophoneEnabled(true); UpdateVoicePresentation(); });
+            if (Voice?.LocalMicrophoneEnabled == true)
+                Button("Couper le micro", () =>
+                { potionGestureBlocked = true; Voice.SetMicrophoneEnabled(false); UpdateVoicePresentation(); });
             listeningVolumeLabel = Label("Volume d’écoute : " + preferences.ListeningVolume + " %",
                 16, Ivory, 38, true);
             var previous = currentContent;

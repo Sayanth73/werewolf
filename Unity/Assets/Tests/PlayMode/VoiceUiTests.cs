@@ -16,8 +16,9 @@ namespace Werewolf.Multiplayer.Tests
     {
         sealed class Permission : IVoicePermission
         {
-            public VoicePermissionStatus GetStatus() => VoicePermissionStatus.Authorized;
-            public VoicePermissionStatus RequestAtUserGesture() => VoicePermissionStatus.Authorized;
+            public VoicePermissionStatus Status = VoicePermissionStatus.Authorized;
+            public VoicePermissionStatus GetStatus() => Status;
+            public VoicePermissionStatus RequestAtUserGesture() => Status;
             public void CancelPending() { }
         }
         sealed class Input : IVoiceInput
@@ -40,6 +41,43 @@ namespace Werewolf.Multiplayer.Tests
             public int Frames => 48000;
             public bool GetData(float[] data, int offsetFrames) => true;
         }
+        [UnityTest]
+        public IEnumerator PendingDeviceChangeOffersRealRetryGestureInMenu()
+        {
+            SceneManager.LoadScene("Campfire"); yield return null;
+            var bootstrap = UnityEngine.Object.FindFirstObjectByType<MultiplayerBootstrap>();
+            var input = new Input(); var permission = new Permission { Status = VoicePermissionStatus.Pending };
+            bootstrap.VoiceControllerFactory = () => new VoiceController(permission, input);
+            bootstrap.StartMultiplayer(); yield return null;
+            var menu = bootstrap.Menu;
+            Assert.That(menu.TryOpenCreate(), Is.True);
+            menu.SetNickname("Host"); menu.SetAddress("127.0.0.1");
+            Assert.That(menu.BeginHost(), Is.True);
+            var until = DateTime.UtcNow.AddSeconds(10);
+            while (menu.ScreenName == "Attente" && DateTime.UtcNow < until) yield return null;
+            try
+            {
+                bootstrap.VoiceController.SelectDevice("micro A");
+                var button = Array.Find(menu.GetComponentsInChildren<Button>(), b =>
+                    b.gameObject.name == "Contrôle du microphone");
+                button.onClick.Invoke();
+                Assert.That(bootstrap.VoiceController.LocalMicrophoneEnabled, Is.True);
+                Assert.That(input.Starts, Is.Zero);
+                bootstrap.VoiceController.SelectDevice("micro B");
+                Assert.That(bootstrap.VoiceController.RequiresActivationGesture, Is.True);
+                permission.Status = VoicePermissionStatus.Authorized;
+                bootstrap.VoiceController.Tick();
+                Assert.That(input.Starts, Is.Zero);
+                button = Array.Find(menu.GetComponentsInChildren<Button>(), b =>
+                    b.gameObject.name == "Contrôle du microphone");
+                Assert.That(button.GetComponentInChildren<Text>().text, Does.Contain("Réessayer"));
+                button.onClick.Invoke(); bootstrap.VoiceController.Tick();
+                Assert.That(input.Starts, Is.EqualTo(1));
+                Assert.That(input.LastDevice, Is.EqualTo("micro B"));
+            }
+            finally { bootstrap.Session.Dispose(); }
+        }
+
         [UnityTest]
         public IEnumerator DeviceLossStopsCaptureAndSelectionRestartsOnlyWhenEnabled()
         {
@@ -133,6 +171,17 @@ namespace Werewolf.Multiplayer.Tests
                 Assert.That(bootstrap.VoicePlayback.ListeningVolume, Is.EqualTo(.37f).Within(.001f));
                 Assert.That(bootstrap.VoiceController.LocalMicrophoneEnabled, Is.False);
                 Assert.That(EventSystem.current, Is.Not.Null);
+                Assert.That(menu.SceneInputAllowed, Is.False,
+                    "An open audio panel must keep scene vote and potion input disabled");
+                menu.Preferences.SetTextScale(1.5f);
+                slider = Array.Find(menu.GetComponentsInChildren<Slider>(), s =>
+                    s.gameObject.name == "Volume d’écoute");
+                Assert.That(slider.GetComponent<LayoutElement>().preferredHeight, Is.GreaterThanOrEqualTo(66));
+                EventSystem.current.SetSelectedGameObject(slider.gameObject);
+                typeof(LobbyMenu).GetMethod("MoveFocus", BindingFlags.NonPublic | BindingFlags.Instance)
+                    .Invoke(menu, new object[] { 1 });
+                Assert.That(EventSystem.current.currentSelectedGameObject, Is.Not.EqualTo(slider.gameObject));
+                Assert.That(menu.GetComponentInChildren<ScrollRect>(), Is.Not.Null);
             }
             finally { bootstrap.Session.Dispose(); }
         }
