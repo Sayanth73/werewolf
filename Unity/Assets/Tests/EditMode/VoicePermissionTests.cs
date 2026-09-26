@@ -71,13 +71,31 @@ namespace Werewolf.Game.Tests
         }
 
         [Test]
-        public void PendingRequestTimesOutWithoutInventingDenial()
+        public void PendingRequestWaitsForHumanDecisionBeyondThirtySeconds()
         {
             var backend = new Backend(); double now = 0;
             var permission = new VoicePermission(backend, () => now);
-            permission.RequestAtUserGesture(); now = 2.1;
-            Assert.That(permission.GetStatus(), Is.EqualTo(VoicePermissionStatus.UnknownDesktop));
-            Assert.That(backend.Cancels, Is.EqualTo(1));
+            permission.RequestAtUserGesture(); now = 31;
+            Assert.That(permission.GetStatus(), Is.EqualTo(VoicePermissionStatus.Pending));
+            Assert.That(backend.Cancels, Is.Zero);
+            backend.Complete(backend.RequestedToken, VoicePermissionStatus.Authorized);
+            Assert.That(permission.GetStatus(), Is.EqualTo(VoicePermissionStatus.Authorized));
+        }
+
+        [Test]
+        public void SeparateInstancesUseDistinctTokensOnSharedBackend()
+        {
+            var backend = new Backend();
+            var first = new VoicePermission(backend);
+            var second = new VoicePermission(backend);
+            first.RequestAtUserGesture(); var old = backend.RequestedToken;
+            second.RequestAtUserGesture(); var current = backend.RequestedToken;
+            Assert.That(current, Is.Not.EqualTo(old));
+            first.CancelPending();
+            backend.Complete(old, VoicePermissionStatus.Authorized);
+            Assert.That(second.GetStatus(), Is.EqualTo(VoicePermissionStatus.Pending));
+            backend.Complete(current, VoicePermissionStatus.Authorized);
+            Assert.That(second.GetStatus(), Is.EqualTo(VoicePermissionStatus.Authorized));
         }
 
         [Test]

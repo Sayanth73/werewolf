@@ -78,6 +78,7 @@ def verify_player(directory):
     if not info.is_file():
         raise ValueError(f"Missing Player Info.plist: {info}")
     run("plutil", "-lint", str(info))
+    run("codesign", "--verify", "--deep", "--strict", "--verbose=2", str(app))
     with info.open("rb") as handle:
         plist = plistlib.load(handle)
     if not str(plist.get("NSMicrophoneUsageDescription", "")).strip():
