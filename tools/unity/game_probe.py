@@ -13,13 +13,17 @@ import uuid
 
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "artifacts" / "game"
-SCENARIOS = ("six", "twelve", "permissions", "ui", "host-loss")
+SCENARIOS = ("six", "twelve", "permissions", "ui", "host-loss",
+             "vote-scene-six", "vote-scene-twelve")
 CANARIES = (b"QA_WOLF_ONLY_9a84b7c3", b"QA_WOLF_AFTER_DEATH_b52f13d7")
 FIELDS = {"scenario", "process", "state", "stage", "error", "clock", "gameIdSha256",
           "outcome", "pid", "participants", "qaTlsSessions", "refused", "captureCount", "revision",
           "turnId", "tls", "gameFinished", "returnedToLobby", "distinctGameId",
           "hostClosedObserved", "privateBytesCorrect", "privateBytesAbsent",
-          "deadBytesAbsent", "successionObserved", "chatReadOnlyObserved"}
+          "deadBytesAbsent", "successionObserved", "chatReadOnlyObserved",
+          "scenePresses", "sceneReleases", "sceneResolvedTargets",
+          "sceneFirstLabel", "sceneMovedLabel", "sceneCancelledLabel",
+          "sceneAuthoritativeVotes", "sceneRemoteConverged", "sceneSleepPrivate"}
 
 
 def validate_report(report, scenario, process):
@@ -29,7 +33,14 @@ def validate_report(report, scenario, process):
         raise ValueError(f"Player did not pass at stage {report.get('stage')}")
     if not report["tls"]:
         raise ValueError("Player TLS proof missing")
-    if scenario == "host-loss":
+    if scenario.startswith("vote-scene-"):
+        if (report["scenePresses"] < 3 or report["sceneReleases"] < 3 or
+                report["sceneResolvedTargets"] < 3 or not report["sceneAuthoritativeVotes"] or
+                not report["sceneRemoteConverged"] or not report["sceneSleepPrivate"] or
+                report["sceneFirstLabel"] != 1 or report["sceneMovedLabel"] != 2 or
+                report["sceneCancelledLabel"] != 0):
+            raise ValueError("Scene input, authoritative ballot or rendered counter proof missing")
+    elif scenario == "host-loss":
         if report["gameFinished"] or report["outcome"]:
             raise ValueError("Interrupted game invented a verdict")
     elif not report["gameFinished"] or report["outcome"] != "Village":
@@ -89,8 +100,14 @@ def self_test():
                   returnedToLobby=True, distinctGameId=True, hostClosedObserved=False,
                   privateBytesCorrect=False, privateBytesAbsent=False,
                   deadBytesAbsent=False,
-                  successionObserved=False, chatReadOnlyObserved=False)
+                  successionObserved=False, chatReadOnlyObserved=False,
+                  scenePresses=0, sceneReleases=0, sceneResolvedTargets=0,
+                  sceneFirstLabel=0, sceneMovedLabel=0, sceneCancelledLabel=0,
+                  sceneAuthoritativeVotes=False, sceneRemoteConverged=False,
+                  sceneSleepPrivate=False)
     validate_report(sample, "six", "host")
+    validate_report({**sample, "scenario": "vote-scene-six", "outcome": ""},
+                    "vote-scene-six", "host")
     for altered in ({**sample, "secret": "no"}, {**sample, "pid": 0}):
         try:
             validate_report(altered, "six", "host")
