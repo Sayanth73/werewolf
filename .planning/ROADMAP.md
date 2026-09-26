@@ -143,7 +143,7 @@ Ces décisions sont consignées dans 03-CONTEXT et les six plans contrôlés ; l
   4. La Petite Fille vivante lit les messages des loups sous pseudonymes pendant leur tour, sans écrire, voir leurs identités ou recevoir leurs annonces de vote réservées. Pour tous les joueurs, les droits de lecture et d'écriture suivent phase et rôle ; tout accès exceptionnel cesse à sa fin ou à la mort du joueur.
   5. La vue de chaque joueur ne montre les personnages et informations qu'aux moments autorisés par son rôle et son état. Aucun son, animation ou indicateur d'action secrète ne révèle son auteur ou sa cible à un joueur non autorisé.
 
-**Plans:** 4/7 exécutés et revus — sept plans séquentiels contrôlés (`04-PLAN-CHECK.md`)
+**Plans:** 7/7 exécutés et revus localement — sept plans séquentiels contrôlés (`04-PLAN-CHECK.md`)
 
 - [x] 04-01-PLAN.md — Composition publique, édition et validation hôte.
 - [x] 04-02-PLAN.md — Voyante, résultat privé et reprise après succession.
@@ -151,7 +151,7 @@ Ces décisions sont consignées dans 03-CONTEXT et les six plans contrôlés ; l
 - [x] 04-04-PLAN.md — Murmures anonymes, Petite Fille et révocation des accès.
 - [x] 04-05-PLAN.md — Visibilité, transitions et accessibilité des pouvoirs.
 - [x] 04-06-PLAN.md — Confidentialité des six audiences et écritures différées.
-- [ ] 04-07-PLAN.md — Partie complète, preuves et paquets desktop.
+- [x] 04-07-PLAN.md — Partie complète, preuves et paquets desktop.
 **UI hint:** yes
 
 Ces choix sont cadrés dans 04-CONTEXT, 04-PERMISSION-MATRIX et 04-UI-SPEC : compositions de 6 à 12 joueurs, multiplicité, potions, révocation des accès, nuit et point de vue des morts. Les plans techniques utilisent le mapping des APIs de phase 3 ; la livraison et les revues de 03-06 sont terminées, avec cinq recettes humaines toujours ouvertes ; ses API de preuve sont remappées dans 04-PATTERNS, à confronter aux évolutions avant 04-07. Les nouveaux pouvoirs s'insèrent dans son cycle et sa résolution à l'aube, en conservant ses garanties de confidentialité.
@@ -216,8 +216,8 @@ Ordre révisé le 26 septembre 2026 : **socle 01-01…03 → 2 → 3 → 4 → 5
 | 1. Prendre place autour du feu | 3/6 | Partial — suite différée | - |
 | 2. Réunir ses amis dans un salon privé | 3/3 | Livré localement — human_needed | - |
 | 3. Terminer une première partie Villageois et Loups-Garous | 7/7 | Vote direct et refonte UI vérifiés localement ; human_needed | - |
-| 4. Jouer avec les cinq rôles et leurs permissions | 6/7 | Cinq rôles et confidentialité vérifiés localement ; 04-07 suivant | - |
-| 5. Parler ensemble selon son état dans la partie | 0/TBD | Not started | - |
+| 4. Jouer avec les cinq rôles et leurs permissions | 7/7 | Livré et vérifié localement — human_needed | - |
+| 5. Parler ensemble selon son état dans la partie | 0/TBD | Planification en cours | - |
 | 6. Valider le jalon entre amis sur les deux plateformes | 0/TBD | Not started | - |
 
 ---

@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: 04-06 confidentialité vérifiée localement ; passage à 04-07 parties complètes
-last_updated: "2026-09-26T18:32:00+00:00"
+stopped_at: Phase04 livrée localement ; planification05 vocal en cours
+last_updated: "2026-09-26T19:28:20.150036+00:00"
 last_activity: 2026-09-26
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 23
-  completed_plans: 19
-  percent: 83
+  completed_plans: 20
+  percent: 87
 ---
 
 # Project State
@@ -23,22 +23,22 @@ progress:
 See: .planning/PROJECT.md (updated 2026-09-26)
 
 **Core value:** Permettre à un groupe d'amis de vivre une partie complète de Loup-Garou, conviviale et riche en déduction, avec des règles fiables et des actions secrètes préservées.
-**Current focus:** Exécuter 04-07 parties complètes, puis le vocal 05, en conservant les votes et pouvoirs par visée/clic vérifiés.
+**Current focus:** Planifier puis exécuter05 vocal, en conservant les cinq rôles, votes et pouvoirs par visée/clic vérifiés.
 
 ## Current Position
 
-Phase: 04 (cinq rôles), puis 05
-Plan: 04-07 suivant ; 03-07 et 04-01/02/03/04/05/06 livrés localement
+Phase: 05 (vocal intégré)
+Plan: 05 en planification ; 04-01…07 livrés et vérifiés localement
 Status: Executing
 Last activity: 2026-09-26
 
-Progress: [████████░░] 83%
+Progress: [████████░░] 87%
 
 La phase 2 conserve le statut human_needed et quatre essais dans 02-HUMAN-UAT ; cette attente ne suspend pas les phases 3–5 explicitement autorisées. Unity 6000.3.17f1 avec URP est retenu. Le créateur a confirmé un PC Windows de test ; les premiers Players viseront Windows x64 et macOS Apple silicon. Le transport TCP/TLS direct est livré ; la voix sur ce transport est cadrée pour la phase 5. Le projet Unity et le Player Mac existent depuis 01-01 ; le build Windows est produit mais n’a pas été exécuté sur Windows. Les six exigences et les 17 décisions de phase 1 sont couvertes par les plans contrôlés.
 
 ## Performance Metrics
 
-- Plans terminés : **3/6** phase 1, **3/3** phase 2, **7/7** phase 3 (vote direct et refonte UI inclus), **6/7** phase 4 ; aucune phase déclarée entièrement validée humainement.
+- Plans terminés : **3/6** phase 1, **3/3** phase 2, **7/7** phase 3 (vote direct et refonte UI inclus), **7/7** phase 4 ; aucune phase déclarée entièrement validée humainement.
 - Livrables : Player Mac local, pipeline Blender/Unity, cercle 6–12, caméra et menus.
 - Tests et références des builds : `01-01-SUMMARY.md`, `01-02-SUMMARY.md`, `01-03-SUMMARY.md`.
 - Démo et commandes : `docs/DEMO-MAC.md`.
@@ -65,6 +65,10 @@ Paquet Mac courant : `artifacts/builds/20260926T150445Z-81a5eab6/macos`, archive
 Voir03-07-SUMMARY,03-UI-REFONTE-REVIEW,03-VOTE-SCENE-CODE-REVIEW et `docs/DEMO-VOTE-SCENE.md`. VOTE-01 est vérifiée localement ; les cinq recettes humaines mises à jour restent pending. À la clôture03-07, aucun pouvoir04-02 ni vocal Unity n’était encore implémenté. 04-02 est livré et revu localement : RED métier `151142Z-b1149004`, EditMode9/9 `154122Z-25d930d0`, PlayMode3/3 `155506Z-ea56443d`. Les deux Players prouvent Espace hôte et Entrée invité, résultat privé stable et réouverture sans nouvelle commande. Captures100/150% et960×540 inspectées ; aucune approbation esthétique ou recette humaine présumée. Build Mac `154429Z-e328e51d`, archive SHA a68b6a3756bc894465c0fdee92695af1bc7f1b4401db95a11179b528d4bdca95. Voir `04-02-SUMMARY.md` et `04-SEER-REVIEW.md` pour les périmètres et limites ; aucun constat matériel ouvert.
 
 Préparation indépendante du vocal : générateur de vecteurs synthétiques FFmpeg suivi `tools/unity/voice_codec_oracle.py` (`d5912ae`), notes05-CODEC-ORACLE. Aucun microphone activé ; cela ne valide pas le futur codec C#.
+
+### Livraison04-07
+
+Les sept plans04 sont livrés localement. Campagne107EditMode/103PlayMode verts sur9483255, puis10tests menus après correctif du titre ;15sondes Players sur1ddbb78. Dernier38856ba ne modifie que le cadrageQA de composition : six/douze à960×540 rejoués jusqu’au verdict/reset, captures des cinq compteurs inspectées100/150 par root et vérificateur indépendant. Build Mac/Windows192211Z-59a9fb89 vérifié ; notice `docs/DEMO-CINQ-ROLES.md` et04-07-SUMMARY donnent hashes et périmètres exacts. Vérification5/5, sept exigences locales, cinq recettes04-HUMAN-UAT ouvertes. Aucun Windows runtime, Internet, micro humain ou avis esthétique présumé. Vocal05 en planification, aucune capture micro effectuée.
 
 ## Accumulated Context
 
@@ -128,7 +132,7 @@ Le brief `docs/art/VILLAGE-BRIEF.md` reprend les choix approuvés : place centra
 - Phases 2–3 : réseau direct TLS, invitations et preset Villageois/Loups livrés ; cycle, votes et trois canaux textuels éprouvés localement. 03-06 relie deux vrais Players Mac à 4/10 sessions QA TLS, fournit builds Mac/Windows et notice, sans constituer six/douze humains, Windows exécuté ou Internet. Les rôles sont activés à mesure de leur livraison verticale en phase 4. La revue technique de phase 3 est close localement ; les recettes humaines restent ouvertes.
 - Phase 02-02 : le Player Mac normal prouve menus, invitation expurgée, retry, perte d'hôte et présences à deux ; sockets réelles éprouvent six/douze et refus treize. Le clavier natif couvre Accueil→Rejoindre→Erreur→Retour. Le build Windows n'a pas été lancé ; LAN/Internet/NAT, autres gestes physiques et avis esthétique du créateur restent à éprouver.
 - Phase 02-03 : siège local non zéro, mapping des places et vrais os tête/cou prouvés sur deux Players Mac ; captures gauche/droite et vue assise orientée vers l'hôte. Les corrections UI sont terminées : audit 22/24, deux derniers écarts fermés, LobbyMenuTests 10/10 et deux Players sur build 20260926T061301Z-dcfd587a. Les essais Windows réels, LAN/Internet/NAT, six/douze humains et revue artistique restent ouverts.
-- Phase 4 : compositions, pouvoirs, potions, accès et présentation cadrés dans 04-CONTEXT, 04-PERMISSION-MATRIX et 04-UI-SPEC ; sept plans contrôlés, 04-01/02/03/04/05/06 livrés localement ; 04-07 suivant. La cadence et les résultats privés ont une précision contrôlée dans 03-TIMING-ADDENDUM/CHECK.
+- Phase 4 : compositions, pouvoirs, potions, accès et présentation cadrés dans 04-CONTEXT, 04-PERMISSION-MATRIX et 04-UI-SPEC ; sept plans contrôlés, 04-01…07 livrés et vérifiés localement ;05 suivante. La cadence et les résultats privés ont une précision contrôlée dans 03-TIMING-ADDENDUM/CHECK.
 - Phase 5 : droits vocaux, micro au geste, absence/refus, transport et preuves synthétiques cadrés dans 05-CONTEXT/TECHNICAL-NOTES/UI-SPEC ; mapping et plans après phase 4. La recette humaine mixte à 6 et 12 de phase 6 reste hors de cette tranche.
 
 La liste complète des choix ouverts figure dans REQUIREMENTS.md. Ces décisions seront traitées avant les plans concernés ; elles ne constituent pas une architecture déjà approuvée.
@@ -140,6 +144,6 @@ Aucun jalon antérieur clôturé. Les autres rôles, les ressources artistiques 
 ## Session Continuity
 
 Last session: 2026-09-26
-Stopped at: 04-06 confidentialité livrée et revue localement ; 04-07 parties complètes suivant
+Stopped at: 04-07 livré et vérifié localement ;05 en planification
 Resume file: none
-Next action: Exécuter 04-07, avec DECISION-SORCIERE-ACTION-DIRECTE prioritaire. Après la livraison 04, mapper les APIs finales, planifier puis exécuter la phase 5. Autonomie toujours active ; aucun essai humain ni avis esthétique présumé.
+Next action: Contrôler les plans05 après leur rédaction puis exécuter05-01 et les suivants séquentiellement. Le mapping05-PATTERNS est reconfirmé sur les API finales04. DECISION-SORCIERE-ACTION-DIRECTE reste prioritaire. Autonomie toujours active ; aucun essai humain ni avis esthétique présumé.

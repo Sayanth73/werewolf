@@ -1,6 +1,6 @@
 # Loup-Garou 3D — nom de travail
 
-> Cadrage, cinq types de rôles, 41 exigences et feuille de route en six phases approuvés par le créateur le 25 septembre 2026. La phase 1 est planifiée en six plans séquentiels contrôlés ; les trois premiers sont exécutés et la démo Mac locale est disponible. Les trois plans de phase 2 livrent le salon privé TCP/TLS, les invitations, les présences et le regard synchronisé, éprouvés localement sur deux Players Mac ; la revue code est sans constat ouvert et l’audit UI corrigé atteint 22/24. La vérification globale garde quatre recettes humaines ouvertes (02-HUMAN-UAT). La phase 3 livre le cycle Villageois/Loups, les votes, les fins et les canaux textuels : six plans exécutés, cinq scénarios réussis sur deux Players Mac et sessions TLS QA, paquets Mac/Windows vérifiés. Ses 16 exigences sont étayées localement et cinq recettes humaines restent ouvertes (03-HUMAN-UAT). Les sept plans de phase 4 sont contrôlés et démarrent par la composition publique ; les contrats de phase 5 sont écrits. Les pouvoirs supplémentaires et le vocal restent à réaliser ; village et lumière demeurent différés.
+> Cadrage, cinq rôles, 41 exigences et six phases approuvés le25septembre2026. Le socle01-01…03, les salons02, la partie03 avec vote par visée/clic et les cinq rôles04 sont implémentés et éprouvés localement. La livraison04-07 est vérifiée localement et dispose de paquets Mac/Windows ; le vocal05 est en planification. Les essais humains Mac/Windows et l’avis esthétique restent ouverts. Le village et la finition graphique01-04…06 sont différés après05.
 
 ## Priorité active — 26 septembre 2026
 
@@ -12,7 +12,7 @@ Un jeu Unity de Loup-Garou en 3D pour Windows et macOS, destiné à une publicat
 
 La première version jouable accueille de 6 à 12 joueurs dans des parties privées accessibles par invitations et codes de salon. Le fonctionnement de `leomelki/LoupGarou`, déjà étudié, sert de référence détaillée pour les règles, les rôles et leurs interactions.
 
-Les cinq types de rôles retenus pour ce premier jalon sont Villageois, Loup-Garou, Voyante, Sorcière et Petite Fille, avec la fonction de Capitaine. La phase 3 utilise deux loups pour 6–8 participants et trois pour 9–12, les autres étant Villageois. La phase 4 prévoit les cinq types avec au plus une Voyante, une Sorcière et une Petite Fille ; ses règles de composition sont consignées dans `04-CONTEXT.md`. Ces choix d’implémentation ont été pris par l’agent sous l’autorisation d’autonomie et restent à éprouver.
+Les cinq types de rôles retenus pour ce premier jalon sont Villageois, Loup-Garou, Voyante, Sorcière et Petite Fille, avec la fonction de Capitaine. La phase 3 utilise deux loups pour 6–8 participants et trois pour 9–12, les autres étant Villageois. La phase 4 livre les cinq types avec au plus une Voyante, une Sorcière et une Petite Fille ; ses règles de composition sont consignées dans `04-CONTEXT.md`. Ces choix d’implémentation ont été pris par l’agent sous l’autorisation d’autonomie ; leurs règles sont testées localement, leur équilibre avec des groupes humains reste à éprouver.
 
 La direction artistique choisie est **médiévale stylisée**, avec des personnages expressifs, un feu chaleureux et un village mystérieux. La direction de la [première planche](../docs/art/concepts/01-personnage-et-feu-prompt.md), notamment le personnage assis sur un banc autour du feu, est approuvée. Après rejet des essais procéduraux, le [personnage fourni puis articulé dans Blender](../art/blender/personnage-rig-v02/README.md) devient la base de travail. Le mouvement tête/cou est prioritaire pour voir vers qui les autres joueurs regardent ; les yeux indépendants et les expressions restent à développer ultérieurement. La représentation de la nuit et les détails des assets restent à définir progressivement.
 
@@ -28,7 +28,7 @@ Permettre à un groupe d'amis de vivre une partie complète de Loup-Garou, convi
 
 ### Validated
 
-Les plans 01-01 à 01-03 ont vérifié le lancement d’un Player Mac, le personnage assis, le cercle exact de 6 à 12, le regard à 360° et le corps local par tests et captures réelles. F1, Tab/Entrée et Échap ont été essayés dans le Player. Voir `docs/DEMO-MAC.md`. Un paquet Windows est construit, sans lancement Windows vérifié. La recette de la phase et l’avis artistique du créateur restent à recueillir. Le salon multijoueur de phase 2 est accessible localement : menus, TLS, attribution des places et regard tête/cou sont éprouvés entre deux Players Mac, et la capacité 6/12 avec refus du treizième avec des sockets QA. Le cycle de partie et les trois canaux textuels sont implémentés et testés dans l’Editor ; la preuve de bout en bout dans les Players et les nouveaux paquets relève de03-06, en cours. Voir `docs/DEMO-MULTIJOUEUR.md` et les SUMMARY 02-01 à 02-03 ; la revue UI est terminée ; la recette humaine reste ouverte.
+Le socle assis01-01…03 et le salon02 sont éprouvés sur Mac ; les paquets Windows sont construits sans essai Windows revendiqué. La phase03 livre cycle, capitaine, votes directement sur les avatars et canaux textuels, avec la refonte Apple Design. La phase04 active Voyante, Sorcière et Petite Fille, les compositions parmi les cinq types, les permissions et la confidentialité des données. La campagne complète04 compte107 tests EditMode et103 PlayMode verts, complétés par des sondes de deux Players Mac et4/10 sessions TLS QA. Les parcours complets finissent Village, Loups et égalité selon les règles de référence. Voir `docs/DEMO-CINQ-ROLES.md`, les SUMMARY03–04 et leurs VERIFICATION pour les révisions et limites exactes. Les recettes humaines02/03/04 et l’avis esthétique restent ouverts ; ces tests ne valent pas une partie de6/12 personnes ni un essai Internet/NAT.
 
 ### Active
 
@@ -87,7 +87,7 @@ Les choix sont confirmés par le créateur ; leur résultat pratique reste à é
 | Invitations et codes de salon | Faciliter le regroupement des amis | Invitation directe TCP/TLS livrée, copie complète ; hôte joignable requis, pas de rendez-vous cloud ni de code court universel |
 | Première personne, place assise fixe autour du feu | Vivre la partie depuis son personnage et regarder les autres | Confirmé ; à tester |
 | Fonctionnement du plugin comme référence complète | Préserver la richesse des rôles et des interactions | Confirmé ; ordre de réalisation ouvert |
-| Cinq rôles : Villageois, Loup-Garou, Voyante, Sorcière et Petite Fille | Éprouver une partie complète et plusieurs formes de pouvoirs et de confidentialité | Confirmé le 25 septembre 2026 ; compositions et cas limites cadrés pour phases 3–4, implémentation à venir |
+| Cinq rôles : Villageois, Loup-Garou, Voyante, Sorcière et Petite Fille | Éprouver une partie complète et plusieurs formes de pouvoirs et de confidentialité | Confirmé le25septembre2026 ; compositions, pouvoirs et cas limites implémentés et testés localement en04 ; recette humaine ouverte |
 | DA médiévale stylisée, personnages expressifs, feu chaleureux, village mystérieux | Donner une identité visuelle cohérente à l'expérience conviviale de déduction | Direction et première planche confirmées le 25 septembre 2026 ; détails à affiner |
 | Assets visuels créés dans Blender avec sources conservées, exception documentée pour le personnage GLB fourni | Maîtriser les éléments du jeu et pouvoir les modifier selon les retours du créateur | Choix confirmé le 25 septembre 2026 ; personnage importé articulé utilisé comme base, finition et préparation au jeu à venir |
 | Bancs adaptés aux 6 à 12 participants et regard lisible sur les avatars visibles | Préserver la convivialité et permettre de percevoir vers qui les autres joueurs regardent | Cercle et regard local contrôlés au plan 01-03 ; synchronisation tête/cou visible entre deux Players Mac au plan 02-03 |
@@ -100,11 +100,11 @@ Les choix sont confirmés par le créateur ; leur résultat pratique reste à é
 
 ## Points à implémenter ou éprouver dans les étapes suivantes
 
-- Réglages visuels à éprouver dans Unity à partir des décisions de phase 1 : retour artistique sur la pose assise et le cercle livrés, puis décor et transitions lumineuses. La présentation du sommeil et les permissions de vision restent différées aux phases de jeu.
-- Implémenter et éprouver les compositions décidées dans les contrats de phases 3–4 ; l’ordre d’ajout des rôles hors cinq reste ultérieur.
+- Réglages visuels à éprouver dans Unity à partir des décisions de phase 1 : retour artistique sur la pose assise et le cercle livrés, puis décor et transitions lumineuses. Le sommeil, les réveils et les permissions visuelles sont livrés en04 ; le décor et la lumière finale restent différés.
+- Éprouver avec des personnes le rythme et l’équilibre des compositions livrées ; les rôles hors des cinq restent ultérieurs.
 - Éprouver le transport direct et les invitations sur deux machines puis Internet/NAT ; implémenter le vocal local prévu dans `05-TECHNICAL-NOTES.md` sans compte ni frais ajoutés.
-- Implémenter les décisions des phases 3–5 : déconnexion invitée = mort sans retour pendant la partie, départ hôte = interruption sans vainqueur, permissions révoquées immédiatement ; aucune résurrection prévue parmi les cinq rôles.
-- Livrer les interfaces prévues par les UI-SPEC 03–05 : canaux autorisés, microphone initialement coupé et caméra conservée au siège après mort.
+- Conserver en phase05 les comportements livrés : déconnexion invitée = mort sans retour pendant la partie, départ hôte = interruption avant verdict, permissions révoquées immédiatement ; aucune résurrection parmi les cinq rôles.
+- Ajouter les contrôles vocaux05 à l’interface Apple Design livrée : micro initialement coupé, activation au geste, réglages audio et état lisible ; conserver canaux textuels et caméra au siège après mort.
 - Appliquer les décisions sur les anomalies du plugin consignées dans `research/FIVE-ROLE-RULES.md` et les CONTEXT 03–04 ; conserver les tests de ces cas limites.
 - Moyens disponibles pour les tests multijoueurs et les ressources 3D.
 
@@ -115,6 +115,6 @@ Les contrats de phase distinguent les choix confirmés par le créateur, les rè
 Ce document évoluera aux transitions de phase et aux jalons. Après chaque phase, mettre à jour les exigences selon les résultats des essais, enregistrer les décisions et vérifier que la description du jeu reste fidèle au projet. À chaque jalon, revoir l'ensemble du document, la valeur centrale, le périmètre et les points encore ouverts.
 
 ---
-*Dernière mise à jour : 26 septembre 2026, plans 02-01 à 02-03 livrés ; phase 2 contrôlée localement avec recette humaine ouverte ; phase 3 en exécution, puis phases 4–5 autorisées en autonomie.*
+*Dernière mise à jour :26septembre2026 — phases02–03 livrées localement, phase04 livrée localement, vocal05 en planification ; recettes humaines ouvertes.*
 
 **Interaction Sorcière — décision créateur du 26 septembre 2026 :** fenêtre privée Vie/Mort, puis premier clic direct sur avatar admissible, sans confirmation supplémentaire. Vie ne cible que la victime des loups ; Mort permet tout vivant admissible. Voir `DECISION-SORCIERE-ACTION-DIRECTE.md`.
