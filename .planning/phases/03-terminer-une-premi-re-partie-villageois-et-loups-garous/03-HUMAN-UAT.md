@@ -1,15 +1,15 @@
 ---
-status: pending
+status: partial
 phase: 03-terminer-une-premi-re-partie-villageois-et-loups-garous
-source: [03-CONTEXT.md, 03-UI-SPEC.md, 03-06-PLAN.md]
+source: [03-VERIFICATION.md, 03-CONTEXT.md, 03-UI-SPEC.md]
 created: 2026-09-26
 ---
 
 # Recette humaine restante — première partie
 
-Préparation sous délégation pendant la recette locale 03-06. Aucun résultat humain ni avis esthétique n’est présumé. Les preuves automatisées seront reliées au SUMMARY et à la vérification de phase ; elles ne remplissent pas les essais ci-dessous. L’attente de ces essais n’interrompt pas les phases 4–5 autorisées.
+Essais persistés après vérification technique 03, statut human_needed. Aucun résultat humain ni avis esthétique n’est présumé. Les preuves automatisées sont reliées au SUMMARY et à la vérification de phase ; elles ne remplissent pas les essais ci-dessous. L’attente de ces essais n’interrompt pas les phases 4–5 autorisées.
 
-Utiliser les paquets exacts et empreintes de `docs/DEMO-PARTIE.md` une fois leur livraison terminée. Réutiliser les constats de `02-HUMAN-UAT.md` pour connexion distante, invitation et installation ; ne pas refaire une recette déjà satisfaite sans changement pertinent. Les parcours complets en groupe pourront être consolidés en phase 6, qui n’est pas lancée par ce document.
+Utiliser les paquets exacts et empreintes de `docs/DEMO-PARTIE.md` livrés au terme du plan 03-06. Réutiliser les constats de `02-HUMAN-UAT.md` pour connexion distante, invitation et installation ; ne pas refaire une recette déjà satisfaite sans changement pertinent. Les parcours complets en groupe pourront être consolidés en phase 6, qui n’est pas lancée par ce document.
 
 ## Essais
 

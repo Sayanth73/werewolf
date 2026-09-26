@@ -111,7 +111,7 @@ Choix agent consignés dans 02-CONTEXT.md : hôte direct TCP/TLS, invitation ave
   4. Un vivant choisit, change ou annule sa cible de vote, et les observateurs autorisés voient le changement. L'élection du Capitaine, son remplacement après sa mort et le vote d'élimination respectent délais, pluralité, absence de vote et égalités de la référence ; le Capitaine départage sans voix double.
   5. Chaque joueur consulte l'issue et les gagnants, y compris les morts du camp vainqueur. Seule l'élimination du camp adverse donne la victoire ; l'absence des deux camps donne l'égalité, la seule parité numérique ne termine pas la partie et aucun tour ne redémarre après sa fin.
 
-**Plans:** 5/6 plans executed
+**Plans:** 6/6 exécutés et vérifiés localement ; recette humaine ouverte (`03-HUMAN-UAT.md`)
 
 - [x] 03-01-PLAN.md — Lancement, cartes privées et places figées.
 - [x] 03-02-PLAN.md — Nuit, attaque des loups, aube et confidentialité.
@@ -152,7 +152,7 @@ Ces décisions sont consignées dans 03-CONTEXT et les six plans contrôlés ; l
 - [ ] 04-07-PLAN.md — Partie complète, preuves et paquets desktop.
 **UI hint:** yes
 
-Ces choix sont cadrés dans 04-CONTEXT, 04-PERMISSION-MATRIX et 04-UI-SPEC : compositions de 6 à 12 joueurs, multiplicité, potions, révocation des accès, nuit et point de vue des morts. Les plans techniques utilisent le mapping des APIs de phase 3 ; leur exécution attend la livraison et la revue de 03-06, avec remapping de ses API de preuve avant 04-07. Les nouveaux pouvoirs s'insèrent dans son cycle et sa résolution à l'aube, en conservant ses garanties de confidentialité.
+Ces choix sont cadrés dans 04-CONTEXT, 04-PERMISSION-MATRIX et 04-UI-SPEC : compositions de 6 à 12 joueurs, multiplicité, potions, révocation des accès, nuit et point de vue des morts. Les plans techniques utilisent le mapping des APIs de phase 3 ; la livraison et les revues de 03-06 sont terminées, avec cinq recettes humaines toujours ouvertes ; ses API de preuve sont remappées dans 04-PATTERNS, à confronter aux évolutions avant 04-07. Les nouveaux pouvoirs s'insèrent dans son cycle et sa résolution à l'aube, en conservant ses garanties de confidentialité.
 
 ### Phase 5: Parler ensemble selon son état dans la partie
 
@@ -213,8 +213,8 @@ Ordre révisé le 26 septembre 2026 : **socle 01-01…03 → 2 → 3 → 4 → 5
 |-------|----------------|--------|-----------|
 | 1. Prendre place autour du feu | 3/6 | Partial — suite différée | - |
 | 2. Réunir ses amis dans un salon privé | 3/3 | Livré localement — human_needed | - |
-| 3. Terminer une première partie Villageois et Loups-Garous | 6/6 | Exécutée localement — vérification globale et recette humaine ouvertes | - |
-| 4. Jouer avec les cinq rôles et leurs permissions | 0/7 | Plans contrôlés — après 03-06 | - |
+| 3. Terminer une première partie Villageois et Loups-Garous | 6/6 | Livrée localement — human_needed | - |
+| 4. Jouer avec les cinq rôles et leurs permissions | 0/7 | 04-01 en exécution | - |
 | 5. Parler ensemble selon son état dans la partie | 0/TBD | Not started | - |
 | 6. Valider le jalon entre amis sur les deux plateformes | 0/TBD | Not started | - |
 
