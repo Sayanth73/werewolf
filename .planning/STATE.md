@@ -2,10 +2,10 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: awaiting_feedback
-stopped_at: Plans 01-01 à 01-03 livrés ; démo Mac à examiner avant toute suite.
-last_updated: "2026-09-25T21:09:28Z"
-last_activity: 2026-09-25
+status: planning
+stopped_at: Autonomie 2–5 autorisée ; cadrage de la phase 2 en cours.
+last_updated: "2026-09-26T03:36:29Z"
+last_activity: 2026-09-26
 progress:
   total_phases: 6
   completed_phases: 0
@@ -16,21 +16,21 @@ progress:
 
 # Project State
 
-**Statut : première tranche 01-01 à 01-03 livrée ; démo Mac locale et captures disponibles. Avis du créateur attendu avant le village (01-04).**
+**Statut : phases 2 à 5 autorisées en autonomie ; cadrage réseau en cours. Socle phase 1 conservé, suite visuelle différée.**
 
 ## Project Reference
 
 See: .planning/PROJECT.md (updated 2026-09-25)
 
 **Core value:** Permettre à un groupe d'amis de vivre une partie complète de Loup-Garou, conviviale et riche en déduction, avec des règles fiables et des actions secrètes préservées.
-**Current focus:** Phase 01 — Prendre place autour du feu
+**Current focus:** Phase 02 — Réunir ses amis dans un salon privé
 
 ## Current Position
 
-Phase: 01 (Prendre place autour du feu) — IN PROGRESS
-Plan: 3 of 6 completed; 01-04 next, not started
-Status: Demo ready; awaiting creator feedback
-Last activity: 2026-09-25
+Phase: 02 (Réunir ses amis dans un salon privé) — PLANNING
+Plan: Not yet planned
+Status: Autonomous phases 2–5, user decisions delegated
+Last activity: 2026-09-26
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -46,6 +46,8 @@ Unity 6000.3.17f1 avec URP est retenu. Le créateur a confirmé un PC Windows de
 ## Accumulated Context
 
 ### Decisions
+
+- 2026-09-26 : exécution autonome des phases 2–5 expressément demandée ; ordre révisé, graphismes 01-04…06 reportés après5. Skill apple-design obligatoire pour toutes les interfaces. Voir AUTONOMY.md.
 
 - 2026-09-25 : demande d’autonomie ; point d’arrêt proposé = démo Mac après 01-03. Revue intermédiaire de l’assise préparée sans interrompre cette tranche, avis créateur à recueillir sur la démo. Exécution séquentielle Codex dans ce checkout ; `workflow.use_worktrees=false` car le workflow GSD ne prend pas en charge l’isolation automatique des agents Codex. Sources artistiques préexistantes conservées.
 
@@ -83,7 +85,7 @@ Aucun jalon antérieur clôturé. Les autres rôles, les ressources artistiques 
 
 ## Session Continuity
 
-Last session: 2026-09-25T15:13:37.588Z
-Stopped at: Plans 01-01 à 01-03 livrés ; démo Mac à examiner avant toute suite.
-Resume file: docs/DEMO-MAC.md
-Next action: Recueillir le retour sur la démo. Prochain plan technique : 01-04, village, après reprise demandée. Ne pas attribuer au créateur une validation artistique qu’il n’a pas encore donnée.
+Last session: 2026-09-26T03:36:29Z
+Stopped at: Préparation autonome phase 2, puis 3, 4 et 5.
+Resume file: .planning/AUTONOMY.md
+Next action: Choisir et documenter l’architecture réseau sans dépense implicite, écrire contexte/UI-SPEC/plans phase 2, exécuter et vérifier avant 3–5. Ne pas démarrer les graphismes différés ni déclarer de tests humains non réalisés.

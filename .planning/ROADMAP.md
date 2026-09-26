@@ -1,12 +1,12 @@
 # Roadmap: Loup-Garou 3D — premier jalon jouable
 
-**Statut : feuille de route approuvée par le créateur le 25 septembre 2026 ; phase 1 en cours : premier Player Mac lancé et build Windows produit ; personnage assis, roundtrip Blender et cercle 6–12 avec vue à 360° livrés ; démo Mac à examiner.**
-**Workflow status:** phase 1 in progress — 3/6 plans completed
+**Statut : ordre révisé et exécution autonome des phases 2 à 5 autorisés le 26 septembre 2026. Phase 1 partielle (01-01 à 01-03 livrés) ; village, lumière et recette visuelle différés après la phase 5.**
+**Workflow status:** phases 2–5 autonomous run — phase 2 preparation
 **Granularity:** standard
 
 ## Overview
 
-Ce jalon doit permettre à 6 à 12 amis sur Windows et macOS de terminer une partie privée avec les cinq types de rôles retenus et les communications convenues. La progression proposée rend d'abord la scène accessible, puis réunit les joueurs, livre une première partie complète Villageois/Loups-Garous, ajoute les pouvoirs, puis le vocal et la recette entre amis. Il s'agit d'un jalon de tests, pas de la publication commerciale Steam.
+Ce jalon doit permettre à 6 à 12 amis sur Windows et macOS de terminer une partie privée avec les cinq types de rôles retenus et les communications convenues. La scène locale actuelle sert de base. L’ordre révisé réunit les joueurs, livre une première partie complète Villageois/Loups-Garous, ajoute les pouvoirs puis le vocal, reprend le village et la lumière, et termine par la recette entre amis. Il s'agit d'un jalon de tests, pas de la publication commerciale Steam.
 
 Les 41 exigences de [REQUIREMENTS.md](REQUIREMENTS.md) et leur répartition ci-dessous sont approuvées. Unity 6000.3.17f1/URP est retenu pour la phase 1 ; les services réseau/vocal restent à définir dans les phases concernées. Les six plans de phase 1 traduisent son [contexte](phases/01-prendre-place-autour-du-feu/01-CONTEXT.md), avec contrôle des six exigences et des 17 décisions.
 
@@ -35,7 +35,7 @@ Les 41 exigences de [REQUIREMENTS.md](REQUIREMENTS.md) et leur répartition ci-d
   4. Le créateur dispose des sources Blender modifiables des éléments visuels introduits et une modification de la source peut être réexportée et vue dans Unity.
   5. Les modèles et textures introduits suivent le parcours de création du projet, avec sources et provenance conservées ; aucun modèle de pack ou texture de banque n'est intégré. Le personnage GLB fourni constitue l'exception autorisée pour le prototype et reste documenté comme base importée retravaillée dans Blender.
 
-**Plans:** 3/6 plans executed
+**Plans:** 3/6 plans executed — suite différée après la phase 5
 
 **Étape 1 — démarrage**
 
@@ -75,7 +75,7 @@ Blender est l'outil de création retenu : suivre [le parcours des assets](../doc
 
 **Goal:** Un groupe d'amis peut se retrouver dans le même salon privé, vérifier qui est présent et percevoir les directions de regard des autres avatars autour du feu avant la partie.
 **Mode:** mvp
-**Depends on:** Phase 1
+**Depends on:** Phase 1 (socle 01-01 à 01-03 uniquement ; 01-04 à 01-06 différés)
 **Requirements:** LOBBY-01, LOBBY-02, LOBBY-03, LOBBY-04, SCENE-04
 **Success Criteria** (what must be TRUE):
 
@@ -182,16 +182,16 @@ Aucune exigence orpheline ou affectée deux fois. La table détaillée se trouve
 
 ## Progress
 
-Ordre approuvé : 1 → 2 → 3 → 4 → 5 → 6, avec discussion et planification interactives avant chaque phase.
+Ordre révisé le 26 septembre 2026 : **socle 01-01…03 → 2 → 3 → 4 → 5 → reprise 01-04…06 → 6**. La tranche 2–5 est autorisée en autonomie ; contextes, plans et vérifications restent obligatoires, avec choix courants délégués à l’agent.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Prendre place autour du feu | 3/6 | In progress | - |
-| 2. Réunir ses amis dans un salon privé | 0/TBD | Not started | - |
+| 1. Prendre place autour du feu | 3/6 | Partial — suite différée | - |
+| 2. Réunir ses amis dans un salon privé | 0/TBD | Cadrage autonome | - |
 | 3. Terminer une première partie Villageois et Loups-Garous | 0/TBD | Not started | - |
 | 4. Jouer avec les cinq rôles et leurs permissions | 0/TBD | Not started | - |
 | 5. Parler ensemble selon son état dans la partie | 0/TBD | Not started | - |
 | 6. Valider le jalon entre amis sur les deux plateformes | 0/TBD | Not started | - |
 
 ---
-*Dernière mise à jour : 2026-09-25 — phase 1 en cours : 01-01 à 01-03 terminés ; démo Mac livrée au point d’arrêt convenu, 01-04 non commencé.*
+*Dernière mise à jour : 2026-09-26 — priorité multijoueur/règles/vocal, tranche autonome 2–5 ; graphismes reportés.*

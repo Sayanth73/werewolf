@@ -1,0 +1,18 @@
+# Tranche autonome 2–5
+
+Autorisation explicite du créateur, 26 septembre 2026 : « géré les parties phases 2 à phase 5 de manière autonome […] je te laisse vraiment géré tout ».
+
+## Contrat
+
+- Portée : salons privés 6–12, regard synchronisé, première partie Villageois/Loups et Capitaine, Voyante/Sorcière/Petite Fille, permissions et vocal intégré.
+- Ordre : 2 → 3 → 4 → 5, un plan d’implémentation à la fois, sur les assets actuels. Root Astra architecture/orchestration, exécutants Sol medium ; pas de multiplication de sous-agents sans travail indépendant utile.
+- Conservation : sources GLB/Blender, artefacts et modifications préexistantes non suivies, dont docs/art/ASSET-WORKFLOW.md. Aucun nettoyage global, aucun git add global.
+- Interfaces : lire et appliquer apple-design pour chaque conception/exécution/revue UI ; UI-SPEC par phase, adaptation Unity et DA retenue.
+- GSD : discussion autonome à partir des choix acquis, documenter les choix agent comme tels ; plans vérifiés, exécution, tests, revue de code, bilan des preuves. Les demandes de confirmation systématiques des workflows sont remplacées par cette délégation explicite pour les choix courants et les corrections.
+- Aucun achat, abonnement, publication Steam, copie du code ou des assets du plugin de référence, publication de service public ni création de compte implicites.
+- Dépendances hors accès : réaliser tout le travail indépendant possible, noter la limite et conserver des vérifications automatisées honnêtes. Une simulation/injection audio ne vaut pas essai microphone humain ; un build Windows ne vaut pas lancement Windows ; un test loopback ne vaut pas test Internet/NAT.
+- Point d’arrêt : livraison de la tranche2–5 avec applications et notice, état par exigence, preuves et éléments nécessitant accès/recette humaine. Ne pas clôturer le jalon ni exécuter phase6 ou les plans01-04…06.
+
+## Décisions d’architecture
+
+En cours : comparaison ciblée réseau/voix dans research/NETWORK-VOICE-OPTIONS.md et contrat règles dans research/FIVE-ROLE-RULES.md. Aucun fournisseur cloud n’est préconfiguré dans le projet Unity.

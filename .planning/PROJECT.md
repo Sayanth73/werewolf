@@ -2,6 +2,10 @@
 
 > Cadrage, cinq types de rôles, 41 exigences et feuille de route en six phases approuvés par le créateur le 25 septembre 2026. La phase 1 est planifiée en six plans séquentiels contrôlés ; les trois premiers sont exécutés et la démo Mac locale est disponible. L’architecture réseau/vocal et les compositions des parties restent à définir ; le premier Player Unity Mac est lancé et le paquet Windows compilé ; le personnage assis, le cercle 6–12 et la caméra à 360° sont vérifiés ; village, lumière et recette complète restent à livrer.
 
+## Priorité active — 26 septembre 2026
+
+Le créateur demande d’exécuter en autonomie les phases **2 → 3 → 4 → 5**, sur le socle local existant. Les graphismes restants (01-04 à 01-06) seront repris ensuite, avant la recette finale de phase 6. Le skill `apple-design` est obligatoire pour toutes les interfaces, adapté à Unity et aux deux plateformes. Les choix d’implémentation courants sont délégués ; les dépenses, services nécessitant un accès absent et preuves humaines restent explicitement distingués.
+
 ## What This Is
 
 Un jeu Unity de Loup-Garou en 3D pour Windows et macOS, destiné à une publication sur Steam. Des amis se réunissent autour d'un feu, vivent les phases de jour et de nuit, utilisent leurs pouvoirs secrets et débattent en vocal jusqu'à la victoire d'un camp.
