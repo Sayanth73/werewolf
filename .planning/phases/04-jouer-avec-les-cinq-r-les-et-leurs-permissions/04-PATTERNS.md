@@ -147,3 +147,19 @@ Les signatures du tableau précédent restent celles du cœur initial ; les chan
 ## Métadonnées
 
 **Dossiers inspectés :** `Unity/Assets/Scripts/Game`, `Multiplayer`, `Camera`, `Unity/Assets/Tests/EditMode`, `PlayMode` ; documents phase 4 et SUMMARY 03-01…04. **Date :** 2026-09-26. **État :** carte de base complète, addendum chat explicitement en attente de son commit final. Aucune source ni preuve de test n'a été modifiée ou exécutée.
+
+## Addendum de livraison 03-06 — source `824c1dd`
+
+Cet addendum actualise la disponibilité des outils ; les tableaux précédents restent les relevés historiques de leurs commits. Les correctifs finaux de chat `a3e427e` préservent le brouillon si un accusé ancien arrive après une nouvelle saisie. Les retouches `824c1dd` distinguent texte trop long et texte invalide dans `GameChatPanel`. Les signatures de transport et la version 6 restent celles de l’addendum précédent.
+
+| API effectivement livrée | Intégration phase 4 |
+|---|---|
+| `GameEvidence.Install`, conditionné par `--qa-game` ; `RunHost` / `RunGuest` ; arguments locaux `--qa-report`, `--qa-invitation-file`, `--qa-capture-dir`, `--qa-scenario`, `--qa-process` | Étendre ce composant, sans deuxième pilote ni commande réseau d’administration. `LobbySession.GameClockFactory` et `GameRandomFactory` sont injectées seulement dans l’hôte QA. |
+| `GameEvidence.FixedRandom` dépend actuellement du nombre de participants et du preset Villageois/Loups | L’adapter explicitement aux compositions à cinq rôles ; ne pas supposer que son algorithme actuel garantit les acteurs de la future recette. Ne pas réaffecter directement les rôles après lancement. |
+| `tools/unity/game_probe.py --self-test` et `--build-dir <dossier-macos>` ; scénarios `six`, `twelve`, `permissions`, `ui`, `host-loss`, `all` | Étendre les scénarios existants ou leurs paramètres après les pouvoirs. `--scenario all` reste la campagne complète ; l’allowlist `FIELDS`, les contrôles de `validate_report` et leurs auto-tests doivent évoluer ensemble. |
+| `verify_manifest` avant lancement vérifie l’archive et les fichiers manifestés, dont le véritable exécutable | Conserver le lien des preuves au Player exécuté ; ne pas recopier seulement une empreinte déclarée. L’app s’appelle encore `WerewolfPhase01.app`, même dans les paquets de phase 3. |
+| `GameEvidence.Capture(menu, name, privateCard)` active l’expurgation et masque toute la colonne de carte avant `ScreenCapture` | Étendre le masquage aux résultats Voyante, victime/potions et Murmures avant toute capture de phase 4. Le masque de carte existant ne prouve pas l’expurgation de ces nouvelles surfaces. Un scan lexical de PNG ne valide pas ses pixels. |
+| Observateurs `TlsPeer.ReceivedPayload`, buffers privés `qaRaw`, canaris et vérification jusqu’à la clôture | Conserver l’inspection de tous types de trames et la vérification finale, pas une absence figée au premier accusé. Étendre aux six audiences et ne jamais écrire les payloads privés sur disque. |
+| `GameFullNetworkTests.SixPeersFinishThroughTlsAndKeepPrivateChatPrivate`, `TwelvePeersFinishThroughTlsAndKeepPrivateChatPrivate`, `ProductionClockAndCsprngStartOnSixTlsPeers`, `SixTlsPeersReachWolvesVerdictAfterRepeatedTotalVillageAbstention` | Étendre ces parcours par commandes normales. Les fixtures internes des RED unitaires de phase 4 ne remplacent pas ces admissions réelles. Garder le contrôle séparé avec horloge/CSPRNG de production. |
+
+Preuve livrée à ce stade : build `artifacts/builds/20260926T115144Z-42f8238e`, cinq scénarios locaux réussis dans `artifacts/game/20260926T115228Z-6e7ecb10`, deux vrais Players Mac et quatre ou dix sessions TLS QA. Aucun Windows exécuté ni essai humain n’en découle. `03-EVIDENCE-REVIEW.md` et `03-REVIEW.md` sont propres sur `824c1dd` ; consulter le SUMMARY 03-06 et la vérification finale de phase avant exécution. Refaire uniquement le delta de ce mapping avant 04-07 si les API ont évolué pendant les plans 04-01…06.
