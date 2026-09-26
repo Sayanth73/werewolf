@@ -20,6 +20,7 @@ namespace Werewolf.Multiplayer
             public Guid Id; public string Name; public TlsPeer Peer;
             public double Credits = 40; public DateTime LastCommand = DateTime.UtcNow;
             public int LastGazeSequence;
+            public int Departed;
         }
         public readonly struct GazeSample
         {
@@ -72,11 +73,18 @@ namespace Werewolf.Multiplayer
         public bool TryStartGame(Guid commandId)
         {
             if (!isHost || State != LobbyState.Joined || gameRules == null || commandId == Guid.Empty) return false;
+            // Admissions and Remove actions run on the same Unity/Pump authority thread.
+            // ReadMember marks departure before queueing Remove, so a click between
+            // socket read and the next Pump cannot launch from the stale UI snapshot.
+            foreach (var departed in members.Where(m => m.Peer != null &&
+                (Volatile.Read(ref m.Departed) != 0 || !m.Peer.Connected)).ToArray())
+                Remove(departed);
+            var effectiveRoster = members.Select((m, i) => new PlayerPresence(m.Id, m.Name, i)).ToArray();
             var command = lastStartCommand?.CommandId == commandId ? lastStartCommand :
                 new GameCommand(lobbyId, Guid.Empty, 0, commandId,
                     ++localCommandSequence, GameCommandKind.Start);
             lastStartCommand = command;
-            var result = gameRules.TryStart(LocalPlayerId, PublicSnapshot.Players, command);
+            var result = gameRules.TryStart(LocalPlayerId, effectiveRoster, command);
             LastGameResult = result;
             if (result.Status != GameCommandStatus.Accepted) return false;
             if (LocalGameView == null) BroadcastGameViews();
@@ -387,7 +395,8 @@ namespace Werewolf.Multiplayer
                 {
                     var frame = await member.Peer.ReceiveAsync(token);
                     if (!ConsumeCommand(member)) throw new InvalidDataException("Command budget exceeded");
-                    if (frame.Type == FrameType.Leave) break;
+                    if (frame.Type == FrameType.Leave)
+                    { Interlocked.Exchange(ref member.Departed, 1); break; }
                     if (frame.Type == FrameType.GazeIntent)
                     {
                         if (!LobbyProtocol.TryReadGazeIntent(frame.Payload, out var sequence, out var yaw, out var pitch))
@@ -412,6 +421,7 @@ namespace Werewolf.Multiplayer
             catch { }
             finally
             {
+                Interlocked.Exchange(ref member.Departed, 1);
                 member.Peer.Dispose();
                 if (!Queue(current, () => Remove(member), 0) && current == generation)
                     criticalEvents.Enqueue(() => { if (current == generation) Remove(member); });
