@@ -3,20 +3,20 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: 03-06 en cours — recette complète et paquets desktop
-last_updated: "2026-09-26T08:56:33.182727+00:00"
+stopped_at: 03-06 exécuté — vérification globale phase 3 et recette humaine ouvertes
+last_updated: "2026-09-26T11:58:00+00:00"
 last_activity: 2026-09-26
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 22
-  completed_plans: 11
-  percent: 50
+  completed_plans: 12
+  percent: 55
 ---
 
 # Project State
 
-**Statut : phases 2 à 5 autorisées en autonomie ; phase 2 livrée localement avec recette humaine ouverte ; 03-05 terminé, 03-06 en exécution. Socle phase 1 conservé, suite visuelle différée.**
+**Statut : phases 2 à 5 autorisées en autonomie ; phase 2 livrée localement avec recette humaine ouverte ; six plans de phase 3 exécutés, vérification globale et recette humaine ouvertes. Socle phase 1 conservé, suite visuelle différée.**
 
 ## Project Reference
 
@@ -27,18 +27,18 @@ See: .planning/PROJECT.md (updated 2026-09-26)
 
 ## Current Position
 
-Phase: 03 (Terminer une première partie Villageois et Loups-Garous) — EXECUTING
+Phase: 03 (Terminer une première partie Villageois et Loups-Garous) — 6/6 exécutés, vérification globale ouverte
 Plan: 6 of 6
-Status: Executing
+Status: Exécuté localement — revue globale en cours
 Last activity: 2026-09-26
 
-Progress: [█████░░░░░] 50%
+Progress: [█████▌░░░░] 55%
 
 La phase 2 conserve le statut human_needed et quatre essais dans 02-HUMAN-UAT ; cette attente ne suspend pas les phases 3–5 explicitement autorisées. Unity 6000.3.17f1 avec URP est retenu. Le créateur a confirmé un PC Windows de test ; les premiers Players viseront Windows x64 et macOS Apple silicon. Le transport TCP/TLS direct est livré ; la voix sur ce transport est cadrée pour la phase 5. Le projet Unity et le Player Mac existent depuis 01-01 ; le build Windows est produit mais n’a pas été exécuté sur Windows. Les six exigences et les 17 décisions de phase 1 sont couvertes par les plans contrôlés.
 
 ## Performance Metrics
 
-- Plans terminés : **3/6** phase 1, **3/3** phase 2, **5/6** phase 3 ; aucune phase déclarée entièrement validée humainement.
+- Plans terminés : **3/6** phase 1, **3/3** phase 2, **6/6** phase 3, **0/7** phase 4 ; aucune phase déclarée entièrement validée humainement.
 - Livrables : Player Mac local, pipeline Blender/Unity, cercle 6–12, caméra et menus.
 - Tests et références des builds : `01-01-SUMMARY.md`, `01-02-SUMMARY.md`, `01-03-SUMMARY.md`.
 - Démo et commandes : `docs/DEMO-MAC.md`.
@@ -50,6 +50,7 @@ La phase 2 conserve le statut human_needed et quatre essais dans 02-HUMAN-UAT ; 
 - 03-03 : 15 minutes, 3 tâches, six commits de test/code/revue ; EditMode complet 42/42, PlayMode complet 52/52, puis GameDayVote 9/9 après renforcement. Élection, vote public, départage et transition nocturne finale livrés localement ; succession, résultat et recettes humaines encore ouverts. Voir `03-03-SUMMARY.md`.
 - 03-04 : 28 minutes, 3 tâches, 12 fichiers source/test et deux nouveaux `.meta` ; GameEnd EditMode 9/9, GameEnd TLS PlayMode 4/4, régressions vote 9/9 et sièges 2/2. Succession, issue, départ, retour salon et revanche livrés localement ; chats, recette complète et essais humains restent ouverts. Voir `03-04-SUMMARY.md`.
 - 03-05 : 27 minutes, 3 tâches, 9 fichiers source/test et cinq nouveaux `.meta` ; GameChat EditMode 5/5, GameChat TLS PlayMode 9/9 et régression GameDay TLS 2/2. Trois canaux, confidentialité des trames, révocations et interface livrés localement ; recette complète et essais humains restent ouverts. Voir `03-05-SUMMARY.md`.
+- 03-06 : environ 3 h avec revue et reprises ; 3 tâches, 10 fichiers source/test/outils et deux `.meta` plus notice ; suites EditMode 56/56 et PlayMode 69/69 avant dernier correctif ciblé, puis GameFullNetwork 4/4 et GameChatNetwork 9/9. Build final Mac/Windows vérifié, cinq scénarios sur deux Players Mac graphiques + sockets TLS QA (6/12) PASS, captures inspectées. Voir `03-06-SUMMARY.md` et `docs/DEMO-PARTIE.md`. Vérification globale et recettes humaines ouvertes.
 
 ## Accumulated Context
 
@@ -99,7 +100,7 @@ Le brief `docs/art/VILLAGE-BRIEF.md` reprend les choix approuvés : place centra
 - Contrôle UI natif Mac : F1 ouvre les réglages, Tab/Entrée sélectionnent 12 places, Échap ferme sans déplacement visible, Échap ouvre Pause et Entrée reprend. Essai souris natif interrompu par indisponibilité de fenêtre ; ne pas le présenter comme réussi. Recette souris/pavé tactile physiques, essai Windows réel, performance finale et avis artistique restent à recueillir.
 - Preuve visuelle du regard reprise en 02-03 : deux Players, orientations tête/cou gauche/droite et caméra normale vers l’hôte. La lisibilité entre 6–12 personnes reste à éprouver.
 - Le village, les moments lumineux et la recette complète restent aux plans 01-04 à 01-06, non démarrés. Le rendu des yeux fermés est différé.
-- Phases 2–3 : réseau direct TLS, invitations et preset Villageois/Loups livrés ; le cycle, les votes et trois canaux textuels existent. 03-04 termine déconnexions, successions et retour au salon ; 03-05 ajoute les textes. 03-06 doit encore fournir la preuve complète et les paquets. Les rôles encore indisponibles restent refusés.
+- Phases 2–3 : réseau direct TLS, invitations et preset Villageois/Loups livrés ; cycle, votes et trois canaux textuels éprouvés localement. 03-06 relie deux vrais Players Mac à 4/10 sessions QA TLS, fournit builds Mac/Windows et notice, sans constituer six/douze humains, Windows exécuté ou Internet. Les rôles encore indisponibles restent refusés. La vérification globale par les relecteurs et la recette humaine restent ouvertes.
 - Phase 02-02 : le Player Mac normal prouve menus, invitation expurgée, retry, perte d'hôte et présences à deux ; sockets réelles éprouvent six/douze et refus treize. Le clavier natif couvre Accueil→Rejoindre→Erreur→Retour. Le build Windows n'a pas été lancé ; LAN/Internet/NAT, autres gestes physiques et avis esthétique du créateur restent à éprouver.
 - Phase 02-03 : siège local non zéro, mapping des places et vrais os tête/cou prouvés sur deux Players Mac ; captures gauche/droite et vue assise orientée vers l'hôte. Les corrections UI sont terminées : audit 22/24, deux derniers écarts fermés, LobbyMenuTests 10/10 et deux Players sur build 20260926T061301Z-dcfd587a. Les essais Windows réels, LAN/Internet/NAT, six/douze humains et revue artistique restent ouverts.
 - Phase 4 : compositions, pouvoirs, potions, accès et présentation cadrés dans 04-CONTEXT, 04-PERMISSION-MATRIX et 04-UI-SPEC ; mapping et plans techniques après livraison du code de phase 3. La cadence et les résultats privés ont une précision contrôlée dans 03-TIMING-ADDENDUM/CHECK.
@@ -113,7 +114,7 @@ Aucun jalon antérieur clôturé. Les autres rôles, les ressources artistiques 
 
 ## Session Continuity
 
-Last session: 2026-09-26T08:50:23.932Z
-Stopped at: 03-06 en cours — recette complète et paquets desktop
-Resume file: .planning/phases/03-terminer-une-premi-re-partie-villageois-et-loups-garous/03-06-PLAN.md
-Next action: Terminer 03-06 : scénarios Player, suites et paquets, puis revues de code, sécurité, UI et vérification. Une première preuve locale à six participants (deux Players Mac et quatre sessions TLS QA) existe ; les corrections de hiérarchie des votes et du résultat sont examinées sur captures. Les sept plans04 sont contrôlés PASS sur les APIs03-04/03-05 après correction du séquençage des tests ; remapper les APIs de preuve03-06 avant04-07. Conserver 02-HUMAN-UAT ouverte, sans lancer phase6 ni graphismes différés.
+Last session: 2026-09-26T11:58:00Z
+Stopped at: 03-06 exécuté — vérification globale phase 3 et recette humaine ouvertes
+Resume file: .planning/phases/03-terminer-une-premi-re-partie-villageois-et-loups-garous/03-06-SUMMARY.md
+Next action: Le root consolide revues de code, sécurité, UI et vérification globale de phase 3, puis poursuit les sept plans de phase 4 contrôlés PASS avec remapping des APIs de preuve 03-06. Conserver 02-HUMAN-UAT et 03-HUMAN-UAT ouvertes ; ne pas lancer phase 6 ni graphismes différés.

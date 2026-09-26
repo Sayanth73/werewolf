@@ -118,7 +118,7 @@ Choix agent consignés dans 02-CONTEXT.md : hôte direct TCP/TLS, invitation ave
 - [x] 03-03-PLAN.md — Élection du Capitaine et votes diurnes.
 - [x] 03-04-PLAN.md — Successions, déconnexions, victoire et retour au salon.
 - [x] 03-05-PLAN.md — Canaux textuels et permissions.
-- [ ] 03-06-PLAN.md — Parcours complet, preuves et paquets de test.
+- [x] 03-06-PLAN.md — Parcours complet, preuves et paquets de test.
 
 **UI hint:** yes
 
@@ -213,7 +213,7 @@ Ordre révisé le 26 septembre 2026 : **socle 01-01…03 → 2 → 3 → 4 → 5
 |-------|----------------|--------|-----------|
 | 1. Prendre place autour du feu | 3/6 | Partial — suite différée | - |
 | 2. Réunir ses amis dans un salon privé | 3/3 | Livré localement — human_needed | - |
-| 3. Terminer une première partie Villageois et Loups-Garous | 5/6 | 03-06 en recette locale | - |
+| 3. Terminer une première partie Villageois et Loups-Garous | 6/6 | Exécutée localement — vérification globale et recette humaine ouvertes | - |
 | 4. Jouer avec les cinq rôles et leurs permissions | 0/7 | Plans contrôlés — après 03-06 | - |
 | 5. Parler ensemble selon son état dans la partie | 0/TBD | Not started | - |
 | 6. Valider le jalon entre amis sur les deux plateformes | 0/TBD | Not started | - |

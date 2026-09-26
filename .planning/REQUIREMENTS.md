@@ -2,7 +2,7 @@
 
 **Defined:** 2026-09-25
 **Core Value:** Permettre à des amis de vivre une partie complète, conviviale et riche en déduction, avec des règles fiables et des actions secrètes préservées.
-**Statut :** 41 exigences approuvées par le créateur le 25 septembre 2026, avec la feuille de route en six phases. Les plans de phase 2 sont réalisés et vérifiés localement ; la recette humaine demeure ouverte, puis les phases 3–5 s’exécutent en autonomie.
+**Statut :** 41 exigences approuvées par le créateur le 25 septembre 2026, avec la feuille de route en six phases. La phase 2 est livrée localement avec recette humaine ouverte ; les six plans de phase 3 sont exécutés et leur vérification globale reste ouverte. Les phases 4–5 suivent en autonomie après cette revue.
 
 ## Périmètre et référence
 
@@ -42,9 +42,9 @@ La scène s'appuie sur le personnage actuel dans `art/blender/personnage-rig-v02
 ### Cycle, votes et résultat
 
 - [x] **GAME-01**: Chaque participant reçoit son rôle par attribution aléatoire respectant la composition et peut consulter sa propre carte sans révéler celles des autres.
-- [ ] **GAME-02**: Les participants suivent une même chronologie commençant par une première nuit, puis alternant actions nocturnes, aube et journée avec vote ; aucun débat chronométré supplémentaire n'est imposé au-delà de la référence.
-- [ ] **GAME-03**: Une action non effectuée avant la fin de son délai suit l'expiration prévue pour le rôle ou le vote, puis la partie continue sans rester bloquée.
-- [ ] **GAME-04**: Les morts nocturnes sont résolues à l'aube après les pouvoirs concernés ; chaque victime ne meurt qu'une fois et son rôle est révélé selon la référence.
+- [x] **GAME-02**: Les participants suivent une même chronologie commençant par une première nuit, puis alternant actions nocturnes, aube et journée avec vote ; aucun débat chronométré supplémentaire n'est imposé au-delà de la référence.
+- [x] **GAME-03**: Une action non effectuée avant la fin de son délai suit l'expiration prévue pour le rôle ou le vote, puis la partie continue sans rester bloquée.
+- [x] **GAME-04**: Les morts nocturnes sont résolues à l'aube après les pouvoirs concernés ; chaque victime ne meurt qu'une fois et son rôle est révélé selon la référence.
 - [x] **VOTE-01**: Pendant un vote où il est participant, un vivant peut choisir une cible admissible, changer de cible ou annuler en sélectionnant à nouveau la même cible ; les observateurs autorisés voient le résultat de ce changement.
 - [x] **VOTE-02**: Les joueurs élisent un Capitaine lorsque la référence le prévoit ; sa voix n'est pas doublée et il peut départager les égalités du vote d'élimination.
 - [x] **VOTE-03**: À la mort du Capitaine, son successeur est choisi dans le délai et selon les règles de remplacement de la référence.
@@ -134,11 +134,11 @@ Répartition approuvée dans [ROADMAP.md](ROADMAP.md). Chaque exigence `v1` appa
 | LOBBY-03 | Phase 2 | Vérifié localement ; recette Mac/Windows/Internet ouverte |
 | LOBBY-04 | Phase 2 | Vérifié localement ; recette Mac/Windows/Internet ouverte |
 | LOBBY-05 | Phase 4 | Pending |
-| LOBBY-06 | Phase 3 | Vérifié localement en 03-01 ; recette humaine ouverte |
-| GAME-01 | Phase 3 | Vérifié localement en 03-01 ; recette humaine ouverte |
-| GAME-02 | Phase 3 | Pending |
-| GAME-03 | Phase 3 | Pending |
-| GAME-04 | Phase 3 | Pending |
+| LOBBY-06 | Phase 3 | Vérifié localement en 03-01/06 ; recette humaine ouverte |
+| GAME-01 | Phase 3 | Vérifié localement en 03-01/06 ; recette humaine ouverte |
+| GAME-02 | Phase 3 | Vérifié localement en 03-02/03/06 ; vérification globale et recette humaine ouvertes |
+| GAME-03 | Phase 3 | Vérifié localement en 03-02/03/06 ; vérification globale et recette humaine ouvertes |
+| GAME-04 | Phase 3 | Vérifié localement en 03-02/04/06 ; vérification globale et recette humaine ouvertes |
 | VOTE-01 | Phase 3 | Complete |
 | VOTE-02 | Phase 3 | Complete |
 | VOTE-03 | Phase 3 | Complete |
