@@ -146,6 +146,15 @@ namespace Werewolf.Multiplayer
                     lastPosition = position; polledAt = now; ResetResampler(); return;
                 }
                 var offset = lastPosition;
+                var maximumFreshFrames = clip.Frequency / 5;
+                if (now - polledAt > .2 && advanced > maximumFreshFrames)
+                {
+                    // A delayed Unity poll must not turn old microphone history into fresh voice.
+                    // Keep only the newest 200 ms and restart the filter at that boundary.
+                    offset = (offset + advanced - maximumFreshFrames) % clip.Frames;
+                    advanced = maximumFreshFrames;
+                    ResetResampler();
+                }
                 while (advanced > 0)
                 {
                     var frames = Math.Min(advanced, Math.Min(clip.Frames - offset, 4096));

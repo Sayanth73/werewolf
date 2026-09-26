@@ -56,6 +56,52 @@ namespace Werewolf.Multiplayer.Tests
         }
 
         [UnityTest]
+        public IEnumerator PlaybackMixAndEightyRestartsRemainBounded()
+        {
+            var audio = new GameObject("Synthetic playback lifecycle");
+            audio.AddComponent<AudioListener>();
+            var playback = audio.AddComponent<VoicePlayback>();
+            var beforeClips = Resources.FindObjectsOfTypeAll<AudioClip>()
+                .Count(clip => clip.name == "Voice playback");
+            try
+            {
+                for (int cycle = 0; cycle < 80; cycle++)
+                {
+                    playback.Initialize(Guid.NewGuid());
+                    if (cycle == 0)
+                    {
+                        var pcm = Enumerable.Repeat((short)short.MaxValue, VoiceCodec.SamplesPerBlock).ToArray();
+                        for (int source = 0; source < 11; source++)
+                        {
+                            var id = Guid.NewGuid();
+                            for (uint sequence = 1; sequence <= 3; sequence++)
+                                playback.Enqueue(id, 1, sequence, pcm);
+                        }
+                        Assert.That(playback.SourceCount, Is.EqualTo(11));
+                        var callback = typeof(VoicePlayback).GetMethod("FillAudio",
+                            BindingFlags.NonPublic | BindingFlags.Instance);
+                        var samples = new float[VoiceCodec.SamplesPerBlock];
+                        var elapsed = Stopwatch.StartNew();
+                        callback.Invoke(playback, new object[] { samples });
+                        elapsed.Stop();
+                        Assert.That(samples.All(value => !float.IsNaN(value) && !float.IsInfinity(value) &&
+                            value >= -1f && value <= 1f), Is.True);
+                        Assert.That(elapsed.ElapsedMilliseconds, Is.LessThan(20),
+                            "Eleven-source PCM callback must finish without waiting for scene or network");
+                    }
+                    playback.Stop();
+                    yield return null;
+                    Assert.That(audio.GetComponents<AudioSource>().Length, Is.Zero, "AudioSource leaked at cycle " + cycle);
+                }
+                yield return null;
+                var afterClips = Resources.FindObjectsOfTypeAll<AudioClip>()
+                    .Count(clip => clip.name == "Voice playback");
+                Assert.That(afterClips, Is.LessThanOrEqualTo(beforeClips));
+            }
+            finally { playback.Stop(); UnityEngine.Object.Destroy(audio); }
+        }
+
+        [UnityTest]
         public IEnumerator TwelveSyntheticCapturesKeepVotesAndCallbacksWithinBudgets()
         {
             var host = new LobbySession(); var guests = new List<LobbySession>();
