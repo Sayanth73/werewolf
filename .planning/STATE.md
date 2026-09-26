@@ -3,20 +3,20 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 02-02-PLAN.md; next 02-03-PLAN.md
-last_updated: "2026-09-26T05:11:42.840Z"
+stopped_at: Completed 02-03-PLAN.md; phase 02 verification and UI review pending
+last_updated: "2026-09-26T05:55:00.000Z"
 last_activity: 2026-09-26
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 9
-  completed_plans: 5
-  percent: 56
+  completed_plans: 6
+  percent: 67
 ---
 
 # Project State
 
-**Statut : phases 2 à 5 autorisées en autonomie ; salon TLS et menus Player prouvés en 02-02, liaison des avatars et regards en 02-03. Socle phase 1 conservé, suite visuelle différée.**
+**Statut : phases 2 à 5 autorisées en autonomie ; plans 02-01 à 02-03 exécutés, vérification et retouches UI de phase 2 en cours. Socle phase 1 conservé, suite visuelle différée.**
 
 ## Project Reference
 
@@ -27,12 +27,12 @@ See: .planning/PROJECT.md (updated 2026-09-25)
 
 ## Current Position
 
-Phase: 02 (Réunir ses amis dans un salon privé) — EXECUTING
+Phase: 02 (Réunir ses amis dans un salon privé) — VERIFICATION EN COURS
 Plan: 3 of 3
-Status: Ready to execute
+Status: Plan 02-03 terminé ; revue de phase et passe UI indépendantes ouvertes
 Last activity: 2026-09-26
 
-Progress: [██████░░░░] 56%
+Progress: [███████░░░] 67%
 
 Unity 6000.3.17f1 avec URP est retenu. Le créateur a confirmé un PC Windows de test ; les premiers Players viseront Windows x64 et macOS Apple silicon. Les services réseau/vocal restent à choisir aux phases correspondantes. Le projet Unity et le Player Mac existent depuis 01-01 ; le build Windows est produit mais n’a pas été exécuté sur Windows. Les six exigences et les 17 décisions de phase 1 sont couvertes par les plans contrôlés.
 
@@ -44,6 +44,7 @@ Unity 6000.3.17f1 avec URP est retenu. Le créateur a confirmé un PC Windows de
 - Démo et commandes : `docs/DEMO-MAC.md`.
 - 02-01 : 29 minutes, 3 tâches, 11 fichiers source/test/probe/dépendance ; 4/4 EditMode et 11/11 PlayMode, puis deux vrais Players Mac pour TLS et admission sur le build final. LOBBY-01…04 restent partielles jusqu'aux menus 02-02. Voir `02-01-SUMMARY.md`.
 - 02-02 : environ 38 minutes, 3 tâches, 13 fichiers source/test/outils ; 27/27 PlayMode complet, tests ciblés verts, deux vrais Players Mac sur le build final et revue clavier native CUA. LOBBY-01…04 vérifiées ; phase 02 partielle jusqu'à 02-03. Voir `02-02-SUMMARY.md`.
+- 02-03 : environ 42 minutes, 3 tâches, 7/7 EditMode et 36/36 PlayMode complets avant retouches de revue, suites ciblées vertes après celles-ci ; deux vrais Players Mac avec sièges et tête/cou visibles, douze présences via sockets QA, refus du treizième, paquets Mac/Windows réussis. Voir `02-03-SUMMARY.md` et `docs/DEMO-MULTIJOUEUR.md`.
 
 ## Accumulated Context
 
@@ -51,6 +52,7 @@ Unity 6000.3.17f1 avec URP est retenu. Le créateur a confirmé un PC Windows de
 
 - 2026-09-26 : les admissions réussies n'épuisent pas le quota de cinq échecs d'authentification par adresse en 30 secondes, pour accepter douze amis sous une même adresse NAT ; les commandes ont un budget distinct par pair.
 - 2026-09-26 : le Player hôte continue le traitement réseau en arrière-plan ; les préférences UI du pilote QA sont isolées des préférences persistantes du joueur.
+- 2026-09-26 : les snapshots révisés déterminent les avatars et sièges ; le regard distant est échantillonné depuis SeatedView à 10 Hz, identifié par la connexion hôte et interpolé selon le temps monotone plafonné.
 
 - 2026-09-26 : exécution autonome des phases 2–5 expressément demandée ; ordre révisé, graphismes 01-04…06 reportés après5. Skill apple-design obligatoire pour toutes les interfaces. Voir AUTONOMY.md.
 
@@ -82,6 +84,7 @@ Le brief `docs/art/VILLAGE-BRIEF.md` reprend les choix approuvés : place centra
 - Le village, les moments lumineux et la recette complète restent aux plans 01-04 à 01-06, non démarrés. Le rendu des yeux fermés est différé.
 - Avant phases 2–3 : réseau/hébergement, invitations et prérequis, politique de déconnexion et départ de l'hôte, compositions Villageois/Loups et anomalies du cycle/vote. La phase 3 proposée refuse les rôles encore indisponibles.
 - Phase 02-02 : le Player Mac normal prouve menus, invitation expurgée, retry, perte d'hôte et présences à deux ; sockets réelles éprouvent six/douze et refus treize. Le clavier natif couvre Accueil→Rejoindre→Erreur→Retour. Le build Windows n'a pas été lancé ; LAN/Internet/NAT, autres gestes physiques et avis esthétique du créateur restent à éprouver.
+- Phase 02-03 : siège local non zéro, mapping des places et vrais os tête/cou prouvés sur deux Players Mac ; captures gauche/droite et vue assise orientée vers l'hôte. L'audit UI indépendant demande encore une passe de correction avant vérification de toute la phase. Les essais Windows réels, LAN/Internet/NAT, six/douze humains et revue artistique restent ouverts.
 - Avant phase 4 : compositions parmi les cinq types de rôles, multiplicité des pouvoirs, potions concurrentes, révocation des accès, présentation de la nuit et point de vue des morts.
 - Avant phase 5 : service et contrôles vocaux, comportement sans micro, écoute simultanée et interaction avec le silence nocturne. Avant phase 6 : participants et machines disponibles pour la recette mixte à 6 et 12.
 
@@ -93,7 +96,7 @@ Aucun jalon antérieur clôturé. Les autres rôles, les ressources artistiques 
 
 ## Session Continuity
 
-Last session: 2026-09-26T05:11:24.973Z
-Stopped at: Completed 02-02-PLAN.md; next 02-03-PLAN.md
-Resume file: .planning/phases/02-r-unir-ses-amis-dans-un-salon-priv/02-02-SUMMARY.md
-Next action: Exécuter 02-03-PLAN.md pour relier avatars, places et regards aux vraies présences, puis vérifier la phase 02 avant la phase 3. Ne pas démarrer les graphismes différés ni déclarer de tests humains non réalisés.
+Last session: 2026-09-26T05:55:00.000Z
+Stopped at: Completed 02-03-PLAN.md; phase 02 verification and UI review pending
+Resume file: .planning/phases/02-r-unir-ses-amis-dans-un-salon-priv/02-03-SUMMARY.md
+Next action: Corriger les points UI de revue puis vérifier la phase 02 avant de lancer la phase 3. Ne pas démarrer les graphismes différés ni déclarer de tests humains non réalisés.
