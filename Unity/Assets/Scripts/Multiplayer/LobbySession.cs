@@ -334,6 +334,15 @@ namespace Werewolf.Multiplayer
                 view.Phase == GamePhase.CaptainSuccession ? GameCommandKind.ChooseSuccessor :
                 GameCommandKind.ChooseTarget, target));
         }
+        public bool TryConsultRole(Guid target, out Guid commandId)
+        {
+            commandId = Guid.Empty;
+            var view = LocalGameView;
+            if (view == null || !view.CanConsult || !view.EligibleTargets.Contains(target)) return false;
+            commandId = Guid.NewGuid();
+            return TryGameCommand(new GameCommand(lobbyId, view.GameId, view.TurnId,
+                commandId, ++localCommandSequence, GameCommandKind.ConsultRole, target));
+        }
         public bool TryStartGame(Guid commandId)
         {
             if (!isHost || State != LobbyState.Joined || gameRules == null || commandId == Guid.Empty) return false;

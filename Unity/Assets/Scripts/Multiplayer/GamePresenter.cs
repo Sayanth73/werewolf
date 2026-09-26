@@ -137,11 +137,12 @@ namespace Werewolf.Multiplayer
             var remaining = indefinite ? 0 : Math.Max(0, current.Deadline - current.ServerNow -
                 (Time.realtimeSinceStartupAsDouble - receivedAt));
             var seconds = Math.Max(0, (int)Math.Ceiling(remaining));
-            phaseLabel.text = PhaseName(current.Phase);
+            phaseLabel.text = PhaseName(current.Phase, current.UpcomingRole);
             status.text = current.Phase == GamePhase.CaptainSuccession &&
                 current.ScenePeriod == ScenePeriod.Night && current.CanVote ?
                 "Choisissez le successeur dans le menu" :
                 current.IsAsleep ? "Vous dormez. Le tour continue." :
+                current.CanConsult ? "Visez un autre vivant pour consulter" :
                 current.CanVote ? "Visez un personnage pour choisir" : "La partie continue";
             timerCaption.text = indefinite ? "" : "Temps restant";
             timer.text = indefinite ? "" : (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00");
@@ -151,13 +152,16 @@ namespace Werewolf.Multiplayer
             (view.Phase == GamePhase.Wolves || view.Phase == GamePhase.CaptainElection ||
              view.Phase == GamePhase.VillageVote || view.Phase == GamePhase.CaptainTieBreak);
 
-        static string PhaseName(GamePhase phase)
+        static string PhaseName(GamePhase phase, GamePhase? upcoming = null)
         {
             switch (phase)
             {
                 case GamePhase.FirstNight: return "Première nuit";
                 case GamePhase.NightAnnouncement: return "La nuit tombe";
-                case GamePhase.RoleTransition: return "Les loups vont se réveiller";
+                case GamePhase.RoleTransition: return upcoming == GamePhase.Seer ? "La Voyante va se réveiller" :
+                    upcoming == GamePhase.Witch ? "La Sorcière va se réveiller" : "Les loups vont se réveiller";
+                case GamePhase.Seer: return "La Voyante se réveille";
+                case GamePhase.Witch: return "La Sorcière se réveille";
                 case GamePhase.Wolves: return "Les loups se réveillent";
                 case GamePhase.NightEndTransition: return "La nuit se termine";
                 case GamePhase.Dawn: return "Aube";

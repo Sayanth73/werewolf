@@ -120,7 +120,13 @@ namespace Werewolf.Multiplayer
                 (view.SeerLastResult != null && (view.Role != GameRole.Seer ||
                     view.SeerLastResult.TargetId == Guid.Empty || view.SeerLastResult.NightNumber < 1 ||
                     view.SeerLastResult.NightNumber > view.NightNumber ||
-                    !Enum.IsDefined(typeof(GameRole), view.SeerLastResult.Role))))
+                    !Enum.IsDefined(typeof(GameRole), view.SeerLastResult.Role) ||
+                    !view.Seats.Any(s => s.PlayerId == view.SeerLastResult.TargetId))) ||
+                (view.CanConsult && view.SeerLastResult?.NightNumber == view.NightNumber) ||
+                (view.Phase == GamePhase.RoleTransition && !view.UpcomingRole.HasValue) ||
+                (view.UpcomingRole.HasValue && (view.Phase != GamePhase.RoleTransition ||
+                    view.UpcomingRole != GamePhase.Seer && view.UpcomingRole != GamePhase.Wolves &&
+                    view.UpcomingRole != GamePhase.Witch)))
                 throw new InvalidDataException("Invalid view");
             using (var stream = new MemoryStream()) using (var writer = new BinaryWriter(stream))
             {
@@ -151,6 +157,7 @@ namespace Werewolf.Multiplayer
                 if (view.SeerLastResult != null)
                 { Id(writer, view.SeerLastResult.TargetId); writer.Write((byte)view.SeerLastResult.Role);
                   writer.Write((byte)view.SeerLastResult.NightNumber); }
+                writer.Write((byte)(view.UpcomingRole.HasValue ? view.UpcomingRole.Value : 0));
                 if (stream.Length > LobbyProtocol.MaxFrame - 6) throw new InvalidDataException("View exceeds frame");
                 return stream.ToArray();
             }
@@ -206,10 +213,15 @@ namespace Werewolf.Multiplayer
                         !seats.Any(s => s.PlayerId == target)) throw new InvalidDataException("Seer result");
                     seerResult = new SeerResultView(target, targetRole, resultNight);
                 }
+                var upcomingByte = reader.ReadByte();
+                GamePhase? upcoming = upcomingByte == 0 ? (GamePhase?)null : (GamePhase)upcomingByte;
                 if (stream.Position != stream.Length || session == Guid.Empty || game == Guid.Empty || self == Guid.Empty ||
                     turn <= 0 || sequence <= 0 || epoch <= 0 || night == 0 ||
                     !Enum.IsDefined(typeof(GamePhase), phase) || !Enum.IsDefined(typeof(GameRole), role) ||
                     !Enum.IsDefined(typeof(GameCamp), camp) || !Enum.IsDefined(typeof(ScenePeriod), period) ||
+                    (upcoming.HasValue && (phase != GamePhase.RoleTransition ||
+                        upcoming != GamePhase.Seer && upcoming != GamePhase.Wolves && upcoming != GamePhase.Witch)) ||
+                    (phase == GamePhase.RoleTransition && !upcoming.HasValue) ||
                     !Enum.IsDefined(typeof(GameOutcome), outcome) ||
                     (phase == GamePhase.Result) != (outcome != GameOutcome.None) ||
                     (role == GameRole.Wolf ? camp != GameCamp.Wolves : camp != GameCamp.Village) ||
@@ -243,7 +255,7 @@ namespace Werewolf.Multiplayer
                     asleep == 1, canVote == 1, observe == 1, own, result,
                     Array.AsReadOnly(targets), Array.AsReadOnly(ballots), Array.AsReadOnly(visible), captain,
                     period, outcome, Array.AsReadOnly(winners), Array.AsReadOnly(survivors),
-                    consultFlag == 1, seerResult);
+                    consultFlag == 1, seerResult, upcoming);
             }
         }
     }

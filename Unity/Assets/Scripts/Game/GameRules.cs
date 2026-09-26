@@ -25,7 +25,7 @@ namespace Werewolf.Game
         public event Action<long> PermissionChanging;
         public GameState State { get; private set; }
         public static readonly IReadOnlyCollection<GameRole> SupportedRoles =
-            Array.AsReadOnly(new[] { GameRole.Villager, GameRole.Wolf });
+            Array.AsReadOnly(new[] { GameRole.Villager, GameRole.Wolf, GameRole.Seer });
         static readonly GamePhase[] NightRoles = { GamePhase.Seer, GamePhase.Wolves, GamePhase.Witch };
         public GameRules(Guid sessionId, Guid hostId, IGameClock clock, IGameRandom random)
         {

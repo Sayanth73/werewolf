@@ -25,6 +25,11 @@ namespace Werewolf.Multiplayer
         LobbyUiPreferences preferences;
         GameObject canvasObject, panelObject, contentObject;
         GameObject stickyComposition, stickyNavigation, stickyActions, stickyComposer;
+        GameObject stickyPhase;
+        Text phaseCountdown;
+        double gameViewReceivedAt;
+        bool seerResultOpen;
+        SeerResultView lastSeerResult;
         Transform currentContent;
         CanvasGroup group;
         RectTransform panelRect;
@@ -52,6 +57,7 @@ namespace Werewolf.Multiplayer
         GameChatPanel chatPanel;
         SceneVoteInteraction sceneVote;
         int sceneEnteredFrame = -1;
+        int menuOpenedBySceneFrame = -1;
         bool sceneMouseDown;
         float copyFeedbackUntil;
         bool retryConnection;
@@ -217,7 +223,8 @@ namespace Werewolf.Multiplayer
             {
                 group.alpha = UiStyle.Motion(group.alpha, targetAlpha, ref alphaVelocity,
                     preferences != null && preferences.ReduceMotion);
-                group.interactable = targetAlpha > .5f; group.blocksRaycasts = targetAlpha > .5f;
+                group.interactable = targetAlpha > .5f && Time.frameCount > menuOpenedBySceneFrame;
+                group.blocksRaycasts = group.interactable;
                 if (screen == Screen.Vue && group.alpha <= .01f && canvasObject.activeSelf)
                     canvasObject.SetActive(false);
             }
@@ -226,7 +233,9 @@ namespace Werewolf.Multiplayer
             var mouseDown = sceneMouse != null && sceneMouse.leftButton.isPressed;
             var sceneMousePress = mouseDown && !sceneMouseDown;
             sceneMouseDown = mouseDown;
-            if (screen == Screen.Vue && Session?.LocalGameView?.CanVote == true)
+            UpdatePhaseCountdown();
+            if (screen == Screen.Vue &&
+                (Session?.LocalGameView?.CanVote == true || Session?.LocalGameView?.CanConsult == true))
             {
                 if (SceneInputAllowed)
                 {
@@ -246,10 +255,12 @@ namespace Werewolf.Multiplayer
             }
             if (keyboard == null) return;
             if (keyboard.escapeKey.wasPressedThisFrame) Escape();
-            if (screen != Screen.Vue && canvasObject != null && canvasObject.activeSelf &&
+            if (screen != Screen.Vue && Time.frameCount > menuOpenedBySceneFrame &&
+                canvasObject != null && canvasObject.activeSelf &&
                 keyboard.tabKey.wasPressedThisFrame)
                 MoveFocus(keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed ? -1 : 1);
-            if (screen != Screen.Vue && canvasObject != null && canvasObject.activeSelf &&
+            if (screen != Screen.Vue && Time.frameCount > menuOpenedBySceneFrame &&
+                canvasObject != null && canvasObject.activeSelf &&
                 keyboard.spaceKey.wasPressedThisFrame &&
                 EventSystem.current?.currentSelectedGameObject?.GetComponent<Button>() is Button button)
                 button.onClick.Invoke();
@@ -295,6 +306,8 @@ namespace Werewolf.Multiplayer
         {
             if (screen == Screen.Attente) { CancelPending(); return; }
             if (screen == Screen.Discussion) { Show(discussionReturn); return; }
+            if (screen == Screen.Partie && seerResultOpen)
+            { seerResultOpen = false; Refresh(); return; }
             if (screen == Screen.Carte || screen == Screen.Partie)
             { if (Session?.LocalGameView?.Phase != GamePhase.Result) Show(Screen.Vue); return; }
             if (screen == Screen.ConfirmationPartie) { Show(Screen.Partie); return; }
@@ -310,10 +323,17 @@ namespace Werewolf.Multiplayer
             {
                 shownGameId = Guid.Empty; launching = false; pendingVoteCommand = Guid.Empty;
                 pendingVoteTarget = null; voteFeedback = "";
+                seerResultOpen = false; lastSeerResult = null; phaseCountdown = null;
                 if (Session?.State == LobbyState.Joined) Show(Screen.Salon);
                 return;
             }
             var phaseChanged = received.Phase != shownPhase;
+            gameViewReceivedAt = Time.realtimeSinceStartupAsDouble;
+            var newSeerResult = received.SeerLastResult != null &&
+                (lastSeerResult == null || lastSeerResult.NightNumber != received.SeerLastResult.NightNumber ||
+                 lastSeerResult.TargetId != received.SeerLastResult.TargetId ||
+                 lastSeerResult.Role != received.SeerLastResult.Role);
+            lastSeerResult = received.SeerLastResult;
             shownPhase = received.Phase;
             launching = false;
             if (phaseChanged)
@@ -322,6 +342,9 @@ namespace Werewolf.Multiplayer
             { pendingVoteCommand = Guid.Empty; voteFeedback = ""; }
             if (shownGameId != received.GameId)
             { shownGameId = received.GameId; Show(Screen.Carte); }
+            else if (newSeerResult)
+            { if (screen == Screen.Vue) menuOpenedBySceneFrame = Time.frameCount;
+              seerResultOpen = true; Show(Screen.Partie); }
             else if (phaseChanged && received.Phase == GamePhase.Result) Show(Screen.Partie);
             else if (phaseChanged && received.Phase == GamePhase.CaptainSuccession &&
                 received.ScenePeriod == ScenePeriod.Night && received.CanVote && screen == Screen.Vue) Show(Screen.Partie);
@@ -586,6 +609,8 @@ namespace Werewolf.Multiplayer
             { stickyComposition.SetActive(false); Destroy(stickyComposition); stickyComposition = null; }
             if (stickyNavigation != null)
             { stickyNavigation.SetActive(false); Destroy(stickyNavigation); stickyNavigation = null; }
+            if (stickyPhase != null)
+            { stickyPhase.SetActive(false); Destroy(stickyPhase); stickyPhase = null; phaseCountdown = null; }
             if (stickyActions != null)
             { stickyActions.SetActive(false); Destroy(stickyActions); stickyActions = null; }
             if (stickyComposer != null)
@@ -604,7 +629,8 @@ namespace Werewolf.Multiplayer
                 screen == Screen.Salon || screen == Screen.Confirmation ? "Salon privé" :
                 screen == Screen.Carte ? "Votre carte" : screen == Screen.Discussion ? "Discussion" :
                 screen == Screen.Partie || screen == Screen.ConfirmationPartie ?
-                    PhaseTitle(Session?.LocalGameView?.Phase ?? GamePhase.FirstNight) :
+                    PhaseTitle(Session?.LocalGameView?.Phase ?? GamePhase.FirstNight,
+                        Session?.LocalGameView?.UpcomingRole) :
                 screen == Screen.Accessibilité ? "Accessibilité" : "Salon terminé";
             if (Session?.LocalGameView != null &&
                 (screen == Screen.Carte || screen == Screen.Partie || screen == Screen.Discussion))
@@ -746,6 +772,44 @@ namespace Werewolf.Multiplayer
             layout.childForceExpandWidth = false; layout.childForceExpandHeight = true;
             panelObject.transform.Find("Viewport").GetComponent<RectTransform>().offsetMax =
                 new Vector2(-24, -36 - height);
+            BuildPhaseStatus(height);
+        }
+        void BuildPhaseStatus(float navigationHeight)
+        {
+            var game = Session?.LocalGameView;
+            if (game == null) return;
+            var height = 34 * preferences.TextScale;
+            stickyPhase = new GameObject("Phase et temps", typeof(RectTransform), typeof(Image));
+            stickyPhase.transform.SetParent(panelObject.transform, false);
+            var rect = stickyPhase.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0, 1); rect.anchorMax = new Vector2(1, 1);
+            rect.offsetMin = new Vector2(24, -36 - navigationHeight - height);
+            rect.offsetMax = new Vector2(-24, -36 - navigationHeight);
+            UiStyle.Surface(stickyPhase.GetComponent<Image>(), Slate);
+            var labelObject = new GameObject("Phase · compte à rebours", typeof(RectTransform), typeof(Text));
+            labelObject.transform.SetParent(stickyPhase.transform, false);
+            var textRect = labelObject.GetComponent<RectTransform>();
+            textRect.anchorMin = Vector2.zero; textRect.anchorMax = Vector2.one;
+            textRect.offsetMin = new Vector2(12, 0); textRect.offsetMax = new Vector2(-12, 0);
+            phaseCountdown = labelObject.GetComponent<Text>();
+            UiStyle.Text(phaseCountdown, Mathf.RoundToInt(14 * preferences.TextScale), true,
+                TextAnchor.MiddleLeft, Ivory);
+            panelObject.transform.Find("Viewport").GetComponent<RectTransform>().offsetMax =
+                new Vector2(-24, -48 - navigationHeight - height);
+            UpdatePhaseCountdown();
+        }
+        void UpdatePhaseCountdown()
+        {
+            if (phaseCountdown == null) return;
+            var game = Session?.LocalGameView;
+            if (game == null) { phaseCountdown.text = ""; return; }
+            var title = PhaseTitle(game.Phase, game.UpcomingRole);
+            if (game.Deadline == double.MaxValue) { phaseCountdown.text = title; return; }
+            var remaining = Math.Max(0, game.Deadline - game.ServerNow -
+                (Time.realtimeSinceStartupAsDouble - gameViewReceivedAt));
+            var seconds = (int)Math.Ceiling(remaining);
+            phaseCountdown.text = title + "  ·  " + (seconds / 60).ToString("00") + ":" +
+                (seconds % 60).ToString("00");
         }
         void BuildSalon()
         {
@@ -1094,7 +1158,12 @@ namespace Werewolf.Multiplayer
             Label("Votre camp : " + (game.Camp == GameCamp.Wolves ? "Loups-Garous" : "Village"), 16, Ivory, 55);
             if (game.Role == GameRole.Wolf)
                 Label("Autres loups : " + string.Join(", ", game.WolfPartners.Select(p => p.Name)), 16, Ivory, 65);
+            if (game.Role == GameRole.Seer)
+                Label("Chaque nuit, découvrez le rôle d’un autre joueur vivant. Un seul choix par nuit.",
+                    16, Ivory, 60);
             Label("Votre place : " + (game.Seats.First(p => p.PlayerId == game.SelfId).SeatIndex + 1), 16, Muted, 44);
+            if (game.SeerLastResult != null)
+                Button("Voir le résultat", () => { seerResultOpen = true; Show(Screen.Partie); });
             Button("Fermer la carte", () => Show(Screen.Vue), true);
         }
         void BuildGameMenu()
@@ -1102,6 +1171,23 @@ namespace Werewolf.Multiplayer
             var game = Session?.LocalGameView;
             if (game == null) return;
             if (game.Phase == GamePhase.Result) { BuildResult(game); return; }
+            if (seerResultOpen && game.SeerLastResult != null)
+            {
+                var result = game.SeerLastResult;
+                var target = game.Seats.FirstOrDefault(s => s.PlayerId == result.TargetId);
+                Label("Dernière consultation — Nuit " + result.NightNumber, 20, Ivory, 54, true, Slate);
+                Label("Rôle de " + (target?.Name ?? "ce joueur") + " : " + RoleName(result.Role),
+                    20, Ivory, 60);
+                Button("Fermer le résultat", () => { seerResultOpen = false; Refresh(); }, true);
+                return;
+            }
+            if (game.SeerLastResult != null)
+                Button("Voir le résultat", () => { seerResultOpen = true; Refresh(); });
+            if (game.CanConsult)
+                Label("Visez un autre joueur vivant et cliquez pour consulter son rôle", 16, Ivory, 60);
+            else if (game.Role == GameRole.Seer && game.Phase == GamePhase.Seer &&
+                game.SeerLastResult == null)
+                Label("Vous n’avez consulté personne cette nuit.", 16, Muted, 44);
             Label(game.CanSeeGaze ? "Éveillé" : "Endormi · le tour continue", 16, Muted, 32);
             if (game.CaptainId.HasValue && game.Seats.Any(s => s.PlayerId == game.CaptainId.Value))
             {
@@ -1212,13 +1298,16 @@ namespace Werewolf.Multiplayer
         static string LifeName(GameSeat seat) => !seat.Connected ? "Déconnecté" : seat.Alive ? "Vivant" : "Éliminé";
         static string DisplayName(GameSeat seat, Dictionary<string, int> duplicateCounts)
             => duplicateCounts[seat.Name] > 1 ? seat.Name + " · " + seat.PlayerId.ToString("N").Substring(0, 4) : seat.Name;
-        static string PhaseTitle(GamePhase phase)
+        static string PhaseTitle(GamePhase phase, GamePhase? upcoming = null)
         {
             switch (phase)
             {
                 case GamePhase.FirstNight: return "Première nuit";
                 case GamePhase.NightAnnouncement: return "La nuit tombe";
-                case GamePhase.RoleTransition: return "Les loups vont se réveiller";
+                case GamePhase.RoleTransition: return upcoming == GamePhase.Seer ? "La Voyante va se réveiller" :
+                    upcoming == GamePhase.Witch ? "La Sorcière va se réveiller" : "Les loups vont se réveiller";
+                case GamePhase.Seer: return "La Voyante se réveille";
+                case GamePhase.Witch: return "La Sorcière se réveille";
                 case GamePhase.Wolves: return "Les loups se réveillent";
                 case GamePhase.NightEndTransition: return "La nuit se termine";
                 case GamePhase.Dawn: return "Aube";

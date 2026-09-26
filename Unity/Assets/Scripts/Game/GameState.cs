@@ -144,6 +144,7 @@ namespace Werewolf.Game
         public bool CanObserveVote { get; }
         public bool CanConsult { get; }
         public SeerResultView SeerLastResult { get; }
+        public GamePhase? UpcomingRole { get; }
         public Guid? OwnVote { get; }
         public Guid? WolfResult { get; }
         public Guid? CaptainId { get; }
@@ -164,13 +165,14 @@ namespace Werewolf.Game
             IReadOnlyList<Guid> visiblePlayerIds = null, Guid? captainId = null,
             ScenePeriod scenePeriod = ScenePeriod.Night, GameOutcome outcome = GameOutcome.None,
             IReadOnlyList<Guid> winnerIds = null, IReadOnlyList<Guid> survivorIds = null,
-            bool canConsult = false, SeerResultView seerLastResult = null)
+            bool canConsult = false, SeerResultView seerLastResult = null,
+            GamePhase? upcomingRole = null)
         { SessionId = sessionId; GameId = gameId; TurnId = turnId; Revision = revision;
           PermissionEpoch = permissionEpoch; Phase = phase; NightNumber = nightNumber;
           Deadline = deadline; ServerNow = serverNow; SelfId = selfId; Role = role; Camp = camp;
           Seats = seats; WolfPartners = wolfPartners; CanSeeGaze = canSeeGaze; CanSendGaze = canSendGaze;
           IsAsleep = isAsleep; CanVote = canVote; CanObserveVote = canObserveVote;
-          CanConsult = canConsult; SeerLastResult = seerLastResult;
+          CanConsult = canConsult; SeerLastResult = seerLastResult; UpcomingRole = upcomingRole;
           OwnVote = ownVote; WolfResult = wolfResult; CaptainId = captainId;
           EligibleTargets = eligibleTargets ?? Array.AsReadOnly(Array.Empty<Guid>());
           Ballots = ballots ?? Array.AsReadOnly(Array.Empty<GameBallot>());

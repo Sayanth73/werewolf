@@ -68,7 +68,9 @@ namespace Werewolf.Multiplayer
             (game.Phase == GamePhase.Wolves || game.Phase == GamePhase.CaptainElection ||
              game.Phase == GamePhase.VillageVote || game.Phase == GamePhase.CaptainTieBreak ||
              game.Phase == GamePhase.CaptainSuccession && game.ScenePeriod == ScenePeriod.Day);
-        bool CanAct => SceneVotePhase(view) && view.CanVote && !view.IsAsleep &&
+        bool ConsultMode => view != null && view.Phase == GamePhase.Seer && view.CanConsult;
+        bool CanTarget => view != null && (SceneVotePhase(view) && view.CanVote || ConsultMode);
+        bool CanAct => CanTarget && !view.IsAsleep &&
             menu != null && menu.SceneInputAllowed;
         bool CanShowCounts => SceneVotePhase(view) && view.CanObserveVote && !view.IsAsleep &&
             view.Phase != GamePhase.CaptainSuccession;
@@ -78,13 +80,18 @@ namespace Werewolf.Multiplayer
             var contextChanged = view == null || next == null || next.GameId != view.GameId ||
                 next.TurnId != view.TurnId || next.PermissionEpoch != view.PermissionEpoch;
             view = next;
-            if (contextChanged || !SceneVotePhase(next) || !next.CanVote)
+            var consultationArrived = next?.SeerLastResult != null && pendingChoice.HasValue &&
+                next.SeerLastResult.TargetId == pendingChoice.Value &&
+                next.SeerLastResult.NightNumber == next.NightNumber;
+            if (contextChanged || !CanTarget)
             { ClearIntent(); focus = null; keyboardFocus = false; feedback = ""; PurgeLabels(); }
             else if (HasPendingIntent && next.Revision > pendingRevision &&
                 next.GameId == pendingGame && next.TurnId == pendingTurn &&
                 next.PermissionEpoch == pendingEpoch && next.OwnVote == pendingChoice)
             { projected = true; TryFinishIntent(); }
             ApplyPermission();
+            if (consultationArrived)
+            { feedback = "Révélation disponible dans le menu"; feedbackUntil = clock() + 3; }
             if (!CanShowCounts) PurgeLabels(); // Revoke before the night fade.
         }
 
@@ -112,7 +119,7 @@ namespace Werewolf.Multiplayer
         }
         void ApplyPermission()
         {
-            seated?.SetSceneTargeting(SceneVotePhase(view) && view.CanVote &&
+            seated?.SetSceneTargeting(CanTarget &&
                 view.EligibleTargets.Contains(view.SelfId));
             if (view == null || !view.CanObserveVote) PurgeLabels();
         }
@@ -156,28 +163,33 @@ namespace Werewolf.Multiplayer
             if (!keyboardFocus) focus = ResolveCenter();
             if (!focus.HasValue || !CurrentFocusAllowed(focus.Value)) return false;
             var chosen = focus.Value;
-            var toggle = view.Phase != GamePhase.CaptainTieBreak &&
+            var consult = ConsultMode;
+            var toggle = !consult && view.Phase != GamePhase.CaptainTieBreak &&
                 view.Phase != GamePhase.CaptainSuccession;
             Guid? requested = toggle && view.OwnVote == chosen ? (Guid?)null : chosen;
             var before = view;
             pendingGame = before.GameId; pendingTurn = before.TurnId;
             pendingEpoch = before.PermissionEpoch; pendingRevision = before.Revision;
             pendingChoice = requested; pendingAt = now;
-            feedback = requested.HasValue ? "Choix en cours d’envoi…" : "Annulation en cours d’envoi…";
-            if (!session.TryVote(requested, out var id))
+            feedback = consult ? "Révélation en cours…" :
+                requested.HasValue ? "Choix en cours d’envoi…" : "Annulation en cours d’envoi…";
+            var sent = consult ? session.TryConsultRole(chosen, out var id) : session.TryVote(requested, out id);
+            if (!sent)
             { ClearIntent(); feedback = "Choix refusé"; feedbackUntil = now + 2; return false; }
             pendingCommand = id;
             // A local host can receive both callbacks before TryVote returns.
             if (session.LastGameResult?.CommandId == id) OnResult(session.LastGameResult);
             if (session.LocalGameView != null && session.LocalGameView.Revision > pendingRevision &&
-                session.LocalGameView.OwnVote == requested)
+                (consult ? session.LocalGameView.SeerLastResult?.TargetId == chosen &&
+                    session.LocalGameView.SeerLastResult.NightNumber == before.NightNumber :
+                    session.LocalGameView.OwnVote == requested))
             { projected = true; TryFinishIntent(); }
             return true;
         }
 
         bool EligibleVisible(Guid id)
         {
-            if (view == null || !view.CanVote || !view.EligibleTargets.Contains(id)) return false;
+            if (!CanTarget || !view.EligibleTargets.Contains(id)) return false;
             var seat = view.Seats.FirstOrDefault(s => s.PlayerId == id);
             if (seat == null || !seat.Alive || !seat.Connected) return false;
             if (id == view.SelfId) return seated != null && seated.Pitch > 60f &&
@@ -191,7 +203,7 @@ namespace Werewolf.Multiplayer
 
         bool CurrentFocusAllowed(Guid id)
         {
-            if (view == null || !view.CanVote || !view.EligibleTargets.Contains(id)) return false;
+            if (!CanTarget || !view.EligibleTargets.Contains(id)) return false;
             var seat = view.Seats.FirstOrDefault(s => s.PlayerId == id);
             if (seat == null || !seat.Alive || !seat.Connected) return false;
             if (id == view.SelfId) return seated != null && seated.Pitch > 60f &&
@@ -380,11 +392,13 @@ namespace Werewolf.Multiplayer
             if (canAct)
             {
                 var target = focus.HasValue ? view.Seats.FirstOrDefault(s => s.PlayerId == focus.Value) : null;
-                detailTitle.text = target == null ? "Vote dans le cercle" :
+                detailTitle.text = target == null ? ConsultMode ? "Consultation de la Voyante" : "Vote dans le cercle" :
                     focus == view.SelfId ? "Vous" : target.Name + " · place " + (target.SeatIndex + 1);
                 detailHint.text = !string.IsNullOrEmpty(feedback) ? feedback : target == null ?
-                    "Visez un personnage · clic pour voter" :
-                    view.OwnVote == focus ? "✓ Votre choix confirmé" : "Clic pour choisir";
+                    ConsultMode ? "Visez un autre vivant · clic pour consulter" :
+                        "Visez un personnage · clic pour voter" :
+                    ConsultMode ? "Clic pour consulter son rôle" :
+                        view.OwnVote == focus ? "✓ Votre choix confirmé" : "Clic pour choisir";
             }
             if (!counts) { HideCountLabels(); return; }
             var participants = view.Phase == GamePhase.Wolves ?

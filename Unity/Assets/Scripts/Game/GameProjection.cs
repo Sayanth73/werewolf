@@ -21,8 +21,7 @@ namespace Werewolf.Game
                 : Array.AsReadOnly(Array.Empty<GameSeat>());
             var wolfTurn = state.Phase == GamePhase.Wolves && self.Alive && self.Connected && self.Role == GameRole.Wolf;
             var seerTurn = state.Phase == GamePhase.Seer && self.Alive && self.Connected &&
-                self.Role == GameRole.Seer && state.SeerUsedNight != state.NightNumber &&
-                clock.NowSeconds < state.Deadline;
+                self.Role == GameRole.Seer && state.SeerUsedNight != state.NightNumber;
             var wolfResultAudience = self.Alive && self.Connected && self.Role == GameRole.Wolf &&
                 (state.Phase == GamePhase.NightEndTransition || state.Phase == GamePhase.Dawn ||
                  state.Phase == GamePhase.PreDay ||
@@ -72,7 +71,8 @@ namespace Werewolf.Game
                     .OrderBy(p => p.SeatIndex).Select(p => p.Id).ToArray()),
                 Array.AsReadOnly(state.Participants.Where(p => state.Phase == GamePhase.Result && p.Alive)
                     .OrderBy(p => p.SeatIndex).Select(p => p.Id).ToArray()),
-                seerTurn, state.SeerResultOwner == recipient ? state.SeerLastResult : null);
+                seerTurn, state.SeerResultOwner == recipient ? state.SeerLastResult : null,
+                state.Phase == GamePhase.RoleTransition ? state.PendingRole : (GamePhase?)null);
         }
 
         // ServerNow is deliberately excluded: private actions must not create an
@@ -87,6 +87,7 @@ namespace Werewolf.Game
                 a.CanSendGaze == b.CanSendGaze && a.IsAsleep == b.IsAsleep &&
                 a.CanVote == b.CanVote && a.CanObserveVote == b.CanObserveVote &&
                 a.CanConsult == b.CanConsult && SameSeerResult(a.SeerLastResult, b.SeerLastResult) &&
+                a.UpcomingRole == b.UpcomingRole &&
                 a.OwnVote == b.OwnVote && a.WolfResult == b.WolfResult && a.CaptainId == b.CaptainId &&
                 a.ScenePeriod == b.ScenePeriod && a.Outcome == b.Outcome &&
                 SameIds(a.WinnerIds, b.WinnerIds) && SameIds(a.SurvivorIds, b.SurvivorIds) &&
