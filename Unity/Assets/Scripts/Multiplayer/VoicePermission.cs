@@ -78,7 +78,7 @@ namespace Werewolf.Multiplayer
 
     internal sealed class DesktopVoicePermissionBackend : IVoicePermissionBackend
     {
-        long failedRequestToken;
+        long activeRequestToken, failedRequestToken;
 #if UNITY_STANDALONE_OSX && !UNITY_EDITOR
         const string Library = "WerewolfVoicePermission";
         [DllImport(Library, EntryPoint = "ww_voice_authorization_status")]
@@ -114,6 +114,7 @@ namespace Werewolf.Multiplayer
         }
         public void Request(long token)
         {
+            activeRequestToken = token;
 #if UNITY_STANDALONE_OSX && !UNITY_EDITOR
             try { NativeRequest((ulong)token); } catch (Exception) { failedRequestToken = token; }
 #endif
@@ -123,11 +124,14 @@ namespace Werewolf.Multiplayer
             token = 0; status = VoicePermissionStatus.UnknownDesktop;
 #if UNITY_STANDALONE_OSX && !UNITY_EDITOR
             if (failedRequestToken != 0)
-            { token = failedRequestToken; failedRequestToken = 0; return true; }
+            { token = failedRequestToken; failedRequestToken = activeRequestToken = 0; return true; }
             ulong nativeToken; int nativeStatus;
             try { if (NativePoll(out nativeToken, out nativeStatus) == 0) return false; }
-            catch (Exception) { token = 0; status = VoicePermissionStatus.UnknownDesktop; return false; }
+            catch (Exception)
+            { token = activeRequestToken; activeRequestToken = 0;
+              status = VoicePermissionStatus.UnknownDesktop; return token != 0; }
             token = (long)nativeToken;
+            if (token == activeRequestToken) activeRequestToken = 0;
             status = FromMac(nativeStatus);
             return true;
 #else
@@ -136,6 +140,7 @@ namespace Werewolf.Multiplayer
         }
         public void Cancel(long token)
         {
+            if (activeRequestToken == token) activeRequestToken = 0;
             if (failedRequestToken == token) failedRequestToken = 0;
 #if UNITY_STANDALONE_OSX && !UNITY_EDITOR
             try { NativeCancel((ulong)token); } catch (Exception) { }
