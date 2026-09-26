@@ -6,6 +6,7 @@ using System.Linq;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
+using Werewolf.Game;
 
 namespace Werewolf.Multiplayer
 {
@@ -29,8 +30,14 @@ namespace Werewolf.Multiplayer
         public readonly long Revision;
         public readonly Guid HostPlayerId;
         public readonly IReadOnlyList<PlayerPresence> Players;
+        public readonly GameComposition Composition;
+        public readonly string CompositionIssue;
         public LobbySnapshot(long revision, Guid hostPlayerId, IReadOnlyList<PlayerPresence> players)
-        { Revision = revision; HostPlayerId = hostPlayerId; Players = players; }
+            : this(revision, hostPlayerId, players, GameComposition.Preset(players.Count, CompositionMode.VillageAndWolves), "") { }
+        public LobbySnapshot(long revision, Guid hostPlayerId, IReadOnlyList<PlayerPresence> players,
+            GameComposition composition, string compositionIssue)
+        { Revision = revision; HostPlayerId = hostPlayerId; Players = players;
+          Composition = composition; CompositionIssue = compositionIssue; }
     }
     public sealed class LobbyInvitation
     {

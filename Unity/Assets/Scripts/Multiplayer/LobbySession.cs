@@ -353,6 +353,7 @@ namespace Werewolf.Multiplayer
             if (LocalGameView == null) BroadcastGameViews();
             return true;
         }
+        public bool TrySetComposition(GameComposition composition) => false;
         public bool TryReturnToLobby()
         {
             var view = LocalGameView;
