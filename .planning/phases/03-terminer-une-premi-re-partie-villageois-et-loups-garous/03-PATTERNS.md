@@ -189,3 +189,21 @@ Relecture de l'orchestrateur au commit `9083710` (le commit suivant `5ce7f89` ne
 - Le scénario de preuve ne doit pas envoyer une commande gaze isolée en concurrence avec l'échantillonnage normal : il oriente `SeatedView`, attend la pose stabilisée reçue et capture ensuite. Les captures vides du premier essai sont rejetées. Les preuves finales et leurs limites sont dans `02-03-SUMMARY.md`.
 
 La passe de correction UI suivante peut encore modifier `LobbyMenu`, sans changer ces signatures. Avant03-01, lire son bilan et le SUMMARY02-03 ; aucune API de partie n'existe encore à la date de cet addendum.
+
+## Addendum — interfaces03-01 à03-04 confirmées pour le chat
+
+Relecture de l'orchestrateur des sources `be9f520` (cœur03-04) et `c29da48` (UI03-04). Cet addendum remplace les hypothèses historiques ci-dessus pour le raccord03-05. Les corrections de revue03-04 doivent être terminées et leur SUMMARY lu avant l'exécution suivante.
+
+| Surface réelle | Raccord03-05 et invariant |
+|---|---|
+| `GameRules`, `GameProjection`, `GameView` dans `GameState.cs` | Le moteur pur, les tours/échéances et les projections existent. Définir droits lecture/écriture séparés, calculés depuis la phase réelle et `ScenePeriod` pendant succession. Ne pas confondre `Result` avec un scrutin actif. |
+| `LobbySession.GameViewChanged : Action<GameView>` et `LocalGameView` | La valeur `null` signale le retour au salon. Le salon a son propre contexte d'autorisation ; ne pas conditionner tout le chat à une partie active. |
+| `TryReturnToLobby()` / `ResetGameView()` | Retour hôte après résultat, connexions conservées, ancien GameId retiré, `gameLifecycle` incrémenté, caches de vues/regards vidés et epoch remis à0. Étendre le reset aux historiques/cursors/pages chat et aux accusés périmés ; aucune réutilisation de pages d'une partie précédente. |
+| `Member.Id` dans `LobbySession` | Seule source de l'auteur entrant. L'hôte local doit subir les mêmes validations et projections que les invités. Aucun AuthorId accepté dans une intention client. |
+| `GameRules.PermissionChanging` / `RevokeGazeBeforeTransition` | Révocation avant mutation. Un garde d'epoch seul ne suffit pas au rematch : inclure le cycle de partie/session. Un message privé ne doit pas changer l'epoch public ni la révision d'une vue non concernée. |
+| `TlsPeer.SendIfAsync` dans `TlsTransport.cs` | Le garde s'exécute après acquisition du writer et avant allocation de la séquence. Une page privée révoquée est abandonnée sans trou de séquence ni fermeture. Conserver les bornes64 écritures/256Kio, et paginer sous `MaxFrame - 6`. |
+| `FrameType` dans `TlsTransport.cs` | Types1…13 jusqu'à `LobbyReset`, protocole5. Étendre explicitement enum, borne nommée de réception, codecs et dispatch dans les deux sens ; refus strict des inconnus et consommation complète du payload. Incrémenter la version pour le nouveau wire ; le format d'invitation WW2 reste inchangé si sa structure reste identique. |
+| `LobbyMenu` / `GamePresenter` | `LobbyMenu` gère l'écran Partie/Résultat, focus, Tab, Échap, retour au salon et `SeatedView.SetMenuOpen`. `GamePresenter` affiche seulement phase/temps. Intégrer `GameChatPanel` dans ce propriétaire d'input existant, sans seconde écoute clavier concurrente. |
+| `GameEndNetworkTests` | Analogue réel pour six sessions TLS, fin, retour sur les mêmes connexions, revanche et filtrage des anciens GameId. Étendre ces scénarios aux queues/historiques chat et observer les octets reçus avant parsing. |
+
+La matrice de permissions et les limites restent celles de03-CONTEXT/D-05 et03-05-PLAN : Commun/Morts/Loups,240 éléments textuels/4096 octets,5 messages/5s par connexion,100 entrées cumulées par vue. Les nouveaux types et signatures chat sont à créer ; cette carte n'affirme pas qu'ils sont déjà livrés.
