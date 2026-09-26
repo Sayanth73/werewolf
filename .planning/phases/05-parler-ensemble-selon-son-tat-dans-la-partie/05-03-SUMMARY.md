@@ -30,7 +30,7 @@ key-decisions:
   - The lobby snapshot adds a strict trailing bool and the TLS protocol advances to version 12; the WW2 invitation format is unchanged.
 requirements-addressed: [VOICE-01, VOICE-03, VOICE-04, VOICE-05, VOICE-06]
 requirements-completed: []
-duration: 18min
+duration: 21min
 completed: 2026-09-26
 ---
 
@@ -74,4 +74,8 @@ Un bloc déjà écrit sur TCP ou préchargé par le matériel audio ne peut pas 
 
 ## Self-Check: PASSED
 
-Les six nouveaux fichiers source/test et `.meta`, ce SUMMARY et les quatre commits de tâche existent ; `git diff --check` est propre. Les sources d’art présentes dans le checkout partagé sont restées hors index.
+Les six nouveaux fichiers source/test et `.meta`, ce SUMMARY et les commits de tâche existent ; `git diff --check` est propre. Les sources d’art présentes dans le checkout partagé sont restées hors index.
+
+## Addendum — départ d’un membre au salon
+
+La revue après le premier SUMMARY a découvert une régression directe de 05-03 : `Remove` révoquait tous les flux lors d’un départ au salon, puis ne publiait pas le nouvel accès des survivants. `49c45d1` rétablit `ResetVoice(true)` après le snapshot de départ, seulement hors partie ; en partie, la révocation précède toujours `GameRules.Disconnect` et `BroadcastGameViews` réautorise après la mutation publique. Le test TLS existant est étendu : après la sortie d’un troisième membre, les deux survivants reçoivent une génération neuve puis la première voix de cette génération. `VoiceNetworkTests` **10/10 vert** : `artifacts/tests/20260926T210242Z-728ce1bf/results.xml`. La fixture de revanche emploie aussi un tirage déterministe pour garantir que l’hôte n’est pas le loup déconnecté. Référence préservée : `docs/REFERENCE-LOUPGAROU.md` et chapitre04 §§1–6,8,10, notamment déconnexion (§6) et séparation des canaux (§§1,3,10).
