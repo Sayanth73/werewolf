@@ -9,9 +9,9 @@ last_activity: 2026-09-26
 progress:
   total_phases: 6
   completed_phases: 0
-  total_plans: 15
+  total_plans: 22
   completed_plans: 11
-  percent: 73
+  percent: 50
 ---
 
 # Project State
@@ -32,7 +32,7 @@ Plan: 6 of 6
 Status: Executing
 Last activity: 2026-09-26
 
-Progress: [███████░░░] 73%
+Progress: [█████░░░░░] 50%
 
 La phase 2 conserve le statut human_needed et quatre essais dans 02-HUMAN-UAT ; cette attente ne suspend pas les phases 3–5 explicitement autorisées. Unity 6000.3.17f1 avec URP est retenu. Le créateur a confirmé un PC Windows de test ; les premiers Players viseront Windows x64 et macOS Apple silicon. Le transport TCP/TLS direct est livré ; la voix sur ce transport est cadrée pour la phase 5. Le projet Unity et le Player Mac existent depuis 01-01 ; le build Windows est produit mais n’a pas été exécuté sur Windows. Les six exigences et les 17 décisions de phase 1 sont couvertes par les plans contrôlés.
 
@@ -116,4 +116,4 @@ Aucun jalon antérieur clôturé. Les autres rôles, les ressources artistiques 
 Last session: 2026-09-26T08:50:23.932Z
 Stopped at: 03-06 en cours — recette complète et paquets desktop
 Resume file: .planning/phases/03-terminer-une-premi-re-partie-villageois-et-loups-garous/03-06-PLAN.md
-Next action: Terminer 03-06 : scénarios Player, suites et paquets, puis revues de code, sécurité, UI et vérification. Une première preuve locale à six participants (deux Players Mac et quatre sessions TLS QA) existe ; les corrections de hiérarchie des votes et du résultat sont examinées sur captures. Les sept plans04 sont rédigés sur les APIs03-04/03-05 et passent au contrôle indépendant ; remapper les APIs de preuve03-06 avant04-07. Conserver 02-HUMAN-UAT ouverte, sans lancer phase6 ni graphismes différés.
+Next action: Terminer 03-06 : scénarios Player, suites et paquets, puis revues de code, sécurité, UI et vérification. Une première preuve locale à six participants (deux Players Mac et quatre sessions TLS QA) existe ; les corrections de hiérarchie des votes et du résultat sont examinées sur captures. Les sept plans04 sont contrôlés PASS sur les APIs03-04/03-05 après correction du séquençage des tests ; remapper les APIs de preuve03-06 avant04-07. Conserver 02-HUMAN-UAT ouverte, sans lancer phase6 ni graphismes différés.

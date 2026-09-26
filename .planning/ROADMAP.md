@@ -141,10 +141,18 @@ Ces décisions sont consignées dans 03-CONTEXT et les six plans contrôlés ; l
   4. La Petite Fille vivante lit les messages des loups sous pseudonymes pendant leur tour, sans écrire, voir leurs identités ou recevoir leurs annonces de vote réservées. Pour tous les joueurs, les droits de lecture et d'écriture suivent phase et rôle ; tout accès exceptionnel cesse à sa fin ou à la mort du joueur.
   5. La vue de chaque joueur ne montre les personnages et informations qu'aux moments autorisés par son rôle et son état. Aucun son, animation ou indicateur d'action secrète ne révèle son auteur ou sa cible à un joueur non autorisé.
 
-**Plans:** TBD
+**Plans:** 0/7 — sept plans séquentiels contrôlés (`04-PLAN-CHECK.md`)
+
+- [ ] 04-01-PLAN.md — Composition publique, édition et validation hôte.
+- [ ] 04-02-PLAN.md — Voyante, résultat privé et reprise après succession.
+- [ ] 04-03-PLAN.md — Sorcière, ressources uniques et morts simultanées à l’aube.
+- [ ] 04-04-PLAN.md — Murmures anonymes, Petite Fille et révocation des accès.
+- [ ] 04-05-PLAN.md — Visibilité, transitions et accessibilité des pouvoirs.
+- [ ] 04-06-PLAN.md — Confidentialité des six audiences et écritures différées.
+- [ ] 04-07-PLAN.md — Partie complète, preuves et paquets desktop.
 **UI hint:** yes
 
-Ces choix sont cadrés dans 04-CONTEXT, 04-PERMISSION-MATRIX et 04-UI-SPEC : compositions de 6 à 12 joueurs, multiplicité, potions, révocation des accès, nuit et point de vue des morts. Les plans techniques suivront le mapping des APIs effectivement livrées en phase 3. Les nouveaux pouvoirs s'insèrent dans son cycle et sa résolution à l'aube, en conservant ses garanties de confidentialité.
+Ces choix sont cadrés dans 04-CONTEXT, 04-PERMISSION-MATRIX et 04-UI-SPEC : compositions de 6 à 12 joueurs, multiplicité, potions, révocation des accès, nuit et point de vue des morts. Les plans techniques utilisent le mapping des APIs de phase 3 ; leur exécution attend la livraison et la revue de 03-06, avec remapping de ses API de preuve avant 04-07. Les nouveaux pouvoirs s'insèrent dans son cycle et sa résolution à l'aube, en conservant ses garanties de confidentialité.
 
 ### Phase 5: Parler ensemble selon son état dans la partie
 
@@ -206,7 +214,7 @@ Ordre révisé le 26 septembre 2026 : **socle 01-01…03 → 2 → 3 → 4 → 5
 | 1. Prendre place autour du feu | 3/6 | Partial — suite différée | - |
 | 2. Réunir ses amis dans un salon privé | 3/3 | Livré localement — human_needed | - |
 | 3. Terminer une première partie Villageois et Loups-Garous | 5/6 | 03-06 en recette locale | - |
-| 4. Jouer avec les cinq rôles et leurs permissions | 0/TBD | Not started | - |
+| 4. Jouer avec les cinq rôles et leurs permissions | 0/7 | Plans contrôlés — après 03-06 | - |
 | 5. Parler ensemble selon son état dans la partie | 0/TBD | Not started | - |
 | 6. Valider le jalon entre amis sur les deux plateformes | 0/TBD | Not started | - |
 
