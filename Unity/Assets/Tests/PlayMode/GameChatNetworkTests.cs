@@ -367,6 +367,17 @@ namespace Werewolf.Game.Tests
                 { host.Pump(); guest.Pump(); yield return null; }
                 using (var panel = new GameChatPanel(guest, () => { }))
                 {
+                    panel.SetDraft("   ");
+                    Assert.That(panel.Send(), Is.False);
+                    Assert.That(panel.Feedback, Does.Contain("Saisissez un message"));
+                    Assert.That(panel.Draft, Is.EqualTo("   "));
+                    panel.SetDraft(new string('x', 241));
+                    Assert.That(panel.Send(), Is.False);
+                    Assert.That(panel.Feedback, Does.Contain("Raccourcissez"));
+                    Assert.That(panel.Draft.Length, Is.EqualTo(241));
+                    panel.SetDraft("<interdit>");
+                    Assert.That(panel.Send(), Is.False);
+                    Assert.That(panel.Feedback, Does.Contain("caractères interdits"));
                     for (var i = 0; i < 6; i++)
                     {
                         panel.SetDraft("Texte" + i);

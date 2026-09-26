@@ -43,7 +43,10 @@ namespace Werewolf.Multiplayer
             if (pending != Guid.Empty) return false;
             if (!CanWrite) { Feedback = "Message non envoyé : vous ne pouvez plus écrire dans ce canal pendant cette phase."; changed?.Invoke(); return false; }
             if (!GameChat.TryNormalizeText(Draft, out _))
-            { Feedback = "Raccourcissez votre message à 240 caractères."; changed?.Invoke(); return false; }
+            { Feedback = GameChat.CountElements(Draft) > 240 ?
+                "Raccourcissez votre message à 240 caractères." :
+                "Saisissez un message de 1 à 240 caractères, sans caractères interdits.";
+              changed?.Invoke(); return false; }
             // A local pending state appears at once; only the authority acknowledgement clears the draft.
             Feedback = "Envoi en cours…";
             pending = Guid.NewGuid();
@@ -72,7 +75,7 @@ namespace Werewolf.Multiplayer
                 case ChatStatus.RateLimited:
                     Feedback = "Patientez avant d’envoyer un autre message."; break;
                 case ChatStatus.TooLong:
-                    Feedback = "Raccourcissez votre message à 240 caractères."; break;
+                    Feedback = "Saisissez un message de 1 à 240 caractères, sans caractères interdits."; break;
                 default:
                     Feedback = "Message non envoyé : vous ne pouvez plus écrire dans ce canal pendant cette phase."; break;
             }

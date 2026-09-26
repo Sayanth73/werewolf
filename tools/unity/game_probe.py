@@ -53,6 +53,34 @@ def scan_sensitive(paths, needles):
             raise ValueError("Private QA value leaked into artifact or Player log")
 
 
+def sha256_file(path):
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def verify_manifest(build_dir, manifest):
+    if manifest.get("target") != "macos" or manifest.get("backend") != "Mono":
+        raise ValueError("Expected final macOS Mono package")
+    archive = (build_dir / manifest["archive"]).resolve()
+    if build_dir not in archive.parents or not archive.is_file() or \
+       sha256_file(archive) != manifest["archiveSha256"]:
+        raise ValueError("Build archive does not match manifest")
+    executable = Path("WerewolfPhase01.app/Contents/MacOS/WerewolfPhase01")
+    seen = set()
+    for item in manifest["files"]:
+        relative = Path(item["path"])
+        file = (build_dir / relative).resolve()
+        if build_dir not in file.parents or not file.is_file() or \
+           file.stat().st_size != item["size"] or sha256_file(file) != item["sha256"]:
+            raise ValueError("Build file does not match manifest")
+        seen.add(relative)
+    if executable not in seen:
+        raise ValueError("Executed Player is absent from manifest")
+
+
 def self_test():
     sample = dict(scenario="six", process="host", state="Passed", stage="result",
                   error="", clock="injected-monotonic-offset", gameIdSha256="a" * 64,
@@ -84,6 +112,24 @@ def self_test():
             pass
         else:
             raise AssertionError("Private canary leak was accepted")
+        package = Path(directory) / "package"
+        executable = package / "WerewolfPhase01.app/Contents/MacOS/WerewolfPhase01"
+        executable.parent.mkdir(parents=True)
+        executable.write_bytes(b"player")
+        archive = package / "WerewolfPhase01.tar.gz"
+        archive.write_bytes(b"archive")
+        manifest = {"target": "macos", "backend": "Mono", "archive": archive.name,
+                    "archiveSha256": sha256_file(archive), "files": [{
+                        "path": str(executable.relative_to(package)), "size": executable.stat().st_size,
+                        "sha256": sha256_file(executable)}]}
+        verify_manifest(package.resolve(), manifest)
+        executable.write_bytes(b"tampered")
+        try:
+            verify_manifest(package.resolve(), manifest)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Modified Player accepted as final build")
     assert not Path(directory).exists()
     validate_pair(sample, {**sample, "process": "guest", "pid": 102})
     try:
@@ -200,8 +246,7 @@ def main():
         parser.error("--build-dir is required")
     build_dir = args.build_dir.resolve()
     manifest = json.loads((build_dir / "manifest.json").read_text())
-    if manifest["target"] != "macos" or manifest["backend"] != "Mono":
-        raise ValueError("Expected final macOS Mono package")
+    verify_manifest(build_dir, manifest)
     player = build_dir / "WerewolfPhase01.app" / "Contents" / "MacOS" / "WerewolfPhase01"
     if not player.is_file():
         raise FileNotFoundError(player)

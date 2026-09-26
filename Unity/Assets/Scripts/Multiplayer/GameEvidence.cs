@@ -286,6 +286,20 @@ namespace Werewolf.Multiplayer
                 report.distinctGameId = session.LocalGameView.GameId != originalId;
             }
             await session.LeaveAsync();
+            if (report.scenario == "permissions")
+            {
+                // The first wolf is the normal village-vote casualty. Scan every
+                // payload accumulated through verdict, reset, rematch and closure.
+                var blocked = qaRaw.Where(pair => !wolfIds.Contains(pair.Key)).Select(pair => pair.Value).ToArray();
+                report.privateBytesCorrect = report.privateBytesCorrect &&
+                    qaRaw.ContainsKey(wolfIds[1]) && Contains(qaRaw[wolfIds[1]], WolfCanary) &&
+                    blocked.All(bytes => !Contains(bytes, WolfCanary) && !Contains(bytes, DeadCanary));
+                report.deadBytesAbsent = report.deadBytesAbsent &&
+                    !Contains(qaRaw[wolfIds[0]], DeadCanary) &&
+                    Contains(qaRaw[wolfIds[1]], DeadCanary);
+                if (!report.privateBytesCorrect || !report.deadBytesAbsent)
+                    throw new InvalidOperationException("Private bytes leaked after verdict or reset");
+            }
         }
         async Task RunGuest(MultiplayerBootstrap bootstrap, string invitationPath, Report report)
         {
@@ -342,6 +356,9 @@ namespace Werewolf.Multiplayer
             report.hostClosedObserved = session.Error == LobbyError.HostClosed;
             if (!report.hostClosedObserved || report.scenario == "host-loss" && session.WasGameInterrupted)
                 throw new InvalidOperationException("Terminal verdict did not survive host closure");
+            report.privateBytesAbsent = !guestSawCanary;
+            if (report.scenario == "permissions" && !report.privateBytesAbsent)
+                throw new InvalidOperationException("Late private bytes reached guest");
             await Capture(menu, "invite-hote-ferme-100.png");
         }
         static string HashId(Guid id)
