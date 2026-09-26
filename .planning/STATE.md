@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: 05-02 transport audio revu ; exécution05-03 permissions
-last_updated: "2026-09-26T20:40:32.897252+00:00"
+stopped_at: 05-03 permissions vocales revues ; exécution05-04 consentement
+last_updated: "2026-09-26T21:04:25.618976+00:00"
 last_activity: 2026-09-26 -- Phase 05 execution started
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 31
-  completed_plans: 22
-  percent: 71
+  completed_plans: 23
+  percent: 74
 ---
 
 # Project State
@@ -28,11 +28,11 @@ See: .planning/PROJECT.md (updated 2026-09-26)
 ## Current Position
 
 Phase: 05 (Parler ensemble selon son état dans la partie) — EXECUTING
-Plan: 3 of 8
+Plan: 4 of 8
 Status: Executing Phase 05
 Last activity: 2026-09-26 -- Phase 05 execution started
 
-Progress: [███████░░░] 71% des plans actuellement définis
+Progress: [███████░░░] 74% des plans actuellement définis
 
 La phase 2 conserve le statut human_needed et quatre essais dans 02-HUMAN-UAT ; cette attente ne suspend pas les phases 3–5 explicitement autorisées. Unity 6000.3.17f1 avec URP est retenu. Le créateur a confirmé un PC Windows de test ; les premiers Players viseront Windows x64 et macOS Apple silicon. Le transport TCP/TLS direct est livré ; la voix sur ce transport est cadrée pour la phase 5. Le projet Unity et le Player Mac existent depuis 01-01 ; le build Windows est produit mais n’a pas été exécuté sur Windows. Les six exigences et les 17 décisions de phase 1 sont couvertes par les plans contrôlés.
 
@@ -77,6 +77,10 @@ Codec IMA-WAV et lecture AudioSource synthétique livrés en0b7034e/81b40e3/674f
 ### Livraison05-02
 
 Transport vocal de salon livré, protocole11, files audio séparées, priorité fiable et callback AudioSource. Revue root : trois écarts corrigés en4ad07d6/9f32104 (anti-rejeu par epoch,24opérations/2ms globales avec rotation des auteurs, ancienneté entrée200ms), addendumcdbc7c8. VoiceNetwork8/8, Transport13/13, Playback3/3 et Chat10/10 ; XML contrôlés par root. Le playback abandonne l'ancien son sous saturation et ne bloque pas le callback sur verrou. Référence plugin04 §§1–6,8,10 : droits texte/vue et actions secrètes conservés, ajout vocal distinct. Aucune capture microphone ; voix encore fermée en partie avant05-03. Exigences VOICE non déclarées complètes.
+
+### Livraison05-03
+
+Permissions publiques et option silence nocturne livrées, protocole12. VoicePermissions2/2, VoiceUi3/3 et VoiceNetwork10/10 ; régressions transport13/chat10/nuit2 vertes. Mort par commandes loup/village, hôte mort, absence de payload mort chez vivant, writer retenu, première nuit silencieuse/aube, résultat/retour/revanche éprouvés. Correctif49c45d1 : départ salon réautorise les restants ; addendum2e8e920 et XML final210242Z-728ce1bf contrôlés par root. Référence plugin04 §§1–6,8,10, voix adaptée selon05-CONTEXT : public Alive/Connected/période uniquement, votes privés sans epoch vocal. Revue root des gardes et du diff sans constat restant. Le contrôle UI reprend Apple Design mais son rendu Player100/150/960 reste à inspecter avant validation visuelle ; aucun micro activé. Poursuivre05-04.
 
 ## Accumulated Context
 
@@ -151,6 +155,6 @@ Aucun jalon antérieur clôturé. Les autres rôles, les ressources artistiques 
 ## Session Continuity
 
 Last session: 2026-09-26
-Stopped at: 05-02 transport audio revu ; prochain05-03 permissions
+Stopped at: 05-03 permissions vocales revues ; prochain05-04 consentement
 Resume file: none
-Next action: Exécuter05-03 puis les suivants séquentiellement avec tests ciblés et revue. Référence plugin04 §§1–6,8,10 : préserver secrets, droits textuels et déconnexion ; voix ajout Unity selon05-CONTEXT. Vérifications : oracle indépendant, callback réel, puis TLS et permissions. DECISION-SORCIERE-ACTION-DIRECTE reste prioritaire. Aucun essai humain ni avis esthétique présumé.
+Next action: Exécuter05-04 puis les suivants séquentiellement avec tests ciblés et revue. Référence plugin04 §§1–6,8,10 : préserver secrets, droits textuels et déconnexion ; voix ajout Unity selon05-CONTEXT. Vérifications : oracle indépendant, callback réel, puis TLS et permissions. DECISION-SORCIERE-ACTION-DIRECTE reste prioritaire. Aucun essai humain ni avis esthétique présumé.
