@@ -16,6 +16,7 @@ namespace Werewolf.Multiplayer
         [SerializeField] SeatRing seatRing;
         LobbySession session;
         LobbyMenu menu;
+        LobbyScenePresenter presenter;
         GameObject ownedEvents;
         bool started;
         public LobbySession Session => session;
@@ -39,7 +40,12 @@ namespace Werewolf.Multiplayer
             if (seatedView == null) seatedView = FindFirstObjectByType<SeatedView>();
             if (seatRing == null) seatRing = FindFirstObjectByType<SeatRing>();
             if (preview != null) { preview.ShutdownUi(); preview.enabled = false; }
-            if (seatRing != null) seatRing.gameObject.SetActive(false);
+            if (seatRing != null)
+            {
+                seatRing.SetNetworkManaged(true);
+                seatRing.ClearParticipants();
+                seatRing.gameObject.SetActive(true);
+            }
             var existing = FindObjectsByType<EventSystem>(FindObjectsSortMode.None);
             if (existing.Length == 0)
             {
@@ -53,6 +59,8 @@ namespace Werewolf.Multiplayer
                     existing[0].gameObject.AddComponent<InputSystemUIInputModule>();
             }
             session = new LobbySession();
+            presenter = gameObject.AddComponent<LobbyScenePresenter>();
+            presenter.Initialize(session, seatRing);
             var owner = new GameObject("LobbyMenu");
             owner.transform.SetParent(transform, false);
             menu = owner.AddComponent<LobbyMenu>();

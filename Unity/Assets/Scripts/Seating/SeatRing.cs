@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Werewolf.Phase01
@@ -6,10 +7,11 @@ namespace Werewolf.Phase01
     public sealed class SeatInstance : MonoBehaviour
     {
         public int Id { get; private set; }
+        public string PlayerId { get; private set; }
         public GameObject Bench { get; private set; }
         public GameObject Avatar { get; private set; }
-        public void Initialize(int id, GameObject bench, GameObject avatar)
-        { Id = id; Bench = bench; Avatar = avatar; }
+        public void Initialize(int id, GameObject bench, GameObject avatar, string playerId = null)
+        { Id = id; Bench = bench; Avatar = avatar; PlayerId = playerId; }
     }
 
     public sealed class SeatRing : MonoBehaviour
@@ -21,14 +23,86 @@ namespace Werewolf.Phase01
         [SerializeField] SeatedView seatedView;
         [SerializeField] int initialCount = 6;
         readonly List<SeatInstance> seats = new List<SeatInstance>();
+        string localPlayerId;
+        bool networkManaged;
         public IReadOnlyList<SeatInstance> Seats => seats;
-        public SeatInstance LocalSeat => seats.Count > 0 ? seats[0] : null;
+        public SeatInstance LocalSeat => seats.FirstOrDefault(s => s.PlayerId == localPlayerId) ??
+            (networkManaged ? null : seats.FirstOrDefault());
         public int Count => seats.Count;
 
         public void ConfigureReferences(GameObject bench, GameObject avatar, GameObject body, Transform rig, SeatedView view)
         { benchPrefab = bench; avatarPrefab = avatar; localBodyPrefab = body; localCameraRig = rig; seatedView = view; }
 
-        void Start() { if (seats.Count == 0) Configure(initialCount); }
+        void Start() { if (!networkManaged && seats.Count == 0) Configure(initialCount); }
+
+        public void SetNetworkManaged(bool value) { networkManaged = value; }
+
+        public bool ConfigureParticipants(IReadOnlyList<string> playerIds, string localId)
+        {
+            if (playerIds == null || playerIds.Count < 1 || playerIds.Count > 12 ||
+                string.IsNullOrEmpty(localId) || playerIds.Any(string.IsNullOrEmpty) ||
+                playerIds.Distinct(System.StringComparer.Ordinal).Count() != playerIds.Count ||
+                !playerIds.Contains(localId) || benchPrefab == null || avatarPrefab == null || localCameraRig == null)
+                return false;
+            var layoutCount = Mathf.Max(6, playerIds.Count);
+            var poses = SeatLayout.Create(layoutCount, SeatLayout.RadiusFor(layoutCount));
+            var nextRoot = new GameObject("NetworkSeats_" + playerIds.Count).transform;
+            nextRoot.SetParent(transform, false);
+            var next = new List<SeatInstance>(playerIds.Count);
+            for (var i = 0; i < layoutCount; i++)
+            {
+                var seatObject = new GameObject("Seat_" + i);
+                seatObject.transform.SetParent(nextRoot, false);
+                seatObject.transform.localPosition = poses[i].Position;
+                seatObject.transform.localRotation = poses[i].Rotation;
+                var bench = Instantiate(benchPrefab, seatObject.transform);
+                bench.name = "Bench_" + i;
+                if (i >= playerIds.Count) continue;
+                var seat = seatObject.AddComponent<SeatInstance>();
+                var avatar = Instantiate(avatarPrefab, seat.transform);
+                avatar.name = "Avatar_" + i;
+                if (playerIds[i] == localId)
+                {
+                    SetLayerOnRenderers(bench, 8);
+                    SetLayerOnRenderers(avatar, 8);
+                    avatar.AddComponent<ExternalGaze>().Configure(seatedView);
+                }
+                else avatar.AddComponent<ExternalGaze>().ConfigureRemote();
+                seat.Initialize(i, bench, avatar, playerIds[i]);
+                next.Add(seat);
+            }
+            if (localCameraRig.parent != null && localCameraRig.parent != transform)
+                localCameraRig.SetParent(transform, true);
+            if (seats.Count > 0 && seats[0] != null) Destroy(seats[0].transform.parent.gameObject);
+            seats.Clear(); seats.AddRange(next);
+            localPlayerId = localId;
+            networkManaged = true;
+            var local = LocalSeat;
+            localCameraRig.SetParent(local.transform, false);
+            localCameraRig.localPosition = Vector3.zero;
+            localCameraRig.localRotation = Quaternion.identity;
+            if (seatedView != null) seatedView.Configure(local.transform, Camera.main.transform, null);
+            if (localBodyPrefab != null)
+            {
+                var body = Instantiate(localBodyPrefab, local.transform);
+                body.name = "LocalBody";
+                (body.GetComponent<LocalBodyView>() ?? body.AddComponent<LocalBodyView>()).Configure(seatedView);
+            }
+            return true;
+        }
+
+        public void ClearParticipants()
+        {
+            if (localCameraRig != null && localCameraRig.parent != null && localCameraRig.parent != transform)
+                localCameraRig.SetParent(transform, true);
+            if (seats.Count > 0 && seats[0] != null) Destroy(seats[0].transform.parent.gameObject);
+            seats.Clear(); localPlayerId = null;
+        }
+
+        static void SetLayerOnRenderers(GameObject root, int layer)
+        {
+            foreach (var renderer in root.GetComponentsInChildren<Renderer>()) renderer.gameObject.layer = layer;
+        }
 
         public bool Configure(int count)
         {

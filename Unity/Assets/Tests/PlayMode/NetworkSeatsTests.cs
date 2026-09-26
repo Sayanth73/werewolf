@@ -30,7 +30,9 @@ namespace Werewolf.Multiplayer.Tests
                 Assert.AreEqual(roster[count - 1], ring.LocalSeat.GetType().GetProperty("PlayerId")?.GetValue(ring.LocalSeat));
                 Assert.AreEqual(count - 1, ring.LocalSeat.Id);
                 Assert.AreEqual(count, ring.Seats.Count(s => s.Avatar != null));
-                Assert.AreEqual(count, ring.Seats.Count(s => s.Bench != null));
+                Assert.AreEqual(Math.Max(6, count), ring.GetComponentsInChildren<Transform>()
+                    .Count(t => t.name.StartsWith("Bench_", StringComparison.Ordinal) &&
+                        t.parent != null && t.parent.name.StartsWith("Seat_", StringComparison.Ordinal)));
             }
             var previous = ring.LocalSeat;
             Assert.IsFalse((bool)configure.Invoke(ring, new object[] { new[] { ids[0], ids[0] }, ids[0] }));

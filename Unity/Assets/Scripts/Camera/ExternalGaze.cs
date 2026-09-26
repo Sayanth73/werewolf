@@ -11,6 +11,7 @@ namespace Werewolf.Phase01
         float currentYaw, currentPitch;
         public float AppliedYaw => currentYaw;
         public void Configure(SeatedView seatedView) { view = seatedView; FindBones(); }
+        public void ConfigureRemote() { view = null; FindBones(); }
         void FindBones()
         {
             foreach (var bone in GetComponentsInChildren<Transform>())
