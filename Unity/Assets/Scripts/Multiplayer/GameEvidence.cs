@@ -98,7 +98,9 @@ namespace Werewolf.Multiplayer
             public bool voiceNoPhysicalCapture, voiceNightOpen, voiceNightSilent,
                 voiceNightResumed, voiceDay, voiceDead, voiceResult, voiceReset,
                 voiceHostClosed, voiceNoForbiddenBytes, voiceSilentSendRejected,
-                voiceForbiddenIntentRejected;
+                voiceForbiddenIntentRejected, voiceResetEpochAdvanced,
+                voiceResetQueuesClear, voiceResetMutePreserved,
+                voiceResetOldPlaybackPurged, voiceRematchEpochAdvanced;
         }
         readonly List<LobbySession> qaSessions = new List<LobbySession>();
         Clock clock;
@@ -226,12 +228,7 @@ namespace Werewolf.Multiplayer
             report.participants = session.LocalGameView.Seats.Count;
             voiceRemote = session.LocalGameView.Seats.First(s => s.Name ==
                 (report.process == "host" ? "Invite QA" : "Hote QA")).PlayerId;
-            var originalGame = session.LocalGameView.GameId;
             voiceStartEpoch = session.VoiceEpoch;
-            session.GameViewChanged += next =>
-            {
-                if (next != null && next.GameId != originalGame) report.voiceReset = true;
-            };
             report.stage = "voice-first-night";
             var silent = report.scenario == "voice-ui";
             await Wait(() => session.VoiceEpoch > 0 && session.LocalVoiceCanSend != silent, 10);
@@ -323,16 +320,15 @@ namespace Werewolf.Multiplayer
                 menu.Preferences.SetReduceMotion(true);
                 await FrameVoiceSetting(menu, "volume");
                 await Capture(menu, "voice-volume-" + state + "-150-contrast.png");
-                if (report.scenario.StartsWith("voice-", StringComparison.Ordinal))
-                    report.keyboardAccess = menu.GetComponentsInChildren<UnityEngine.UI.Slider>()
-                        .Any(s => s.gameObject.name == "Volume d’écoute");
+                if (state == "normal" && report.scenario.StartsWith("voice-", StringComparison.Ordinal))
+                    report.keyboardAccess = await ProbeVoiceKeyboard(menu);
             }
             finally
             {
                 menu.Preferences.SetTextScale(oldScale);
                 menu.Preferences.SetHighContrast(oldContrast);
                 menu.Preferences.SetReduceMotion(oldMotion);
-                menu.SendMessage("Escape");
+                if (menu.ScreenName == "Accessibilité") menu.SendMessage("Escape");
             }
         }
         static async Task FrameVoiceSetting(LobbyMenu menu, string field)
@@ -369,6 +365,45 @@ namespace Werewolf.Multiplayer
             if (final.min.y < scroll.viewport.rect.yMin + 2 ||
                 final.max.y > scroll.viewport.rect.yMax - 2)
                 throw new InvalidOperationException("Audio settings target outside viewport");
+        }
+        static async Task<bool> ProbeVoiceKeyboard(LobbyMenu menu)
+        {
+            var slider = menu.GetComponentsInChildren<UnityEngine.UI.Slider>()
+                .FirstOrDefault(s => s.gameObject.name == "Volume d’écoute");
+            if (slider == null || EventSystem.current == null)
+                throw new InvalidOperationException("Voice slider unavailable for keyboard QA");
+            var native = Keyboard.current;
+            if (native != null) InputSystem.DisableDevice(native);
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            async Task Tap(params Key[] keys)
+            {
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                await Task.Delay(45);
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(keys));
+                await Task.Delay(55);
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                await Task.Delay(45);
+            }
+            try
+            {
+                EventSystem.current.SetSelectedGameObject(slider.gameObject);
+                await Tap(Key.Tab);
+                var moved = EventSystem.current.currentSelectedGameObject != slider.gameObject;
+                await Tap(Key.LeftShift, Key.Tab);
+                var returned = EventSystem.current.currentSelectedGameObject == slider.gameObject;
+                var before = menu.Preferences.ListeningVolume;
+                await Tap(Key.LeftArrow);
+                var changed = menu.Preferences.ListeningVolume < before;
+                await Tap(Key.RightArrow);
+                var restored = menu.Preferences.ListeningVolume == before;
+                await Tap(Key.Escape);
+                return moved && returned && changed && restored && menu.ScreenName != "Accessibilité";
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(keyboard);
+                if (native != null) InputSystem.EnableDevice(native);
+            }
         }
         async Task CaptureVoiceErrorStates(MultiplayerBootstrap bootstrap, Report report)
         {
@@ -632,6 +667,7 @@ namespace Werewolf.Multiplayer
                         throw new InvalidOperationException("Dead chat tabs mismatched projection");
                     await Capture(menu, "chat-lecture-seule-150.png");
                     menu.SendMessage("Escape");
+                    if (voice) await CaptureVoiceSettings(bootstrap, report, "dead");
                     File.WriteAllText(invitationPath + ".dead-ui-ready", "ready");
                     if (voice)
                     {
@@ -719,16 +755,50 @@ namespace Werewolf.Multiplayer
             await Capture(menu, "resultat-100.png");
             menu.Preferences.SetTextScale(1.5f);
             await Capture(menu, "resultat-150.png");
+            if (report.scenario == "voice-ui")
+                await CaptureVoiceSettings(bootstrap, report, "result");
             report.stage = "result-guest";
             await Wait(() => File.Exists(invitationPath + ".guest-result"), 20);
+            var beforeResetEpoch = session.VoiceEpoch;
+            if (voice)
+            {
+                bootstrap.VoiceController.SetMicrophoneEnabled(false);
+                await Wait(() => !bootstrap.VoiceController.CaptureActive &&
+                    !VoiceEvidence.Current.SyntheticRunning, 5);
+                if (!bootstrap.VoicePlayback.TryGetLastPlayed(voiceRemote, out _, out _))
+                    throw new InvalidOperationException("No played result sample before reset");
+            }
             if (!session.TryReturnToLobby()) throw new InvalidOperationException("Return failed");
             report.returnedToLobby = session.LocalGameView == null;
-            if (voice) report.voiceReset = report.returnedToLobby;
+            if (voice)
+            {
+                await Wait(() => session.VoiceEpoch > beforeResetEpoch &&
+                    session.QueuedVoiceCount == 0 && bootstrap.VoicePlayback.SourceCount == 0 &&
+                    !bootstrap.VoicePlayback.TryGetLastPlayed(voiceRemote, out _, out _), 5);
+                report.voiceResetEpochAdvanced = session.VoiceEpoch > beforeResetEpoch;
+                report.voiceResetQueuesClear = session.QueuedVoiceCount == 0 &&
+                    bootstrap.VoicePlayback.SourceCount == 0;
+                report.voiceResetOldPlaybackPurged =
+                    !bootstrap.VoicePlayback.TryGetLastPlayed(voiceRemote, out _, out _);
+                report.voiceResetMutePreserved = !bootstrap.VoiceController.LocalMicrophoneEnabled &&
+                    !bootstrap.VoiceController.CaptureActive;
+                await Wait(() => File.Exists(invitationPath + ".voice-guest-reset-checked"), 10);
+            }
             await Wait(() => qaSessions.All(s => s.LocalGameView == null), 10);
             if (report.scenario != "host-loss")
             {
+                var lobbyVoiceEpoch = session.VoiceEpoch;
                 if (!session.TryStartGame(Guid.NewGuid())) throw new InvalidOperationException("Rematch failed");
                 report.distinctGameId = session.LocalGameView.GameId != originalId;
+                if (voice)
+                {
+                    report.voiceRematchEpochAdvanced = session.VoiceEpoch > lobbyVoiceEpoch;
+                    report.voiceReset = report.returnedToLobby && report.voiceResetEpochAdvanced &&
+                        report.voiceResetQueuesClear && report.voiceResetOldPlaybackPurged &&
+                        report.voiceResetMutePreserved && report.voiceRematchEpochAdvanced &&
+                        report.distinctGameId;
+                    await Wait(() => File.Exists(invitationPath + ".voice-guest-rematch-checked"), 10);
+                }
             }
             await session.LeaveAsync();
             if (report.scenario == "permissions")
@@ -878,7 +948,41 @@ namespace Werewolf.Multiplayer
                 throw new InvalidOperationException("Guest received private wolf bytes");
             report.turnId = session.LocalGameView.TurnId; report.revision = session.LocalGameView.Revision;
             await Capture(menu, "invite-resultat-100.png");
+            var beforeResetEpoch = session.VoiceEpoch;
+            var beforeResetGameId = session.LocalGameView.GameId;
+            if (report.scenario.StartsWith("voice-", StringComparison.Ordinal))
+            {
+                bootstrap.VoiceController.SetMicrophoneEnabled(false);
+                await Wait(() => !bootstrap.VoiceController.CaptureActive &&
+                    !VoiceEvidence.Current.SyntheticRunning, 5);
+                if (!bootstrap.VoicePlayback.TryGetLastPlayed(voiceRemote, out _, out _))
+                    throw new InvalidOperationException("No played result sample before guest reset");
+            }
             File.WriteAllText(invitationPath + ".guest-result", "ready");
+            if (report.scenario.StartsWith("voice-", StringComparison.Ordinal))
+            {
+                await Wait(() => session.LocalGameView == null && session.VoiceEpoch > beforeResetEpoch &&
+                    session.QueuedVoiceCount == 0 && bootstrap.VoicePlayback.SourceCount == 0 &&
+                    !bootstrap.VoicePlayback.TryGetLastPlayed(voiceRemote, out _, out _), 10);
+                report.voiceResetEpochAdvanced = session.VoiceEpoch > beforeResetEpoch;
+                report.voiceResetQueuesClear = session.QueuedVoiceCount == 0 &&
+                    bootstrap.VoicePlayback.SourceCount == 0;
+                report.voiceResetOldPlaybackPurged =
+                    !bootstrap.VoicePlayback.TryGetLastPlayed(voiceRemote, out _, out _);
+                report.voiceResetMutePreserved = !bootstrap.VoiceController.LocalMicrophoneEnabled &&
+                    !bootstrap.VoiceController.CaptureActive;
+                File.WriteAllText(invitationPath + ".voice-guest-reset-checked", "ready");
+                var lobbyVoiceEpoch = session.VoiceEpoch;
+                await Wait(() => session.LocalGameView != null &&
+                    session.LocalGameView.GameId != beforeResetGameId &&
+                    session.VoiceEpoch > lobbyVoiceEpoch, 10);
+                report.voiceRematchEpochAdvanced = !bootstrap.VoiceController.LocalMicrophoneEnabled &&
+                    session.VoiceEpoch > lobbyVoiceEpoch;
+                report.voiceReset = report.voiceResetEpochAdvanced && report.voiceResetQueuesClear &&
+                    report.voiceResetOldPlaybackPurged && report.voiceResetMutePreserved &&
+                    report.voiceRematchEpochAdvanced;
+                File.WriteAllText(invitationPath + ".voice-guest-rematch-checked", "ready");
+            }
             report.stage = "guest-closure";
             await Wait(() => session.State == LobbyState.Failed, 20);
             report.hostClosedObserved = session.Error == LobbyError.HostClosed;

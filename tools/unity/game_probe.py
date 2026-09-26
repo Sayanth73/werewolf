@@ -49,6 +49,9 @@ FIELDS = {"scenario", "process", "state", "stage", "error", "clock", "gameIdSha2
           "voiceAuthorizedFrames", "voiceForbiddenFrames", "voiceDeadPeerFrames",
           "voiceDeadToLivingFrames", "voiceSyntheticStops", "voiceSilentSendRejected",
           "voiceForbiddenIntentRejected",
+          "voiceResetEpochAdvanced", "voiceResetQueuesClear",
+          "voiceResetMutePreserved", "voiceResetOldPlaybackPurged",
+          "voiceRematchEpochAdvanced",
           "voiceNoPhysicalCapture", "voiceNightOpen", "voiceNightSilent",
           "voiceNightResumed", "voiceDay", "voiceDead", "voiceResult",
           "voiceReset", "voiceHostClosed", "voiceNoForbiddenBytes"}
@@ -101,6 +104,10 @@ def validate_report(report, scenario, process):
                 not report["voiceNoForbiddenBytes"] or
                 not report["voiceResult"] or
                 not report["voiceReset"] or
+                not all(report[key] for key in ("voiceResetEpochAdvanced",
+                    "voiceResetQueuesClear", "voiceResetMutePreserved",
+                    "voiceResetOldPlaybackPurged", "voiceRematchEpochAdvanced")) or
+                not report["keyboardAccess"] or
                 not report["gameFinished"] or report["outcome"] != "Village"):
             raise ValueError("Voice callback, capture, caps or completed game proof missing")
         if scenario == "voice-ui" and not (report["voiceNightSilent"] and
@@ -323,6 +330,9 @@ def self_test():
                   voiceDeadPeerFrames=0, voiceDeadToLivingFrames=0,
                   voiceSyntheticStops=0, voiceSilentSendRejected=False,
                   voiceForbiddenIntentRejected=False,
+                  voiceResetEpochAdvanced=False, voiceResetQueuesClear=False,
+                  voiceResetMutePreserved=False, voiceResetOldPlaybackPurged=False,
+                  voiceRematchEpochAdvanced=False,
                   voiceNoPhysicalCapture=False, voiceNightOpen=False,
                   voiceNightSilent=False, voiceNightResumed=False, voiceDay=False,
                   voiceDead=False, voiceResult=False, voiceReset=False,
@@ -344,6 +354,9 @@ def self_test():
              "voiceAuthorizedFrames": 5, "voiceForbiddenFrames": 0,
              "voiceSyntheticStops": 1,
              "voiceNoPhysicalCapture": True, "voiceNoForbiddenBytes": True,
+             "keyboardAccess": True, "voiceResetEpochAdvanced": True,
+             "voiceResetQueuesClear": True, "voiceResetMutePreserved": True,
+             "voiceResetOldPlaybackPurged": True, "voiceRematchEpochAdvanced": True,
              "voiceNightOpen": True, "voiceDay": True, "voiceResult": True,
              "voiceReset": True}
     validate_report(voice, "voice-six", "host")
@@ -356,6 +369,8 @@ def self_test():
                              ("voiceNoPhysicalCapture", False),
                              ("voicePeakQueue", 49),
                              ("voiceNoForbiddenBytes", False),
+                             ("voiceResetOldPlaybackPurged", False),
+                             ("keyboardAccess", False),
                              ("buildArchiveSha256", "")):
         try:
             validate_report({**voice, key: replacement}, "voice-six", "host")
@@ -680,6 +695,9 @@ def run_scenario(player, manifest, run_dir, scenario, width=1280, height=720,
                                             "voiceDeadPeerFrames", "voiceDeadToLivingFrames",
                                             "voiceSyntheticStops", "voiceSilentSendRejected",
                                             "voiceForbiddenIntentRejected",
+                                            "voiceResetEpochAdvanced", "voiceResetQueuesClear",
+                                            "voiceResetMutePreserved", "voiceResetOldPlaybackPurged",
+                                            "voiceRematchEpochAdvanced", "keyboardAccess",
                                             "voiceNightOpen", "voiceNightSilent", "voiceDay",
                                             "voiceDead", "voiceResult", "voiceReset",
                                             "voiceNoPhysicalCapture", "voiceNoForbiddenBytes",
