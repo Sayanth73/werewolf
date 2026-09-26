@@ -65,7 +65,7 @@ La scène s'appuie sur le personnage actuel dans `art/blender/personnage-rig-v02
 - [x] **TEXT-01**: Les vivants peuvent écrire dans le canal commun lorsque la phase le permet ; les morts peuvent le lire sans y écrire et disposent de leur propre canal d'écriture selon la référence.
 - [x] **TEXT-02**: Chaque joueur peut lire et écrire seulement dans les canaux autorisés par sa phase et son rôle ; un accès exceptionnel comme celui de la Petite Fille est révoqué à sa fin et à la mort du joueur.
 - [x] **SECRET-01**: Un joueur non autorisé ne reçoit ni rôle caché, ni résultat privé de pouvoir, ni contenu de canal secret ; masquer seulement ces données à l'écran ne suffit pas à protéger ces informations.
-- [ ] **SECRET-02**: Les sons, animations et indicateurs d'une action secrète ne révèlent pas son auteur ou sa cible aux joueurs non autorisés ; les paroles et réactions volontaires du vocal commun restent possibles.
+- [x] **SECRET-02**: Les sons, animations et indicateurs d'une action secrète ne révèlent pas son auteur ou sa cible aux joueurs non autorisés ; les paroles et réactions volontaires du vocal commun restent possibles.
 - [x] **SECRET-03**: Une action reçue hors tour, depuis un mort, sur une cible interdite ou en répétition après sa résolution est refusée sans appliquer d'effet supplémentaire ni consommer une seconde ressource.
 
 ### Vocal intégré
@@ -153,7 +153,7 @@ Répartition approuvée dans [ROADMAP.md](ROADMAP.md). Chaque exigence `v1` appa
 | TEXT-01 | Phase 3 | Complete |
 | TEXT-02 | Phase 4 | Vérifié localement — 03-05 et 04-04, révocations comprises |
 | SECRET-01 | Phase 3 | Complete |
-| SECRET-02 | Phase 4 | Pending |
+| SECRET-02 | Phase 4 | Vérifié localement — 04-06, six audiences, octets et révocations |
 | SECRET-03 | Phase 3 | Complete |
 | VOICE-01 | Phase 5 | Pending |
 | VOICE-02 | Phase 5 | Pending |
