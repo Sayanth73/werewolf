@@ -19,6 +19,78 @@ namespace Werewolf.Game.Tests
         [UnityTest] public IEnumerator SixPeersFinishThroughTlsAndKeepPrivateChatPrivate() => Complete(6);
         [UnityTest] public IEnumerator TwelvePeersFinishThroughTlsAndKeepPrivateChatPrivate() => Complete(12);
 
+        [UnityTest]
+        public IEnumerator SixTlsPeersReachWolvesVerdictAfterRepeatedTotalVillageAbstention()
+        {
+            var clock = new Clock();
+            var host = new LobbySession { GameClockFactory = () => clock,
+                GameRandomFactory = () => new FixedRandom() };
+            var guests = new List<LobbySession>();
+            try
+            {
+                var opening = host.HostAsync(new HostOptions { Nickname = "Hote", BindPort = 0,
+                    AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
+                var until = DateTime.UtcNow.AddSeconds(10);
+                while (!opening.IsCompleted && DateTime.UtcNow < until) yield return null;
+                Assert.That(host.State, Is.EqualTo(LobbyState.Joined));
+                for (var i = 1; i < 6; i++)
+                {
+                    var peer = new LobbySession(); guests.Add(peer);
+                    var joining = peer.JoinAsync(host.HostInvitation, "Joueur" + i, CancellationToken.None);
+                    until = DateTime.UtcNow.AddSeconds(10);
+                    while (!joining.IsCompleted && DateTime.UtcNow < until) { host.Pump(); yield return null; }
+                    Assert.That(peer.State, Is.EqualTo(LobbyState.Joined));
+                }
+                Assert.That(host.TryStartGame(Guid.NewGuid()), Is.True);
+                var all = new[] { host }.Concat(guests).ToArray();
+                until = DateTime.UtcNow.AddSeconds(10);
+                while (all.Any(s => s.LocalGameView == null) && DateTime.UtcNow < until)
+                { host.Pump(); foreach (var guest in guests) guest.Pump(); yield return null; }
+                Assert.That(all.All(s => s.LocalGameView != null), Is.True);
+                var publicAbstentions = 0;
+                var parityObserved = false;
+                for (var step = 0; step < 100 && host.LocalGameView.Phase != GamePhase.Result; step++)
+                {
+                    var current = host.LocalGameView;
+                    if (current.Phase == GamePhase.Wolves)
+                    {
+                        var target = all.First(s => s.LocalGameView.Role == GameRole.Villager &&
+                            current.Seats.Any(p => p.PlayerId == s.LocalPlayerId && p.Alive)).LocalPlayerId;
+                        foreach (var wolf in all.Where(s => s.LocalGameView.Role == GameRole.Wolf &&
+                            s.LocalGameView.CanVote))
+                        {
+                            Assert.That(wolf.TryVote(target, out _), Is.True);
+                            for (var settle = 0; settle < 3; settle++)
+                            { host.Pump(); foreach (var guest in guests) guest.Pump(); yield return null; }
+                        }
+                    }
+                    if (current.Phase == GamePhase.VillageVote)
+                    {
+                        Assert.That(current.Ballots, Is.Empty, "every living player abstained publicly");
+                        publicAbstentions++;
+                        var aliveWolves = all.Count(s => s.LocalGameView.Role == GameRole.Wolf &&
+                            current.Seats.Any(p => p.PlayerId == s.LocalPlayerId && p.Alive));
+                        var aliveVillagers = current.Seats.Count(p => p.Alive) - aliveWolves;
+                        if (aliveWolves == aliveVillagers)
+                        { parityObserved = true; Assert.That(current.Outcome, Is.EqualTo(GameOutcome.None)); }
+                    }
+                    clock.NowSeconds = host.LocalGameView.Deadline + .01;
+                    host.Pump();
+                    until = DateTime.UtcNow.AddSeconds(10);
+                    while (all.Any(s => s.LocalGameView?.TurnId != host.LocalGameView.TurnId ||
+                        s.LocalGameView?.Phase != host.LocalGameView.Phase) && DateTime.UtcNow < until)
+                    { host.Pump(); foreach (var guest in guests) guest.Pump(); yield return null; }
+                    Assert.That(all.All(s => s.LocalGameView?.TurnId == host.LocalGameView.TurnId &&
+                        s.LocalGameView?.Phase == host.LocalGameView.Phase), Is.True);
+                }
+                Assert.That(parityObserved, Is.True, "equal living camps continued normally");
+                Assert.That(publicAbstentions, Is.GreaterThanOrEqualTo(3));
+                Assert.That(all.All(s => s.LocalGameView.Phase == GamePhase.Result &&
+                    s.LocalGameView.Outcome == GameOutcome.Wolves), Is.True);
+            }
+            finally { foreach (var guest in guests) guest.Dispose(); host.Dispose(); }
+        }
+
         static IEnumerator Complete(int count)
         {
             var clock = new Clock();

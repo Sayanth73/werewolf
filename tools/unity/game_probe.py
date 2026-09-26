@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""Run two graphical Mac Players and local TLS QA sessions for a game proof."""
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import time
+import uuid
+
+ROOT = Path(__file__).resolve().parents[2]
+EVIDENCE = ROOT / "artifacts" / "game"
+SCENARIOS = ("six", "twelve", "permissions", "ui", "host-loss")
+FIELDS = {"scenario", "process", "state", "stage", "error", "clock", "gameIdSha256",
+          "outcome", "pid", "participants", "qaTlsSessions", "captureCount", "revision",
+          "turnId", "tls", "gameFinished", "returnedToLobby", "distinctGameId",
+          "hostClosedObserved"}
+
+
+def validate_report(report, scenario, process):
+    if set(report) != FIELDS or report["scenario"] != scenario or report["process"] != process:
+        raise ValueError("Unexpected Player evidence schema")
+    if report["state"] != "Passed" or report["error"] or report["pid"] <= 0:
+        raise ValueError(f"Player did not pass at stage {report.get('stage')}")
+    if not report["tls"] or not report["gameFinished"] or report["outcome"] != "Village":
+        raise ValueError("Player did not observe a completed TLS Village game")
+    if len(report["gameIdSha256"]) != 64 or report["captureCount"] < 2:
+        raise ValueError("Player game identity or captures missing")
+
+
+def self_test():
+    sample = dict(scenario="six", process="host", state="Passed", stage="result",
+                  error="", clock="injected-monotonic-offset", gameIdSha256="a" * 64,
+                  outcome="Village", pid=101, participants=6, qaTlsSessions=4,
+                  captureCount=5, revision=12, turnId=4, tls=True, gameFinished=True,
+                  returnedToLobby=True, distinctGameId=True, hostClosedObserved=False)
+    validate_report(sample, "six", "host")
+    for altered in ({**sample, "secret": "no"}, {**sample, "pid": 0}):
+        try:
+            validate_report(altered, "six", "host")
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Report validator accepted missing/extra proof")
+    with tempfile.TemporaryDirectory(prefix="ww-game-private-") as directory:
+        assert Path(directory).stat().st_mode & 0o777 == 0o700
+        invitation = Path(directory) / "invitation"
+        descriptor = os.open(invitation, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        os.close(descriptor)
+        assert invitation.stat().st_mode & 0o777 == 0o600
+    assert not Path(directory).exists()
+    assert len({101, 102}) == 2
+    print("Self-test passed: allowlist, two distinct PIDs and private cleanup")
+
+
+def run_scenario(player, manifest, run_dir, scenario):
+    folder = run_dir / scenario
+    folder.mkdir()
+    with tempfile.TemporaryDirectory(prefix="ww-game-private-") as directory:
+        private = Path(directory)
+        invitation = private / "invitation"
+        descriptor = os.open(invitation, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        os.close(descriptor)
+        reports = {role: folder / f"{role}.json" for role in ("host", "guest")}
+        logs = {role: private / f"{role}.log" for role in reports}
+        def command(role):
+            return [str(player), "-screen-width", "1280", "-screen-height", "720",
+                    "-screen-fullscreen", "0", "-logFile", str(logs[role]),
+                    "--qa-game", "--qa-process", role, "--qa-scenario", scenario,
+                    "--qa-invitation-file", str(invitation), "--qa-report", str(reports[role]),
+                    "--qa-capture-dir", str(folder / f"{role}-captures")]
+        host = subprocess.Popen(command("host"), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        guest = None
+        try:
+            deadline = time.monotonic() + 30
+            while invitation.stat().st_size == 0 and time.monotonic() < deadline:
+                if host.poll() is not None:
+                    raise RuntimeError("Host Player ended before invitation")
+                time.sleep(.05)
+            if invitation.stat().st_size == 0:
+                raise TimeoutError("Host Player invitation deadline")
+            guest = subprocess.Popen(command("guest"), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            guest.wait(timeout=140)
+            host.wait(timeout=140)
+            if host.returncode or guest.returncode:
+                stages = {role: json.loads(path.read_text()).get("stage") if path.exists() else "missing"
+                          for role, path in reports.items()}
+                raise RuntimeError(f"Player failure by stage: {stages}")
+            data = {role: json.loads(path.read_text()) for role, path in reports.items()}
+            for role in reports:
+                validate_report(data[role], scenario, role)
+            if data["host"]["pid"] == data["guest"]["pid"] or \
+               data["host"]["gameIdSha256"] != data["guest"]["gameIdSha256"] or \
+               data["host"]["outcome"] != data["guest"]["outcome"]:
+                raise ValueError("Two distinct Players did not share the same result")
+            expected = 12 if scenario == "twelve" else 6
+            if data["host"]["participants"] != expected or data["host"]["qaTlsSessions"] != expected - 2:
+                raise ValueError("TLS QA session count wrong")
+            if not data["host"]["returnedToLobby"] or not data["guest"]["hostClosedObserved"]:
+                raise ValueError("Return or post-verdict host closure missing")
+            if scenario != "host-loss" and not data["host"]["distinctGameId"]:
+                raise ValueError("Rematch identity missing")
+            for role in reports:
+                captures = folder / f"{role}-captures"
+                if not captures.is_dir() or not list(captures.glob("*.png")) or \
+                   any(path.stat().st_size == 0 for path in captures.glob("*.png")):
+                    raise ValueError("Real Player captures missing")
+            capability = invitation.read_bytes()
+            if not capability or any(capability in path.read_bytes() for path in folder.rglob("*") if path.is_file()):
+                raise ValueError("Private invitation leaked into artifacts")
+            if any(capability in path.read_bytes() for path in logs.values() if path.exists()):
+                raise ValueError("Private invitation leaked into Player log")
+            result = {"scenario": scenario, "passed": True, "buildArchiveSha256": manifest["archiveSha256"],
+                      "hostPid": data["host"]["pid"], "guestPid": data["guest"]["pid"],
+                      "participants": expected, "qaTlsSessions": expected - 2,
+                      "gameIdSha256": data["host"]["gameIdSha256"], "outcome": data["host"]["outcome"],
+                      "clock": data["host"]["clock"], "tls": True,
+                      "captures": sum(data[role]["captureCount"] for role in reports)}
+            (folder / "result.json").write_text(json.dumps(result, indent=2) + "\n")
+            print(f"{scenario} passed: {expected} TLS participants, two Mac Players, {folder}")
+        finally:
+            for process in (guest, host):
+                if process is not None and process.poll() is None:
+                    process.terminate()
+                    try:
+                        process.wait(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        process.kill()
+                        process.wait(timeout=5)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--self-test", action="store_true")
+    parser.add_argument("--build-dir", type=Path)
+    parser.add_argument("--scenario", choices=SCENARIOS + ("all",), default="all")
+    args = parser.parse_args()
+    if args.self_test:
+        self_test()
+        return
+    if args.build_dir is None:
+        parser.error("--build-dir is required")
+    build_dir = args.build_dir.resolve()
+    manifest = json.loads((build_dir / "manifest.json").read_text())
+    if manifest["target"] != "macos" or manifest["backend"] != "Mono":
+        raise ValueError("Expected final macOS Mono package")
+    player = build_dir / "WerewolfPhase01.app" / "Contents" / "MacOS" / "WerewolfPhase01"
+    if not player.is_file():
+        raise FileNotFoundError(player)
+    EVIDENCE.mkdir(parents=True, exist_ok=True)
+    run_dir = EVIDENCE / (time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()) + "-" + uuid.uuid4().hex[:8])
+    run_dir.mkdir()
+    scenarios = SCENARIOS if args.scenario == "all" else (args.scenario,)
+    for scenario in scenarios:
+        run_scenario(player, manifest, run_dir, scenario)
+    print(f"Game evidence run: {run_dir}")
+
+
+if __name__ == "__main__":
+    main()

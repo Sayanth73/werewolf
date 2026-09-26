@@ -67,7 +67,8 @@ namespace Werewolf.Multiplayer
             owner.transform.SetParent(transform, false);
             menu = owner.AddComponent<LobbyMenu>();
             menu.Initialize(this, seatedView, new LobbyUiPreferences(
-                Environment.GetCommandLineArgs().Contains("--qa-multiplayer")));
+                Environment.GetCommandLineArgs().Contains("--qa-multiplayer") ||
+                Environment.GetCommandLineArgs().Contains("--qa-game")));
             gamePresenter = gameObject.AddComponent<GamePresenter>();
             gamePresenter.Initialize(session, menu.Preferences);
         }
