@@ -42,6 +42,11 @@ namespace Werewolf.Multiplayer
         {
             if (started) return;
             started = true;
+            var qaArgs = Environment.GetCommandLineArgs();
+            var scenarioIndex = Array.IndexOf(qaArgs, "--qa-scenario");
+            if (qaArgs.Contains("--qa-game") && scenarioIndex >= 0 &&
+                scenarioIndex + 1 < qaArgs.Length && qaArgs[scenarioIndex + 1].StartsWith("voice-", StringComparison.Ordinal))
+                VoiceControllerFactory = VoiceEvidence.CreateController;
             // The host must keep accepting TLS peers and pumping authority events
             // while a friend's Player owns the foreground window.
             Application.runInBackground = true;

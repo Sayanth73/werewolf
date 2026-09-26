@@ -90,6 +90,12 @@ namespace Werewolf.Multiplayer
                 murmurKeyboard, murmurSmallViewport;
             public bool fiveComposition, fiveSeer, fiveWitch, fiveMurmurs,
                 fivePermissions, fiveDawn, fiveVote, fiveConverged, fiveReset;
+            public string buildArchiveSha256, voiceUnexercised;
+            public int voiceSyntheticStarts, voiceCallbacks, voiceNonzeroSamples,
+                voiceLastSequence, voiceReceiveCount, voicePeakQueue, voicePeakSources;
+            public bool voiceNoPhysicalCapture, voiceNightOpen, voiceNightSilent,
+                voiceNightResumed, voiceDay, voiceDead, voiceResult, voiceReset,
+                voiceHostClosed, voiceNoForbiddenBytes;
         }
         readonly List<LobbySession> qaSessions = new List<LobbySession>();
         Clock clock;
@@ -97,6 +103,10 @@ namespace Werewolf.Multiplayer
         int captureCount;
         volatile bool guestSawCanary;
         readonly Dictionary<Guid, List<byte[]>> qaRaw = new Dictionary<Guid, List<byte[]>>();
+        Report voiceReport;
+        MultiplayerBootstrap voiceBootstrap;
+        Guid voiceRemote;
+        int voiceReceived;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
         {
@@ -107,7 +117,22 @@ namespace Werewolf.Multiplayer
         }
         static string Arg(string[] args, string key)
         { var i = Array.IndexOf(args, key); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
-        void Update() { foreach (var peer in qaSessions) peer.Pump(); }
+        void Update()
+        {
+            foreach (var peer in qaSessions) peer.Pump();
+            if (voiceReport == null || voiceBootstrap?.Session == null) return;
+            var session = voiceBootstrap.Session;
+            var playback = voiceBootstrap.VoicePlayback;
+            voiceReport.voiceReceiveCount = voiceReceived;
+            voiceReport.voicePeakQueue = Math.Max(voiceReport.voicePeakQueue, session.QueuedVoiceCount);
+            if (playback == null) return;
+            voiceReport.voicePeakSources = Math.Max(voiceReport.voicePeakSources, playback.SourceCount);
+            voiceReport.voiceCallbacks = Math.Max(voiceReport.voiceCallbacks, playback.CallbackCount);
+            voiceReport.voiceNonzeroSamples = Math.Max(voiceReport.voiceNonzeroSamples,
+                playback.ObservedNonzeroSamples);
+            if (voiceRemote != Guid.Empty && playback.TryGetLastPlayed(voiceRemote, out var sequence, out _))
+                voiceReport.voiceLastSequence = Math.Max(voiceReport.voiceLastSequence, (int)sequence);
+        }
         async void Start()
         {
             var args = Environment.GetCommandLineArgs();
@@ -118,6 +143,8 @@ namespace Werewolf.Multiplayer
                 process = Arg(args, "--qa-process") ?? "", state = "Failed", stage = "startup",
                 error = "", clock = "injected-monotonic-offset", gameIdSha256 = "",
                 publicStateSha256 = "", outcome = "",
+                buildArchiveSha256 = Arg(args, "--qa-build-sha") ?? "",
+                voiceUnexercised = "physical-microphone;windows-runtime;internet;human-listening",
                 pid = System.Diagnostics.Process.GetCurrentProcess().Id };
             try
             {
@@ -140,6 +167,22 @@ namespace Werewolf.Multiplayer
                 var bootstrap = FindFirstObjectByType<MultiplayerBootstrap>();
                 if (bootstrap?.Session == null || bootstrap.Menu == null)
                     throw new InvalidOperationException("Player menu/session unavailable");
+                if (report.scenario.StartsWith("voice-", StringComparison.Ordinal))
+                {
+                    voiceReport = report; voiceBootstrap = bootstrap;
+                    if (VoiceEvidence.Current == null)
+                        throw new InvalidOperationException("Synthetic voice source was not injected");
+                    bootstrap.Session.VoiceReceived += (author, epoch, sequence, block) =>
+                    {
+                        if (author == voiceRemote && epoch == bootstrap.Session.VoiceEpoch &&
+                            block?.Length == VoiceWire.BlockBytes)
+                        {
+                            voiceReceived++;
+                            if (bootstrap.Session.LocalGameView?.ScenePeriod == ScenePeriod.Day)
+                                report.voiceDay = true;
+                        }
+                    };
+                }
                 if (report.process == "host") await RunHost(bootstrap, invitationPath, report);
                 else if (report.process == "guest") await RunGuest(bootstrap, invitationPath, report);
                 else throw new InvalidOperationException("Unsupported QA process");
@@ -153,10 +196,71 @@ namespace Werewolf.Multiplayer
             finally
             {
                 report.captureCount = captureCount;
+                if (voiceReport != null)
+                {
+                    report.voiceSyntheticStarts = VoiceEvidence.Current?.SyntheticStarts ?? 0;
+                    report.voiceNoPhysicalCapture = VoiceEvidence.Current != null;
+                    report.voiceNoForbiddenBytes = !guestSawCanary;
+                }
                 foreach (var peer in qaSessions) peer.Dispose();
                 if (!string.IsNullOrEmpty(path)) File.WriteAllText(path, JsonUtility.ToJson(report, true));
                 Application.Quit(report.state == "Passed" ? 0 : 1);
             }
+        }
+        async Task VoiceInitial(MultiplayerBootstrap bootstrap, string invitationPath, Report report)
+        {
+            var session = bootstrap.Session;
+            var helper = VoiceEvidence.Current;
+            if (helper == null || bootstrap.VoiceController == null || bootstrap.VoicePlayback == null)
+                throw new InvalidOperationException("Voice QA dependencies unavailable");
+            voiceRemote = session.LocalGameView.Seats.First(s => s.Name ==
+                (report.process == "host" ? "Invite QA" : "Hote QA")).PlayerId;
+            var originalGame = session.LocalGameView.GameId;
+            session.GameViewChanged += next =>
+            {
+                if (next != null && next.GameId != originalGame) report.voiceReset = true;
+            };
+            report.stage = "voice-first-night";
+            var silent = report.scenario == "voice-ui";
+            await Wait(() => session.VoiceEpoch > 0 && session.LocalVoiceCanSend != silent, 10);
+            bootstrap.VoiceController.SetMicrophoneEnabled(true);
+            if (silent)
+            {
+                await Task.Delay(300);
+                report.voiceNightSilent = !session.LocalVoiceCanSend &&
+                    helper.SyntheticStarts == 0 && !bootstrap.VoiceController.CaptureActive;
+                if (!report.voiceNightSilent)
+                    throw new InvalidOperationException("Night mute did not stop synthetic capture");
+            }
+            else
+            {
+                File.WriteAllText(invitationPath + ".voice-" + report.process + "-ready", "ready");
+                await Wait(() => File.Exists(invitationPath + ".voice-" +
+                    (report.process == "host" ? "guest" : "host") + "-ready"), 10);
+                await Wait(() => voiceReceived >= 3 &&
+                    bootstrap.VoicePlayback.ObservedNonzeroSamples > 0 &&
+                    report.voiceLastSequence > 0, 12);
+                report.voiceNightOpen = helper.SyntheticStarts > 0 &&
+                    bootstrap.VoiceController.CaptureActive;
+                if (!report.voiceNightOpen)
+                    throw new InvalidOperationException("Synthetic first-night capture did not start");
+            }
+            report.voiceNoPhysicalCapture = true;
+            report.voiceNoForbiddenBytes = true;
+            if (report.process == "host")
+            {
+                if (silent) File.WriteAllText(invitationPath + ".voice-host-silent", "ready");
+            }
+            else if (silent)
+                await Wait(() => File.Exists(invitationPath + ".voice-host-silent"), 10);
+            await Capture(bootstrap.Menu, "voice-night-100.png");
+            bootstrap.Menu.Preferences.SetTextScale(1.5f);
+            await Capture(bootstrap.Menu, "voice-night-150.png");
+            bootstrap.Menu.Preferences.SetTextScale(1f);
+            if (report.process == "guest")
+                File.WriteAllText(invitationPath + ".voice-guest-initial-done", "ready");
+            else
+                await Wait(() => File.Exists(invitationPath + ".voice-guest-initial-done"), 10);
         }
         async Task RunHost(MultiplayerBootstrap bootstrap, string invitationPath, Report report)
         {
@@ -170,7 +274,8 @@ namespace Werewolf.Multiplayer
             var witch = report.scenario.StartsWith("witch-", StringComparison.Ordinal);
             var murmurs = report.scenario == "murmurs-guest";
             var five = report.scenario.StartsWith("five-roles-", StringComparison.Ordinal);
-            var visualAudit = scene || report.scenario == "ui";
+            var voice = report.scenario.StartsWith("voice-", StringComparison.Ordinal);
+            var visualAudit = scene || report.scenario == "ui" || voice;
             var count = report.scenario.EndsWith("twelve", StringComparison.Ordinal) ? 12 : 6;
             session.GameClockFactory = () => clock;
             session.GameRandomFactory = () => five ? new FiveRolesRandom(count) :
@@ -260,6 +365,8 @@ namespace Werewolf.Multiplayer
                 await Capture(menu, "salon-12-bas-100.png");
             }
             report.stage = "start";
+            if (report.scenario == "voice-ui" && !session.TrySetNightVoiceSilence(true))
+                throw new InvalidOperationException("Night voice option unavailable");
             if (seer && !session.TrySetComposition(new GameComposition(3, 2, 1, 0, 0,
                 CompositionMode.Custom))) throw new InvalidOperationException("Seer composition unavailable");
             if (witch && !session.TrySetComposition(new GameComposition(3, 2, 0, 1, 0,
@@ -286,6 +393,7 @@ namespace Werewolf.Multiplayer
             await Capture(menu, "carte-masquee-150.png", true);
             menu.Preferences.SetTextScale(1f);
             menu.SendMessage("Escape");
+            if (voice) await VoiceInitial(bootstrap, invitationPath, report);
             if (scene)
             { await RunHostScene(bootstrap, invitationPath, report); return; }
             if (seer)
@@ -351,20 +459,24 @@ namespace Werewolf.Multiplayer
                     if (!report.deadBytesAbsent) throw new InvalidOperationException("Dead audience received private bytes");
                     deadChatSent = true;
                 }
-                if (report.scenario == "ui" && view.Phase == GamePhase.Wolves && view.NightNumber >= 2 &&
+                if ((report.scenario == "ui" || report.scenario == "voice-ui") &&
+                    view.Phase == GamePhase.Wolves && view.NightNumber >= 2 &&
                     view.Seats.Any(p => p.PlayerId == session.LocalPlayerId && p.Alive))
                 {
                     foreach (var wolf in qaSessions.Where(s => s.LocalGameView.Role == GameRole.Wolf && s.LocalGameView.CanVote))
                     { if (!wolf.TryVote(session.LocalPlayerId, out _)) throw new InvalidOperationException("Wolf vote failed");
                       await Task.Delay(50); }
                 }
-                if (report.scenario == "ui" && view.Phase == GamePhase.CaptainSuccession)
+                if ((report.scenario == "ui" || report.scenario == "voice-ui") &&
+                    view.Phase == GamePhase.CaptainSuccession)
                 {
                     await Capture(menu, "succession-150.png");
                     var scroll = menu.GetComponentInChildren<UnityEngine.UI.ScrollRect>();
                     if (scroll != null) scroll.verticalNormalizedPosition = 0;
                     report.successionObserved = true;
                     report.chatReadOnlyObserved = !session.LocalChatPermissions.CanWrite(ChatChannel.Common);
+                    if (voice) report.voiceDead = !view.Seats.First(s =>
+                        s.PlayerId == session.LocalPlayerId).Alive && session.LocalVoiceCanSend;
                     report.stage = "dead-audience-ui";
                     if (view.Seats.First(s => s.PlayerId == session.LocalPlayerId).Alive ||
                         view.Role != GameRole.Villager ||
@@ -391,6 +503,11 @@ namespace Werewolf.Multiplayer
                 }
                 if (view.Phase == GamePhase.VillageVote)
                 {
+                    if (voice && !report.voiceDay)
+                    {
+                        await Wait(() => report.voiceDay &&
+                            bootstrap.VoicePlayback.ObservedNonzeroSamples > 0, 10);
+                    }
                     if (!voteCaptured)
                     {
                         await Capture(menu, "vote-100.png");
@@ -421,6 +538,12 @@ namespace Werewolf.Multiplayer
             }
             if (session.LocalGameView.Phase != GamePhase.Result) throw new TimeoutException("No normal verdict");
             report.gameFinished = true; report.outcome = session.LocalGameView.Outcome.ToString();
+            if (voice)
+            {
+                report.voiceResult = session.LocalVoiceCanSend &&
+                    bootstrap.VoicePlayback != null;
+                report.publicStateSha256 = HashPublicState(session.LocalGameView);
+            }
             if (report.scenario == "permissions" && (!report.privateBytesCorrect || !report.deadBytesAbsent))
                 throw new InvalidOperationException("Private bytes unproven");
             if (report.scenario == "ui" && (!report.successionObserved || !report.chatReadOnlyObserved))
@@ -434,6 +557,7 @@ namespace Werewolf.Multiplayer
             await Wait(() => File.Exists(invitationPath + ".guest-result"), 20);
             if (!session.TryReturnToLobby()) throw new InvalidOperationException("Return failed");
             report.returnedToLobby = session.LocalGameView == null;
+            if (voice) report.voiceReset = report.returnedToLobby;
             await Wait(() => qaSessions.All(s => s.LocalGameView == null), 10);
             if (report.scenario != "host-loss")
             {
@@ -468,7 +592,7 @@ namespace Werewolf.Multiplayer
             menu.SetNickname("Invite QA"); menu.SetInvitation(File.ReadAllText(invitationPath));
             menu.SetEvidenceRedaction(true);
             if (report.scenario.StartsWith("vote-scene-", StringComparison.Ordinal) ||
-                report.scenario == "ui")
+                report.scenario == "ui" || report.scenario.StartsWith("voice-", StringComparison.Ordinal))
             {
                 await Capture(menu, "rejoindre-100.png");
                 menu.Preferences.SetTextScale(1.5f);
@@ -490,6 +614,8 @@ namespace Werewolf.Multiplayer
             await Capture(menu, "invite-carte-masquee-150.png", true);
             menu.Preferences.SetTextScale(1f);
             menu.SendMessage("Escape");
+            if (report.scenario.StartsWith("voice-", StringComparison.Ordinal))
+                await VoiceInitial(bootstrap, invitationPath, report);
             if (report.scenario.StartsWith("vote-scene-", StringComparison.Ordinal))
             { await RunGuestScene(bootstrap, invitationPath, report); return; }
             if (report.scenario.StartsWith("seer-", StringComparison.Ordinal))
@@ -513,7 +639,7 @@ namespace Werewolf.Multiplayer
                 await Capture(menu, "interruption-150.png");
                 return;
             }
-            if (report.scenario == "ui")
+            if (report.scenario == "ui" || report.scenario == "voice-ui")
             {
                 report.stage = "living-audience-ui";
                 await Wait(() => File.Exists(invitationPath + ".dead-ui-ready"), 40);
@@ -521,6 +647,9 @@ namespace Werewolf.Multiplayer
                     session.LocalGameView.Seats.Any(s => s.Name == "Hote QA" && !s.Alive), 5);
                 var projected = session.LocalGameView;
                 var hostId = projected.Seats.First(s => s.Name == "Hote QA").PlayerId;
+                if (report.scenario == "voice-ui")
+                    report.voiceDead = !projected.Seats.First(s => s.PlayerId == hostId).Alive &&
+                        session.LocalVoiceCanSend;
                 if (!projected.Seats.First(s => s.PlayerId == session.LocalPlayerId).Alive ||
                     projected.Seats.First(s => s.PlayerId == hostId).Alive)
                     throw new InvalidOperationException("Living/dead comparison needs distinct recipients");
@@ -542,6 +671,12 @@ namespace Werewolf.Multiplayer
             if (session.LocalGameView?.Phase != GamePhase.Result)
                 throw new InvalidOperationException("Guest missed verdict");
             report.gameFinished = true; report.outcome = session.LocalGameView.Outcome.ToString();
+            if (report.scenario.StartsWith("voice-", StringComparison.Ordinal))
+            {
+                await Wait(() => session.LocalVoiceCanSend, 10);
+                report.voiceResult = session.LocalVoiceCanSend;
+                report.publicStateSha256 = HashPublicState(session.LocalGameView);
+            }
             report.privateBytesAbsent = !guestSawCanary;
             if (report.scenario == "permissions" && !report.privateBytesAbsent)
                 throw new InvalidOperationException("Guest received private wolf bytes");
@@ -551,6 +686,10 @@ namespace Werewolf.Multiplayer
             report.stage = "guest-closure";
             await Wait(() => session.State == LobbyState.Failed, 20);
             report.hostClosedObserved = session.Error == LobbyError.HostClosed;
+            if (report.scenario.StartsWith("voice-", StringComparison.Ordinal))
+            {
+                report.voiceHostClosed = report.hostClosedObserved;
+            }
             if (!report.hostClosedObserved || report.scenario == "host-loss" && session.WasGameInterrupted)
                 throw new InvalidOperationException("Terminal verdict did not survive host closure");
             report.privateBytesAbsent = !guestSawCanary;
@@ -1869,6 +2008,7 @@ namespace Werewolf.Multiplayer
                   name == "invite-carte-masquee-100.png" || name == "seer-result-100.png" ||
                   name == "witch-choice-100.png" || name == "murmurs-received-100.png" ||
                   name == "five-dawn-100.png" || name == "five-sleeper-100.png" ||
+                  name == "voice-night-100.png" ||
                   name.StartsWith("five-composition-", StringComparison.Ordinal) &&
                     name.EndsWith("-100.png", StringComparison.Ordinal))) return;
             var scale = menu.Preferences.TextScale;

@@ -17,7 +17,8 @@ EVIDENCE = ROOT / "artifacts" / "game"
 SCENARIOS = ("six", "twelve", "permissions", "ui", "host-loss",
              "vote-scene-six", "vote-scene-twelve", "seer-host", "seer-guest",
              "witch-host", "witch-guest", "murmurs-guest",
-             "five-roles-six", "five-roles-twelve")
+             "five-roles-six", "five-roles-twelve",
+             "voice-six", "voice-twelve", "voice-ui")
 CANARIES = (b"QA_WOLF_ONLY_9a84b7c3", b"QA_WOLF_AFTER_DEATH_b52f13d7")
 FIELDS = {"scenario", "process", "state", "stage", "error", "clock", "gameIdSha256",
           "publicStateSha256",
@@ -41,14 +42,23 @@ FIELDS = {"scenario", "process", "state", "stage", "error", "clock", "gameIdSha2
           "murmurAliasStable", "murmurNoWolfVotes", "murmurHostAbsent",
           "murmurRevoked", "murmurKeyboard", "murmurSmallViewport",
           "fiveComposition", "fiveSeer", "fiveWitch", "fiveMurmurs",
-          "fivePermissions", "fiveDawn", "fiveVote", "fiveConverged", "fiveReset"}
+          "fivePermissions", "fiveDawn", "fiveVote", "fiveConverged", "fiveReset",
+          "buildArchiveSha256", "voiceUnexercised", "voiceSyntheticStarts",
+          "voiceCallbacks", "voiceNonzeroSamples", "voiceLastSequence",
+          "voiceReceiveCount", "voicePeakQueue", "voicePeakSources",
+          "voiceNoPhysicalCapture", "voiceNightOpen", "voiceNightSilent",
+          "voiceNightResumed", "voiceDay", "voiceDead", "voiceResult",
+          "voiceReset", "voiceHostClosed", "voiceNoForbiddenBytes"}
 TEXT_FIELDS = {"scenario", "process", "state", "stage", "error", "clock",
-               "gameIdSha256", "publicStateSha256", "outcome"}
+               "gameIdSha256", "publicStateSha256", "outcome",
+               "buildArchiveSha256", "voiceUnexercised"}
 INT_FIELDS = {"pid", "participants", "qaTlsSessions", "refused", "captureCount",
               "revision", "turnId", "scenePresses", "sceneReleases",
               "sceneResolvedTargets", "sceneAimMissBounds", "sceneAimMissOccluded",
               "sceneAimMissNeighbor", "sceneAimMissOther", "sceneFirstLabel",
-              "sceneMovedLabel", "sceneCancelledLabel"}
+              "sceneMovedLabel", "sceneCancelledLabel", "voiceSyntheticStarts",
+              "voiceCallbacks", "voiceNonzeroSamples", "voiceLastSequence",
+              "voiceReceiveCount", "voicePeakQueue", "voicePeakSources"}
 BOOL_FIELDS = FIELDS - TEXT_FIELDS - INT_FIELDS
 
 
@@ -67,7 +77,35 @@ def validate_report(report, scenario, process):
         raise ValueError(f"Player did not pass at stage {report.get('stage')}")
     if not report["tls"]:
         raise ValueError("Player TLS proof missing")
-    if scenario.startswith("five-roles-"):
+    if scenario.startswith("voice-"):
+        expected = 12 if scenario.endswith("twelve") else 6
+        if (report["participants"] != expected or
+                len(report["buildArchiveSha256"]) != 64 or
+                report["voiceUnexercised"] !=
+                "physical-microphone;windows-runtime;internet;human-listening" or
+                report["voiceSyntheticStarts"] < 1 or
+                report["voiceCallbacks"] < 1 or
+                report["voiceNonzeroSamples"] < 1 or
+                report["voiceLastSequence"] < 1 or
+                report["voiceReceiveCount"] < 3 or
+                report["voicePeakQueue"] > 48 or
+                report["voicePeakSources"] > 11 or
+                not report["voiceNoPhysicalCapture"] or
+                not report["voiceNoForbiddenBytes"] or
+                not report["voiceResult"] or
+                not report["voiceReset"] or
+                not report["gameFinished"] or report["outcome"] != "Village"):
+            raise ValueError("Voice callback, capture, caps or completed game proof missing")
+        if scenario == "voice-ui" and not (report["voiceNightSilent"] and
+                                            report["voiceDay"] and report["voiceDead"]):
+            raise ValueError("Voice UI night, day or dead-state proof missing")
+        if scenario != "voice-ui" and not (report["voiceNightOpen"] and report["voiceDay"]):
+            raise ValueError("Voice normal night/day proof missing")
+        if process == "host" and not report["returnedToLobby"]:
+            raise ValueError("Voice host missed reset")
+        if process == "guest" and not (report["hostClosedObserved"] and report["voiceHostClosed"]):
+            raise ValueError("Voice guest missed post-result host closure")
+    elif scenario.startswith("five-roles-"):
         required = ("fiveComposition", "fiveSeer", "fiveWitch", "fiveMurmurs",
                     "fivePermissions", "fiveDawn", "fiveVote", "fiveConverged", "fiveReset")
         expected = 12 if scenario.endswith("twelve") else 6
@@ -142,6 +180,11 @@ def validate_pair(host, guest):
     if host["pid"] == guest["pid"] or host["gameIdSha256"] != guest["gameIdSha256"] or \
        host["outcome"] != guest["outcome"]:
         raise ValueError("Two distinct Players did not share the same result")
+    if host["scenario"].startswith("voice-") and (
+            host["buildArchiveSha256"] != guest["buildArchiveSha256"] or
+            host["publicStateSha256"] != guest["publicStateSha256"] or
+            host["turnId"] != guest["turnId"]):
+        raise ValueError("Voice Players used different build or public game projection")
     if host["scenario"] == "murmurs-guest" and (host["turnId"] != guest["turnId"] or
                                                    host["turnId"] <= 0 or
                                                    host["participants"] != guest["participants"] or
@@ -255,7 +298,14 @@ def self_test():
                   murmurSmallViewport=False,
                   fiveComposition=False, fiveSeer=False, fiveWitch=False,
                   fiveMurmurs=False, fivePermissions=False, fiveDawn=False,
-                  fiveVote=False, fiveConverged=False, fiveReset=False)
+                  fiveVote=False, fiveConverged=False, fiveReset=False,
+                  buildArchiveSha256="", voiceUnexercised="", voiceSyntheticStarts=0,
+                  voiceCallbacks=0, voiceNonzeroSamples=0, voiceLastSequence=0,
+                  voiceReceiveCount=0, voicePeakQueue=0, voicePeakSources=0,
+                  voiceNoPhysicalCapture=False, voiceNightOpen=False,
+                  voiceNightSilent=False, voiceNightResumed=False, voiceDay=False,
+                  voiceDead=False, voiceResult=False, voiceReset=False,
+                  voiceHostClosed=False, voiceNoForbiddenBytes=False)
     validate_report(sample, "six", "host")
     fake_voice = {**sample, "scenario": "voice-six"}
     try:
@@ -264,6 +314,37 @@ def self_test():
         pass
     else:
         raise AssertionError("Voice validator accepted a normal report with no audio callback")
+    voice = {**sample, "scenario": "voice-six", "buildArchiveSha256": "c" * 64,
+             "voiceUnexercised": "physical-microphone;windows-runtime;internet;human-listening",
+             "publicStateSha256": "b" * 64, "voiceSyntheticStarts": 1,
+             "voiceCallbacks": 4, "voiceNonzeroSamples": 300,
+             "voiceLastSequence": 3, "voiceReceiveCount": 3,
+             "voicePeakQueue": 4, "voicePeakSources": 1,
+             "voiceNoPhysicalCapture": True, "voiceNoForbiddenBytes": True,
+             "voiceNightOpen": True, "voiceDay": True, "voiceResult": True,
+             "voiceReset": True}
+    validate_report(voice, "voice-six", "host")
+    guest_voice = {**voice, "process": "guest", "pid": 102,
+                   "voiceHostClosed": True, "hostClosedObserved": True}
+    validate_report(guest_voice, "voice-six", "guest")
+    validate_pair(voice, guest_voice)
+    for key, replacement in (("voiceCallbacks", 0), ("voiceNonzeroSamples", 0),
+                             ("voiceNoPhysicalCapture", False),
+                             ("voicePeakQueue", 49),
+                             ("voiceNoForbiddenBytes", False),
+                             ("buildArchiveSha256", "")):
+        try:
+            validate_report({**voice, key: replacement}, "voice-six", "host")
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"Voice validator accepted invalid {key}")
+    try:
+        validate_pair(voice, {**guest_voice, "buildArchiveSha256": "d" * 64})
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Voice pair accepted divergent build")
     scene = {**sample, "scenario": "vote-scene-six", "outcome": "", "gameFinished": False,
              "scenePresses": 4, "sceneReleases": 4, "sceneResolvedTargets": 4,
              "sceneFirstLabel": 1, "sceneMovedLabel": 2, "sceneCancelledLabel": 0,
@@ -438,7 +519,8 @@ def run_scenario(player, manifest, run_dir, scenario, width=1280, height=720,
                     "-screen-fullscreen", "0", "-logFile", str(logs[role]),
                     "--qa-game", "--qa-process", role, "--qa-scenario", scenario,
                     "--qa-invitation-file", str(invitation), "--qa-report", str(reports[role]),
-                    "--qa-capture-dir", str(folder / f"{role}-captures")] + (
+                    "--qa-capture-dir", str(folder / f"{role}-captures"),
+                    "--qa-build-sha", manifest["archiveSha256"]] + (
                         ["--qa-presentation-audit"] if presentation_audit else [])
         host = subprocess.Popen(command("host"), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         guest = None
@@ -460,6 +542,8 @@ def run_scenario(player, manifest, run_dir, scenario, width=1280, height=720,
             data = {role: json.loads(path.read_text()) for role, path in reports.items()}
             for role in reports:
                 validate_report(data[role], scenario, role)
+                if scenario.startswith("voice-") and data[role]["buildArchiveSha256"] != manifest["archiveSha256"]:
+                    raise ValueError("Voice Player did not report this archive source")
             validate_pair(data["host"], data["guest"])
             expected = 12 if scenario.endswith("twelve") else 6
             if data["host"]["participants"] != expected or data["host"]["qaTlsSessions"] != expected - 2:
@@ -478,6 +562,9 @@ def run_scenario(player, manifest, run_dir, scenario, width=1280, height=720,
                     raise ValueError("960×540 Murmurs Player viewport proof missing")
             elif scenario.startswith(("seer-", "witch-")):
                 pass
+            elif scenario.startswith("voice-"):
+                if not data["host"]["returnedToLobby"] or not data["guest"]["hostClosedObserved"]:
+                    raise ValueError("Voice finale, reset or closure missing")
             elif scenario == "host-loss":
                 if not data["guest"]["hostClosedObserved"]:
                     raise ValueError("Early host loss was not observed")
@@ -517,6 +604,8 @@ def run_scenario(player, manifest, run_dir, scenario, width=1280, height=720,
                         bases.append("five-dawn" if role == "host" else "five-sleeper")
                         if role == "host":
                             bases.append("five-composition")
+                    if scenario.startswith("voice-"):
+                        bases.append("voice-night")
                     if any(not (captures / f"{base}-{scale}.png").is_file()
                            for base in bases for scale in ("100", "125", "125-contrast")):
                         raise ValueError("Intermediate scale presentation captures missing")
@@ -559,6 +648,15 @@ def run_scenario(player, manifest, run_dir, scenario, width=1280, height=720,
                                     for key in ("fiveComposition", "fiveSeer", "fiveWitch",
                                                 "fiveMurmurs", "fivePermissions", "fiveDawn",
                                                 "fiveVote", "fiveConverged", "fiveReset")},
+                      "voice": {key: {role: data[role][key] for role in reports}
+                                for key in ("voiceSyntheticStarts", "voiceCallbacks",
+                                            "voiceNonzeroSamples", "voiceLastSequence",
+                                            "voiceReceiveCount", "voicePeakQueue", "voicePeakSources",
+                                            "voiceNightOpen", "voiceNightSilent", "voiceDay",
+                                            "voiceDead", "voiceResult", "voiceReset",
+                                            "voiceNoPhysicalCapture", "voiceNoForbiddenBytes",
+                                            "voiceUnexercised")}
+                               if scenario.startswith("voice-") else None,
                       "presentationAudit": presentation_audit,
                       "captures": sum(data[role]["captureCount"] for role in reports)}
             (folder / "result.json").write_text(json.dumps(result, indent=2) + "\n")
