@@ -23,6 +23,12 @@ namespace Werewolf.Multiplayer
 
     public sealed class UnityVoiceInput : IVoiceInput
     {
+        readonly Func<string, int, AudioClip> injectedStart;
+        readonly Action<string> injectedEnd;
+        // Injectable only for synthetic AudioClip lifecycle tests; normal construction uses Unity Microphone.
+        public UnityVoiceInput(Func<string, int, AudioClip> start = null,
+            Action<string> end = null, Action<AudioClip> release = null)
+        { injectedStart = start; injectedEnd = end; }
         sealed class Clip : IVoiceClip
         {
             readonly AudioClip clip;
@@ -38,11 +44,13 @@ namespace Werewolf.Multiplayer
             => Microphone.GetDeviceCaps(device, out minimum, out maximum);
         public IVoiceClip Start(string device, int frequency)
         {
-            var clip = Microphone.Start(device, true, 1, frequency);
+            var clip = injectedStart != null ? injectedStart(device, frequency) :
+                Microphone.Start(device, true, 1, frequency);
             return clip == null ? null : new Clip(clip);
         }
         public int GetPosition(string device) => Microphone.GetPosition(device);
-        public void Stop(string device) => Microphone.End(device);
+        public void Stop(string device)
+        { if (injectedEnd != null) injectedEnd(device); else Microphone.End(device); }
     }
 
     public sealed class VoiceCapture

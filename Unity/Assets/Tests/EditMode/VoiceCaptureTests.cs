@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using NUnit.Framework;
+using UnityEngine;
 using Werewolf.Multiplayer;
 
 namespace Werewolf.Game.Tests
@@ -103,6 +104,41 @@ namespace Werewolf.Game.Tests
             foreach (var sample in pcm) energy += sample * (double)sample;
             var rms = Math.Sqrt(energy / pcm.Length);
             Assert.That(rms, Is.LessThan(2000), "12 kHz input must not alias into audible 4 kHz output");
+        }
+
+        [Test]
+        public void ActiveCursorThatStopsForTwoSecondsReleasesCapture()
+        {
+            var input = new Input(); double now = 0;
+            var capture = new VoiceCapture(input, () => now);
+            Assert.That(capture.Start("fake"), Is.True);
+            now = .1; input.Position = 4800; capture.Tick(_ => { });
+            Assert.That(capture.Active, Is.True);
+            now = 1.2; capture.Tick(_ => { });
+            Assert.That(capture.Active, Is.True, "A single delayed poll is not device failure");
+            now = 2.2; capture.Tick(_ => Assert.Fail("Stale audio must not be sent"));
+            Assert.That(capture.Active, Is.False);
+            Assert.That(capture.Failed, Is.True);
+            Assert.That(input.Stops, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void UnityAdapterReleasesEveryOwnedSyntheticClip()
+        {
+            var created = new List<AudioClip>();
+            var released = new List<AudioClip>();
+            var ends = 0;
+            var adapter = new UnityVoiceInput((_, __) =>
+            {
+                var clip = AudioClip.Create("synthetic-owned-clip", 48000, 1, 48000, false);
+                created.Add(clip); return clip;
+            }, _ => ends++, clip => { released.Add(clip); UnityEngine.Object.DestroyImmediate(clip); });
+            Assert.That(adapter.Start("fake", 48000), Is.Not.Null);
+            Assert.That(adapter.Start("fake", 48000), Is.Not.Null);
+            adapter.Stop("fake"); adapter.Stop("fake");
+            Assert.That(ends, Is.EqualTo(2));
+            Assert.That(released, Is.EquivalentTo(created));
+            Assert.That(created.TrueForAll(clip => clip == null), Is.True);
         }
     }
 }
