@@ -116,4 +116,4 @@ Aucun jalon antérieur clôturé. Les autres rôles, les ressources artistiques 
 Last session: 2026-09-26T08:50:23.932Z
 Stopped at: 03-06 en cours — recette complète et paquets desktop
 Resume file: .planning/phases/03-terminer-une-premi-re-partie-villageois-et-loups-garous/03-06-PLAN.md
-Next action: Exécuter 03-06 : partie complète, suites et paquets. Le mapping04 est préparé sur les APIs03-04/03-05 ; le compléter avant de planifier04. Conserver 02-HUMAN-UAT ouverte, sans lancer phase6 ni graphismes différés.
+Next action: Terminer 03-06 : scénarios Player, suites et paquets, puis revues de code, sécurité, UI et vérification. Une première preuve locale à six participants (deux Players Mac et quatre sessions TLS QA) existe ; les corrections de hiérarchie des votes et du résultat sont examinées sur captures. Les sept plans04 sont rédigés sur les APIs03-04/03-05 et passent au contrôle indépendant ; remapper les APIs de preuve03-06 avant04-07. Conserver 02-HUMAN-UAT ouverte, sans lancer phase6 ni graphismes différés.
