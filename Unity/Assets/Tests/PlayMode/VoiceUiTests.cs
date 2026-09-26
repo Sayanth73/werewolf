@@ -13,6 +13,19 @@ namespace Werewolf.Multiplayer.Tests
 {
     public sealed class VoiceUiTests
     {
+        [Test]
+        public void AudioPreferencesPersistWithoutEnablingTheMicrophone()
+        {
+            var settings = new LobbyUiPreferences(true);
+            settings.SetInputDevice("synthetic microphone");
+            settings.SetListeningVolume(37);
+            var restored = new LobbyUiPreferences(true);
+            Assert.That(restored.InputDeviceId, Is.EqualTo("synthetic microphone"));
+            Assert.That(restored.ListeningVolume, Is.EqualTo(37));
+            Assert.That(new VoiceController().LocalMicrophoneEnabled, Is.False);
+            Assert.Throws<ArgumentOutOfRangeException>(() => settings.SetListeningVolume(101));
+        }
+
         [UnityTest]
         public IEnumerator SalonControlShowsImmediateFeedbackAndKeepsKeyboardTarget()
         {

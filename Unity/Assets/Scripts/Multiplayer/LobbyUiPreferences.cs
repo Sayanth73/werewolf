@@ -9,6 +9,8 @@ namespace Werewolf.Multiplayer
         public bool ReduceMotion { get; private set; }
         public bool HighContrast { get; private set; }
         public float TextScale { get; private set; }
+        public string InputDeviceId => "";
+        public int ListeningVolume => 100;
         public event Action Changed;
         public LobbyUiPreferences(bool isolatedQa = false)
         {
@@ -27,5 +29,7 @@ namespace Werewolf.Multiplayer
             if (value != 1 && value != 1.25f && value != 1.5f) throw new ArgumentOutOfRangeException(nameof(value));
             TextScale = value; PlayerPrefs.SetFloat(prefix + "text", value); PlayerPrefs.Save(); Changed?.Invoke();
         }
+        public void SetInputDevice(string value) { }
+        public void SetListeningVolume(int value) { }
     }
 }
