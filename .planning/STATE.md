@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: 05-04 consentement et paquet Mac revus ; exécution05-05 capture
-last_updated: "2026-09-26T21:24:09.053136+00:00"
+stopped_at: 05-05 capture et cycle revus ; exécution05-06 réglages audio
+last_updated: "2026-09-26T21:53:45.042499+00:00"
 last_activity: 2026-09-26 -- Phase 05 execution started
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 31
-  completed_plans: 24
-  percent: 77
+  completed_plans: 25
+  percent: 81
 ---
 
 # Project State
@@ -28,11 +28,11 @@ See: .planning/PROJECT.md (updated 2026-09-26)
 ## Current Position
 
 Phase: 05 (Parler ensemble selon son état dans la partie) — EXECUTING
-Plan: 5 of 8
+Plan: 6 of 8
 Status: Executing Phase 05
 Last activity: 2026-09-26 -- Phase 05 execution started
 
-Progress: [███████░░░] 77% des plans actuellement définis
+Progress: [████████░░] 81% des plans actuellement définis
 
 La phase 2 conserve le statut human_needed et quatre essais dans 02-HUMAN-UAT ; cette attente ne suspend pas les phases 3–5 explicitement autorisées. Unity 6000.3.17f1 avec URP est retenu. Le créateur a confirmé un PC Windows de test ; les premiers Players viseront Windows x64 et macOS Apple silicon. Le transport TCP/TLS direct est livré ; la voix sur ce transport est cadrée pour la phase 5. Le projet Unity et le Player Mac existent depuis 01-01 ; le build Windows est produit mais n’a pas été exécuté sur Windows. Les six exigences et les 17 décisions de phase 1 sont couvertes par les plans contrôlés.
 
@@ -85,6 +85,10 @@ Permissions publiques et option silence nocturne livrées, protocole12. VoicePer
 ### Livraison05-04
 
 Consentement desktop, pont AVFoundation original et paquet Mac livrés. Revue root corrigée en1039649 : signature ad hoc après plist, attente humaine sans timeout2s, tokens uniques et état natif atomique conditionnel.8/8 tests, XML212030Z-97206869. Paquet212112Z-bcd94f42 contrôlé à nouveau par root via --verify-player (plist, codesign strict, bundle arm64) ; archive SHA8bc95f616e2050e72b24e495fd18b22eeb1d513715530abfc4a0d13419cadc25. Le premier paquet211347Z est invalidé par sa signature, ne pas le livrer. L'attente2s reste réservée au démarrage de capture05-05, jamais au choix du dialogueOS. Référence plugin04 §§1–6,8,10, ajout vocalD02/D05 sans effet de sélection secrète. Aucun popup ni capture réelle ; statut natif seulement lu dans un processus Python, pas preuve d'autorisation du Player. Contrôle visuel du nouveau vocal reste05-08. Poursuivre05-05.
+
+### Livraison05-05
+
+Capture circulaire, conversion mono16k avec filtre FIR, contrôleur et bouton micro livrés. Revue root corrigée en fba56c6 : libération du clip natif, détection de curseur figé, complétions tardives après mute/device/epoch invalidées. XML finaux214628Z-5a73795c (7/7 capture),215043Z-6bb8d1df (7/7 cycle),215058Z-38c642c9 (3/3 UI) inspectés par root ; chaîne synthétique→codec→TLS→callback AudioSource réelle, nouveau salon OFF, nuit silencieuse/jour et HostClosed après Result éprouvés. Purge locale par génération, réception préservée. Référence plugin04 §§1–6,8,10, matrice VOIP adaptation D01/D02 ; aucun script de pouvoir modifié. Apple Design appliqué aux composants ; rendu réel encore à inspecter en05-08, aucun micro physique ni popup. SUMMARY90bd560. VOICE01/02 restent partiellement couvertes jusqu'à livraison05-08. Poursuivre05-06.
 
 ## Accumulated Context
 
@@ -159,6 +163,6 @@ Aucun jalon antérieur clôturé. Les autres rôles, les ressources artistiques 
 ## Session Continuity
 
 Last session: 2026-09-26
-Stopped at: 05-04 consentement et paquet Mac revus ; prochain05-05 capture
+Stopped at: 05-05 capture et cycle revus ; prochain05-06 réglages audio
 Resume file: none
-Next action: Exécuter05-05 puis les suivants séquentiellement avec tests ciblés et revue. Référence plugin04 §§1–6,8,10 : préserver secrets, droits textuels et déconnexion ; voix ajout Unity selon05-CONTEXT. Vérifications : oracle indépendant, callback réel, puis TLS et permissions. DECISION-SORCIERE-ACTION-DIRECTE reste prioritaire. Aucun essai humain ni avis esthétique présumé.
+Next action: Exécuter05-06 puis les suivants séquentiellement avec tests ciblés et revue. Référence plugin04 §§1–6,8,10 : préserver secrets, droits textuels et déconnexion ; voix ajout Unity selon05-CONTEXT. Vérifications : oracle indépendant, callback réel, puis TLS et permissions. DECISION-SORCIERE-ACTION-DIRECTE reste prioritaire. Aucun essai humain ni avis esthétique présumé.
