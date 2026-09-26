@@ -85,9 +85,9 @@ Blender est l'outil de création retenu : suivre [le parcours des assets](../doc
   4. Tous les participants voient la même liste de présence ; un treizième participant joueur ne peut pas entrer.
   5. Pour 6 à 12 participants connectés, les clients partagent la même disposition des bancs et la même association joueur/place. Quand un joueur regarde successivement deux autres participants, un observateur distingue vers lequel il se tourne grâce à la tête et au cou de l'avatar. Les mouvements sont cohérents entre les clients ; ce contrôle est repris avec les permissions de visibilité lors de l'ajout du cycle et des pouvoirs.
 
-**Plans:** 3 plans séquentiels
+**Plans:** 1/3 plans executed
 
-- [ ] 02-01-PLAN.md — Connexion TLS et admission prouvées entre deux Players.
+- [x] 02-01-PLAN.md — Connexion TLS et admission prouvées entre deux Players.
 - [ ] 02-02-PLAN.md — Menus du salon, retours réseau et accessibilité.
 - [ ] 02-03-PLAN.md — Places, regards synchronisés et vérification desktop.
 
