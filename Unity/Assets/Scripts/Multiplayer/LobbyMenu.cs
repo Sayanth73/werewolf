@@ -254,7 +254,7 @@ namespace Werewolf.Multiplayer
                     state.Contains("indisponible") || state.Contains("Aucun") ||
                     state.Contains("échouée") || state.Contains("plus disponible") ? "Micro indisponible · M" :
                     "Activation du micro… · M";
-            if (voiceStatusLabel != null) voiceStatusLabel.text = state;
+            UpdateVoiceLabel(voiceStatusLabel, state);
             if (voiceSpeakerLabel != null)
             {
                 var playback = bootstrap?.VoicePlayback;
@@ -263,14 +263,29 @@ namespace Werewolf.Multiplayer
                     .Select(seat => seat.Name) :
                     Session?.PublicSnapshot?.Players?.Where(player => playback?.HeardRecently(player.PlayerId) == true)
                     .Select(player => player.Nickname);
-                voiceSpeakerLabel.text = names == null || !names.Any() ? "Aucune voix reçue" :
-                    "Parle : " + string.Join(", ", names);
+                UpdateVoiceLabel(voiceSpeakerLabel,
+                    names == null || !names.Any() ? "Aucune voix reçue" :
+                    "Parle : " + string.Join(", ", names));
             }
             if (voiceMenuButton != null)
             {
                 var label = voiceMenuButton.GetComponentInChildren<Text>();
                 if (label != null) label.text = action;
             }
+        }
+        void UpdateVoiceLabel(Text label, string value)
+        {
+            if (label == null || label.text == value) return;
+            label.text = value;
+            var row = label.transform.parent.GetComponent<LayoutElement>();
+            if (row == null) return;
+            var width = label.rectTransform.rect.width;
+            if (width < 120) width = Mathf.Max(120, panelRect.rect.width - 64);
+            var settings = label.GetGenerationSettings(new Vector2(width, 0));
+            var needed = label.cachedTextGeneratorForLayout.GetPreferredHeight(value, settings) /
+                label.pixelsPerUnit;
+            row.preferredHeight = Mathf.Max(label.fontSize + 10, needed + 10);
+            LayoutRebuilder.MarkLayoutForRebuild(row.transform.parent as RectTransform);
         }
         void Resize()
         {

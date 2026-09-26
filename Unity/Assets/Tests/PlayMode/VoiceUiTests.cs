@@ -111,6 +111,20 @@ namespace Werewolf.Multiplayer.Tests
                 var row = label.transform.parent.GetComponent<LayoutElement>();
                 Assert.That(row.preferredHeight, Is.GreaterThanOrEqualTo(label.preferredHeight + 8),
                     "The error row must grow with wrapped text instead of covering the next button");
+                var speaker = (Text)typeof(LobbyMenu).GetField("voiceSpeakerLabel",
+                    BindingFlags.NonPublic | BindingFlags.Instance).GetValue(menu);
+                var elevenNames = "Parle : " + string.Join(", ",
+                    Enumerable.Range(1, 11).Select(index => "Joueur " + index));
+                typeof(LobbyMenu).GetMethod("UpdateVoiceLabel", BindingFlags.NonPublic | BindingFlags.Instance)
+                    .Invoke(menu, new object[] { speaker, elevenNames });
+                Canvas.ForceUpdateCanvases();
+                Assert.That(speaker.transform.parent.GetComponent<LayoutElement>().preferredHeight,
+                    Is.GreaterThanOrEqualTo(speaker.preferredHeight + 8));
+                var statusBounds = RectTransformUtility.CalculateRelativeRectTransformBounds(
+                    menu.transform, label.transform.parent);
+                var speakerBounds = RectTransformUtility.CalculateRelativeRectTransformBounds(
+                    menu.transform, speaker.transform.parent);
+                Assert.That(statusBounds.min.y, Is.GreaterThanOrEqualTo(speakerBounds.max.y - 2));
             }
             finally { bootstrap.Session.Dispose(); }
         }

@@ -83,6 +83,7 @@ namespace Werewolf.Multiplayer
             if (!value)
             { enabled = false; failed = false; requiresGesture = false;
               waitingForPermission = false; permission.CancelPending(); StopCapture(); return; }
+            if (failed || capture.Failed) StopCapture();
             enabled = true; failed = false; requiresGesture = false;
             var access = permission.GetStatus();
             if (access == VoicePermissionStatus.NotDetermined)
