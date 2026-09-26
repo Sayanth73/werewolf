@@ -111,13 +111,13 @@ Choix agent consignés dans 02-CONTEXT.md : hôte direct TCP/TLS, invitation ave
   4. Un vivant choisit, change ou annule sa cible de vote, et les observateurs autorisés voient le changement. L'élection du Capitaine, son remplacement après sa mort et le vote d'élimination respectent délais, pluralité, absence de vote et égalités de la référence ; le Capitaine départage sans voix double.
   5. Chaque joueur consulte l'issue et les gagnants, y compris les morts du camp vainqueur. Seule l'élimination du camp adverse donne la victoire ; l'absence des deux camps donne l'égalité, la seule parité numérique ne termine pas la partie et aucun tour ne redémarre après sa fin.
 
-**Plans:** 4/6 plans executed
+**Plans:** 5/6 plans executed
 
 - [x] 03-01-PLAN.md — Lancement, cartes privées et places figées.
 - [x] 03-02-PLAN.md — Nuit, attaque des loups, aube et confidentialité.
 - [x] 03-03-PLAN.md — Élection du Capitaine et votes diurnes.
 - [x] 03-04-PLAN.md — Successions, déconnexions, victoire et retour au salon.
-- [ ] 03-05-PLAN.md — Canaux textuels et permissions.
+- [x] 03-05-PLAN.md — Canaux textuels et permissions.
 - [ ] 03-06-PLAN.md — Parcours complet, preuves et paquets de test.
 
 **UI hint:** yes
