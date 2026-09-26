@@ -3,20 +3,20 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: 03-04 en cours — succession, résultat et retour au salon
-last_updated: "2026-09-26T07:45:26.256Z"
+stopped_at: 03-04 terminé — 03-05 prêt
+last_updated: "2026-09-26T08:18:09.712Z"
 last_activity: 2026-09-26
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 15
-  completed_plans: 9
-  percent: 60
+  completed_plans: 10
+  percent: 67
 ---
 
 # Project State
 
-**Statut : phases 2 à 5 autorisées en autonomie ; phase 2 livrée localement avec recette humaine ouverte ; 03-03 terminé, 03-04 en exécution. Socle phase 1 conservé, suite visuelle différée.**
+**Statut : phases 2 à 5 autorisées en autonomie ; phase 2 livrée localement avec recette humaine ouverte ; 03-04 terminé, 03-05 prêt. Socle phase 1 conservé, suite visuelle différée.**
 
 ## Project Reference
 
@@ -28,17 +28,17 @@ See: .planning/PROJECT.md (updated 2026-09-26)
 ## Current Position
 
 Phase: 03 (Terminer une première partie Villageois et Loups-Garous) — EXECUTING
-Plan: 4 of 6
-Status: Executing
+Plan: 5 of 6
+Status: Ready to execute
 Last activity: 2026-09-26
 
-Progress: [██████░░░░] 60%
+Progress: [███████░░░] 67%
 
 La phase 2 conserve le statut human_needed et quatre essais dans 02-HUMAN-UAT ; cette attente ne suspend pas les phases 3–5 explicitement autorisées. Unity 6000.3.17f1 avec URP est retenu. Le créateur a confirmé un PC Windows de test ; les premiers Players viseront Windows x64 et macOS Apple silicon. Le transport TCP/TLS direct est livré ; la voix sur ce transport est cadrée pour la phase 5. Le projet Unity et le Player Mac existent depuis 01-01 ; le build Windows est produit mais n’a pas été exécuté sur Windows. Les six exigences et les 17 décisions de phase 1 sont couvertes par les plans contrôlés.
 
 ## Performance Metrics
 
-- Plans terminés : **3/6** phase 1, **3/3** phase 2, **3/6** phase 3 ; aucune phase déclarée entièrement validée humainement.
+- Plans terminés : **3/6** phase 1, **3/3** phase 2, **4/6** phase 3 ; aucune phase déclarée entièrement validée humainement.
 - Livrables : Player Mac local, pipeline Blender/Unity, cercle 6–12, caméra et menus.
 - Tests et références des builds : `01-01-SUMMARY.md`, `01-02-SUMMARY.md`, `01-03-SUMMARY.md`.
 - Démo et commandes : `docs/DEMO-MAC.md`.
@@ -48,6 +48,7 @@ La phase 2 conserve le statut human_needed et quatre essais dans 02-HUMAN-UAT ; 
 - 03-01 : 25 minutes, 3 tâches, 14 fichiers source/test et leurs métadonnées ; EditMode 15/15, PlayMode réseau 4/4 sur sockets 6/12, LobbyMenu 10/10. Lancement, carte et places figées livrés localement ; nuit/cycle et recettes humaines encore ouverts. Voir `03-01-SUMMARY.md`.
 - 03-02 : 25 minutes, 3 tâches, 13 fichiers source/test et leurs métadonnées ; GameNight 9/9, GameProjection 2/2, GameNightNetwork 2/2 (masque de scène et siège vérifiés), régressions GameStartNetwork 8/8, NetworkGaze 5/5 et LobbyMenu 10/10. Nuit, scrutin privé et aube livrés localement ; jour, résultat et recettes humaines encore ouverts. Voir `03-02-SUMMARY.md`.
 - 03-03 : 15 minutes, 3 tâches, six commits de test/code/revue ; EditMode complet 42/42, PlayMode complet 52/52, puis GameDayVote 9/9 après renforcement. Élection, vote public, départage et transition nocturne finale livrés localement ; succession, résultat et recettes humaines encore ouverts. Voir `03-03-SUMMARY.md`.
+- 03-04 : 28 minutes, 3 tâches, 12 fichiers source/test et deux nouveaux `.meta` ; GameEnd EditMode 9/9, GameEnd TLS PlayMode 4/4, régressions vote 9/9 et sièges 2/2. Succession, issue, départ, retour salon et revanche livrés localement ; chats, recette complète et essais humains restent ouverts. Voir `03-04-SUMMARY.md`.
 
 ## Accumulated Context
 
@@ -80,6 +81,8 @@ Les décisions de cadrage figurent dans PROJECT.md ; les règles étudiées et l
 - [Phase 03]: Passer le protocole de partie à la version 4 pour les bulletins publics et CaptainId ; conserver la structure WW2 de l'invitation.
 - [Phase 03]: Incrémenter TurnId à chaque scrutin public pour qu'une intention différée de l'élection ne devienne pas un vote du village.
 - [Phase 03]: Respecter les 3 secondes de transition finale nocturne avant l'aube ; conserver l'annonce de la cible seulement pour les loups autorisés.
+- [Phase 03]: Succession avec continuation unique ClosedTurn ou InterruptedTurn ; scrutin expiré résolu à la reprise, nouvelle phase à pleine durée.
+- [Phase 03]: Résultat reçu conservé après fermeture hôte ; interruption seulement avant verdict, GameId neuf et génération lifecycle au retour salon.
 
 ### Pending Todos
 
@@ -107,7 +110,7 @@ Aucun jalon antérieur clôturé. Les autres rôles, les ressources artistiques 
 
 ## Session Continuity
 
-Last session: 2026-09-26T07:45:26.243Z
-Stopped at: 03-04 en cours — succession, résultat et retour au salon
-Resume file: .planning/phases/03-terminer-une-premi-re-partie-villageois-et-loups-garous/03-04-PLAN.md
-Next action: Attendre la livraison de l'exécuteur03-04 et ses preuves, puis 03-05 à 03-06 séquentiellement. Conserver 02-HUMAN-UAT ouverte, sans lancer phase6 ni graphismes différés.
+Last session: 2026-09-26T08:17:27.845Z
+Stopped at: 03-04 terminé — 03-05 prêt
+Resume file: None
+Next action: Exécuter 03-05 puis 03-06 séquentiellement. Conserver 02-HUMAN-UAT ouverte, sans lancer phase6 ni graphismes différés.
