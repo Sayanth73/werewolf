@@ -10,11 +10,65 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
 using Werewolf.Phase01;
+using Werewolf.Game;
 
 namespace Werewolf.Multiplayer.Tests
 {
     public sealed class VoiceUiTests
     {
+        sealed class TestClock : IGameClock { public double NowSeconds { get; set; } = 100; }
+        [UnityTest]
+        public IEnumerator OpenAudioSettingsUpdatesChannelAcrossSilentNightAndDay()
+        {
+            SceneManager.LoadScene("Campfire"); yield return null;
+            var bootstrap = UnityEngine.Object.FindFirstObjectByType<MultiplayerBootstrap>();
+            bootstrap.StartMultiplayer(); yield return null;
+            var host = bootstrap.Session;
+            var clock = new TestClock(); host.GameClockFactory = () => clock;
+            var menu = bootstrap.Menu;
+            var guests = new System.Collections.Generic.List<LobbySession>();
+            Assert.That(menu.TryOpenCreate(), Is.True);
+            menu.SetNickname("Host"); menu.SetAddress("127.0.0.1");
+            Assert.That(menu.BeginHost(), Is.True);
+            var deadline = DateTime.UtcNow.AddSeconds(10);
+            while (host.State != LobbyState.Joined && DateTime.UtcNow < deadline) yield return null;
+            try
+            {
+                for (int i = 0; i < 5; i++)
+                {
+                    var peer = new LobbySession(); guests.Add(peer);
+                    var joining = peer.JoinAsync(host.HostInvitation, "Guest" + i, CancellationToken.None);
+                    deadline = DateTime.UtcNow.AddSeconds(10);
+                    while (!joining.IsCompleted && DateTime.UtcNow < deadline)
+                    { host.Pump(); foreach (var guest in guests) guest.Pump(); yield return null; }
+                    Assert.That(peer.State, Is.EqualTo(LobbyState.Joined));
+                }
+                Assert.That(host.TrySetNightVoiceSilence(true), Is.True);
+                menu.ShowAccessibility();
+                var field = typeof(LobbyMenu).GetField("voiceChannelLabel",
+                    BindingFlags.NonPublic | BindingFlags.Instance);
+                var label = (Text)field?.GetValue(menu);
+                Assert.That(label, Is.Not.Null);
+                Assert.That(label.text, Does.Contain("Canal commun"));
+                var slider = menu.GetComponentsInChildren<Slider>().First(s =>
+                    s.gameObject.name == "Volume d’écoute");
+                EventSystem.current.SetSelectedGameObject(slider.gameObject);
+                Assert.That(host.TryStartGame(Guid.NewGuid()), Is.True);
+                yield return null;
+                Assert.That(menu.ScreenName, Is.EqualTo("Accessibilité"));
+                Assert.That(label.text, Does.Contain("vocal coupé pendant la nuit"));
+                Assert.That(menu.GetComponentsInChildren<Slider>().Single(s =>
+                    s.gameObject.name == "Volume d’écoute"), Is.SameAs(slider));
+                Assert.That(EventSystem.current.currentSelectedGameObject, Is.EqualTo(slider.gameObject));
+                for (int i = 0; i < 20 && host.LocalGameView.ScenePeriod != ScenePeriod.Day; i++)
+                { clock.NowSeconds = host.LocalGameView.Deadline + .01;
+                  host.Pump(); foreach (var guest in guests) guest.Pump(); yield return null; }
+                Assert.That(host.LocalGameView.ScenePeriod, Is.EqualTo(ScenePeriod.Day));
+                Assert.That(label.text, Does.Contain("Canal des vivants"));
+                Assert.That(label.text, Does.Not.Contain("vocal coupé"));
+            }
+            finally { foreach (var guest in guests) guest.Dispose(); host.Dispose(); }
+        }
         [Test]
         public void SharedTypographyUsesInstalledSystemFontAndLogicalTextRoles()
         {
