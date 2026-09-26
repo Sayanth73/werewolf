@@ -28,13 +28,15 @@ namespace Werewolf.Multiplayer
                 ? count - upperBound : upperBound - 1;
         }
         const string WolfCanary = "QA_WOLF_ONLY_9a84b7c3";
+        const string DeadCanary = "QA_WOLF_AFTER_DEATH_b52f13d7";
         [Serializable] sealed class Report
         {
             public string scenario, process, state, stage, error, clock, gameIdSha256, outcome;
-            public int pid, participants, qaTlsSessions, captureCount;
+            public int pid, participants, qaTlsSessions, refused, captureCount;
             public long revision, turnId;
             public bool tls, gameFinished, returnedToLobby, distinctGameId, hostClosedObserved;
-            public bool privateBytesCorrect, privateBytesAbsent, successionObserved, chatReadOnlyObserved;
+            public bool privateBytesCorrect, privateBytesAbsent, deadBytesAbsent,
+                successionObserved, chatReadOnlyObserved;
         }
         readonly List<LobbySession> qaSessions = new List<LobbySession>();
         Clock clock;
@@ -120,13 +122,24 @@ namespace Werewolf.Multiplayer
                 {
                     var payloads = new List<byte[]>(); qaRaw[peer.LocalPlayerId] = payloads;
                     Upstream(peer).ReceivedPayload = (type, payload) =>
-                    { if (type == FrameType.ChatPage) lock (payloads) payloads.Add(payload); };
+                    { lock (payloads) payloads.Add(payload); };
                 }
             }
             report.qaTlsSessions = qaSessions.Count;
+            await Wait(() => session.PublicSnapshot?.Players.Count == count, 10);
             report.participants = session.PublicSnapshot.Players.Count;
             report.tls = report.participants == count;
             if (!report.tls) throw new InvalidOperationException("Wrong connected count");
+            if (count == 12)
+            {
+                using (var extra = new LobbySession())
+                {
+                    var refused = extra.JoinAsync(session.HostInvitation, "Treizieme QA", CancellationToken.None);
+                    await Wait(() => refused.IsCompleted, 10);
+                    if (extra.State == LobbyState.Joined) throw new InvalidOperationException("Thirteenth peer admitted");
+                    report.refused = 1;
+                }
+            }
             var salonScrolls = menu.GetComponentsInChildren<UnityEngine.UI.ScrollRect>();
             foreach (var scroll in salonScrolls) scroll.verticalNormalizedPosition = 1;
             await Capture(menu, "salon-100.png");
@@ -159,6 +172,7 @@ namespace Werewolf.Multiplayer
                 throw new InvalidOperationException("Deterministic QA composition invalid");
             bool sleepCaptured = false, voteCaptured = false;
             bool privateChatSent = false;
+            bool deadChatSent = false;
             for (var cycle = 0; cycle < 90 && session.LocalGameView.Phase != GamePhase.Result; cycle++)
             {
                 var view = session.LocalGameView;
@@ -182,6 +196,22 @@ namespace Werewolf.Multiplayer
                     report.privateBytesCorrect = Contains(allowed, WolfCanary) && !Contains(blocked, WolfCanary);
                     if (!report.privateBytesCorrect) throw new InvalidOperationException("TLS private audience mismatch");
                     privateChatSent = true;
+                }
+                if (report.scenario == "permissions" && view.Phase == GamePhase.Wolves &&
+                    privateChatSent && !deadChatSent &&
+                    view.Seats.Any(p => p.PlayerId == wolfIds[0] && !p.Alive))
+                {
+                    var livingWolf = qaSessions.First(s => s.LocalGameView.Role == GameRole.Wolf &&
+                        s.LocalGameView.Seats.Any(p => p.PlayerId == s.LocalPlayerId && p.Alive));
+                    if (!livingWolf.TrySendChat(ChatChannel.Wolves, DeadCanary, out _))
+                        throw new InvalidOperationException("Private post-death message rejected");
+                    await Wait(() => livingWolf.LocalChatEntries.Any(e => e.Text == DeadCanary), 10);
+                    var dead = qaRaw[wolfIds[0]];
+                    var villager = qaRaw[qaSessions.First(s => s.LocalGameView.Role == GameRole.Villager).LocalPlayerId];
+                    report.deadBytesAbsent = !Contains(dead, DeadCanary) && !Contains(villager, DeadCanary) &&
+                        Contains(qaRaw[livingWolf.LocalPlayerId], DeadCanary);
+                    if (!report.deadBytesAbsent) throw new InvalidOperationException("Dead audience received private bytes");
+                    deadChatSent = true;
                 }
                 if (report.scenario == "ui" && view.Phase == GamePhase.Wolves && view.NightNumber >= 2 &&
                     view.Seats.Any(p => p.PlayerId == session.LocalPlayerId && p.Alive))
@@ -236,7 +266,7 @@ namespace Werewolf.Multiplayer
             }
             if (session.LocalGameView.Phase != GamePhase.Result) throw new TimeoutException("No normal verdict");
             report.gameFinished = true; report.outcome = session.LocalGameView.Outcome.ToString();
-            if (report.scenario == "permissions" && !report.privateBytesCorrect)
+            if (report.scenario == "permissions" && (!report.privateBytesCorrect || !report.deadBytesAbsent))
                 throw new InvalidOperationException("Private bytes unproven");
             if (report.scenario == "ui" && (!report.successionObserved || !report.chatReadOnlyObserved))
                 throw new InvalidOperationException("Succession/read-only UI unproven");
@@ -273,8 +303,8 @@ namespace Werewolf.Multiplayer
             report.tls = true;
             if (report.scenario == "permissions")
                 Upstream(session).ReceivedPayload = (type, payload) =>
-                { if (type == FrameType.ChatPage && ContainsBytes(payload, Encoding.UTF8.GetBytes(WolfCanary)))
-                    guestSawCanary = true; };
+                { if (ContainsBytes(payload, Encoding.UTF8.GetBytes(WolfCanary)) ||
+                      ContainsBytes(payload, Encoding.UTF8.GetBytes(DeadCanary))) guestSawCanary = true; };
             report.stage = "guest-game";
             await Wait(() => session.LocalGameView != null, 20);
             report.gameIdSha256 = HashId(session.LocalGameView.GameId);

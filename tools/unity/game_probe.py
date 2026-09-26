@@ -14,11 +14,12 @@ import uuid
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "artifacts" / "game"
 SCENARIOS = ("six", "twelve", "permissions", "ui", "host-loss")
+CANARIES = (b"QA_WOLF_ONLY_9a84b7c3", b"QA_WOLF_AFTER_DEATH_b52f13d7")
 FIELDS = {"scenario", "process", "state", "stage", "error", "clock", "gameIdSha256",
-          "outcome", "pid", "participants", "qaTlsSessions", "captureCount", "revision",
+          "outcome", "pid", "participants", "qaTlsSessions", "refused", "captureCount", "revision",
           "turnId", "tls", "gameFinished", "returnedToLobby", "distinctGameId",
           "hostClosedObserved", "privateBytesCorrect", "privateBytesAbsent",
-          "successionObserved", "chatReadOnlyObserved"}
+          "deadBytesAbsent", "successionObserved", "chatReadOnlyObserved"}
 
 
 def validate_report(report, scenario, process):
@@ -37,13 +38,29 @@ def validate_report(report, scenario, process):
         raise ValueError("Player game identity or captures missing")
 
 
+def validate_pair(host, guest):
+    if host["pid"] == guest["pid"] or host["gameIdSha256"] != guest["gameIdSha256"] or \
+       host["outcome"] != guest["outcome"]:
+        raise ValueError("Two distinct Players did not share the same result")
+
+
+def scan_sensitive(paths, needles):
+    for path in paths:
+        if not path.is_file():
+            continue
+        data = path.read_bytes()
+        if any(needle in data for needle in needles):
+            raise ValueError("Private QA value leaked into artifact or Player log")
+
+
 def self_test():
     sample = dict(scenario="six", process="host", state="Passed", stage="result",
                   error="", clock="injected-monotonic-offset", gameIdSha256="a" * 64,
-                  outcome="Village", pid=101, participants=6, qaTlsSessions=4,
+                  outcome="Village", pid=101, participants=6, qaTlsSessions=4, refused=0,
                   captureCount=5, revision=12, turnId=4, tls=True, gameFinished=True,
                   returnedToLobby=True, distinctGameId=True, hostClosedObserved=False,
                   privateBytesCorrect=False, privateBytesAbsent=False,
+                  deadBytesAbsent=False,
                   successionObserved=False, chatReadOnlyObserved=False)
     validate_report(sample, "six", "host")
     for altered in ({**sample, "secret": "no"}, {**sample, "pid": 0}):
@@ -59,8 +76,22 @@ def self_test():
         descriptor = os.open(invitation, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
         os.close(descriptor)
         assert invitation.stat().st_mode & 0o777 == 0o600
+        leaked = Path(directory) / "leak.txt"
+        leaked.write_bytes(CANARIES[0])
+        try:
+            scan_sensitive((leaked,), CANARIES)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Private canary leak was accepted")
     assert not Path(directory).exists()
-    assert len({101, 102}) == 2
+    validate_pair(sample, {**sample, "process": "guest", "pid": 102})
+    try:
+        validate_pair(sample, {**sample, "process": "guest"})
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Same PID accepted as two Players")
     print("Self-test passed: allowlist, two distinct PIDs and private cleanup")
 
 
@@ -100,13 +131,12 @@ def run_scenario(player, manifest, run_dir, scenario):
             data = {role: json.loads(path.read_text()) for role, path in reports.items()}
             for role in reports:
                 validate_report(data[role], scenario, role)
-            if data["host"]["pid"] == data["guest"]["pid"] or \
-               data["host"]["gameIdSha256"] != data["guest"]["gameIdSha256"] or \
-               data["host"]["outcome"] != data["guest"]["outcome"]:
-                raise ValueError("Two distinct Players did not share the same result")
+            validate_pair(data["host"], data["guest"])
             expected = 12 if scenario == "twelve" else 6
             if data["host"]["participants"] != expected or data["host"]["qaTlsSessions"] != expected - 2:
                 raise ValueError("TLS QA session count wrong")
+            if data["host"]["refused"] != (1 if expected == 12 else 0):
+                raise ValueError("Capacity refusal proof missing")
             if scenario == "host-loss":
                 if not data["guest"]["hostClosedObserved"]:
                     raise ValueError("Early host loss was not observed")
@@ -116,6 +146,7 @@ def run_scenario(player, manifest, run_dir, scenario):
                 if not data["host"]["distinctGameId"]:
                     raise ValueError("Rematch identity missing")
             if scenario == "permissions" and not (data["host"]["privateBytesCorrect"] and
+                                                   data["host"]["deadBytesAbsent"] and
                                                    data["guest"]["privateBytesAbsent"]):
                 raise ValueError("Private audience byte proof missing")
             if scenario == "ui" and not (data["host"]["successionObserved"] and
@@ -127,17 +158,19 @@ def run_scenario(player, manifest, run_dir, scenario):
                    any(path.stat().st_size == 0 for path in captures.glob("*.png")):
                     raise ValueError("Real Player captures missing")
             capability = invitation.read_bytes()
-            if not capability or any(capability in path.read_bytes() for path in folder.rglob("*") if path.is_file()):
-                raise ValueError("Private invitation leaked into artifacts")
-            if any(capability in path.read_bytes() for path in logs.values() if path.exists()):
-                raise ValueError("Private invitation leaked into Player log")
+            if not capability:
+                raise ValueError("Empty private invitation")
+            scan_sensitive((path for path in folder.rglob("*") if path.is_file()), (capability,) + CANARIES)
+            scan_sensitive(logs.values(), (capability,) + CANARIES)
             result = {"scenario": scenario, "passed": True, "buildArchiveSha256": manifest["archiveSha256"],
                       "hostPid": data["host"]["pid"], "guestPid": data["guest"]["pid"],
                       "participants": expected, "qaTlsSessions": expected - 2,
+                      "refused": data["host"]["refused"],
                       "gameIdSha256": data["host"]["gameIdSha256"], "outcome": data["host"]["outcome"],
                       "clock": data["host"]["clock"], "tls": True,
                       "privateBytesCorrect": data["host"]["privateBytesCorrect"],
                       "privateBytesAbsent": data["guest"]["privateBytesAbsent"],
+                      "deadBytesAbsent": data["host"]["deadBytesAbsent"],
                       "successionObserved": data["host"]["successionObserved"],
                       "chatReadOnlyObserved": data["host"]["chatReadOnlyObserved"],
                       "captures": sum(data[role]["captureCount"] for role in reports)}
