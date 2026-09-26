@@ -31,7 +31,7 @@ namespace Werewolf.Game.Tests
         public IEnumerator HostWitchMenuArmsLifeThenFirstSelfClickActsWithoutConfirmation() => Run(false);
 
         [UnityTest]
-        public IEnumerator GuestPoisonUsesTlsAndBothNightDeathsRemainPubliclyIndistinguishable() => Run(true);
+        public IEnumerator GuestConcurrentPotionsUseTlsAndOnlyFirstAffectsThePublicDawn() => Run(true);
 
         static void Pump(LobbySession host, IEnumerable<LobbySession> guests)
         { host.Pump(); foreach (var guest in guests) guest.Pump(); }
@@ -158,8 +158,37 @@ namespace Werewolf.Game.Tests
                 }
                 else
                 {
-                    Assert.That(actor.TryUseWitch(GameCommandKind.PoisonTarget, target, out _), Is.True);
-                    yield return Until(() => actor.LocalGameView.Witch?.DeathAvailable == false, host, guests);
+                    var results = new List<CommandResult>();
+                    actor.GameResultChanged += results.Add;
+                    var automaticPump = bootstrap.enabled;
+                    bootstrap.enabled = false;
+                    try
+                    {
+                        var queue = (ICollection)typeof(LobbySession).GetField("events",
+                            BindingFlags.Instance | BindingFlags.NonPublic).GetValue(host);
+                        var initialPending = queue.Count;
+                        Assert.That(actor.TryUseWitch(GameCommandKind.PoisonTarget, target, out var poison), Is.True);
+                        Assert.That(actor.TryUseWitch(GameCommandKind.HealWolfVictim, host.LocalPlayerId,
+                            out var healing), Is.True);
+                        var untilQueued = DateTime.UtcNow.AddSeconds(10);
+                        while (queue.Count < initialPending + 2 && DateTime.UtcNow < untilQueued)
+                            yield return null;
+                        Assert.That(queue.Count >= initialPending + 2, Is.True,
+                            "Both TLS intentions must be queued before the authority Pump");
+                        Assert.That(host.LocalGameView.Phase, Is.EqualTo(GamePhase.Witch));
+                        host.Pump(); // Both queued commands cross the same authority serialization point.
+                        yield return Until(() => results.Any(r => r.CommandId == poison) &&
+                            results.Any(r => r.CommandId == healing) &&
+                            actor.LocalGameView.Witch?.DeathAvailable == false, host, guests);
+                        Assert.That(results.Single(r => r.CommandId == poison).Status,
+                            Is.EqualTo(GameCommandStatus.Accepted));
+                        Assert.That(results.Single(r => r.CommandId == healing).Status,
+                            Is.EqualTo(GameCommandStatus.Rejected));
+                        Assert.That(actor.LocalGameView.Witch.LifeAvailable, Is.True,
+                            "The second concurrent potion must not be consumed");
+                    }
+                    finally
+                    { bootstrap.enabled = automaticPump; actor.GameResultChanged -= results.Add; }
                 }
 
                 yield return Until(() => guests.All(g => g.LocalGameView.Phase == GamePhase.NightEndTransition),
