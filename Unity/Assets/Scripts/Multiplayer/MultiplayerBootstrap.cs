@@ -20,6 +20,8 @@ namespace Werewolf.Multiplayer
         GamePresenter gamePresenter;
         SceneVoteInteraction sceneVote;
         VoicePlayback voicePlayback;
+        public Func<VoiceController> VoiceControllerFactory { get; set; } = () => new VoiceController();
+        public VoiceController VoiceController { get; private set; }
         Guid playbackOwner;
         GameObject ownedEvents;
         bool started;

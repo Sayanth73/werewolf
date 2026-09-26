@@ -4,6 +4,8 @@ using System.Threading;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 using Werewolf.Multiplayer;
 
 namespace Werewolf.Game.Tests
@@ -39,6 +41,37 @@ namespace Werewolf.Game.Tests
             public IVoiceClip Start(string device, int frequency) { Starts++; return new Clip(); }
             public int GetPosition(string device) => Position;
             public void Stop(string device) { Stops++; }
+        }
+
+        [UnityTest]
+        public IEnumerator RealLobbyMenuButtonActivatesInjectedInputOnlyOnClick()
+        {
+            SceneManager.LoadScene("Campfire"); yield return null;
+            var bootstrap = UnityEngine.Object.FindFirstObjectByType<MultiplayerBootstrap>();
+            var input = new Input(); var permission = new Permission();
+            bootstrap.VoiceControllerFactory = () => new VoiceController(permission, input);
+            bootstrap.StartMultiplayer(); yield return null;
+            var menu = bootstrap.Menu;
+            Assert.That(menu.TryOpenCreate(), Is.True);
+            menu.SetNickname("Host"); menu.SetAddress("127.0.0.1");
+            Assert.That(menu.BeginHost(), Is.True);
+            var until = DateTime.UtcNow.AddSeconds(10);
+            while (menu.ScreenName == "Attente" && DateTime.UtcNow < until) yield return null;
+            try
+            {
+                Assert.That(menu.ScreenName, Is.EqualTo("Salon"));
+                Assert.That(input.Starts, Is.Zero);
+                Assert.That(permission.Requests, Is.Zero);
+                var button = Array.Find(menu.GetComponentsInChildren<Button>(), b =>
+                    b.gameObject.name == "Contrôle du microphone");
+                Assert.That(button, Is.Not.Null, "The real menu must own the activation gesture");
+                Assert.That(button.GetComponent<LayoutElement>().preferredHeight, Is.GreaterThanOrEqualTo(44));
+                button.onClick.Invoke();
+                yield return null;
+                Assert.That(bootstrap.VoiceController.LocalMicrophoneEnabled, Is.True);
+                Assert.That(input.Starts, Is.EqualTo(1));
+            }
+            finally { bootstrap.Session.Dispose(); }
         }
 
         [UnityTest]
