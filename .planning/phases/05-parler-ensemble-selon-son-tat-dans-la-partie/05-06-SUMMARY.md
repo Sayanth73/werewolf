@@ -35,7 +35,7 @@ patterns-established:
   - "Le rôle titre/section/corps/aide détermine poids et interligne avant l'échelle de texte."
 requirements-completed: []
 requirements-covered-partially: [VOICE-02, VOICE-03, VOICE-04, VOICE-05, VOICE-06]
-duration: 24min
+duration: 29min
 completed: 2026-09-26
 ---
 
@@ -46,7 +46,7 @@ completed: 2026-09-26
 ## Performance
 
 - **Début :** 2026-09-26T21:55:22Z
-- **Fin :** 2026-09-26T22:19Z environ
+- **Fin :** 2026-09-26T22:24Z environ, après correction de revue
 - **Tâches :** 2/2, complétées par la correction typographique explicitement demandée pendant l'exécution
 - **Aucun build Player ni microphone physique déclenché dans ce plan.**
 
@@ -80,9 +80,16 @@ Le libellé distingue canal commun, vivants, morts et nuit silencieuse. L'indica
 
 Les tests utilisent permission et capture synthétiques ; ils ne prouvent ni microphone réel, dialogue OS, deux personnes au casque, acoustique, exécution Windows ni réseau Internet. Les tests de focus et mise à l'échelle ne remplacent pas l'inspection des PNG du vrai Player à 100 %, 150 % et 960×540/150 % prévue en 05-08. L'avis esthétique et la recette physique du créateur restent ouverts. 05-07 peut reprendre les contrôles audio ; l'orchestrateur seul met à jour `STATE.md`, `ROADMAP.md` et `REQUIREMENTS.md`.
 
+## Addendum de revue avant build intermédiaire
+
+La revue root a identifié deux erreurs réelles, corrigées sans toucher aux routes vocales ni aux mécaniques du plugin (`docs/reference-plugin/04-visibilite-chats-et-interactions.md` §§1–6, 8, 10). RED `09bc5d7` : deux échecs d'assertion métier, `artifacts/tests/20260926T222224Z-dc6fc1d8/results.xml`. GREEN `d8ac298` : `VoiceUiTests` 11/11 (`20260926T222351Z-730dd022`) et `VoiceCaptureLifecycleTests` 7/7 (`20260926T222405Z-e509d687`).
+
+1. Un `VoiceCapture.Start` retournant `null` gardait son drapeau `Failed`. Le premier clic « Réessayer » réinitialisait seulement l'erreur du contrôleur ; le deuxième était nécessaire pour relancer la capture. Le geste unique purge maintenant l'échec de capture avant `Tick`, puis le périphérique synthétique rétabli démarre et progresse dans le même cycle. Aucune demande native ni délai additionnel.
+2. Un statut court construit au départ conservait sa hauteur après passage à un refus long. Les libellés vocaux recalculent leur hauteur seulement lorsque leur texte change, avec la largeur et la police courantes ; le contenu UGUI est recalculé sans reconstruire le menu, perdre le focus ou interrompre le curseur. Le test à 150 % couvre refus long, 11 noms de locuteurs synthétiques et absence de chevauchement du contrôle suivant. Cela applique Apple Design §§1, 3, 15 aux tailles réelles et aux transitions réactives ; l'inspection des pixels Player reste en 05-08.
+
 ## Self-Check: PASSED
 
-Les fichiers modifiés et les sept commits `513af9b`, `facd68f`, `56bde04`, `10a0b8b`, `b18c04d`, `b6d32a9`, `e634ccd` existent. `git diff --check` est propre. Aucun stub nouveau qui empêche l'objectif du plan ni nouvelle surface réseau, auth ou données privées n'a été introduit. Les sources artistiques et `AGENTS.md` modifiés par d'autres intervenants n'ont pas été indexés.
+Les fichiers modifiés et les commits `513af9b`, `facd68f`, `56bde04`, `10a0b8b`, `b18c04d`, `b6d32a9`, `e634ccd`, `4b0312d`, `09bc5d7`, `d8ac298` existent. `git diff --check` est propre. Aucun stub nouveau qui empêche l'objectif du plan ni nouvelle surface réseau, auth ou données privées n'a été introduit. Les sources artistiques et `AGENTS.md` modifiés par d'autres intervenants n'ont pas été indexés.
 
 ---
 *Phase: 05-parler-ensemble-selon-son-tat-dans-la-partie*
