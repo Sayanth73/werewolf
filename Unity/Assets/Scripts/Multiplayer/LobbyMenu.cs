@@ -665,7 +665,10 @@ namespace Werewolf.Multiplayer
             if (contentObject == null || screen == Screen.Vue) return null;
             var selected = EventSystem.current?.currentSelectedGameObject;
             var state = new UiState { FocusName = selected != null ? selected.name : null,
-                ScrollPositions = panelObject.GetComponentsInChildren<ScrollRect>().Select(s => s.verticalNormalizedPosition).ToArray() };
+                ScrollPositions = panelObject.GetComponentsInChildren<ScrollRect>().Select(s =>
+                    s.content != null && s.viewport != null &&
+                    s.content.rect.height <= s.viewport.rect.height + .5f ? 1f :
+                    s.verticalNormalizedPosition).ToArray() };
             if (selected != null)
             {
                 state.FocusOccurrence = focusOrder.TakeWhile(s => s != null && s.gameObject != selected)

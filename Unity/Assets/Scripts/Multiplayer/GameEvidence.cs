@@ -1037,6 +1037,7 @@ namespace Werewolf.Multiplayer
         async Task WitchAct(MultiplayerBootstrap bootstrap, Report report, bool life)
         {
             var session = bootstrap.Session; var menu = bootstrap.Menu;
+            var inputScale = Screen.width <= 960 ? 1.5f : 1f;
             var interaction = bootstrap.SceneVote;
             var kind = life ? GameCommandKind.HealWolfVictim : GameCommandKind.PoisonTarget;
             var label = life ? "Potion de vie" : "Potion de mort";
@@ -1054,11 +1055,12 @@ namespace Werewolf.Multiplayer
             ScrollChoice(1f);
             await Capture(menu, "witch-choice-100.png");
             menu.Preferences.SetTextScale(1.5f);
+            await Task.Delay(70); // Let the layout restore finish before positioning the capture.
             ScrollChoice(1f);
             await Capture(menu, "witch-choice-150-top.png");
             ScrollChoice(0f);
             await Capture(menu, "witch-choice-150-bottom.png");
-            menu.Preferences.SetTextScale(1f);
+            menu.Preferences.SetTextScale(inputScale);
             var initialRevision = session.LocalGameView.Revision;
             var initialCommand = session.LastGameResult?.CommandId;
             var native = Keyboard.current;
@@ -1100,13 +1102,14 @@ namespace Werewolf.Multiplayer
                 report.stage = "witch-rechoose-menu";
                 await Wait(() => menu.GetComponentInChildren<UnityEngine.CanvasGroup>(true)?.interactable == true, 5);
                 ScrollChoice(1f);
-                await Capture(menu, "witch-return-100.png");
-                menu.Preferences.SetTextScale(1.5f);
+            await Capture(menu, "witch-return-100.png");
+            menu.Preferences.SetTextScale(1.5f);
+            await Task.Delay(70);
                 ScrollChoice(1f);
                 await Capture(menu, "witch-return-150-top.png");
                 ScrollChoice(0f);
                 await Capture(menu, "witch-return-150-bottom.png");
-                menu.Preferences.SetTextScale(1f);
+                menu.Preferences.SetTextScale(inputScale);
                 report.stage = "witch-rechoose-focus";
                 await FocusChoice();
                 report.stage = "witch-rechoose-submit";
@@ -1144,7 +1147,7 @@ namespace Werewolf.Multiplayer
             await Capture(menu, "witch-target-100.png");
             menu.Preferences.SetTextScale(1.5f);
             await Capture(menu, "witch-target-150.png");
-            menu.Preferences.SetTextScale(1f);
+            menu.Preferences.SetTextScale(inputScale);
             if (!await SceneCanFocus(bootstrap, target.Value, report) ||
                 interaction.FocusedTargetId != target)
                 throw new InvalidOperationException("Witch target lost after capture");
