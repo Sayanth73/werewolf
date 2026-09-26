@@ -1,5 +1,7 @@
 # Phase 04 — Audit de couverture et contrat d'exécution
 
+**Mise à jour prioritaire du créateur, 26 septembre :** `.planning/DECISION-SORCIERE-ACTION-DIRECTE.md` remplace les mentions historiques de confirmation de potion ci-dessous. Le parcours exigé est Vie/Mort puis premier clic direct, sans dialogue supplémentaire. Les anciens PASS ne vérifient pas ce nouveau parcours ; ses tests et rendus seront contrôlés dans 04-03/05/07.
+
 **Statut :** planification contrôlée PASS après corrections et contre-vérification ciblée ; voir 04-PLAN-CHECK.md. Aucun code, test Unity, build ou recette humaine exécuté pendant cette rédaction. Base de mapping : 4970b5d, chat final663e61c/a3e427e, état documentaire88ddb90. Livraison03-06 encore en cours au moment de rédiger ; elle est une précondition d'exécution, avec remapping explicite en04-07.
 
 ## Sources et arbitrages

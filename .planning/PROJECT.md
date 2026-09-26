@@ -116,3 +116,5 @@ Ce document évoluera aux transitions de phase et aux jalons. Après chaque phas
 
 ---
 *Dernière mise à jour : 26 septembre 2026, plans 02-01 à 02-03 livrés ; phase 2 contrôlée localement avec recette humaine ouverte ; phase 3 en exécution, puis phases 4–5 autorisées en autonomie.*
+
+**Interaction Sorcière — décision créateur du 26 septembre 2026 :** fenêtre privée Vie/Mort, puis premier clic direct sur avatar admissible, sans confirmation supplémentaire. Vie ne cible que la victime des loups ; Mort permet tout vivant admissible. Voir `DECISION-SORCIERE-ACTION-DIRECTE.md`.

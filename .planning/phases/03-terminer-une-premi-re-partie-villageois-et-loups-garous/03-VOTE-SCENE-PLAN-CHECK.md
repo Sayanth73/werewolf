@@ -26,3 +26,5 @@ issues:
 ## Disposition de l’orchestrateur
 
 Avertissement de taille accepté : les 13 chemins couvrent les migrations de tests, quatre composants de production, une métadonnée et les preuves/notice. Aucun blocage identifié. Exécution strictement T1 → T2 → T3, avec contrôle du contexte et revue bornée du code après T2 ; les preuves T3 peuvent être reprises avec un contexte frais si nécessaire. Pas de réduction de critères ni de validation humaine supposée.
+
+**Décision ultérieure du créateur :** la confirmation de potion évoquée dans cet audit historique est retirée. Voir `.planning/DECISION-SORCIERE-ACTION-DIRECTE.md` : Vie/Mort puis clic direct.

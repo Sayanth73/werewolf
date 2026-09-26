@@ -1,5 +1,7 @@
 # Contrôle des plans — phase 04
 
+**Mise à jour prioritaire du créateur, 26 septembre :** `.planning/DECISION-SORCIERE-ACTION-DIRECTE.md` remplace les mentions historiques de confirmation de potion ci-dessous. Le parcours exigé est Vie/Mort puis premier clic direct, sans dialogue supplémentaire. Les anciens PASS ne vérifient pas ce nouveau parcours ; ses tests et rendus seront contrôlés dans 04-03/05/07.
+
 **Résultat : PASS après correction ciblée.** Sept plans, 21 tâches, sept exigences de la feuille de route couvertes. Les quatre constats du premier contrôle sont clos. Cette revue est documentaire : aucun test Unity, Player ou essai humain n'a été exécuté.
 
 | Constat initial | Vérification de la correction |
