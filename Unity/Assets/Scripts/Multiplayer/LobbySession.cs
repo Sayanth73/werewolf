@@ -79,6 +79,9 @@ namespace Werewolf.Multiplayer
         private int generation, sockets, queuedCount, queuedBytes;
         private long gameLifecycle;
         private readonly HashSet<Guid> retiredGameIds = new HashSet<Guid>();
+        private readonly Dictionary<Guid, (long lifecycle, Guid gameId)> pendingGameResults =
+            new Dictionary<Guid, (long, Guid)>();
+        private readonly Queue<Guid> pendingGameResultOrder = new Queue<Guid>();
         private bool isHost;
         private int localGazeSequence;
         private long localCommandSequence;
@@ -493,6 +496,7 @@ namespace Werewolf.Multiplayer
             ResetChat();
             if (LocalGameView != null) retiredGameIds.Add(LocalGameView.GameId);
             LocalGameView = null; LastGameResult = null; lastStartCommand = null;
+            pendingGameResults.Clear(); pendingGameResultOrder.Clear();
             GameViewChanged?.Invoke(null);
             sentGameSequences.Clear(); latestGameSequences.Clear();
             gazeSendPermissions.Clear(); gazeReceivePermissions.Clear(); receivedGazeSequences.Clear();
@@ -510,7 +514,20 @@ namespace Werewolf.Multiplayer
                 return LastGameResult?.Status == GameCommandStatus.Accepted;
             }
             if (upstream == null || lifetime == null) return false;
-            try { _ = upstream.SendAsync(FrameType.GameCommand, GameWire.WriteCommand(command), lifetime.Token); return true; }
+            try
+            {
+                var payload = GameWire.WriteCommand(command);
+                if (!pendingGameResults.ContainsKey(command.CommandId))
+                {
+                    if (pendingGameResultOrder.Count == 256)
+                        pendingGameResults.Remove(pendingGameResultOrder.Dequeue());
+                    pendingGameResultOrder.Enqueue(command.CommandId);
+                }
+                pendingGameResults[command.CommandId] =
+                    (Volatile.Read(ref gameLifecycle), LocalGameView?.GameId ?? Guid.Empty);
+                _ = upstream.SendAsync(FrameType.GameCommand, payload, lifetime.Token);
+                return true;
+            }
             catch { return false; }
         }
         private void BroadcastGameViews()
@@ -909,7 +926,9 @@ namespace Werewolf.Multiplayer
             var result = command.Kind == GameCommandKind.Start
                 ? gameRules.TryStart(member.Id, PublicSnapshot.Players, composition, command)
                 : gameRules.Apply(member.Id, command);
-            _ = SendSafe(member, FrameType.GameResult, GameWire.WriteResult(result));
+            var expectedLifecycle = Volatile.Read(ref gameLifecycle);
+            _ = SendSafe(member, FrameType.GameResult, GameWire.WriteResult(result),
+                () => expectedLifecycle == Volatile.Read(ref gameLifecycle));
             if (result.Status == GameCommandStatus.Accepted) BroadcastGameViews();
         }
         private async Task ReadUpstream(TlsPeer peer, int current, CancellationToken token)
@@ -974,7 +993,17 @@ namespace Werewolf.Multiplayer
                     else if (frame.Type == FrameType.GameResult)
                     {
                         var result = GameWire.ReadResult(frame.Payload);
-                        if (!Queue(current, () => { LastGameResult = result; GameResultChanged?.Invoke(result); }, frame.Payload.Length))
+                        if (!Queue(current, () =>
+                        {
+                            if (State != LobbyState.Joined ||
+                                !pendingGameResults.TryGetValue(result.CommandId, out var pending) ||
+                                pending.lifecycle != Volatile.Read(ref gameLifecycle) ||
+                                pending.gameId != (LocalGameView?.GameId ?? Guid.Empty)) return;
+                            pendingGameResults.Remove(result.CommandId);
+                            pendingGameResultOrder.Clear();
+                            foreach (var id in pendingGameResults.Keys) pendingGameResultOrder.Enqueue(id);
+                            LastGameResult = result; GameResultChanged?.Invoke(result);
+                        }, frame.Payload.Length))
                             throw new InvalidDataException("Queue full");
                     }
                     else if (frame.Type == FrameType.ChatAccess)
@@ -1104,6 +1133,7 @@ namespace Werewolf.Multiplayer
             ResetChat();
             if (LocalGameView != null) { LocalGameView = null; GameViewChanged?.Invoke(null); }
             LastGameResult = null; localCommandSequence = 0; gazeEpoch = 0;
+            pendingGameResults.Clear(); pendingGameResultOrder.Clear();
             lastStartCommand = null;
             WasGameInterrupted = false;
             Interlocked.Increment(ref gameLifecycle); retiredGameIds.Clear();
