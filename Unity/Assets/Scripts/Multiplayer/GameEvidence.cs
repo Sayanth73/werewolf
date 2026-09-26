@@ -258,9 +258,9 @@ namespace Werewolf.Multiplayer
             {
                 await Wait(() => session.PublicSnapshot?.Composition?.Mode ==
                     CompositionMode.FiveRoles, 5);
-                await Capture(menu, "five-composition-100.png");
+                await CaptureFiveComposition(menu, "100");
                 menu.Preferences.SetTextScale(1.5f);
-                await Capture(menu, "five-composition-150.png");
+                await CaptureFiveComposition(menu, "150");
                 menu.Preferences.SetTextScale(1f);
             }
             if (!session.TryStartGame(Guid.NewGuid())) throw new InvalidOperationException("Normal start failed");
@@ -1774,6 +1774,77 @@ namespace Werewolf.Multiplayer
                 !report.fiveReset) throw new InvalidOperationException("Five-role guest finale mismatch");
         }
 
+        async Task CaptureFiveComposition(LobbyMenu menu, string scale)
+        {
+            await Capture(menu, "five-composition-" + scale + ".png");
+            var names = new[] { "Villageois", "Loups-Garous", "Voyante", "Sorcière", "Petite Fille" };
+            var slugs = new[] { "villageois", "loups", "voyante", "sorciere", "petite-fille" };
+            for (var i = 0; i < names.Length; i++)
+                await Capture(menu, "five-composition-bas-" + slugs[i] + "-" + scale + ".png");
+        }
+
+        async Task FrameFiveComposition(LobbyMenu menu, string name)
+        {
+            if (menu.ScreenName != "Salon" || !HasVisibleText(menu, "Composition") ||
+                !HasVisibleText(menu, "[invitation masquée]"))
+                throw new InvalidOperationException("Five-role composition or invitation redaction absent");
+            // Refresh and TextScale rebuild the content and may restore the old scroll
+            // position in LateUpdate. Position each rendered frame after that pass.
+            await Task.Delay(60);
+            Canvas.ForceUpdateCanvases();
+            var heading = menu.GetComponentsInChildren<UnityEngine.UI.Text>()
+                .FirstOrDefault(t => t.text == "Composition");
+            var scroll = heading?.GetComponentInParent<UnityEngine.UI.ScrollRect>();
+            if (scroll?.content == null || scroll.viewport == null)
+                throw new InvalidOperationException("Composition scroll unavailable");
+            var suffix = name.Substring("five-composition-".Length);
+            string role = null;
+            if (suffix.StartsWith("bas-", StringComparison.Ordinal))
+            {
+                var slug = suffix.Substring(4).Split('-');
+                role = slug[0] == "villageois" ? "Villageois" :
+                    slug[0] == "loups" ? "Loups-Garous" :
+                    slug[0] == "voyante" ? "Voyante" :
+                    slug[0] == "sorciere" ? "Sorcière" : "Petite Fille";
+            }
+            var target = role == null ? heading.GetComponent<RectTransform>() :
+                menu.GetComponentsInChildren<RectTransform>()
+                    .FirstOrDefault(r => r.gameObject.name == "Nombre de " + role);
+            if (target == null || !target.IsChildOf(scroll.content))
+                throw new InvalidOperationException("Composition counter unavailable");
+            for (var attempt = 0; attempt < 3; attempt++)
+            {
+                Canvas.ForceUpdateCanvases();
+                var bounds = RectTransformUtility.CalculateRelativeRectTransformBounds(scroll.viewport, target);
+                var viewport = scroll.viewport.rect;
+                var range = scroll.content.rect.height - viewport.height;
+                if (range > 0)
+                {
+                    var desired = role == null ? viewport.yMax - 12 - bounds.max.y :
+                        viewport.center.y - bounds.center.y;
+                    scroll.StopMovement();
+                    scroll.verticalNormalizedPosition = Mathf.Clamp01(
+                        scroll.verticalNormalizedPosition - desired / range);
+                }
+                await Task.Delay(40);
+            }
+            Canvas.ForceUpdateCanvases();
+            bool Visible(RectTransform rect)
+            {
+                var b = RectTransformUtility.CalculateRelativeRectTransformBounds(scroll.viewport, rect);
+                var v = scroll.viewport.rect;
+                return b.min.x >= v.xMin - 1 && b.max.x <= v.xMax + 1 &&
+                    b.min.y >= v.yMin + 2 && b.max.y <= v.yMax - 2;
+            }
+            if (!Visible(target)) throw new InvalidOperationException("Composition target outside viewport");
+            if (role != null)
+            {
+                var buttons = target.GetComponentsInChildren<UnityEngine.UI.Button>();
+                if (buttons.Length != 2 || buttons.Any(b => !Visible(b.GetComponent<RectTransform>())))
+                    throw new InvalidOperationException("Composition stepper outside viewport");
+            }
+        }
+
         async Task Capture(LobbyMenu menu, string name, bool privateCard = false)
         {
             await CaptureFrame(menu, name, privateCard);
@@ -1784,7 +1855,8 @@ namespace Werewolf.Multiplayer
                   name == "invite-carte-masquee-100.png" || name == "seer-result-100.png" ||
                   name == "witch-choice-100.png" || name == "murmurs-received-100.png" ||
                   name == "five-dawn-100.png" || name == "five-sleeper-100.png" ||
-                  name == "five-composition-100.png")) return;
+                  name.StartsWith("five-composition-", StringComparison.Ordinal) &&
+                    name.EndsWith("-100.png", StringComparison.Ordinal))) return;
             var scale = menu.Preferences.TextScale;
             var contrast = menu.Preferences.HighContrast;
             var reduced = menu.Preferences.ReduceMotion;
@@ -1846,6 +1918,8 @@ namespace Werewolf.Multiplayer
                             t.text == "Rôle de [cible] : [masqué]"))
                         throw new InvalidOperationException("Private Seer result was not masked in presentation");
                 }
+                if (name.StartsWith("five-composition-", StringComparison.Ordinal))
+                    await FrameFiveComposition(menu, name);
                 var path = Path.Combine(captureDirectory, name);
                 var fade = menu.GetComponentInChildren<UnityEngine.CanvasGroup>(true);
                 if (fade == null) throw new InvalidOperationException("QA menu canvas missing");
