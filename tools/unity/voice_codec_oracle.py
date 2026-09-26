@@ -2,6 +2,7 @@
 """Generate small, deterministic FFmpeg IMA-WAV decoder fixtures in this repo."""
 
 import hashlib
+import argparse
 import json
 import math
 import shutil
@@ -92,6 +93,12 @@ def signals():
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--verify-encoded", type=Path)
+    args = parser.parse_args()
+    if args.verify_encoded:
+        verify_encoded(args.verify_encoded)
+        return
     ffmpeg = shutil.which("ffmpeg")
     ffprobe = shutil.which("ffprobe")
     if not ffmpeg or not ffprobe:
@@ -177,6 +184,59 @@ def main():
             "blocks": blocks,
         }
     (ROOT / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+
+
+def verify_encoded(directory):
+    directory = directory.resolve()
+    allowed = (REPO_ROOT / "artifacts" / "voice-preflight").resolve()
+    if directory != allowed and allowed not in directory.parents:
+        raise SystemExit("Encoded output must stay under artifacts/voice-preflight")
+    if not directory.is_dir() or any(path.is_symlink() for path in directory.iterdir()):
+        raise SystemExit("Missing directory or symlinked artifact")
+    blocks = (directory / "tone.blocks.bin").read_bytes()
+    source = (directory / "tone.source.s16le").read_bytes()
+    csharp = (directory / "tone.csharp.s16le").read_bytes()
+    if not blocks or len(blocks) % 164:
+        raise SystemExit("Expected nonempty 164-byte blocks")
+    count = len(blocks) // 164 * 321
+    if len(source) != count * 2 or len(csharp) != len(source):
+        raise SystemExit("PCM count mismatch")
+    for offset in range(0, len(blocks), 164):
+        block = blocks[offset:offset + 164]
+        if block[2] > 88 or block[3]:
+            raise SystemExit("Invalid C# IMA header")
+    fmt = struct.pack("<HHIIHHHH", 0x11, 1, RATE, RATE * 164 // 321, 164, 4, 2, 321)
+    fact = struct.pack("<I", count)
+    body = b"fmt " + struct.pack("<I", len(fmt)) + fmt
+    body += b"fact" + struct.pack("<I", len(fact)) + fact
+    body += b"data" + struct.pack("<I", len(blocks)) + blocks
+    wav = b"RIFF" + struct.pack("<I", 4 + len(body)) + b"WAVE" + body
+    (directory / "tone.ima.wav").write_bytes(wav)
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        raise SystemExit("ffmpeg required")
+    output = directory / "tone.ffmpeg.s16le"
+    subprocess.run([ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-i",
+                    str(directory / "tone.ima.wav"), "-f", "s16le", "-acodec", "pcm_s16le",
+                    "-ar", str(RATE), "-ac", "1", str(output)], check=True)
+    ffmpeg_pcm = output.read_bytes()
+    if ffmpeg_pcm != csharp:
+        raise SystemExit(f"FFmpeg/C# PCM differs: {sha256(ffmpeg_pcm)} != {sha256(csharp)}")
+    actual = struct.unpack("<" + "h" * count, ffmpeg_pcm)
+    expected = struct.unpack("<" + "h" * count, source)
+    mse = sum((a - b) ** 2 for a, b in zip(actual, expected)) / count
+    reference_power = sum(x * x for x in expected) / count
+    nrmse = math.sqrt(mse / reference_power)
+    tail = slice(321, None)
+    actual_rms = math.sqrt(sum(x*x for x in actual[tail]) / (count - 321))
+    expected_rms = math.sqrt(sum(x*x for x in expected[tail]) / (count - 321))
+    ratio = actual_rms / expected_rms
+    result = {"blocks": count // 321, "samples": count, "ffmpeg_pcm_sha256": sha256(ffmpeg_pcm),
+              "csharp_pcm_sha256": sha256(csharp), "nrmse": nrmse, "rms_ratio_after_first_block": ratio}
+    (directory / "result.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(result, indent=2))
+    if nrmse > 0.08 or not 0.8 <= ratio <= 1.2:
+        raise SystemExit("Codec tone quality outside plan threshold")
 
 
 if __name__ == "__main__":
