@@ -1,5 +1,10 @@
 using System;
+using System.IO;
+using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
 using Werewolf.Multiplayer;
 
 namespace Werewolf.Game.Tests
@@ -81,6 +86,44 @@ namespace Werewolf.Game.Tests
             var permission = new VoicePermission(backend);
             Assert.That(permission.RequestAtUserGesture(), Is.EqualTo(VoicePermissionStatus.UnknownDesktop));
             Assert.That(backend.Requests, Is.Zero);
+        }
+
+        [Test]
+        public void ConsentBundleImportsOnMacButNotWindows()
+        {
+            var importer = AssetImporter.GetAtPath("Assets/Plugins/macOS/WerewolfVoicePermission.bundle") as PluginImporter;
+            Assert.That(importer, Is.Not.Null);
+            Assert.That(importer.GetCompatibleWithAnyPlatform(), Is.False);
+            Assert.That(importer.GetCompatibleWithPlatform(BuildTarget.StandaloneOSX), Is.True);
+            Assert.That(importer.GetCompatibleWithPlatform(BuildTarget.StandaloneWindows64), Is.False);
+        }
+
+        [Test]
+        public void MacBuildHookWritesNonemptyMicrophoneUsageDescription()
+        {
+            var type = AppDomain.CurrentDomain.GetAssemblies()
+                .Select(assembly => assembly.GetType("Werewolf.Phase01.Editor.Phase01Build"))
+                .FirstOrDefault(candidate => candidate != null);
+            Assert.That(type, Is.Not.Null);
+            var hook = type.GetMethod("EnsureMacMicrophoneUsageDescription",
+                BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+            Assert.That(hook, Is.Not.Null, "Mac packaging must explicitly write the usage key");
+            var app = Path.Combine(Application.temporaryCachePath, "VoicePermissionPackagingTests.app");
+            try
+            {
+                var contents = Path.Combine(app, "Contents");
+                Directory.CreateDirectory(contents);
+                File.WriteAllText(Path.Combine(contents, "Info.plist"),
+                    "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict></dict></plist>");
+                hook.Invoke(null, new object[] { app });
+                var plist = File.ReadAllText(Path.Combine(contents, "Info.plist"));
+                Assert.That(plist, Does.Contain("NSMicrophoneUsageDescription"));
+                Assert.That(plist, Does.Contain("microphone"));
+            }
+            finally
+            {
+                if (Directory.Exists(app)) Directory.Delete(app, true);
+            }
         }
     }
 }
