@@ -176,7 +176,7 @@ Ces choix sont cadrés dans 04-CONTEXT, 04-PERMISSION-MATRIX et 04-UI-SPEC : com
 - [x] 05-01 — Codec indépendant et lecture AudioSource synthétique
 - [x] 05-02 — Transport TLS audio borné, priorité aux commandes
 - [x] 05-03 — Permissions vivants/morts et option nocturne
-- [ ] 05-04 — Consentement desktop et pont natif Mac
+- [x] 05-04 — Consentement desktop et pont natif Mac
 - [ ] 05-05 — Capture au geste et raccord des contrôles
 - [ ] 05-06 — Périphérique, volume et interface accessible
 - [ ] 05-07 — Révocations, retards et charge de douze voix
@@ -226,7 +226,7 @@ Ordre révisé le 26 septembre 2026 : **socle 01-01…03 → 2 → 3 → 4 → 5
 | 2. Réunir ses amis dans un salon privé | 3/3 | Livré localement — human_needed | - |
 | 3. Terminer une première partie Villageois et Loups-Garous | 7/7 | Vote direct et refonte UI vérifiés localement ; human_needed | - |
 | 4. Jouer avec les cinq rôles et leurs permissions | 7/7 | Livré et vérifié localement — human_needed | - |
-| 5. Parler ensemble selon son état dans la partie | 3/8 | Exécution 05-04 | - |
+| 5. Parler ensemble selon son état dans la partie | 4/8 | Exécution 05-05 | - |
 | 6. Valider le jalon entre amis sur les deux plateformes | 0/TBD | Not started | - |
 
 ---
