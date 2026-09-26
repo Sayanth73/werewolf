@@ -123,6 +123,33 @@ namespace Werewolf.Multiplayer
     {
         public const int Version = 1;
         public const int MaxFrame = 32768;
+        public static byte[] GazeIntent(int sequence, float yaw, float pitch)
+        {
+            using (var stream = new MemoryStream()) using (var writer = new BinaryWriter(stream))
+            { writer.Write(sequence); writer.Write(yaw); writer.Write(pitch); return stream.ToArray(); }
+        }
+        public static bool TryReadGazeIntent(byte[] payload, out int sequence, out float yaw, out float pitch)
+        {
+            sequence = 0; yaw = 0; pitch = 0;
+            if (payload == null || payload.Length != 12) return false;
+            using (var reader = new BinaryReader(new MemoryStream(payload, false)))
+            { sequence = reader.ReadInt32(); yaw = reader.ReadSingle(); pitch = reader.ReadSingle(); }
+            return sequence > 0 && float.IsFinite(yaw) && float.IsFinite(pitch) &&
+                yaw >= -180f && yaw <= 180f && pitch >= -60f && pitch <= 58f;
+        }
+        public static byte[] GazeView(Guid playerId, int sequence, float yaw, float pitch)
+        {
+            var payload = new byte[28]; Array.Copy(playerId.ToByteArray(), payload, 16);
+            Array.Copy(GazeIntent(sequence, yaw, pitch), 0, payload, 16, 12); return payload;
+        }
+        public static bool TryReadGazeView(byte[] payload, out Guid playerId, out int sequence, out float yaw, out float pitch)
+        {
+            playerId = Guid.Empty; sequence = 0; yaw = 0; pitch = 0;
+            if (payload == null || payload.Length != 28) return false;
+            var id = new byte[16]; Array.Copy(payload, id, 16); playerId = new Guid(id);
+            var intent = new byte[12]; Array.Copy(payload, 16, intent, 0, 12);
+            return playerId != Guid.Empty && TryReadGazeIntent(intent, out sequence, out yaw, out pitch);
+        }
         public static bool TryNormalizeNickname(string input, out string nickname)
         {
             nickname = null;

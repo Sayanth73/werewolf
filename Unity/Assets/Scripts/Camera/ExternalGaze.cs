@@ -9,9 +9,19 @@ namespace Werewolf.Phase01
         Quaternion neckRest, headRest;
         bool restCaptured;
         float currentYaw, currentPitch;
+        float remoteYaw, remotePitch;
+        bool remote;
         public float AppliedYaw => currentYaw;
-        public void Configure(SeatedView seatedView) { view = seatedView; FindBones(); }
-        public void ConfigureRemote() { view = null; FindBones(); }
+        public float AppliedPitch => currentPitch;
+        public void Configure(SeatedView seatedView) { remote = false; view = seatedView; FindBones(); }
+        public void ConfigureRemote() { remote = true; view = null; FindBones(); }
+        public bool SetRemoteAngles(float yaw, float pitch)
+        {
+            if (!float.IsFinite(yaw) || !float.IsFinite(pitch) || yaw < -180f || yaw > 180f ||
+                pitch < -60f || pitch > 58f) return false;
+            remote = true; view = null; remoteYaw = yaw; remotePitch = pitch;
+            return true;
+        }
         void FindBones()
         {
             foreach (var bone in GetComponentsInChildren<Transform>())
@@ -22,7 +32,7 @@ namespace Werewolf.Phase01
         }
         void LateUpdate()
         {
-            if (view == null) return;
+            if (!remote && view == null) return;
             if (neck == null || head == null) FindBones();
             if (!restCaptured && neck != null && head != null)
             {
@@ -30,11 +40,11 @@ namespace Werewolf.Phase01
                 headRest = head.localRotation;
                 restCaptured = true;
             }
-            var signed = Mathf.DeltaAngle(0, view.Yaw);
+            var signed = Mathf.DeltaAngle(0, remote ? remoteYaw : view.Yaw);
             // Fade to neutral across the entire rear quadrant; both sides meet continuously at 180°.
             var fade = Mathf.Clamp01((180f - Mathf.Abs(signed)) / 90f);
             var targetYaw = Mathf.Clamp(signed, -75f, 75f) * fade;
-            var targetPitch = Mathf.Clamp(view.Pitch, -30f, 30f) * fade;
+            var targetPitch = Mathf.Clamp(remote ? remotePitch : view.Pitch, -30f, 30f) * fade;
             currentYaw = Mathf.MoveTowards(currentYaw, targetYaw, 240f * Time.deltaTime);
             currentPitch = Mathf.MoveTowards(currentPitch, targetPitch, 180f * Time.deltaTime);
             if (neck != null) neck.localRotation = neckRest * Quaternion.Euler(currentPitch * .35f, currentYaw * .4f, 0);

@@ -11,7 +11,7 @@ using System.Threading.Tasks;
 
 namespace Werewolf.Multiplayer
 {
-    public enum FrameType : byte { Hello = 1, Welcome = 2, Snapshot = 3, Reject = 4, Ping = 5, Pong = 6, Leave = 7 }
+    public enum FrameType : byte { Hello = 1, Welcome = 2, Snapshot = 3, Reject = 4, Ping = 5, Pong = 6, Leave = 7, GazeIntent = 8, GazeView = 9 }
 
     public sealed class TlsPeer : IDisposable
     {
@@ -68,7 +68,7 @@ namespace Werewolf.Multiplayer
             if (length < 6 || length > LobbyProtocol.MaxFrame) throw new InvalidDataException("Invalid frame length");
             var frame = new byte[length];
             await ReadExact(frame, token).ConfigureAwait(false);
-            if (frame[0] != LobbyProtocol.Version || frame[1] < 1 || frame[1] > 7) throw new InvalidDataException("Invalid frame envelope");
+            if (frame[0] != LobbyProtocol.Version || frame[1] < 1 || frame[1] > 9) throw new InvalidDataException("Invalid frame envelope");
             var sequence = (frame[2] << 24) | (frame[3] << 16) | (frame[4] << 8) | frame[5];
             if (sequence != receiveSequence + 1) throw new InvalidDataException("Invalid frame sequence");
             receiveSequence = sequence;

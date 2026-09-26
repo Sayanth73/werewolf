@@ -9,12 +9,33 @@ namespace Werewolf.Multiplayer
     {
         LobbySession session;
         SeatRing ring;
+        SeatedView view;
         long shownRevision = -1;
         string shownRoster;
         public SeatRing Ring => ring;
 
         public void Initialize(LobbySession source, SeatRing seatRing)
-        { session = source; ring = seatRing; }
+        {
+            if (session != null) session.GazeReceived -= ApplyGaze;
+            session = source; ring = seatRing;
+            view = seatRing != null ? seatRing.GetComponentInChildren<SeatedView>() : null;
+            if (session != null) session.GazeReceived += ApplyGaze;
+        }
+
+        void OnDestroy() { if (session != null) session.GazeReceived -= ApplyGaze; }
+
+        void ApplyGaze(LobbySession.GazeSample sample)
+        {
+            if (session == null || ring == null || session.State != LobbyState.Joined ||
+                sample.PlayerId == session.LocalPlayerId) return;
+            var id = sample.PlayerId.ToString("N");
+            foreach (var seat in ring.Seats)
+                if (seat.PlayerId == id)
+                {
+                    seat.Avatar.GetComponent<ExternalGaze>()?.SetRemoteAngles(sample.Yaw, sample.Pitch);
+                    return;
+                }
+        }
 
         void Update()
         {
@@ -34,6 +55,12 @@ namespace Werewolf.Multiplayer
                 shownRoster = signature;
             }
             shownRevision = snapshot.Revision;
+            if (view == null) view = FindFirstObjectByType<SeatedView>();
+        }
+        void LateUpdate()
+        {
+            if (session?.State == LobbyState.Joined && view != null)
+                session.TrySendGaze(view.Yaw, view.Pitch);
         }
     }
 }
