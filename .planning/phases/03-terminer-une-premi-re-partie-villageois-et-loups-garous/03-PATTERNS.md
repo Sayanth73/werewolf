@@ -2,7 +2,7 @@
 
 **Cartographié :** 2026-09-26  
 **Portée :** 15 fichiers proposés à créer ou modifier ; 12 ont un analogue partiel ou fort, 3 aucun analogue métier. Les noms des nouveaux fichiers sont des propositions pour le plan, pas des API existantes.  
-**État observé :** le code contient 02-01 et 02-02. Le plan 02-03 annonce `LobbyScenePresenter`, `SeatRing.ConfigureParticipants`, `LobbySession.TrySendGaze` et `ExternalGaze.SetRemoteAngles` ; ces symboles **ne sont pas présents dans la lecture actuelle**. Relever leurs signatures réelles après 02-03 avant de figer le plan 03.
+**État observé initialement :** le premier relevé contenait 02-01 et 02-02. Les références de lignes ci-dessous décrivent cette version. **Actualisation après implémentation 02-03 :** les interfaces de scène/regard sont confirmées au commit `9083710` ; voir l'addendum en fin de fichier, prioritaire sur les mentions « prévu » du relevé initial.
 
 ## File Classification
 
@@ -175,3 +175,17 @@ Pour la visibilité jour/nuit, appliquer droits d'avatar **et** distribution du 
 **Recherche :** `Unity/Assets/Scripts/{Multiplayer,Seating,Camera}`, `Unity/Assets/Tests/{EditMode,PlayMode}`, `tools/unity`, `03-CONTEXT.md`, `03-UI-SPEC.md`, `02-03-PLAN.md`, `FIVE-ROLE-RULES.md`.  
 **Analogs forts lus :** `LobbySession.cs`, `LobbyProtocol.cs`, `TlsTransport.cs`, `LobbyMenu.cs`, `MultiplayerBootstrap.cs`, plus sources scène/test/probe de raccordement.  
 **Limite temporelle :** snapshot de lecture pendant exécution de phase 2 ; relire les interfaces 02-03 après leur livraison. Aucun fichier source modifié.
+
+## Addendum — interfaces 02-03 confirmées
+
+Relecture de l'orchestrateur au commit `9083710` (le commit suivant `5ce7f89` ne modifie que les tests) :
+
+- `SeatRing.ConfigureParticipants(IReadOnlyList<string> playerIds, string localId)` retourne `bool`. `SetNetworkManaged(bool)` et `ClearParticipants()` sont livrés ; `SeatInstance.PlayerId` est une chaîne. Le changement de roster préserve yaw/pitch et réapplique réellement la rotation par `SeatedView.SetOrientation` après rattachement du rig.
+- Les identités réseau restent des `Guid` dans `LobbySession` ; le pont de scène emploie exclusivement `Guid.ToString("N")`. Conserver cette conversion pour les sièges de partie, la recherche des avatars et le regard.
+- `LobbyScenePresenter.Initialize(LobbySession, SeatRing)` s'abonne à `GazeReceived`. `Update` applique les présences par `SeatIndex` et révision ; `LateUpdate` prélève le `SeatedView` normal. Étendre ce pont pour le roster figé et les permissions, sans en créer un deuxième.
+- `LobbySession.TrySendGaze(float yaw, float pitch)` retourne `bool` et borne sa cadence. `GazeReceived` est `Action<LobbySession.GazeSample>` ; cet immutable contient `Guid PlayerId`, `int Sequence`, `float Yaw/Pitch`. Le client ne choisit pas l'identité émettrice.
+- `ExternalGaze.ConfigureRemote()` active la source distante ; `SetRemoteAngles(float,float)` retourne `bool`, `AppliedYaw/AppliedPitch` exposent la pose interpolée. Interpolation sur temps réel monotone écoulé, plafonné à0,25s entre frames. La caméra reste indépendante des os.
+- `FrameType` est désormais défini dans `TlsTransport.cs` avec `GazeIntent=8` et `GazeView=9` après les types1–7. `LobbyProtocol` possède les codecs `GazeIntent/TryReadGazeIntent` et `GazeView/TryReadGazeView`. Les allusions initiales à la borne7 sont obsolètes ; les trames jeu devront étendre la borne actuelle de manière coordonnée.
+- Le scénario de preuve ne doit pas envoyer une commande gaze isolée en concurrence avec l'échantillonnage normal : il oriente `SeatedView`, attend la pose stabilisée reçue et capture ensuite. Les captures vides du premier essai sont rejetées. Les preuves finales et leurs limites sont dans `02-03-SUMMARY.md`.
+
+La passe de correction UI suivante peut encore modifier `LobbyMenu`, sans changer ces signatures. Avant03-01, lire son bilan et le SUMMARY02-03 ; aucune API de partie n'existe encore à la date de cet addendum.
