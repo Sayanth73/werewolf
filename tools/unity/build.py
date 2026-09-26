@@ -33,6 +33,25 @@ def contained(path: Path, parent: Path) -> bool:
     return path.resolve() == parent.resolve() or parent.resolve() in path.resolve().parents
 
 
+def self_test() -> None:
+    # A successful BuildReport and executable must not hide a Mac-only bundle
+    # in the Windows package. This is deliberately a malformed fixture.
+    with tempfile.TemporaryDirectory() as directory:
+        folder = Path(directory)
+        (folder / "build-report.json").write_text(
+            '{"target":"windows","result":"Succeeded","totalErrors":0}')
+        (folder / "WerewolfPhase01.exe").write_bytes(b"exe")
+        (folder / "UnityPlayer.dll").write_bytes(b"dll")
+        (folder / "WerewolfPhase01_Data").mkdir()
+        (folder / "WerewolfPhase01_Data" / "WerewolfVoicePermission.bundle").mkdir()
+        try:
+            verify_package(folder, "windows")
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Windows package accepted a Mac microphone bridge")
+
+
 def verify_package(folder: Path, target: str) -> dict:
     report_path = folder / "build-report.json"
     if not report_path.is_file():
@@ -133,7 +152,12 @@ def main() -> int:
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--target", choices=("macos", "windows", "all"))
     group.add_argument("--verify-artifacts", type=Path)
+    group.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
+    if args.self_test:
+        self_test()
+        print("Build verifier self-test passed")
+        return 0
     if args.verify_artifacts:
         root = args.verify_artifacts.resolve()
         if not contained(root, ROOT / "artifacts"):
