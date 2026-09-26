@@ -3,6 +3,7 @@ phase: 03-terminer-une-premi-re-partie-villageois-et-loups-garous
 reviewed: 2026-09-26
 depth: deep
 base_commit: ea06087
+closure_commits: [4cea49c, 65601c1]
 files_reviewed: 12
 files_reviewed_list:
   - Unity/Assets/Scripts/Game/GameState.cs
@@ -18,18 +19,18 @@ files_reviewed_list:
   - Unity/Assets/Tests/EditMode/GameStartTests.cs
   - Unity/Assets/Tests/PlayMode/GameStartNetworkTests.cs
 findings:
-  critical: 1
-  warning: 1
+  critical: 0
+  warning: 0
   info: 0
-  total: 2
-status: issues_found
+  total: 0
+status: clean
 ---
 
 # Phase 03-01 : revue adversariale de la fondation
 
-**Source examinée :** `ea06087` pour tous les constats de code. Le SUMMARY ultérieur `03-01-SUMMARY.md` et ses XML ont été consultés comme preuves déclarées ; aucun test, build ou lancement Unity indépendant n'a été exécuté pendant cette revue. Le correctif ultérieur `9f22f3e` ne touche qu'au libellé public de phase selon le SUMMARY et n'est pas inclus dans les lignes citées.
+**Source du constat initial :** `ea06087`. **Fermeture ciblée :** `4cea49c` et `65601c1`, avec le SUMMARY `8b32d4b` et ses XML. Les deux constats initiaux sont fermés pour les scénarios décrits ci-dessous. Aucun test, build ou lancement Unity indépendant n'a été exécuté pendant cette revue.
 
-## Narrative Findings (AI reviewer)
+## Constats historiques et fermeture
 
 ### CR-01 — Lancement possible avec un participant déjà parti
 
@@ -41,6 +42,8 @@ status: issues_found
 
 **Correction :** avant de figer le roster, traiter les départs déjà reçus puis reconstruire la liste depuis les membres dont le pair est encore actif ; sérialiser ce contrôle avec l'admission et le lancement sur le fil d'autorité. Ajouter un test qui retient `Pump` après réception du départ, tente le lancement, puis vérifie le refus à cinq participants.
 
+**Verdict : FERMÉ à `4cea49c`.** `ReadMember` marque maintenant `Departed` avant de mettre `Remove` en file, y compris dans son `finally`. `TryStartGame` retire les membres marqués ou au pair fermé avant de construire le roster effectif depuis `members` sur le fil d'autorité. Le test `DepartureQueuedBeforePumpBlocksSixPlayerStart` garde volontairement le snapshot à six avant `Pump`, reçoit le départ, puis vérifie que le lancement échoue à cinq. Son XML ciblé annonce 1/1 et le XML réseau final 8/8. Cela ferme la fenêtre déterministe du constat ; cela ne prétend pas détecter un socket distant dont la rupture n'a pas encore été reçue.
+
 ### WR-01 — `VersionMismatch` n'est pas renvoyé aux vrais clients de version 1
 
 **Classification : WARNING**
@@ -51,8 +54,10 @@ status: issues_found
 
 **Correction :** distinguer explicitement l'erreur de version dès la lecture de l'enveloppe de bienvenue, avec une réponse de rejet compatible avec l'ancienne trame ou un marqueur de version dans l'invitation permettant au client de refuser localement avant TLS. Tester une vraie trame version 1 face au serveur version 2, puis l'erreur présentée par le client.
 
+**Verdict : FERMÉ à `65601c1` pour le client actuel.** L'invitation `WW2` encode une version de protocole indépendante du format. `LobbyInvitation.TryParse` vérifie le code complet et sa somme de contrôle, puis renvoie `VersionMismatch` pour un `WW1` valide (protocole 1) ou un `WW2` valide d'une autre version ; un code malformé reste `CodeInvalid`. `JoinAsync` et le menu reprennent ce motif avant TLS. Les tests vérifient ces deux chemins de diagnostic et la fermeture stricte d'une vraie enveloppe réseau 1. Un ancien binaire immuable ne sait pas interpréter `WW2` : la fermeture ne lui attribue pas un nouveau message d'erreur et ne rétablit pas une compatibilité protocolaire.
+
 ## Couverture et limites des preuves
 
-Les XML référencés par le SUMMARY indiquent 15/15 tests EditMode (`20260926T064012Z-9b3e6aa5`), 4/4 réseau PlayMode (`20260926T064304Z-bb560341`) et 10/10 menu (`20260926T063819Z-da885e6a`). Les cas existants couvrent l'identité issue du pair TLS, l'hôte seul, les presets et sièges sans remise, les vues privées, le rejeu, une révision privée sans émission tierce et le regard retenu dans le writer pendant l'entrée en nuit. Ils ne reproduisent pas les deux scénarios ci-dessus. Aucune conclusion n'est tirée sur les cycles, votes, chats ou résultats réservés aux plans 03-02 à 03-06, ni sur les essais humains Windows/Internet encore ouverts.
+Le RED `artifacts/tests/20260926T065119Z-e9df7b90/results.xml` annonce 7 tests exécutés et 3 échecs comportementaux. Le test ciblé après `4cea49c` annonce 1/1 (`20260926T065343Z-4a709aab`). Le XML réseau final `artifacts/tests/20260926T065752Z-2ccfc5ec/results.xml` indique 8/8, dont les tests de départ en file, invitations anciennes ou malformées, message du menu et enveloppe réseau 1. Le SUMMARY annonce aussi LobbyProtocol 5/5 et LobbyMenu 10/10 après correction. Ces résultats sont des preuves existantes consultées, sans exécution indépendante. Aucune conclusion n'est tirée sur les cycles, votes, chats ou résultats réservés aux plans 03-02 à 03-06, ni sur les essais humains Windows/Internet encore ouverts.
 
 _Reviewer : Codex (gsd-code-reviewer). Revue de sources et preuves existantes uniquement._

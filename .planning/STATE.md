@@ -8,7 +8,7 @@ last_updated: "2026-09-26T06:46:51.798Z"
 last_activity: 2026-09-26
 progress:
   total_phases: 6
-  completed_phases: 1
+  completed_phases: 0
   total_plans: 15
   completed_plans: 7
   percent: 47
