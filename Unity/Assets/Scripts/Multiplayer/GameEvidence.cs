@@ -45,6 +45,11 @@ namespace Werewolf.Multiplayer
             public WitchRandom(bool guest) { target = guest ? 1 : 0; }
             public int NextExclusive(int upperBound) => upperBound == 6 ? target : upperBound - 1;
         }
+        // The final Little Girl role is moved from index 5 to the guest's index 1.
+        sealed class LittleGirlRandom : IGameRandom
+        {
+            public int NextExclusive(int upperBound) => upperBound == 6 ? 1 : upperBound - 1;
+        }
         const string WolfCanary = "QA_WOLF_ONLY_9a84b7c3";
         const string DeadCanary = "QA_WOLF_AFTER_DEATH_b52f13d7";
         [Serializable] sealed class Report
@@ -69,6 +74,10 @@ namespace Werewolf.Multiplayer
             public bool witchMenu, witchChoiceNoSend, witchEscapeFree, witchHeldNoSend,
                 witchFirstClick, witchAuthoritative, witchPrivate, witchWolfStable,
                 witchDawnPublic;
+            public bool murmurGuestRole, murmurGuestSleeping, murmurEmptyUi,
+                murmurReadOnlyUi, murmurReceivedUi, murmurAliasStable,
+                murmurNoWolfVotes, murmurHostAbsent, murmurRevoked,
+                murmurKeyboard, murmurSmallViewport;
         }
         readonly List<LobbySession> qaSessions = new List<LobbySession>();
         Clock clock;
@@ -132,10 +141,12 @@ namespace Werewolf.Multiplayer
             var scene = report.scenario.StartsWith("vote-scene-", StringComparison.Ordinal);
             var seer = report.scenario.StartsWith("seer-", StringComparison.Ordinal);
             var witch = report.scenario.StartsWith("witch-", StringComparison.Ordinal);
+            var murmurs = report.scenario == "murmurs-guest";
             var visualAudit = scene || report.scenario == "ui";
             var count = report.scenario.EndsWith("twelve", StringComparison.Ordinal) ? 12 : 6;
             session.GameClockFactory = () => clock;
-            session.GameRandomFactory = () => witch ? new WitchRandom(report.scenario == "witch-guest") :
+            session.GameRandomFactory = () => murmurs ? new LittleGirlRandom() :
+                witch ? new WitchRandom(report.scenario == "witch-guest") :
                 seer ? new SeerRandom(report.scenario == "seer-guest") :
                 new FixedRandom(count, scene);
             menu.SetEvidenceRedaction(true);
@@ -224,6 +235,8 @@ namespace Werewolf.Multiplayer
                 CompositionMode.Custom))) throw new InvalidOperationException("Seer composition unavailable");
             if (witch && !session.TrySetComposition(new GameComposition(3, 2, 0, 1, 0,
                 CompositionMode.Custom))) throw new InvalidOperationException("Witch composition unavailable");
+            if (murmurs && !session.TrySetComposition(new GameComposition(3, 2, 0, 0, 1,
+                CompositionMode.Custom))) throw new InvalidOperationException("Little Girl composition unavailable");
             if (!session.TryStartGame(Guid.NewGuid())) throw new InvalidOperationException("Normal start failed");
             var originalId = session.LocalGameView.GameId;
             report.gameIdSha256 = HashId(originalId);
@@ -239,6 +252,8 @@ namespace Werewolf.Multiplayer
             { await RunHostSeer(bootstrap, invitationPath, report); return; }
             if (witch)
             { await RunHostWitch(bootstrap, invitationPath, report); return; }
+            if (murmurs)
+            { await RunHostMurmurs(bootstrap, invitationPath, report); return; }
             if (report.scenario == "host-loss")
             {
                 report.stage = "host-loss-before-verdict";
@@ -439,6 +454,8 @@ namespace Werewolf.Multiplayer
             { await RunGuestSeer(bootstrap, invitationPath, report); return; }
             if (report.scenario.StartsWith("witch-", StringComparison.Ordinal))
             { await RunGuestWitch(bootstrap, invitationPath, report); return; }
+            if (report.scenario == "murmurs-guest")
+            { await RunGuestMurmurs(bootstrap, invitationPath, report); return; }
             if (report.scenario == "host-loss")
             {
                 File.WriteAllText(invitationPath + ".guest-ready", "ready");
@@ -1302,6 +1319,201 @@ namespace Werewolf.Multiplayer
                     !host.Alive && host.DeathReason == "Night" && deaths.Length == 2 &&
                     deaths.All(s => s.DeathReason == "Night"));
         }
+        static UnityEngine.UI.Button VisibleButton(LobbyMenu menu, string name) =>
+            menu.GetComponentsInChildren<UnityEngine.UI.Button>()
+                .FirstOrDefault(button => button.gameObject.activeInHierarchy &&
+                    button.gameObject.name.StartsWith(name, StringComparison.Ordinal));
+
+        static bool MurmurViewIsPrivate(GameView view) => view != null &&
+            view.Phase == GamePhase.Wolves && view.IsAsleep &&
+            !view.CanSeeGaze && !view.CanSendGaze && !view.CanVote &&
+            !view.CanObserveVote && view.VisiblePlayerIds.Count == 0 &&
+            view.EligibleTargets.Count == 0 && view.Ballots.Count == 0 &&
+            view.OwnVote == null && view.WolfResult == null &&
+            view.WolfPartners.Count == 0;
+
+        static bool MurmurComposerAbsent(LobbyMenu menu) =>
+            menu.ScreenName == "Discussion" &&
+            menu.GetComponentsInChildren<UnityEngine.UI.InputField>().Length == 0 &&
+            VisibleButton(menu, "Envoyer") == null &&
+            HasVisibleText(menu, "Murmures · Lecture seule");
+
+        async Task<bool> ProbeMurmurKeyboard(LobbyMenu menu)
+        {
+            var focus = VisibleButton(menu, "Murmures");
+            if (focus == null || EventSystem.current == null) return false;
+            var native = Keyboard.current;
+            if (native != null) InputSystem.DisableDevice(native);
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            async Task Tap(params Key[] keys)
+            {
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                await Task.Delay(45);
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(keys));
+                await Task.Delay(55);
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                await Task.Delay(45);
+            }
+            try
+            {
+                EventSystem.current.SetSelectedGameObject(focus.gameObject);
+                await Tap(Key.Tab);
+                var moved = EventSystem.current.currentSelectedGameObject != focus.gameObject;
+                await Tap(Key.LeftShift, Key.Tab);
+                var returned = EventSystem.current.currentSelectedGameObject == focus.gameObject;
+                await Tap(Key.Space);
+                var activated = menu.ScreenName == "Discussion" && MurmurComposerAbsent(menu);
+                await Tap(Key.Escape);
+                return moved && returned && activated && menu.ScreenName != "Discussion";
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(keyboard);
+                if (native != null) InputSystem.EnableDevice(native);
+            }
+        }
+
+        async Task RunHostMurmurs(MultiplayerBootstrap bootstrap, string invitationPath, Report report)
+        {
+            var session = bootstrap.Session; var menu = bootstrap.Menu;
+            report.stage = "murmurs-wolves";
+            if (session.LocalGameView?.Role != GameRole.Villager)
+                throw new InvalidOperationException("Murmurs QA host is not Villager");
+            clock.NowSeconds = 113; session.Pump();
+            await Wait(() => session.LocalGameView?.Phase == GamePhase.Wolves, 6);
+            report.murmurHostAbsent = MurmurViewIsPrivate(session.LocalGameView) &&
+                !session.LocalChatPermissions.CanRead(ChatChannel.Murmurs) &&
+                session.LocalMurmurs.Count == 0 &&
+                bootstrap.SceneVote.Labels.Count == 0;
+            if (!report.murmurHostAbsent) throw new InvalidOperationException("Host Murmurs isolation failed");
+            await Capture(menu, "murmurs-host-asleep-100.png");
+            menu.Preferences.SetTextScale(1.5f);
+            await Capture(menu, "murmurs-host-asleep-150.png");
+            menu.Preferences.SetTextScale(1f);
+            await Wait(() => File.Exists(invitationPath + ".murmurs-empty"), 20);
+            var wolves = qaSessions.Where(s => s.LocalGameView?.Role == GameRole.Wolf).ToArray();
+            if (wolves.Length != 2) throw new InvalidOperationException("Murmurs QA wolf roster unavailable");
+            var lines = new[] { (wolf: wolves[0], text: "Le feu baisse."),
+                (wolf: wolves[1], text: "Restons discrets."),
+                (wolf: wolves[0], text: "Attendons l'aube.") };
+            foreach (var line in lines)
+            {
+                if (!line.wolf.TrySendChat(ChatChannel.Wolves, line.text, out var command) ||
+                    command == Guid.Empty)
+                    throw new InvalidOperationException("Murmurs QA wolf message rejected");
+                await Wait(() => line.wolf.LastChatAck?.CommandId == command &&
+                    line.wolf.LastChatAck.Status == ChatStatus.Accepted, 6);
+            }
+            await Wait(() => File.Exists(invitationPath + ".murmurs-received"), 20);
+            report.murmurHostAbsent &= session.LocalMurmurs.Count == 0 &&
+                !session.LocalChatPermissions.CanRead(ChatChannel.Murmurs);
+            if (!report.murmurHostAbsent) throw new InvalidOperationException("Murmurs leaked to host");
+            foreach (var wolf in wolves)
+            {
+                if (!wolf.TryVote(session.LocalPlayerId, out var command) || command == Guid.Empty)
+                    throw new InvalidOperationException("Murmurs QA wolf vote rejected");
+                await Wait(() => wolf.LocalGameView?.OwnVote == session.LocalPlayerId &&
+                    wolf.LastGameResult?.Status == GameCommandStatus.Accepted, 6);
+            }
+            File.WriteAllText(invitationPath + ".murmurs-voted", "ready");
+            await Wait(() => File.Exists(invitationPath + ".murmurs-vote-private"), 20);
+            clock.NowSeconds = session.LocalGameView.Deadline; session.Pump();
+            await Wait(() => session.LocalGameView?.Phase != GamePhase.Wolves, 6);
+            report.murmurRevoked = session.LocalMurmurs.Count == 0 &&
+                !session.LocalChatPermissions.CanRead(ChatChannel.Murmurs);
+            if (!report.murmurRevoked) throw new InvalidOperationException("Host Murmurs revocation failed");
+            File.WriteAllText(invitationPath + ".murmurs-ended", "ready");
+            await Wait(() => File.Exists(invitationPath + ".murmurs-revoked"), 20);
+            report.turnId = session.LocalGameView.TurnId; report.revision = session.LocalGameView.Revision;
+            await session.LeaveAsync();
+        }
+
+        async Task RunGuestMurmurs(MultiplayerBootstrap bootstrap, string invitationPath, Report report)
+        {
+            var session = bootstrap.Session; var menu = bootstrap.Menu;
+            report.stage = "murmurs-guest-empty";
+            report.participants = session.LocalGameView.Seats.Count;
+            await Wait(() => session.LocalGameView?.Phase == GamePhase.Wolves &&
+                session.LocalChatPermissions.CanRead(ChatChannel.Murmurs), 15);
+            report.murmurGuestRole = session.LocalGameView.Role == GameRole.LittleGirl;
+            report.murmurGuestSleeping = MurmurViewIsPrivate(session.LocalGameView) &&
+                bootstrap.SceneVote.Labels.Count == 0;
+            if (!report.murmurGuestRole || !report.murmurGuestSleeping)
+                throw new InvalidOperationException("Little Girl sleeping projection wrong");
+            if (menu.ScreenName == "Vue") menu.SendMessage("Escape");
+            if (!menu.TryOpenDiscussion()) throw new InvalidOperationException("Murmurs discussion unavailable");
+            var tab = VisibleButton(menu, "Murmures");
+            if (tab == null) throw new InvalidOperationException("Murmurs tab missing");
+            tab.onClick.Invoke();
+            report.murmurEmptyUi = session.LocalMurmurs.Count == 0 &&
+                HasVisibleText(menu, "Aucun murmure reçu pendant ce tour.");
+            report.murmurReadOnlyUi = MurmurComposerAbsent(menu) &&
+                !session.LocalChatPermissions.CanWrite(ChatChannel.Murmurs) &&
+                !session.TrySendChat(ChatChannel.Murmurs, "QA interdite", out _);
+            if (!report.murmurEmptyUi || !report.murmurReadOnlyUi)
+                throw new InvalidOperationException("Empty read-only Murmurs UI wrong");
+            await Capture(menu, "murmurs-empty-100.png");
+            menu.Preferences.SetTextScale(1.5f);
+            await Capture(menu, "murmurs-empty-150.png");
+            report.murmurKeyboard = await ProbeMurmurKeyboard(menu);
+            if (!report.murmurKeyboard) throw new InvalidOperationException("Murmurs keyboard return failed");
+            menu.Preferences.SetTextScale(1f);
+            File.WriteAllText(invitationPath + ".murmurs-empty", "ready");
+            await Wait(() => session.LocalMurmurs.Count == 3, 20);
+            report.stage = "murmurs-guest-received";
+            var entries = session.LocalMurmurs.ToArray();
+            report.murmurAliasStable = entries.Length == 3 && entries[0].Alias >= 1 &&
+                entries[0].Alias <= 11 && entries[1].Alias >= 1 && entries[1].Alias <= 11 &&
+                entries[0].Alias == entries[2].Alias && entries[0].Alias != entries[1].Alias &&
+                entries.Select(e => e.Order).SequenceEqual(new long[] { 1, 2, 3 });
+            if (!report.murmurAliasStable) throw new InvalidOperationException("Murmur alias sequence wrong");
+            if (menu.ScreenName == "Vue") menu.SendMessage("Escape");
+            if (!menu.TryOpenDiscussion()) throw new InvalidOperationException("Murmurs reopen unavailable");
+            tab = VisibleButton(menu, "Murmures");
+            if (tab == null) throw new InvalidOperationException("Murmurs tab lost");
+            tab.onClick.Invoke();
+            report.murmurReceivedUi = MurmurComposerAbsent(menu) &&
+                menu.GetComponentsInChildren<UnityEngine.UI.Text>()
+                    .Count(t => t.gameObject.activeInHierarchy && t.text.StartsWith("Murmure ",
+                        StringComparison.Ordinal)) == 3;
+            report.murmurHostAbsent = !menu.GetComponentsInChildren<UnityEngine.UI.Text>()
+                .Any(t => t.gameObject.activeInHierarchy &&
+                    t.text.StartsWith("Murmure ", StringComparison.Ordinal) &&
+                    t.text.Contains("Hote QA"));
+            if (!report.murmurReceivedUi || !report.murmurHostAbsent)
+                throw new InvalidOperationException("Murmurs rendered audience wrong");
+            await Capture(menu, "murmurs-received-100.png");
+            menu.Preferences.SetTextScale(1.5f);
+            await Capture(menu, "murmurs-received-150.png");
+            if (Screen.width <= 960)
+            {
+                await Capture(menu, "murmurs-received-960x540.png");
+                report.murmurSmallViewport = Screen.width <= 960 && Screen.height <= 540 &&
+                    MurmurComposerAbsent(menu) && VisibleButton(menu, "Murmures") != null;
+            }
+            menu.Preferences.SetTextScale(1f);
+            File.WriteAllText(invitationPath + ".murmurs-received", "ready");
+            await Wait(() => File.Exists(invitationPath + ".murmurs-voted"), 20);
+            report.murmurNoWolfVotes = MurmurViewIsPrivate(session.LocalGameView) &&
+                bootstrap.SceneVote.Labels.Count == 0 && session.LocalMurmurs.Count == 3;
+            if (!report.murmurNoWolfVotes)
+                throw new InvalidOperationException("Little Girl received private wolf voting state");
+            File.WriteAllText(invitationPath + ".murmurs-vote-private", "ready");
+            await Wait(() => File.Exists(invitationPath + ".murmurs-ended") &&
+                session.LocalGameView?.Phase != GamePhase.Wolves &&
+                !session.LocalChatPermissions.CanRead(ChatChannel.Murmurs) &&
+                session.LocalMurmurs.Count == 0, 15);
+            report.stage = "murmurs-revoked";
+            report.murmurRevoked = session.LocalMurmurs.Count == 0 &&
+                !session.LocalChatPermissions.CanRead(ChatChannel.Murmurs) &&
+                VisibleButton(menu, "Murmures") == null &&
+                HasVisibleText(menu, "Ce canal n'est plus disponible. Vous lisez maintenant le Commun.");
+            if (!report.murmurRevoked) throw new InvalidOperationException("Guest Murmurs revocation failed");
+            await Capture(menu, "murmurs-after-tour-100.png");
+            report.turnId = session.LocalGameView.TurnId; report.revision = session.LocalGameView.Revision;
+            File.WriteAllText(invitationPath + ".murmurs-revoked", "ready");
+        }
+
         async Task Capture(LobbyMenu menu, string name, bool privateCard = false)
         {
             Directory.CreateDirectory(captureDirectory);

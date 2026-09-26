@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "artifacts" / "game"
 SCENARIOS = ("six", "twelve", "permissions", "ui", "host-loss",
              "vote-scene-six", "vote-scene-twelve", "seer-host", "seer-guest",
-             "witch-host", "witch-guest")
+             "witch-host", "witch-guest", "murmurs-guest")
 CANARIES = (b"QA_WOLF_ONLY_9a84b7c3", b"QA_WOLF_AFTER_DEATH_b52f13d7")
 FIELDS = {"scenario", "process", "state", "stage", "error", "clock", "gameIdSha256",
           "outcome", "pid", "participants", "qaTlsSessions", "refused", "captureCount", "revision",
@@ -33,17 +33,49 @@ FIELDS = {"scenario", "process", "state", "stage", "error", "clock", "gameIdSha2
           "seerKeyboardAction", "seerChronologyVisible",
           "witchMenu", "witchChoiceNoSend", "witchEscapeFree", "witchHeldNoSend",
           "witchFirstClick", "witchAuthoritative", "witchPrivate", "witchWolfStable",
-          "witchDawnPublic"}
+          "witchDawnPublic", "murmurGuestRole", "murmurGuestSleeping",
+          "murmurEmptyUi", "murmurReadOnlyUi", "murmurReceivedUi",
+          "murmurAliasStable", "murmurNoWolfVotes", "murmurHostAbsent",
+          "murmurRevoked", "murmurKeyboard", "murmurSmallViewport"}
+TEXT_FIELDS = {"scenario", "process", "state", "stage", "error", "clock",
+               "gameIdSha256", "outcome"}
+INT_FIELDS = {"pid", "participants", "qaTlsSessions", "refused", "captureCount",
+              "revision", "turnId", "scenePresses", "sceneReleases",
+              "sceneResolvedTargets", "sceneAimMissBounds", "sceneAimMissOccluded",
+              "sceneAimMissNeighbor", "sceneAimMissOther", "sceneFirstLabel",
+              "sceneMovedLabel", "sceneCancelledLabel"}
+BOOL_FIELDS = FIELDS - TEXT_FIELDS - INT_FIELDS
 
 
 def validate_report(report, scenario, process):
     if set(report) != FIELDS or report["scenario"] != scenario or report["process"] != process:
         raise ValueError("Unexpected Player evidence schema")
+    if any(type(report[key]) is not str or len(report[key]) > 160 for key in TEXT_FIELDS) or \
+       any(type(report[key]) is not int or report[key] < 0 or report[key] > 1_000_000_000
+           for key in INT_FIELDS) or \
+       any(type(report[key]) is not bool for key in BOOL_FIELDS):
+        raise ValueError("Unexpected Player evidence type or size")
+    if report["participants"] not in (0, 6, 12) or report["qaTlsSessions"] > 10 or \
+       report["captureCount"] > 100 or report["refused"] > 1:
+        raise ValueError("Player evidence count exceeded QA bounds")
     if report["state"] != "Passed" or report["error"] or report["pid"] <= 0:
         raise ValueError(f"Player did not pass at stage {report.get('stage')}")
     if not report["tls"]:
         raise ValueError("Player TLS proof missing")
-    if scenario.startswith("witch-"):
+    if scenario == "murmurs-guest":
+        if report["outcome"] or report["gameFinished"]:
+            raise ValueError("Murmurs turn invented a game verdict")
+        if not all(report[key] for key in ("murmurHostAbsent", "murmurRevoked")):
+            raise ValueError("Murmurs audience isolation or revocation missing")
+        if process == "guest":
+            required = ("murmurGuestRole", "murmurGuestSleeping", "murmurEmptyUi",
+                        "murmurReadOnlyUi", "murmurReceivedUi", "murmurAliasStable",
+                        "murmurNoWolfVotes", "murmurKeyboard")
+            if not all(report[key] for key in required) or report["captureCount"] < 6:
+                raise ValueError("Guest Murmurs Player proof or captures missing")
+        elif report["murmurGuestRole"] or report["murmurReceivedUi"]:
+            raise ValueError("Host was incorrectly treated as the Petite Fille")
+    elif scenario.startswith("witch-"):
         acting = scenario.removeprefix("witch-") == process
         if not report["witchPrivate"] or not report["witchDawnPublic"]:
             raise ValueError("Witch private projection or shared dawn proof missing")
@@ -90,6 +122,12 @@ def validate_pair(host, guest):
     if host["pid"] == guest["pid"] or host["gameIdSha256"] != guest["gameIdSha256"] or \
        host["outcome"] != guest["outcome"]:
         raise ValueError("Two distinct Players did not share the same result")
+    if host["scenario"] == "murmurs-guest" and (host["turnId"] != guest["turnId"] or
+                                                   host["turnId"] <= 0 or
+                                                   host["participants"] != guest["participants"] or
+                                                   not host["murmurRevoked"] or
+                                                   not guest["murmurRevoked"]):
+        raise ValueError("Murmurs Players did not converge after revocation")
 
 
 def scan_sensitive(paths, needles):
@@ -150,7 +188,13 @@ def self_test():
                   seerPanelStable=False, seerKeyboardAction=False, seerChronologyVisible=False,
                   witchMenu=False, witchChoiceNoSend=False, witchEscapeFree=False,
                   witchHeldNoSend=False, witchFirstClick=False, witchAuthoritative=False,
-                  witchPrivate=False, witchWolfStable=False, witchDawnPublic=False)
+                  witchPrivate=False, witchWolfStable=False, witchDawnPublic=False,
+                  murmurGuestRole=False, murmurGuestSleeping=False,
+                  murmurEmptyUi=False, murmurReadOnlyUi=False,
+                  murmurReceivedUi=False, murmurAliasStable=False,
+                  murmurNoWolfVotes=False, murmurHostAbsent=False,
+                  murmurRevoked=False, murmurKeyboard=False,
+                  murmurSmallViewport=False)
     validate_report(sample, "six", "host")
     scene = {**sample, "scenario": "vote-scene-six", "outcome": "", "gameFinished": False,
              "scenePresses": 4, "sceneReleases": 4, "sceneResolvedTargets": 4,
@@ -176,6 +220,39 @@ def self_test():
                     "witch-host", "guest")
     validate_report({**witch, "scenario": "witch-guest", "process": "guest"},
                     "witch-guest", "guest")
+    murmurs_host = {**sample, "scenario": "murmurs-guest", "outcome": "",
+                    "gameFinished": False, "murmurHostAbsent": True,
+                    "murmurRevoked": True}
+    murmurs_guest = {**murmurs_host, "process": "guest", "pid": 102,
+                     "murmurGuestRole": True, "murmurGuestSleeping": True,
+                     "murmurEmptyUi": True, "murmurReadOnlyUi": True,
+                     "murmurReceivedUi": True, "murmurAliasStable": True,
+                     "murmurNoWolfVotes": True, "murmurKeyboard": True,
+                     "captureCount": 6}
+    validate_report(murmurs_host, "murmurs-guest", "host")
+    validate_report(murmurs_guest, "murmurs-guest", "guest")
+    validate_pair(murmurs_host, murmurs_guest)
+    for invalid in ({**murmurs_guest, "murmurKeyboard": 1},
+                    {**murmurs_guest, "captureCount": 101},
+                    {**murmurs_guest, "turnId": 5}):
+        try:
+            validate_report(invalid, "murmurs-guest", "guest")
+            validate_pair(murmurs_host, invalid)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Murmurs validator accepted type, size or pair divergence")
+    for role, source in (("host", murmurs_host), ("guest", murmurs_guest)):
+        for key in (("murmurHostAbsent", "murmurRevoked") if role == "host" else
+                    ("murmurGuestRole", "murmurGuestSleeping", "murmurEmptyUi",
+                     "murmurReadOnlyUi", "murmurReceivedUi", "murmurAliasStable",
+                     "murmurNoWolfVotes", "murmurRevoked", "murmurKeyboard")):
+            try:
+                validate_report({**source, key: False}, "murmurs-guest", role)
+            except ValueError:
+                pass
+            else:
+                raise AssertionError(f"Murmurs validator accepted missing {role} {key}")
     for key in ("witchHeldNoSend", "witchEscapeFree", "witchFirstClick",
                 "witchAuthoritative", "witchDawnPublic"):
         try:
@@ -243,7 +320,8 @@ def self_test():
 
 
 def run_scenario(player, manifest, run_dir, scenario, width=1280, height=720):
-    folder = run_dir / scenario
+    folder = run_dir / (scenario + ("-960x540" if scenario == "murmurs-guest" and
+                                   (width, height) == (960, 540) else ""))
     folder.mkdir()
     with tempfile.TemporaryDirectory(prefix="ww-game-private-") as directory:
         private = Path(directory)
@@ -289,6 +367,11 @@ def run_scenario(player, manifest, run_dir, scenario, width=1280, height=720):
                     raise ValueError("Both Players did not converge on rendered counters")
                 if width <= 960 and not data["host"]["keyboardAccess"]:
                     raise ValueError("960×540 keyboard and scroll access proof missing")
+            elif scenario == "murmurs-guest":
+                if not data["host"]["murmurHostAbsent"] or not data["guest"]["murmurHostAbsent"]:
+                    raise ValueError("Two Players did not observe private Murmurs isolation")
+                if width <= 960 and not data["guest"]["murmurSmallViewport"]:
+                    raise ValueError("960×540 Murmurs Player viewport proof missing")
             elif scenario.startswith(("seer-", "witch-")):
                 pass
             elif scenario == "host-loss":
@@ -339,6 +422,15 @@ def run_scenario(player, manifest, run_dir, scenario, width=1280, height=720):
                       "witchDawnPublic": all(data[role]["witchDawnPublic"] for role in reports),
                       "witchWolfStable": data["host"]["witchWolfStable"],
                       "witchAuthoritative": {role: data[role]["witchAuthoritative"] for role in reports},
+                      "murmurGuestSleeping": data["guest"]["murmurGuestSleeping"],
+                      "murmurReadOnlyUi": data["guest"]["murmurReadOnlyUi"],
+                      "murmurReceivedUi": data["guest"]["murmurReceivedUi"],
+                      "murmurAliasStable": data["guest"]["murmurAliasStable"],
+                      "murmurNoWolfVotes": data["guest"]["murmurNoWolfVotes"],
+                      "murmurHostAbsent": all(data[role]["murmurHostAbsent"] for role in reports),
+                      "murmurRevoked": all(data[role]["murmurRevoked"] for role in reports),
+                      "murmurKeyboard": data["guest"]["murmurKeyboard"],
+                      "murmurSmallViewport": data["guest"]["murmurSmallViewport"],
                       "captures": sum(data[role]["captureCount"] for role in reports)}
             (folder / "result.json").write_text(json.dumps(result, indent=2) + "\n")
             print(f"{scenario} passed: {expected} TLS participants, two Mac Players, {folder}")
@@ -380,6 +472,8 @@ def main():
     scenarios = SCENARIOS if args.scenario == "all" else (args.scenario,)
     for scenario in scenarios:
         run_scenario(player, manifest, run_dir, scenario, args.width, args.height)
+        if scenario == "murmurs-guest" and (args.width, args.height) != (960, 540):
+            run_scenario(player, manifest, run_dir, scenario, 960, 540)
     print(f"Game evidence run: {run_dir}")
 
 
