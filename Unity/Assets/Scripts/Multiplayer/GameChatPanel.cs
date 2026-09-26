@@ -15,12 +15,17 @@ namespace Werewolf.Multiplayer
         ChatChannel pendingChannel;
         string pendingText;
         ChatChannel selected = ChatChannel.Common;
+        ChatChannel unavailableChannel;
         public string Feedback { get; private set; } = "";
         public bool IsPending => pending != Guid.Empty;
         public ChatChannel Selected => selected;
-        public IReadOnlyList<ChatEntry> Entries => session.LocalChatEntries
-            .Where(e => e.Channel == selected).ToArray();
-        public string Draft => drafts.TryGetValue(selected, out var text) ? text : "";
+        public IReadOnlyList<ChatEntry> Entries => selected == ChatChannel.Murmurs ?
+            Array.Empty<ChatEntry>() : session.LocalChatEntries
+                .Where(e => e.Channel == selected).ToArray();
+        public IReadOnlyList<MurmurEntry> Murmurs => selected == ChatChannel.Murmurs ?
+            session.LocalMurmurs : Array.Empty<MurmurEntry>();
+        public string Draft => selected != ChatChannel.Murmurs &&
+            drafts.TryGetValue(selected, out var text) ? text : "";
         public int ElementCount => GameChat.CountElements(Draft);
         public bool CanWrite => session.State == LobbyState.Joined &&
             session.LocalChatPermissions.CanWrite(selected);
@@ -35,9 +40,11 @@ namespace Werewolf.Multiplayer
         public bool Select(ChatChannel channel)
         {
             if (!session.LocalChatPermissions.CanRead(channel)) return false;
-            selected = channel; Feedback = ""; changed?.Invoke(); return true;
+            selected = channel; unavailableChannel = ChatChannel.None;
+            Feedback = ""; changed?.Invoke(); return true;
         }
-        public void SetDraft(string text) => drafts[selected] = text ?? "";
+        public void SetDraft(string text)
+        { if (selected != ChatChannel.Murmurs) drafts[selected] = text ?? ""; }
         public bool Send()
         {
             if (pending != Guid.Empty) return false;
@@ -85,9 +92,13 @@ namespace Werewolf.Multiplayer
         void OnChanged()
         {
             if (!session.LocalChatPermissions.CanRead(selected))
-            { selected = ChatChannel.Common; pending = Guid.Empty;
+            { if (unavailableChannel == ChatChannel.None) unavailableChannel = selected;
+              selected = ChatChannel.Common; pending = Guid.Empty;
               Feedback = "Ce canal n'est plus disponible."; }
-            else if (Feedback == "Ce canal n'est plus disponible.") Feedback = "";
+            else if (unavailableChannel != ChatChannel.None &&
+                session.LocalChatPermissions.CanRead(unavailableChannel))
+            { unavailableChannel = ChatChannel.None;
+              if (Feedback == "Ce canal n'est plus disponible.") Feedback = ""; }
             changed?.Invoke();
         }
         public void Dispose()

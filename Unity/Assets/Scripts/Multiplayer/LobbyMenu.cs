@@ -55,6 +55,7 @@ namespace Werewolf.Multiplayer
         Transform chatHistoryRoot;
         ChatChannel shownChatReadable, shownChatSelected;
         bool shownChatCanWrite;
+        string shownChatReadOnlyFeedback;
         GameChatPanel chatPanel;
         SceneVoteInteraction sceneVote;
         int sceneEnteredFrame = -1;
@@ -612,7 +613,8 @@ namespace Werewolf.Multiplayer
         {
             if (screen != Screen.Discussion || chatPanel == null) return;
             if (chatPanel.Readable != shownChatReadable || chatPanel.Selected != shownChatSelected ||
-                chatPanel.CanWrite != shownChatCanWrite)
+                chatPanel.CanWrite != shownChatCanWrite ||
+                !chatPanel.CanWrite && chatPanel.Feedback != shownChatReadOnlyFeedback)
             { Refresh(); return; }
             UpdateChatHistory();
             if (chatDraftField != null && chatDraftField.text != chatPanel.Draft)
@@ -1010,6 +1012,7 @@ namespace Werewolf.Multiplayer
             shownChatReadable = readable;
             shownChatSelected = chatPanel.Selected;
             shownChatCanWrite = chatPanel.CanWrite;
+            shownChatReadOnlyFeedback = chatPanel.Feedback;
             var previous = currentContent;
             var navHeight = 56 * preferences.TextScale;
             var phaseReserve = PhaseStatusReserve;
@@ -1031,12 +1034,14 @@ namespace Werewolf.Multiplayer
             currentContent = stickyComposer.transform;
             Label("Discussion", 20, Ivory, 30, true);
             currentContent = HorizontalRow("Canaux de discussion", 44 * preferences.TextScale);
-            foreach (var channel in new[] { ChatChannel.Common, ChatChannel.Dead, ChatChannel.Wolves })
+            foreach (var channel in new[] { ChatChannel.Common, ChatChannel.Dead,
+                ChatChannel.Wolves, ChatChannel.Murmurs })
             {
                 if ((readable & channel) != channel) continue;
                 var choice = channel;
                 var title = channel == ChatChannel.Common ? "Commun" :
-                    channel == ChatChannel.Dead ? "Morts" : "Loups";
+                    channel == ChatChannel.Dead ? "Morts" :
+                    channel == ChatChannel.Wolves ? "Loups" : "Murmures";
                 var selected = chatPanel.Selected == channel;
                 var tab = Button(title + (selected ? " ✓" : ""),
                     () => chatPanel.Select(choice));
@@ -1049,7 +1054,10 @@ namespace Werewolf.Multiplayer
             }
             currentContent = stickyComposer.transform;
             if (!chatPanel.CanWrite)
-                Label("Lecture seule · vous pouvez suivre ce canal pendant cette phase.", 14, Muted, 42);
+                Label(chatPanel.Selected == ChatChannel.Murmurs ? "Murmures · Lecture seule" :
+                    chatPanel.Feedback == "Ce canal n'est plus disponible." ?
+                    "Ce canal n'est plus disponible. Vous lisez maintenant le Commun." :
+                    "Lecture seule · vous pouvez suivre ce canal pendant cette phase.", 14, Muted, 42);
             else
             {
                 var footerHeight = (string.IsNullOrEmpty(chatPanel.Feedback) ? 86 : 112) * preferences.TextScale;
@@ -1108,10 +1116,20 @@ namespace Werewolf.Multiplayer
             { child.gameObject.SetActive(false); Destroy(child.gameObject); }
             var previous = currentContent;
             currentContent = chatHistoryRoot;
-            var entries = chatPanel.Entries;
-            if (entries.Count == 0) Label("Aucun message pour l'instant.", 14, Muted, 38);
-            foreach (var entry in entries.Skip(Math.Max(0, entries.Count - 12)))
-                Label(entry.DisplayName + " : " + entry.Text, 16, Ivory, 44, false, Slate);
+            if (chatPanel.Selected == ChatChannel.Murmurs)
+            {
+                var murmurs = chatPanel.Murmurs;
+                if (murmurs.Count == 0) Label("Aucun murmure reçu pendant ce tour.", 14, Muted, 38);
+                foreach (var entry in murmurs.Skip(Math.Max(0, murmurs.Count - 12)))
+                    Label("Murmure " + entry.Alias + " : " + entry.Text, 16, Ivory, 44, false, Slate);
+            }
+            else
+            {
+                var entries = chatPanel.Entries;
+                if (entries.Count == 0) Label("Aucun message pour l'instant.", 14, Muted, 38);
+                foreach (var entry in entries.Skip(Math.Max(0, entries.Count - 12)))
+                    Label(entry.DisplayName + " : " + entry.Text, 16, Ivory, 44, false, Slate);
+            }
             currentContent = previous;
         }
         Transform ColumnScroll(Transform parent, string name, float preferredWidth)
@@ -1260,6 +1278,9 @@ namespace Werewolf.Multiplayer
                     16, Ivory, 60);
             if (game.Role == GameRole.Witch)
                 Label("Vous avez une potion de vie et une potion de mort pour la partie. Utilisez au plus une potion par nuit, ou passez.",
+                    16, Ivory, 96);
+            if (game.Role == GameRole.LittleGirl)
+                Label("Pendant le tour des loups, vous pouvez lire leurs murmures sans répondre ni voir qui parle.",
                     16, Ivory, 96);
             Label("Votre place : " + (game.Seats.First(p => p.PlayerId == game.SelfId).SeatIndex + 1), 16, Muted, 44);
             if (game.SeerLastResult != null)
