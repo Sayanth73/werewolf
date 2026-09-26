@@ -67,17 +67,21 @@ namespace Werewolf.Multiplayer
         public static byte[] WriteResult(CommandResult result)
         {
             using (var stream = new MemoryStream()) using (var writer = new BinaryWriter(stream))
-            { Id(writer, result.CommandId); writer.Write((byte)result.Status); writer.Write(result.Revision); return stream.ToArray(); }
+            { Id(writer, result.CommandId); writer.Write((byte)result.Status); writer.Write(result.Revision);
+              writer.Write((byte)result.Error); return stream.ToArray(); }
         }
         public static CommandResult ReadResult(byte[] bytes)
         {
-            if (bytes == null || bytes.Length != 25) throw new InvalidDataException("Result length");
+            if (bytes == null || bytes.Length != 26) throw new InvalidDataException("Result length");
             using (var reader = new BinaryReader(new MemoryStream(bytes, false)))
             {
                 var id = Id(reader); var status = (GameCommandStatus)reader.ReadByte(); var revision = reader.ReadInt64();
-                if (id == Guid.Empty || !Enum.IsDefined(typeof(GameCommandStatus), status) || revision < 0)
+                var error = (GameCommandError)reader.ReadByte();
+                if (id == Guid.Empty || !Enum.IsDefined(typeof(GameCommandStatus), status) || revision < 0 ||
+                    !Enum.IsDefined(typeof(GameCommandError), error) ||
+                    status == GameCommandStatus.Accepted && error != GameCommandError.None)
                     throw new InvalidDataException("Invalid result");
-                return new CommandResult(id, status, revision);
+                return new CommandResult(id, status, revision, error);
             }
         }
         static void Seat(BinaryWriter writer, GameSeat seat)
@@ -93,7 +97,7 @@ namespace Werewolf.Multiplayer
             var revealed = reader.ReadByte(); var death = reader.ReadByte(); var name = Name(reader);
             if (aliveByte > 1 || connectedByte > 1 || connectedByte == 0 && aliveByte != 0 && !terminal)
                 throw new InvalidDataException("Invalid seat status");
-            if (revealed > 2 || death > 3 || aliveByte == 1 && revealed != 0 && !terminal ||
+            if (revealed > 5 || death > 3 || aliveByte == 1 && revealed != 0 && !terminal ||
                 aliveByte == 1 && death != 0) throw new InvalidDataException("Invalid reveal");
             if (id == Guid.Empty || index >= 12) throw new InvalidDataException("Invalid seat");
             return new GameSeat(id, name, index, aliveByte == 1, connectedByte == 1,
@@ -135,6 +139,11 @@ namespace Werewolf.Multiplayer
                 writer.Write((byte)view.ScenePeriod); writer.Write((byte)view.Outcome);
                 writer.Write((byte)view.WinnerIds.Count); foreach (var id in view.WinnerIds) Id(writer, id);
                 writer.Write((byte)view.SurvivorIds.Count); foreach (var id in view.SurvivorIds) Id(writer, id);
+                writer.Write(view.CanConsult);
+                writer.Write(view.SeerLastResult != null);
+                if (view.SeerLastResult != null)
+                { Id(writer, view.SeerLastResult.TargetId); writer.Write((byte)view.SeerLastResult.Role);
+                  writer.Write((byte)view.SeerLastResult.NightNumber); }
                 if (stream.Length > LobbyProtocol.MaxFrame - 6) throw new InvalidDataException("View exceeds frame");
                 return stream.ToArray();
             }
@@ -178,6 +187,18 @@ namespace Werewolf.Multiplayer
                 var winners = new Guid[winnerCount]; for (var i = 0; i < winnerCount; i++) winners[i] = Id(reader);
                 var survivorCount = reader.ReadByte(); if (survivorCount > 12) throw new InvalidDataException("Survivor count");
                 var survivors = new Guid[survivorCount]; for (var i = 0; i < survivorCount; i++) survivors[i] = Id(reader);
+                var consultFlag = reader.ReadByte(); var seerFlag = reader.ReadByte();
+                if (consultFlag > 1 || seerFlag > 1) throw new InvalidDataException("Seer flags");
+                SeerResultView seerResult = null;
+                if (seerFlag == 1)
+                {
+                    var target = Id(reader); var targetRole = (GameRole)reader.ReadByte();
+                    var resultNight = reader.ReadByte();
+                    if (target == Guid.Empty || !Enum.IsDefined(typeof(GameRole), targetRole) ||
+                        resultNight == 0 || resultNight > night || role != GameRole.Seer ||
+                        !seats.Any(s => s.PlayerId == target)) throw new InvalidDataException("Seer result");
+                    seerResult = new SeerResultView(target, targetRole, resultNight);
+                }
                 if (stream.Position != stream.Length || session == Guid.Empty || game == Guid.Empty || self == Guid.Empty ||
                     turn <= 0 || sequence <= 0 || epoch <= 0 || night == 0 ||
                     !Enum.IsDefined(typeof(GamePhase), phase) || !Enum.IsDefined(typeof(GameRole), role) ||
@@ -206,11 +227,15 @@ namespace Werewolf.Multiplayer
                     survivors.Any(id => !seats.Any(s => s.PlayerId == id && s.Alive)) ||
                     (outcome == GameOutcome.None && (winnerCount != 0 || survivorCount != 0)))
                     throw new InvalidDataException("Invalid view");
+                if (consultFlag == 1 && (role != GameRole.Seer || phase != GamePhase.Seer || asleep == 1 ||
+                    canVote == 1 || observe == 1 || targetCount == 0 || seerResult != null && seerResult.NightNumber == night))
+                    throw new InvalidDataException("Invalid consultation");
                 return new GameView(session, game, turn, sequence, epoch, phase, night, deadline, now,
                     self, role, camp, Array.AsReadOnly(seats), Array.AsReadOnly(partners), see, send,
                     asleep == 1, canVote == 1, observe == 1, own, result,
                     Array.AsReadOnly(targets), Array.AsReadOnly(ballots), Array.AsReadOnly(visible), captain,
-                    period, outcome, Array.AsReadOnly(winners), Array.AsReadOnly(survivors));
+                    period, outcome, Array.AsReadOnly(winners), Array.AsReadOnly(survivors),
+                    consultFlag == 1, seerResult);
             }
         }
     }
