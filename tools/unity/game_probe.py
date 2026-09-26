@@ -26,7 +26,8 @@ FIELDS = {"scenario", "process", "state", "stage", "error", "clock", "gameIdSha2
           "sceneAimMissOther",
           "sceneFirstLabel", "sceneMovedLabel", "sceneCancelledLabel",
           "sceneAuthoritativeVotes", "sceneRemoteConverged", "sceneSleepPrivate",
-          "sceneGuestIsWolf", "sceneGuestCanVote", "sceneGuestCanObserveVote"}
+          "sceneGuestIsWolf", "sceneGuestCanVote", "sceneGuestCanObserveVote",
+          "keyboardAccess", "deadUiAudience", "livingUiAudience"}
 
 
 def validate_report(report, scenario, process):
@@ -113,7 +114,8 @@ def self_test():
                   sceneFirstLabel=0, sceneMovedLabel=0, sceneCancelledLabel=0,
                   sceneAuthoritativeVotes=False, sceneRemoteConverged=False,
                   sceneSleepPrivate=False, sceneGuestIsWolf=False,
-                  sceneGuestCanVote=False, sceneGuestCanObserveVote=False)
+                  sceneGuestCanVote=False, sceneGuestCanObserveVote=False,
+                  keyboardAccess=False, deadUiAudience=False, livingUiAudience=False)
     validate_report(sample, "six", "host")
     scene = {**sample, "scenario": "vote-scene-six", "outcome": "", "gameFinished": False,
              "scenePresses": 4, "sceneReleases": 4, "sceneResolvedTargets": 4,
@@ -182,7 +184,7 @@ def self_test():
     print("Self-test passed: allowlist, two distinct PIDs and private cleanup")
 
 
-def run_scenario(player, manifest, run_dir, scenario):
+def run_scenario(player, manifest, run_dir, scenario, width=1280, height=720):
     folder = run_dir / scenario
     folder.mkdir()
     with tempfile.TemporaryDirectory(prefix="ww-game-private-") as directory:
@@ -193,7 +195,7 @@ def run_scenario(player, manifest, run_dir, scenario):
         reports = {role: folder / f"{role}.json" for role in ("host", "guest")}
         logs = {role: private / f"{role}.log" for role in reports}
         def command(role):
-            return [str(player), "-screen-width", "1280", "-screen-height", "720",
+            return [str(player), "-screen-width", str(width), "-screen-height", str(height),
                     "-screen-fullscreen", "0", "-logFile", str(logs[role]),
                     "--qa-game", "--qa-process", role, "--qa-scenario", scenario,
                     "--qa-invitation-file", str(invitation), "--qa-report", str(reports[role]),
@@ -227,6 +229,8 @@ def run_scenario(player, manifest, run_dir, scenario):
             if scenario.startswith("vote-scene-"):
                 if not all(data[role]["sceneRemoteConverged"] for role in reports):
                     raise ValueError("Both Players did not converge on rendered counters")
+                if width <= 960 and not data["host"]["keyboardAccess"]:
+                    raise ValueError("960×540 keyboard and scroll access proof missing")
             elif scenario == "host-loss":
                 if not data["guest"]["hostClosedObserved"]:
                     raise ValueError("Early host loss was not observed")
@@ -235,6 +239,9 @@ def run_scenario(player, manifest, run_dir, scenario):
                     raise ValueError("Return or post-verdict host closure missing")
                 if not data["host"]["distinctGameId"]:
                     raise ValueError("Rematch identity missing")
+                if scenario == "ui" and not (data["host"]["deadUiAudience"] and
+                                         data["guest"]["livingUiAudience"]):
+                    raise ValueError("Distinct living/dead rendered audiences unproven")
             if scenario == "permissions" and not (data["host"]["privateBytesCorrect"] and
                                                    data["host"]["deadBytesAbsent"] and
                                                    data["guest"]["privateBytesAbsent"]):
@@ -287,7 +294,11 @@ def main():
     parser.add_argument("--self-test", action="store_true")
     parser.add_argument("--build-dir", type=Path)
     parser.add_argument("--scenario", choices=SCENARIOS + ("all",), default="all")
+    parser.add_argument("--width", type=int, default=1280)
+    parser.add_argument("--height", type=int, default=720)
     args = parser.parse_args()
+    if args.width < 640 or args.height < 480:
+        parser.error("QA Player viewport must be at least 640×480")
     if args.self_test:
         self_test()
         return
@@ -304,7 +315,7 @@ def main():
     run_dir.mkdir()
     scenarios = SCENARIOS if args.scenario == "all" else (args.scenario,)
     for scenario in scenarios:
-        run_scenario(player, manifest, run_dir, scenario)
+        run_scenario(player, manifest, run_dir, scenario, args.width, args.height)
     print(f"Game evidence run: {run_dir}")
 
 

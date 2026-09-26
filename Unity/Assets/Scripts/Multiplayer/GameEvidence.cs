@@ -12,6 +12,7 @@ using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.EventSystems;
 using Werewolf.Game;
 using Werewolf.Phase01;
 
@@ -47,6 +48,8 @@ namespace Werewolf.Multiplayer
             public bool sceneAuthoritativeVotes, sceneRemoteConverged, sceneSleepPrivate;
             // Report only predicates about the QA guest's own projection, not its role card.
             public bool sceneGuestIsWolf, sceneGuestCanVote, sceneGuestCanObserveVote;
+            public bool keyboardAccess;
+            public bool deadUiAudience, livingUiAudience;
         }
         readonly List<LobbySession> qaSessions = new List<LobbySession>();
         Clock clock;
@@ -108,12 +111,33 @@ namespace Werewolf.Multiplayer
             menu.Preferences.SetReduceMotion(false);
             clock = new Clock();
             var scene = report.scenario.StartsWith("vote-scene-", StringComparison.Ordinal);
+            var visualAudit = scene || report.scenario == "ui";
             var count = report.scenario.EndsWith("twelve", StringComparison.Ordinal) ? 12 : 6;
             session.GameClockFactory = () => clock;
             session.GameRandomFactory = () => new FixedRandom(count, scene);
             menu.SetEvidenceRedaction(true);
+            if (visualAudit)
+            {
+                await Capture(menu, "accueil-100.png");
+                menu.Preferences.SetTextScale(1.5f);
+                await Capture(menu, "accueil-150.png");
+                menu.Preferences.SetTextScale(1f);
+                menu.ShowAccessibility();
+                await Capture(menu, "reglages-100.png");
+                menu.Preferences.SetTextScale(1.5f);
+                await Capture(menu, "reglages-150.png");
+                menu.Preferences.SetTextScale(1f);
+                menu.SendMessage("Escape");
+            }
             if (!menu.TryOpenCreate()) throw new InvalidOperationException("Create screen unavailable");
             menu.SetNickname("Hote QA"); menu.SetAddress("127.0.0.1");
+            if (visualAudit)
+            {
+                await Capture(menu, "creation-100.png");
+                menu.Preferences.SetTextScale(1.5f);
+                await Capture(menu, "creation-150.png");
+                menu.Preferences.SetTextScale(1f);
+            }
             var reservation = new TcpListener(IPAddress.Loopback, 0); reservation.Start();
             var port = ((IPEndPoint)reservation.LocalEndpoint).Port; reservation.Stop();
             menu.SetPort(port.ToString());
@@ -154,6 +178,19 @@ namespace Werewolf.Multiplayer
             var salonScrolls = menu.GetComponentsInChildren<UnityEngine.UI.ScrollRect>();
             foreach (var scroll in salonScrolls) scroll.verticalNormalizedPosition = 1;
             await Capture(menu, "salon-100.png");
+            if (visualAudit)
+            {
+                menu.Preferences.SetTextScale(1.5f);
+                await Capture(menu, "salon-150.png");
+                if (Screen.width <= 960)
+                    report.keyboardAccess = await ProbeKeyboardAccess(menu, report);
+                if (!menu.TryOpenDiscussion())
+                    throw new InvalidOperationException("Lobby discussion unavailable");
+                await Capture(menu, "discussion-salon-150.png");
+                menu.SendMessage("Escape");
+                menu.Preferences.SetTextScale(1f);
+            }
+            salonScrolls = menu.GetComponentsInChildren<UnityEngine.UI.ScrollRect>();
             if (count == 12 && salonScrolls.Length > 1)
             {
                 salonScrolls[1].verticalNormalizedPosition = 0;
@@ -238,9 +275,26 @@ namespace Werewolf.Multiplayer
                     await Capture(menu, "succession-150.png");
                     var scroll = menu.GetComponentInChildren<UnityEngine.UI.ScrollRect>();
                     if (scroll != null) scroll.verticalNormalizedPosition = 0;
-                    await Capture(menu, "chat-lecture-seule-150.png");
                     report.successionObserved = true;
                     report.chatReadOnlyObserved = !session.LocalChatPermissions.CanWrite(ChatChannel.Common);
+                    report.stage = "dead-audience-ui";
+                    if (view.Seats.First(s => s.PlayerId == session.LocalPlayerId).Alive ||
+                        view.Role != GameRole.Villager ||
+                        bootstrap.SceneVote.Labels.Values.Any(t => t != null && t.gameObject.activeInHierarchy))
+                        throw new InvalidOperationException("Dead recipient retained a scene vote");
+                    if (menu.ScreenName == "Vue") menu.SendMessage("Escape");
+                    if (!menu.TryOpenDiscussion())
+                        throw new InvalidOperationException("Dead recipient discussion unavailable");
+                    report.deadUiAudience = menu.GetComponentsInChildren<UnityEngine.UI.Button>()
+                        .Any(b => b.gameObject.name.StartsWith("Morts", StringComparison.Ordinal)) &&
+                        !menu.GetComponentsInChildren<UnityEngine.UI.Button>()
+                            .Any(b => b.gameObject.name.StartsWith("Loups", StringComparison.Ordinal));
+                    if (!report.deadUiAudience)
+                        throw new InvalidOperationException("Dead chat tabs mismatched projection");
+                    await Capture(menu, "chat-lecture-seule-150.png");
+                    menu.SendMessage("Escape");
+                    File.WriteAllText(invitationPath + ".dead-ui-ready", "ready");
+                    await Wait(() => File.Exists(invitationPath + ".living-ui-ready"), 10);
                     var successor = qaSessions.First(s => s.LocalGameView.Role == GameRole.Villager &&
                         view.Seats.Any(p => p.PlayerId == s.LocalPlayerId && p.Alive));
                     if (!session.TryVote(successor.LocalPlayerId, out _))
@@ -325,6 +379,14 @@ namespace Werewolf.Multiplayer
             if (!menu.TryOpenJoin()) throw new InvalidOperationException("Join screen unavailable");
             menu.SetNickname("Invite QA"); menu.SetInvitation(File.ReadAllText(invitationPath));
             menu.SetEvidenceRedaction(true);
+            if (report.scenario.StartsWith("vote-scene-", StringComparison.Ordinal) ||
+                report.scenario == "ui")
+            {
+                await Capture(menu, "rejoindre-100.png");
+                menu.Preferences.SetTextScale(1.5f);
+                await Capture(menu, "rejoindre-150.png");
+                menu.Preferences.SetTextScale(1f);
+            }
             if (!menu.BeginJoin()) throw new InvalidOperationException("Join control rejected");
             await Wait(() => menu.ScreenName == "Salon" && session.State == LobbyState.Joined, 20);
             report.tls = true;
@@ -354,6 +416,30 @@ namespace Werewolf.Multiplayer
                 menu.Preferences.SetTextScale(1.5f);
                 await Capture(menu, "interruption-150.png");
                 return;
+            }
+            if (report.scenario == "ui")
+            {
+                report.stage = "living-audience-ui";
+                await Wait(() => File.Exists(invitationPath + ".dead-ui-ready"), 40);
+                await Wait(() => session.LocalGameView?.Phase == GamePhase.CaptainSuccession &&
+                    session.LocalGameView.Seats.Any(s => s.Name == "Hote QA" && !s.Alive), 5);
+                var projected = session.LocalGameView;
+                var hostId = projected.Seats.First(s => s.Name == "Hote QA").PlayerId;
+                if (!projected.Seats.First(s => s.PlayerId == session.LocalPlayerId).Alive ||
+                    projected.Seats.First(s => s.PlayerId == hostId).Alive)
+                    throw new InvalidOperationException("Living/dead comparison needs distinct recipients");
+                if (menu.ScreenName == "Vue") menu.SendMessage("Escape");
+                if (!menu.TryOpenDiscussion())
+                    throw new InvalidOperationException("Living recipient discussion unavailable");
+                var tabs = menu.GetComponentsInChildren<UnityEngine.UI.Button>();
+                report.livingUiAudience = tabs.Any(b => b.gameObject.name.StartsWith("Commun",
+                    StringComparison.Ordinal)) && !tabs.Any(b => b.gameObject.name.StartsWith("Morts",
+                    StringComparison.Ordinal) || b.gameObject.name.StartsWith("Loups",
+                    StringComparison.Ordinal));
+                if (!report.livingUiAudience)
+                    throw new InvalidOperationException("Living chat tabs mismatched projection");
+                menu.SendMessage("Escape");
+                File.WriteAllText(invitationPath + ".living-ui-ready", "ready");
             }
             await Wait(() => session.LocalGameView?.Phase == GamePhase.Result ||
                 session.State == LobbyState.Failed, 40);
@@ -466,6 +552,83 @@ namespace Werewolf.Multiplayer
         {
             public readonly SceneVoteInteraction Interaction;
             public WhatScene(SceneVoteInteraction source) { Interaction = source; }
+        }
+        async Task<bool> ProbeKeyboardAccess(LobbyMenu menu, Report report)
+        {
+            if (menu.ScreenName != "Salon" || menu.Preferences.TextScale < 1.5f)
+                throw new InvalidOperationException("Keyboard QA needs 150% salon");
+            var native = Keyboard.current;
+            if (native != null) InputSystem.DisableDevice(native);
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            async Task Tap(Key key)
+            {
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                await Task.Delay(45);
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(key));
+                await Task.Delay(55);
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                await Task.Delay(45);
+            }
+            async Task Visit(string name)
+            {
+                for (var attempt = 0; attempt < 80; attempt++)
+                {
+                    var selected = EventSystem.current?.currentSelectedGameObject;
+                    if (selected != null && selected.name == name)
+                    {
+                        var scroll = selected.GetComponentInParent<UnityEngine.UI.ScrollRect>();
+                        if (scroll != null && scroll.content != null &&
+                            selected.transform.IsChildOf(scroll.content))
+                        {
+                            Canvas.ForceUpdateCanvases();
+                            var bounds = RectTransformUtility.CalculateRelativeRectTransformBounds(
+                                scroll.viewport, selected.GetComponent<RectTransform>());
+                            var area = scroll.viewport.rect;
+                            if (bounds.min.y < area.yMin - 2 || bounds.max.y > area.yMax + 2 ||
+                                bounds.min.x < area.xMin - 2 || bounds.max.x > area.xMax + 2)
+                                throw new InvalidOperationException("Keyboard target outside scroll viewport");
+                        }
+                        return;
+                    }
+                    await Tap(Key.Tab);
+                }
+                throw new InvalidOperationException("Keyboard target unreachable");
+            }
+            try
+            {
+                report.stage = "keyboard-launch";
+                await Visit("Lancer la partie");
+                report.stage = "keyboard-composition";
+                await Visit("Ajouter Villageois");
+                report.stage = "keyboard-scroll";
+                var salonScroll = menu.GetComponentInChildren<UnityEngine.UI.ScrollRect>();
+                if (salonScroll == null || salonScroll.verticalNormalizedPosition >= .98f)
+                    throw new InvalidOperationException("Keyboard did not scroll composition into view");
+                report.stage = "keyboard-discussion";
+                await Visit("Discussion");
+                await Tap(Key.Space);
+                await Wait(() => menu.ScreenName == "Discussion", 3);
+                report.stage = "keyboard-send";
+                await Visit("Envoyer");
+                report.stage = "keyboard-settings";
+                await Visit("Réglages");
+                await Tap(Key.Space);
+                await Wait(() => menu.ScreenName == "Accessibilité", 3);
+                report.stage = "keyboard-return";
+                await Visit("Retour");
+                await Tap(Key.Space);
+                await Wait(() => menu.ScreenName == "Discussion", 3);
+                report.stage = "keyboard-salon";
+                await Visit("Salon");
+                await Tap(Key.Space);
+                await Wait(() => menu.ScreenName == "Salon", 3);
+                return true;
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(keyboard);
+                if (native != null) InputSystem.EnableDevice(native);
+            }
         }
         static IEnumerable<Guid> SceneQaCandidates(GameView view) => view.Seats
             .Where(s => s.Name.StartsWith("QA ") && s.Alive && s.Connected &&
@@ -675,30 +838,44 @@ namespace Werewolf.Multiplayer
             if (name.StartsWith("vote") && menu.ScreenName != "Vue")
                 throw new InvalidOperationException("Scene vote is not visible");
             privateCard |= menu.ScreenName == "Carte";
-            GameObject mask = null;
+            var concealed = new List<(UnityEngine.UI.Text label, string original)>();
             try
             {
                 if (privateCard)
                 {
-                    mask = new GameObject("QA carte masquee", typeof(UnityEngine.UI.Image));
-                    var canvas = menu.GetComponentInChildren<Canvas>();
-                    mask.transform.SetParent(canvas.transform, false);
-                    var image = mask.GetComponent<UnityEngine.UI.Image>();
-                    image.color = new Color(0.07f, 0.08f, 0.10f, 1f);
-                    var rect = image.rectTransform;
-                    // The card occupies the left menu column. Cover its whole
-                    // pixel footprint before ScreenCapture writes any pixels.
-                    rect.anchorMin = Vector2.zero;
-                    rect.anchorMax = new Vector2(0.55f, 1f);
-                    rect.offsetMin = rect.offsetMax = Vector2.zero;
+                    if (menu.ScreenName != "Carte")
+                        throw new InvalidOperationException("Private QA capture needs the role card");
+                    // Replace only private fields in memory before the frame is
+                    // written. The actual card layout remains inspectable even
+                    // if the panel moves or changes width in this UI revision.
+                    foreach (var label in menu.GetComponentsInChildren<UnityEngine.UI.Text>(true))
+                    {
+                        if (!label.text.StartsWith("Votre rôle", StringComparison.Ordinal) &&
+                            !label.text.StartsWith("Votre camp", StringComparison.Ordinal) &&
+                            !label.text.StartsWith("Autres loups", StringComparison.Ordinal)) continue;
+                        concealed.Add((label, label.text));
+                        label.text = label.text.StartsWith("Autres loups", StringComparison.Ordinal) ?
+                            "Autres loups · [masqués pour capture QA]" :
+                            label.text.StartsWith("Votre camp", StringComparison.Ordinal) ?
+                            "Votre camp · [masqué pour capture QA]" :
+                            "Votre rôle · [masqué pour capture QA]";
+                    }
                 }
                 var path = Path.Combine(captureDirectory, name);
-                await Task.Delay(250);
+                var fade = menu.GetComponentInChildren<UnityEngine.CanvasGroup>(true);
+                if (fade == null) throw new InvalidOperationException("QA menu canvas missing");
+                if (menu.ScreenName == "Vue")
+                    await Wait(() => !fade.gameObject.activeSelf || fade.alpha <= .01f, 3);
+                else
+                    await Wait(() => fade.gameObject.activeSelf && fade.alpha >= .99f, 3);
+                // Screenshot is queued for the following rendered frame.
+                await Task.Delay(40);
                 ScreenCapture.CaptureScreenshot(path);
                 await Wait(() => File.Exists(path) && new FileInfo(path).Length > 0, 5);
                 captureCount++;
             }
-            finally { if (mask != null) Destroy(mask); }
+            finally
+            { foreach (var item in concealed) if (item.label != null) item.label.text = item.original; }
         }
     }
 }
