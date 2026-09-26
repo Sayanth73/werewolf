@@ -88,6 +88,8 @@ Source : [programmation des morts](https://github.com/leomelki/LoupGarou/blob/8a
 
 Sources : [mort effective](https://github.com/leomelki/LoupGarou/blob/8af24d1be5ae912a33c4508a68acf2b10d46928d/src/main/java/fr/leomelki/loupgarou/classes/LGGame.java#L529-L582), [résolution de l'aube](https://github.com/leomelki/LoupGarou/blob/8af24d1be5ae912a33c4508a68acf2b10d46928d/src/main/java/fr/leomelki/loupgarou/classes/LGGame.java#L666-L734).
 
+**Précision vérifiée dans les sources épinglées le 26 septembre 2026 : cause publique de la mort nocturne.** `kill` diffuse le message associé à la raison interne ; `SORCIERE` réutilise le même message que `LOUP_GAROU`. Le public apprend la mort pendant la nuit et le rôle révélé, sans distinction entre poison et attaque de la meute. La raison technique reste distincte dans la file serveur ; l’exposer comme un champ différent dans une projection Unity ajouterait une information absente de cette annonce. [Messages de raisons](https://github.com/leomelki/LoupGarou/blob/8af24d1be5ae912a33c4508a68acf2b10d46928d/src/main/java/fr/leomelki/loupgarou/events/LGPlayerKilledEvent.java#L23-L26).
+
 ### Ordre et appels directs
 
 - La file regroupe les victimes par raison dans une `HashMap`. L'ordre global des raisons n'est pas contractuellement stable ; ce n'est pas un ordre garanti des attaques.
