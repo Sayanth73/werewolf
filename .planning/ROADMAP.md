@@ -111,7 +111,7 @@ Choix agent consignés dans 02-CONTEXT.md : hôte direct TCP/TLS, invitation ave
   4. Un vivant choisit, change ou annule sa cible de vote, et les observateurs autorisés voient le changement. L'élection du Capitaine, son remplacement après sa mort et le vote d'élimination respectent délais, pluralité, absence de vote et égalités de la référence ; le Capitaine départage sans voix double.
   5. Chaque joueur consulte l'issue et les gagnants, y compris les morts du camp vainqueur. Seule l'élimination du camp adverse donne la victoire ; l'absence des deux camps donne l'égalité, la seule parité numérique ne termine pas la partie et aucun tour ne redémarre après sa fin.
 
-**Plans:** 6/6 exécutés et vérifiés localement ; recette humaine ouverte (`03-HUMAN-UAT.md`)
+**Plans:** 6/7 exécutés historiquement ; 03-07 correctif de vote direct en préparation, recette humaine ouverte (`03-HUMAN-UAT.md`)
 
 - [x] 03-01-PLAN.md — Lancement, cartes privées et places figées.
 - [x] 03-02-PLAN.md — Nuit, attaque des loups, aube et confidentialité.
@@ -121,6 +121,8 @@ Choix agent consignés dans 02-CONTEXT.md : hôte direct TCP/TLS, invitation ave
 - [x] 03-06-PLAN.md — Parcours complet, preuves et paquets de test.
 
 **UI hint:** yes
+
+- [ ] 03-07-PLAN.md — Viser et cliquer les personnages, compteurs au-dessus des têtes et preuve dans deux Players. Correctif prioritaire avant 04-02.
 
 Restriction de cette tranche : seules les compositions Villageois/Loups-Garous validées pour 6 à 12 joueurs sont proposées et acceptées. Aucun rôle non encore disponible ne peut être sélectionné ou lancé. Le choix complet parmi les cinq types de rôles relève exclusivement de LOBBY-05 en phase 4. Les échanges de cette première tranche sont textuels ; le vocal intégré arrive en phase 5.
 
@@ -213,7 +215,7 @@ Ordre révisé le 26 septembre 2026 : **socle 01-01…03 → 2 → 3 → 4 → 5
 |-------|----------------|--------|-----------|
 | 1. Prendre place autour du feu | 3/6 | Partial — suite différée | - |
 | 2. Réunir ses amis dans un salon privé | 3/3 | Livré localement — human_needed | - |
-| 3. Terminer une première partie Villageois et Loups-Garous | 6/6 historiques | VOTE-01 rouvert — ciblage 3D demandé ; human_needed | - |
+| 3. Terminer une première partie Villageois et Loups-Garous | 6/7 | VOTE-01 rouvert — ciblage 3D demandé ; human_needed | - |
 | 4. Jouer avec les cinq rôles et leurs permissions | 1/7 | 04-01 livré — correctif vote 3D prioritaire avant 04-02 | - |
 | 5. Parler ensemble selon son état dans la partie | 0/TBD | Not started | - |
 | 6. Valider le jalon entre amis sur les deux plateformes | 0/TBD | Not started | - |

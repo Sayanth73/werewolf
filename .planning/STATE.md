@@ -9,9 +9,9 @@ last_activity: 2026-09-26
 progress:
   total_phases: 6
   completed_phases: 0
-  total_plans: 22
+  total_plans: 23
   completed_plans: 13
-  percent: 59
+  percent: 57
 ---
 
 # Project State
@@ -23,22 +23,22 @@ progress:
 See: .planning/PROJECT.md (updated 2026-09-26)
 
 **Core value:** Permettre à un groupe d'amis de vivre une partie complète de Loup-Garou, conviviale et riche en déduction, avec des règles fiables et des actions secrètes préservées.
-**Current focus:** Phase 04 — Jouer avec les cinq rôles et leurs permissions
+**Current focus:** Correctif 03-07 de vote dans la scène, avant reprise des pouvoirs 04-02
 
 ## Current Position
 
-Phase: 04 (Jouer avec les cinq rôles et leurs permissions) — reprise
-Plan: 2 of 7 (précédé du correctif 03-07)
+Phase: 03 (correctif de vote dans la scène), puis 04 et 05
+Plan: 03-07 en contrôle ; 04-01 livré
 Status: Executing
 Last activity: 2026-09-26
 
-Progress: [█████▌░░░░] 59%
+Progress: [█████▌░░░░] 57%
 
 La phase 2 conserve le statut human_needed et quatre essais dans 02-HUMAN-UAT ; cette attente ne suspend pas les phases 3–5 explicitement autorisées. Unity 6000.3.17f1 avec URP est retenu. Le créateur a confirmé un PC Windows de test ; les premiers Players viseront Windows x64 et macOS Apple silicon. Le transport TCP/TLS direct est livré ; la voix sur ce transport est cadrée pour la phase 5. Le projet Unity et le Player Mac existent depuis 01-01 ; le build Windows est produit mais n’a pas été exécuté sur Windows. Les six exigences et les 17 décisions de phase 1 sont couvertes par les plans contrôlés.
 
 ## Performance Metrics
 
-- Plans terminés : **3/6** phase 1, **3/3** phase 2, **6/6** phase 3, **1/7** phase 4 ; aucune phase déclarée entièrement validée humainement.
+- Plans terminés : **3/6** phase 1, **3/3** phase 2, **6/7** phase 3 (correctif vote direct ajouté), **1/7** phase 4 ; aucune phase déclarée entièrement validée humainement.
 - Livrables : Player Mac local, pipeline Blender/Unity, cercle 6–12, caméra et menus.
 - Tests et références des builds : `01-01-SUMMARY.md`, `01-02-SUMMARY.md`, `01-03-SUMMARY.md`.
 - Démo et commandes : `docs/DEMO-MAC.md`.
