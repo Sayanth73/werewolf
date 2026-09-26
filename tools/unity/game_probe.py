@@ -46,6 +46,9 @@ FIELDS = {"scenario", "process", "state", "stage", "error", "clock", "gameIdSha2
           "buildArchiveSha256", "voiceUnexercised", "voiceSyntheticStarts",
           "voiceCallbacks", "voiceNonzeroSamples", "voiceLastSequence",
           "voiceReceiveCount", "voicePeakQueue", "voicePeakSources",
+          "voiceAuthorizedFrames", "voiceForbiddenFrames", "voiceDeadPeerFrames",
+          "voiceDeadToLivingFrames", "voiceSyntheticStops", "voiceSilentSendRejected",
+          "voiceForbiddenIntentRejected",
           "voiceNoPhysicalCapture", "voiceNightOpen", "voiceNightSilent",
           "voiceNightResumed", "voiceDay", "voiceDead", "voiceResult",
           "voiceReset", "voiceHostClosed", "voiceNoForbiddenBytes"}
@@ -58,7 +61,9 @@ INT_FIELDS = {"pid", "participants", "qaTlsSessions", "refused", "captureCount",
               "sceneAimMissNeighbor", "sceneAimMissOther", "sceneFirstLabel",
               "sceneMovedLabel", "sceneCancelledLabel", "voiceSyntheticStarts",
               "voiceCallbacks", "voiceNonzeroSamples", "voiceLastSequence",
-              "voiceReceiveCount", "voicePeakQueue", "voicePeakSources"}
+              "voiceReceiveCount", "voicePeakQueue", "voicePeakSources",
+              "voiceAuthorizedFrames", "voiceForbiddenFrames", "voiceDeadPeerFrames",
+              "voiceDeadToLivingFrames", "voiceSyntheticStops"}
 BOOL_FIELDS = FIELDS - TEXT_FIELDS - INT_FIELDS
 
 
@@ -88,6 +93,8 @@ def validate_report(report, scenario, process):
                 report["voiceNonzeroSamples"] < 1 or
                 report["voiceLastSequence"] < 1 or
                 report["voiceReceiveCount"] < 3 or
+                report["voiceAuthorizedFrames"] < 3 or
+                report["voiceForbiddenFrames"] != 0 or
                 report["voicePeakQueue"] > 48 or
                 report["voicePeakSources"] > 11 or
                 not report["voiceNoPhysicalCapture"] or
@@ -97,13 +104,23 @@ def validate_report(report, scenario, process):
                 not report["gameFinished"] or report["outcome"] != "Village"):
             raise ValueError("Voice callback, capture, caps or completed game proof missing")
         if scenario == "voice-ui" and not (report["voiceNightSilent"] and
+                                            report["voiceSilentSendRejected"] and
+                                            report["voiceNightResumed"] and
                                             report["voiceDay"] and report["voiceDead"]):
             raise ValueError("Voice UI night, day or dead-state proof missing")
+        if scenario == "voice-ui" and process == "host" and report["voiceDeadPeerFrames"] < 1:
+            raise ValueError("Dead-to-dead voice frame was not delivered")
+        if scenario == "voice-ui" and process == "host" and not report["voiceForbiddenIntentRejected"]:
+            raise ValueError("Forbidden TLS voice intent was not rejected")
+        if scenario == "voice-ui" and process == "guest" and report["voiceDeadToLivingFrames"] != 0:
+            raise ValueError("Dead voice frame reached living guest")
         if scenario != "voice-ui" and not (report["voiceNightOpen"] and report["voiceDay"]):
             raise ValueError("Voice normal night/day proof missing")
         if process == "host" and not report["returnedToLobby"]:
             raise ValueError("Voice host missed reset")
-        if process == "guest" and not (report["hostClosedObserved"] and report["voiceHostClosed"]):
+        if process == "guest" and not (report["hostClosedObserved"] and
+                                        report["voiceHostClosed"] and
+                                        report["voiceSyntheticStops"] > 0):
             raise ValueError("Voice guest missed post-result host closure")
     elif scenario.startswith("five-roles-"):
         required = ("fiveComposition", "fiveSeer", "fiveWitch", "fiveMurmurs",
@@ -302,6 +319,10 @@ def self_test():
                   buildArchiveSha256="", voiceUnexercised="", voiceSyntheticStarts=0,
                   voiceCallbacks=0, voiceNonzeroSamples=0, voiceLastSequence=0,
                   voiceReceiveCount=0, voicePeakQueue=0, voicePeakSources=0,
+                  voiceAuthorizedFrames=0, voiceForbiddenFrames=0,
+                  voiceDeadPeerFrames=0, voiceDeadToLivingFrames=0,
+                  voiceSyntheticStops=0, voiceSilentSendRejected=False,
+                  voiceForbiddenIntentRejected=False,
                   voiceNoPhysicalCapture=False, voiceNightOpen=False,
                   voiceNightSilent=False, voiceNightResumed=False, voiceDay=False,
                   voiceDead=False, voiceResult=False, voiceReset=False,
@@ -320,6 +341,8 @@ def self_test():
              "voiceCallbacks": 4, "voiceNonzeroSamples": 300,
              "voiceLastSequence": 3, "voiceReceiveCount": 3,
              "voicePeakQueue": 4, "voicePeakSources": 1,
+             "voiceAuthorizedFrames": 5, "voiceForbiddenFrames": 0,
+             "voiceSyntheticStops": 1,
              "voiceNoPhysicalCapture": True, "voiceNoForbiddenBytes": True,
              "voiceNightOpen": True, "voiceDay": True, "voiceResult": True,
              "voiceReset": True}
@@ -329,6 +352,7 @@ def self_test():
     validate_report(guest_voice, "voice-six", "guest")
     validate_pair(voice, guest_voice)
     for key, replacement in (("voiceCallbacks", 0), ("voiceNonzeroSamples", 0),
+                             ("voiceAuthorizedFrames", 0), ("voiceForbiddenFrames", 1),
                              ("voiceNoPhysicalCapture", False),
                              ("voicePeakQueue", 49),
                              ("voiceNoForbiddenBytes", False),
@@ -652,6 +676,10 @@ def run_scenario(player, manifest, run_dir, scenario, width=1280, height=720,
                                 for key in ("voiceSyntheticStarts", "voiceCallbacks",
                                             "voiceNonzeroSamples", "voiceLastSequence",
                                             "voiceReceiveCount", "voicePeakQueue", "voicePeakSources",
+                                            "voiceAuthorizedFrames", "voiceForbiddenFrames",
+                                            "voiceDeadPeerFrames", "voiceDeadToLivingFrames",
+                                            "voiceSyntheticStops", "voiceSilentSendRejected",
+                                            "voiceForbiddenIntentRejected",
                                             "voiceNightOpen", "voiceNightSilent", "voiceDay",
                                             "voiceDead", "voiceResult", "voiceReset",
                                             "voiceNoPhysicalCapture", "voiceNoForbiddenBytes",
