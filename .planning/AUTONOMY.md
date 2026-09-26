@@ -6,6 +6,8 @@ Autorisation explicite du créateur, 26 septembre 2026 : « géré les parties p
 
 ## Contrat
 
+- Reprise complémentaire du 26 septembre : le créateur autorise de refaire les interfaces existantes avec Apple Design, de corriger les omissions, puis de reprendre la suite normale jusqu'au terme2–5. Voir `UI-REFONTE-2026-09-26.md`, correction prioritaire avant la preuve finale03-07 et les pouvoirs04-02. Ne pas attendre son retour du travail pour avancer ; son avis esthétique reste ouvert.
+
 - Règles communes permanentes : appliquer le bloc prioritaire d’`AGENTS.md` à chaque étape et le transmettre à tout agent/sous-agent. Consulter le passage pertinent de la référence du plugin avant chaque décision ou modification ; lire et appliquer `apple-design` pour tout travail visuel ou d’interface. Une mention du skill ou un test fonctionnel vert ne remplace pas la revue du rendu réel.
 - Portée : salons privés 6–12, regard synchronisé, première partie Villageois/Loups et Capitaine, Voyante/Sorcière/Petite Fille, permissions et vocal intégré.
 - Ordre : 2 → 3 → 4 → 5, un plan d’implémentation à la fois, sur les assets actuels. Root Astra architecture/orchestration, exécutants Sol medium ; pas de multiplication de sous-agents sans travail indépendant utile.

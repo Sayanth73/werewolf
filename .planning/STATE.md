@@ -23,7 +23,7 @@ progress:
 See: .planning/PROJECT.md (updated 2026-09-26)
 
 **Core value:** Permettre à un groupe d'amis de vivre une partie complète de Loup-Garou, conviviale et riche en déduction, avec des règles fiables et des actions secrètes préservées.
-**Current focus:** Correctif 03-07 de vote dans la scène, avant reprise des pouvoirs 04-02
+**Current focus:** Refonte effective des interfaces autorisée par le créateur, finition03-07 et preuve12, puis reprise des pouvoirs04-02 et du vocal05.
 
 ## Current Position
 
@@ -55,6 +55,8 @@ La phase 2 conserve le statut human_needed et quatre essais dans 02-HUMAN-UAT ; 
 - 04-01 : composition publique hôte/invités, validation des effectifs, presets et zone de lancement fixe livrés. Composition EditMode 10/10, PlayMode TLS/UI 3/3 ; démarrage 15/15 et 8/8. Revue indépendante sans constat, source ae3d6dd, SUMMARY4093509. LOBBY-05 reste partielle jusqu’à activation éprouvée des cinq rôles.
 
 ### Correctif 03-07 en cours
+
+Dernière demande : refonte des interfaces existantes puis reprise autonome de la suite normale jusqu'au terme2–5. Contrat `UI-REFONTE-2026-09-26.md`. Les captures inspectées confirment le besoin de reprendre hiérarchie, surfaces, densité des menus, HUD et textes sur les personnages. Preuve Player6 verte (`20260926T131510Z-a353b428`) ; preuve12 échouée avant le scrutin loup (`20260926T131545Z-c266c784`), diagnostic en reprise. Aucun de ces résultats ne valide encore le nouveau design.
 
 Le vote par visée/clic est implémenté (source `6df2f52`, correctifs `6d8224d` et `74ef2d7`) et les tests ciblés passent. La revue T2 a corrigé rayon partiellement visible, geste après auto-cible, contraste et placement des compteurs ; dernière repasse des badges en cours. La preuve graphique sur deux Players et les scénarios QA 6/12 restent à produire avant clôture de VOTE-01. Deux fixtures historiques ont été corrigées : numéro de commande réutilisé dans GameEnd (`6d75601`, 9/9) et attente du droit de chat loup dans GameFull (`1748283`, filtre 1/1). Le PlayMode complet sera revérifié sur le code final. Aucun pouvoir de 04-02 ni vocal Unity encore exécuté.
 
