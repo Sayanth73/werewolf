@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: 03-03 terminé ; 03-04 prêt à exécuter
+stopped_at: 03-04 en cours — succession, résultat et retour au salon
 last_updated: "2026-09-26T07:45:26.256Z"
 last_activity: 2026-09-26
 progress:
@@ -16,11 +16,11 @@ progress:
 
 # Project State
 
-**Statut : phases 2 à 5 autorisées en autonomie ; phase 2 livrée localement avec recette humaine ouverte ; 03-03 terminé, 03-04 prêt. Socle phase 1 conservé, suite visuelle différée.**
+**Statut : phases 2 à 5 autorisées en autonomie ; phase 2 livrée localement avec recette humaine ouverte ; 03-03 terminé, 03-04 en exécution. Socle phase 1 conservé, suite visuelle différée.**
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-09-25)
+See: .planning/PROJECT.md (updated 2026-09-26)
 
 **Core value:** Permettre à un groupe d'amis de vivre une partie complète de Loup-Garou, conviviale et riche en déduction, avec des règles fiables et des actions secrètes préservées.
 **Current focus:** Phase 03 — Terminer une première partie Villageois et Loups-Garous
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-09-25)
 
 Phase: 03 (Terminer une première partie Villageois et Loups-Garous) — EXECUTING
 Plan: 4 of 6
-Status: Ready to execute
+Status: Executing
 Last activity: 2026-09-26
 
 Progress: [██████░░░░] 60%
@@ -64,7 +64,7 @@ La phase 2 conserve le statut human_needed et quatre essais dans 02-HUMAN-UAT ; 
 Les décisions de cadrage figurent dans PROJECT.md ; les règles étudiées et leurs limites dans docs/REFERENCE-LOUPGAROU.md. Les décisions détaillées de phase 1 sont conservées dans `.planning/phases/01-prendre-place-autour-du-feu/01-CONTEXT.md` : reprendre ce document sans refaire les questions déjà traitées.
 
 - Unity, Windows/macOS, parties privées de 6 à 12 amis, caméra à la première personne assise autour du feu sont confirmés ; Steam reste la destination ultérieure.
-- Villageois, Loup-Garou, Voyante, Sorcière et Petite Fille sont retenus pour le premier jalon, avec le Capitaine ; les compositions précises restent ouvertes.
+- Villageois, Loup-Garou, Voyante, Sorcière et Petite Fille sont retenus pour le premier jalon, avec le Capitaine. Preset de phase 3 livré ; compositions parmi les cinq types cadrées dans 04-CONTEXT sous délégation, à implémenter et éprouver.
 - DA médiévale stylisée confirmée : personnages expressifs, feu chaleureux, village mystérieux. La première planche a reçu un retour positif explicite sur le personnage assis autour du feu. Un essai Blender des volumes et de la pose est produit ; les détails et assets définitifs restent à revoir.
 - Le créateur veut des personnages, décors, objets et textures originaux créés dans Blender, avec sources conservées et itération sur ses retours. Voir docs/art/ASSET-WORKFLOW.md. Pas de modèles de pack ni de textures de banque dans le parcours retenu.
 - Vocal des vivants ouvert jour/nuit par défaut, silence nocturne optionnel, morts à l'écoute des vivants avec vocal séparé, puis vocal commun en fin de partie ; secrets textuels.
@@ -93,11 +93,11 @@ Le brief `docs/art/VILLAGE-BRIEF.md` reprend les choix approuvés : place centra
 - Contrôle UI natif Mac : F1 ouvre les réglages, Tab/Entrée sélectionnent 12 places, Échap ferme sans déplacement visible, Échap ouvre Pause et Entrée reprend. Essai souris natif interrompu par indisponibilité de fenêtre ; ne pas le présenter comme réussi. Recette souris/pavé tactile physiques, essai Windows réel, performance finale et avis artistique restent à recueillir.
 - Preuve visuelle du regard reprise en 02-03 : deux Players, orientations tête/cou gauche/droite et caméra normale vers l’hôte. La lisibilité entre 6–12 personnes reste à éprouver.
 - Le village, les moments lumineux et la recette complète restent aux plans 01-04 à 01-06, non démarrés. Le rendu des yeux fermés est différé.
-- Avant phases 2–3 : réseau/hébergement, invitations et prérequis, politique de déconnexion et départ de l'hôte, compositions Villageois/Loups et anomalies du cycle/vote. La phase 3 proposée refuse les rôles encore indisponibles.
+- Phases 2–3 : réseau direct TLS, invitations et preset Villageois/Loups livrés ; le cycle et les votes existent. 03-04 termine déconnexions, successions et retour au salon ; 03-05 ajoute les textes puis 03-06 la preuve complète et les paquets. Les rôles encore indisponibles restent refusés.
 - Phase 02-02 : le Player Mac normal prouve menus, invitation expurgée, retry, perte d'hôte et présences à deux ; sockets réelles éprouvent six/douze et refus treize. Le clavier natif couvre Accueil→Rejoindre→Erreur→Retour. Le build Windows n'a pas été lancé ; LAN/Internet/NAT, autres gestes physiques et avis esthétique du créateur restent à éprouver.
 - Phase 02-03 : siège local non zéro, mapping des places et vrais os tête/cou prouvés sur deux Players Mac ; captures gauche/droite et vue assise orientée vers l'hôte. Les corrections UI sont terminées : audit 22/24, deux derniers écarts fermés, LobbyMenuTests 10/10 et deux Players sur build 20260926T061301Z-dcfd587a. Les essais Windows réels, LAN/Internet/NAT, six/douze humains et revue artistique restent ouverts.
-- Avant phase 4 : compositions parmi les cinq types de rôles, multiplicité des pouvoirs, potions concurrentes, révocation des accès, présentation de la nuit et point de vue des morts.
-- Avant phase 5 : service et contrôles vocaux, comportement sans micro, écoute simultanée et interaction avec le silence nocturne. Avant phase 6 : participants et machines disponibles pour la recette mixte à 6 et 12.
+- Phase 4 : compositions, pouvoirs, potions, accès et présentation cadrés dans 04-CONTEXT, 04-PERMISSION-MATRIX et 04-UI-SPEC ; mapping et plans techniques après livraison du code de phase 3. La cadence et les résultats privés ont une précision contrôlée dans 03-TIMING-ADDENDUM/CHECK.
+- Phase 5 : droits vocaux, micro au geste, absence/refus, transport et preuves synthétiques cadrés dans 05-CONTEXT/TECHNICAL-NOTES/UI-SPEC ; mapping et plans après phase 4. La recette humaine mixte à 6 et 12 de phase 6 reste hors de cette tranche.
 
 La liste complète des choix ouverts figure dans REQUIREMENTS.md. Ces décisions seront traitées avant les plans concernés ; elles ne constituent pas une architecture déjà approuvée.
 
@@ -108,6 +108,6 @@ Aucun jalon antérieur clôturé. Les autres rôles, les ressources artistiques 
 ## Session Continuity
 
 Last session: 2026-09-26T07:45:26.243Z
-Stopped at: 03-03 terminé ; 03-04 prêt à exécuter
+Stopped at: 03-04 en cours — succession, résultat et retour au salon
 Resume file: .planning/phases/03-terminer-une-premi-re-partie-villageois-et-loups-garous/03-04-PLAN.md
-Next action: Exécuter 03-04 puis 03-05 à 03-06 séquentiellement. Conserver 02-HUMAN-UAT ouverte, sans lancer phase6 ni graphismes différés.
+Next action: Attendre la livraison de l'exécuteur03-04 et ses preuves, puis 03-05 à 03-06 séquentiellement. Conserver 02-HUMAN-UAT ouverte, sans lancer phase6 ni graphismes différés.

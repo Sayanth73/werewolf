@@ -144,7 +144,7 @@ Ces décisions sont consignées dans 03-CONTEXT et les six plans contrôlés ; l
 **Plans:** TBD
 **UI hint:** yes
 
-À préciser avant les plans : compositions complètes de 6 à 12 joueurs, multiplicité éventuelle des pouvoirs, interactions et anomalies liées aux potions concurrentes ou au nettoyage des accès textuels, présentation de la nuit, transitions et point de vue des morts. Les nouveaux pouvoirs s'insèrent dans le cycle et la résolution à l'aube existants, en conservant les garanties de confidentialité de la phase 3.
+Ces choix sont cadrés dans 04-CONTEXT, 04-PERMISSION-MATRIX et 04-UI-SPEC : compositions de 6 à 12 joueurs, multiplicité, potions, révocation des accès, nuit et point de vue des morts. Les plans techniques suivront le mapping des APIs effectivement livrées en phase 3. Les nouveaux pouvoirs s'insèrent dans son cycle et sa résolution à l'aube, en conservant ses garanties de confidentialité.
 
 ### Phase 5: Parler ensemble selon son état dans la partie
 
@@ -164,7 +164,7 @@ Ces décisions sont consignées dans 03-CONTEXT et les six plans contrôlés ; l
 **Plans:** TBD
 **UI hint:** yes
 
-À préciser avant les plans : service vocal, transmission et contrôles, comportement sans microphone, écoute simultanée des vivants et des morts et interaction avec l'option nocturne. Le vocal n'introduit pas de canal secret pour les loups ; leurs échanges secrets restent textuels. Les révélations et réactions volontaires des joueurs dans le vocal commun restent possibles.
+Ces choix sont cadrés dans 05-CONTEXT, 05-TECHNICAL-NOTES et 05-UI-SPEC : voix sur le transport TLS existant, micro au geste, écoute sans microphone, droits distincts des vivants/morts et option nocturne. Les plans techniques suivront les APIs et preuves de phase 4. Le vocal n'introduit pas de canal secret pour les loups ; leurs échanges secrets restent textuels. Les révélations et réactions volontaires des joueurs dans le vocal commun restent possibles.
 
 ### Phase 6: Valider le jalon entre amis sur les deux plateformes
 
@@ -205,7 +205,7 @@ Ordre révisé le 26 septembre 2026 : **socle 01-01…03 → 2 → 3 → 4 → 5
 |-------|----------------|--------|-----------|
 | 1. Prendre place autour du feu | 3/6 | Partial — suite différée | - |
 | 2. Réunir ses amis dans un salon privé | 3/3 | Livré localement — human_needed | - |
-| 3. Terminer une première partie Villageois et Loups-Garous | 3/6 | 03-03 livré ; 03-04 prêt | - |
+| 3. Terminer une première partie Villageois et Loups-Garous | 3/6 | 03-04 en exécution | - |
 | 4. Jouer avec les cinq rôles et leurs permissions | 0/TBD | Not started | - |
 | 5. Parler ensemble selon son état dans la partie | 0/TBD | Not started | - |
 | 6. Valider le jalon entre amis sur les deux plateformes | 0/TBD | Not started | - |
