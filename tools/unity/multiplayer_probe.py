@@ -57,23 +57,36 @@ def self_test():
         os.close(fd)
         assert path.stat().st_mode & 0o777 == 0o600
     assert not root.exists()
+    address = b"127.0.0.1"
+    fields = len(address).to_bytes(2, "big") + address + (7777).to_bytes(2, "big") + bytes(80)
+    for prefix, header, expected_protocol in (("WW1", bytes([1]), 1), ("WW2", bytes([2, 2]), 2)):
+        body = header + fields + bytes(8)
+        code = prefix + base64.urlsafe_b64encode(body).decode("ascii").rstrip("=")
+        assert parse_invitation(code) == ("127.0.0.1", 7777, bytes(16), bytes(32), bytes(32), expected_protocol)
     print("Self-test passed: schema and private file cleanup")
 
 
 def parse_invitation(code: str):
+    if not code.startswith(("WW1", "WW2")):
+        raise ValueError("Unsupported invitation format")
     raw = base64.urlsafe_b64decode(code[3:] + "=" * (-len(code[3:]) % 4))
-    length = raw[1] * 256 + raw[2]
-    endpoint = raw[3:3 + length].decode("utf-8")
-    offset = 3 + length
+    legacy = code.startswith("WW1")
+    header = 3 if legacy else 4
+    if raw[0] != (1 if legacy else 2):
+        raise ValueError("Invalid invitation format")
+    protocol = 1 if legacy else raw[1]
+    length = raw[header - 2] * 256 + raw[header - 1]
+    endpoint = raw[header:header + length].decode("utf-8")
+    offset = header + length
     port = int.from_bytes(raw[offset:offset + 2], "big")
     offset += 2
     lobby_id = raw[offset:offset + 16]
     secret = raw[offset + 16:offset + 48]
     pin = raw[offset + 48:offset + 80]
-    return endpoint, port, lobby_id, secret, pin
+    return endpoint, port, lobby_id, secret, pin, protocol
 
 
-def read_frame(stream):
+def read_frame(stream, protocol):
     def exact(count):
         data = b""
         while len(data) < count:
@@ -86,13 +99,13 @@ def read_frame(stream):
     if length < 6 or length > 32768:
         raise ValueError("Invalid frame length")
     frame = exact(length)
-    if frame[0] != 1:
+    if frame[0] != protocol:
         raise ValueError("Protocol version mismatch")
     return frame[1], frame[6:]
 
 
 def qa_join(code: str, nickname: str):
-    endpoint, port, lobby_id, secret, pin = parse_invitation(code)
+    endpoint, port, lobby_id, secret, pin, protocol = parse_invitation(code)
     raw = socket.create_connection((endpoint, port), timeout=10)
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     context.check_hostname = False
@@ -103,9 +116,9 @@ def qa_join(code: str, nickname: str):
         stream.close()
         raise ValueError("QA peer certificate pin mismatch")
     name = nickname.encode("utf-8")
-    payload = bytes([1]) + lobby_id + secret + bytes([len(name)]) + name
-    stream.sendall(struct.pack(">I", 6 + len(payload)) + bytes([1, 1]) + struct.pack(">I", 1) + payload)
-    kind, body = read_frame(stream)
+    payload = bytes([protocol]) + lobby_id + secret + bytes([len(name)]) + name
+    stream.sendall(struct.pack(">I", 6 + len(payload)) + bytes([protocol, 1]) + struct.pack(">I", 1) + payload)
+    kind, body = read_frame(stream, protocol)
     return stream, kind, body
 
 

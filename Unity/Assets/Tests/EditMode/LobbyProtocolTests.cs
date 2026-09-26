@@ -16,12 +16,13 @@ namespace Werewolf.Multiplayer.Tests
                 Enumerable.Range(0, 32).Select(x => (byte)x).ToArray(),
                 Enumerable.Range(0, 32).Select(x => (byte)(255 - x)).ToArray());
             var encoded = source.Encode();
-            Assert.That(encoded, Does.StartWith("WW1"));
+            Assert.That(encoded, Does.StartWith("WW2"));
             Assert.That(encoded.Length, Is.LessThanOrEqualTo(2048));
             Assert.IsTrue(LobbyInvitation.TryParse("  " + encoded + "  ", out var decoded));
             Assert.AreEqual(source.Endpoint, decoded.Endpoint);
             Assert.AreEqual(source.Port, decoded.Port);
             Assert.AreEqual(source.LobbyId, decoded.LobbyId);
+            Assert.AreEqual(LobbyProtocol.Version, decoded.ProtocolVersion);
             CollectionAssert.AreEqual(source.Secret, decoded.Secret);
             CollectionAssert.AreEqual(source.Fingerprint, decoded.Fingerprint);
             var changed = encoded.Substring(0, encoded.Length - 1) + (encoded.EndsWith("A") ? "B" : "A");

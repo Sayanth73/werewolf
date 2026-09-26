@@ -288,8 +288,8 @@ namespace Werewolf.Multiplayer
             if (screen != Screen.Rejoindre || opening || stopping) return false;
             if (!LobbyProtocol.TryNormalizeNickname(nickname, out _))
             { fieldError = "Saisissez un pseudo de 1 à 24 caractères, sans caractères de contrôle."; Refresh(); FocusNamed("Votre pseudo"); return false; }
-            if (!LobbyInvitation.TryParse(invitation, out _))
-            { fieldError = "Ce code est incomplet ou contient une erreur. Collez l'invitation complète."; Refresh(); FocusNamed("Code ou invitation"); return false; }
+            if (!LobbyInvitation.TryParse(invitation, out _, out var invitationError))
+            { fieldError = ErrorText(invitationError); Refresh(); FocusNamed("Code ou invitation"); return false; }
             fieldError = ""; opening = true; pendingHost = false; operation++; operationToken = new CancellationTokenSource();
             Show(Screen.Attente); _ = ConnectAsync(operation, operationToken.Token); return true;
         }

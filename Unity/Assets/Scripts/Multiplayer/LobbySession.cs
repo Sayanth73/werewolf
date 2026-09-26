@@ -173,8 +173,10 @@ namespace Werewolf.Multiplayer
             {
                 if (State != LobbyState.Idle && State != LobbyState.Failed) throw new InvalidOperationException("Already active");
                 CloseCore(); State = LobbyState.Joining; Error = LobbyError.None;
-                if (!LobbyInvitation.TryParse(invitation, out var code) ||
-                    !LobbyProtocol.TryNormalizeNickname(nickname, out var name)) { Fail(LobbyError.CodeInvalid); return; }
+                if (!LobbyInvitation.TryParse(invitation, out var code, out var invitationError))
+                { Fail(invitationError); return; }
+                if (!LobbyProtocol.TryNormalizeNickname(nickname, out var name))
+                { Fail(LobbyError.CodeInvalid); return; }
                 lobbyId = code.LobbyId;
                 lifetime = CancellationTokenSource.CreateLinkedTokenSource(token);
                 var current = ++generation;

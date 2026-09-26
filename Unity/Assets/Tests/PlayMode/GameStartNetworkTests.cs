@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Net.Security;
 using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
@@ -297,8 +298,16 @@ namespace Werewolf.Game.Tests
                 // Valid-looking legacy prefix but invalid checksum remains CodeInvalid.
                 var raw = new LobbyInvitation("127.0.0.1", 7777, Guid.NewGuid(), new byte[32], new byte[32]).Encode();
                 var old = ToLegacy(raw);
-                var broken = old.Substring(0, old.Length - 1) + (old[old.Length - 1] == 'A' ? 'B' : 'A');
+                var broken = CorruptChecksum(old);
                 var joining = malformed.JoinAsync(broken, "Invité", CancellationToken.None);
+                while (!joining.IsCompleted) yield return null;
+                Assert.That(malformed.Error, Is.EqualTo(LobbyError.CodeInvalid));
+            }
+            using (var malformed = new LobbySession())
+            {
+                var current = new LobbyInvitation("127.0.0.1", 7777, Guid.NewGuid(),
+                    new byte[32], new byte[32]).Encode();
+                var joining = malformed.JoinAsync(CorruptChecksum(current), "Invité", CancellationToken.None);
                 while (!joining.IsCompleted) yield return null;
                 Assert.That(malformed.Error, Is.EqualTo(LobbyError.CodeInvalid));
             }
@@ -335,6 +344,46 @@ namespace Werewolf.Game.Tests
             }
             return "WW2" + Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
         }
+        static string CorruptChecksum(string code)
+        {
+            var encoded = code.Substring(3).Replace('-', '+').Replace('_', '/');
+            var bytes = Convert.FromBase64String(encoded.PadRight((encoded.Length + 3) / 4 * 4, '='));
+            bytes[bytes.Length - 1] ^= 0x40;
+            return code.Substring(0, 3) + Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        }
+
+        [UnityTest]
+        public IEnumerator LegacyWireEnvelopeIsClosedWithoutFalseVersionRejection()
+        {
+            using (var host = new LobbySession())
+            {
+                var opening = host.HostAsync(new HostOptions { Nickname = "Hote", BindPort = 0,
+                    AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
+                while (!opening.IsCompleted) yield return null;
+                if (opening.IsFaulted) throw opening.Exception;
+                Assert.That(LobbyInvitation.TryParse(host.HostInvitation, out var invite), Is.True);
+                var connecting = TlsTransport.ConnectAsync(invite.Endpoint, invite.Port, invite.Fingerprint, CancellationToken.None);
+                while (!connecting.IsCompleted) yield return null;
+                if (connecting.IsFaulted) throw connecting.Exception;
+                using (var peer = connecting.Result)
+                {
+                    var stream = (SslStream)typeof(TlsPeer).GetField("stream", BindingFlags.Instance | BindingFlags.NonPublic)
+                        .GetValue(peer);
+                    var oldHello = new byte[] { 0, 0, 0, 6, 1, (byte)FrameType.Hello, 0, 0, 0, 1 };
+                    var writing = stream.WriteAsync(oldHello, 0, oldHello.Length);
+                    while (!writing.IsCompleted) yield return null;
+                    if (writing.IsFaulted) throw writing.Exception;
+                    using (var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5)))
+                    {
+                        var receiving = peer.ReceiveAsync(timeout.Token);
+                        while (!receiving.IsCompleted) yield return null;
+                        Assert.That(receiving.IsFaulted, Is.True,
+                            "A protocol-1 frame cannot be given a protocol-2 Reject envelope");
+                        Assert.That(host.PublicSnapshot.Players.Count, Is.EqualTo(1));
+                    }
+                }
+            }
+        }
 
         [UnityTest]
         public IEnumerator JoinMenuNamesValidLegacyVersionAndMalformedCodeSeparately()
@@ -350,7 +399,13 @@ namespace Werewolf.Game.Tests
             menu.SetInvitation(ToLegacy(current));
             Assert.That(menu.BeginJoin(), Is.False, "Version mismatch should be local and immediate");
             Assert.That(menu.GetComponentsInChildren<Text>().Any(t => t.text.Contains("autre version")), Is.True);
+            menu.SetInvitation(WithProtocolVersion(current, 99));
+            Assert.That(menu.BeginJoin(), Is.False);
+            Assert.That(menu.GetComponentsInChildren<Text>().Any(t => t.text.Contains("autre version")), Is.True);
             menu.SetInvitation("WW1invalid!");
+            Assert.That(menu.BeginJoin(), Is.False);
+            Assert.That(menu.GetComponentsInChildren<Text>().Any(t => t.text.Contains("incomplet")), Is.True);
+            menu.SetInvitation(CorruptChecksum(current));
             Assert.That(menu.BeginJoin(), Is.False);
             Assert.That(menu.GetComponentsInChildren<Text>().Any(t => t.text.Contains("incomplet")), Is.True);
         }

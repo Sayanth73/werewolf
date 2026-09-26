@@ -39,8 +39,9 @@ namespace Werewolf.Multiplayer
         public readonly Guid LobbyId;
         public readonly byte[] Secret;
         public readonly byte[] Fingerprint;
+        public readonly int ProtocolVersion;
         public LobbyInvitation(string endpoint, int port, Guid lobbyId, byte[] secret, byte[] fingerprint)
-        { Endpoint = endpoint; Port = port; LobbyId = lobbyId; Secret = (byte[])secret.Clone(); Fingerprint = (byte[])fingerprint.Clone(); }
+        { Endpoint = endpoint; Port = port; LobbyId = lobbyId; Secret = (byte[])secret.Clone(); Fingerprint = (byte[])fingerprint.Clone(); ProtocolVersion = LobbyProtocol.Version; }
         public string Encode()
         {
             if (!IsRoutableDestination(Endpoint) || Port < 1 || Port > 65535 || LobbyId == Guid.Empty ||
@@ -48,7 +49,8 @@ namespace Werewolf.Multiplayer
             var address = new UTF8Encoding(false, true).GetBytes(Endpoint);
             using (var buffer = new MemoryStream())
             {
-                buffer.WriteByte(1);
+                buffer.WriteByte(2); // Invitation format; independent of the network protocol.
+                buffer.WriteByte((byte)ProtocolVersion);
                 buffer.WriteByte((byte)(address.Length >> 8)); buffer.WriteByte((byte)address.Length);
                 buffer.Write(address, 0, address.Length);
                 buffer.WriteByte((byte)(Port >> 8)); buffer.WriteByte((byte)Port);
@@ -60,15 +62,20 @@ namespace Werewolf.Multiplayer
                     var hash = sha.ComputeHash(body);
                     buffer.Write(hash, 0, 8);
                 }
-                return "WW1" + Convert.ToBase64String(buffer.ToArray()).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+                return "WW2" + Convert.ToBase64String(buffer.ToArray()).TrimEnd('=').Replace('+', '-').Replace('/', '_');
             }
         }
         public static bool TryParse(string text, out LobbyInvitation invitation)
+        { return TryParse(text, out invitation, out _); }
+        public static bool TryParse(string text, out LobbyInvitation invitation, out LobbyError error)
         {
             invitation = null;
+            error = LobbyError.CodeInvalid;
             if (text == null) return false;
             text = text.Trim(' ');
-            if (text.Length > 2048 || !text.StartsWith("WW1", StringComparison.Ordinal)) return false;
+            if (text.Length > 2048 || text.Length < 4) return false;
+            var legacy = text.StartsWith("WW1", StringComparison.Ordinal);
+            if (!legacy && !text.StartsWith("WW2", StringComparison.Ordinal)) return false;
             var encoded = text.Substring(3);
             if (encoded.Length == 0 || encoded.Any(c => !((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
                 (c >= '0' && c <= '9') || c == '-' || c == '_'))) return false;
@@ -76,9 +83,12 @@ namespace Werewolf.Multiplayer
             {
                 var b64 = encoded.Replace('-', '+').Replace('_', '/');
                 var raw = Convert.FromBase64String(b64.PadRight((b64.Length + 3) / 4 * 4, '='));
-                if (raw.Length < 94 || raw[0] != 1 || Convert.ToBase64String(raw).TrimEnd('=').Replace('+', '-').Replace('/', '_') != encoded) return false;
-                var len = raw[1] * 256 + raw[2];
-                if (len < 1 || len > 253 || raw.Length != 3 + len + 2 + 16 + 32 + 32 + 8) return false;
+                var header = legacy ? 3 : 4;
+                if (raw.Length < header + 1 + 2 + 16 + 32 + 32 + 8 || raw[0] != (legacy ? 1 : 2) ||
+                    Convert.ToBase64String(raw).TrimEnd('=').Replace('+', '-').Replace('/', '_') != encoded) return false;
+                var protocol = legacy ? 1 : raw[1];
+                var len = raw[header - 2] * 256 + raw[header - 1];
+                if (len < 1 || len > 253 || raw.Length != header + len + 2 + 16 + 32 + 32 + 8) return false;
                 using (var sha = SHA256.Create())
                 {
                     var hash = sha.ComputeHash(raw, 0, raw.Length - 8);
@@ -86,9 +96,9 @@ namespace Werewolf.Multiplayer
                     for (var i = 0; i < 8; i++) diff |= hash[i] ^ raw[raw.Length - 8 + i];
                     if (diff != 0) return false;
                 }
-                var endpoint = new UTF8Encoding(false, true).GetString(raw, 3, len);
+                var endpoint = new UTF8Encoding(false, true).GetString(raw, header, len);
                 if (!IsRoutableDestination(endpoint)) return false;
-                var offset = 3 + len;
+                var offset = header + len;
                 var port = raw[offset++] * 256 + raw[offset++];
                 if (port == 0) return false;
                 var idBytes = new byte[16]; Array.Copy(raw, offset, idBytes, 0, 16); offset += 16;
@@ -96,7 +106,9 @@ namespace Werewolf.Multiplayer
                 if (id == Guid.Empty) return false;
                 var secret = new byte[32]; Array.Copy(raw, offset, secret, 0, 32); offset += 32;
                 var pin = new byte[32]; Array.Copy(raw, offset, pin, 0, 32);
+                if (protocol != LobbyProtocol.Version) { error = LobbyError.VersionMismatch; return false; }
                 invitation = new LobbyInvitation(endpoint, port, id, secret, pin);
+                error = LobbyError.None;
                 return true;
             }
             catch (FormatException) { return false; }
