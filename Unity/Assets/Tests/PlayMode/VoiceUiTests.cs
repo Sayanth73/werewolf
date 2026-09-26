@@ -65,6 +65,9 @@ namespace Werewolf.Multiplayer.Tests
                 Assert.That(host.LocalGameView.ScenePeriod, Is.EqualTo(ScenePeriod.Day));
                 Assert.That(label.text, Does.Contain("Canal des vivants"));
                 Assert.That(label.text, Does.Not.Contain("vocal coupé"));
+                Assert.That(menu.GetComponentsInChildren<Slider>().Single(s =>
+                    s.gameObject.name == "Volume d’écoute"), Is.SameAs(slider));
+                Assert.That(EventSystem.current.currentSelectedGameObject, Is.EqualTo(slider.gameObject));
             }
             finally { foreach (var guest in guests) guest.Dispose(); host.Dispose(); }
         }
