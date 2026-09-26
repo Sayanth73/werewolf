@@ -142,7 +142,7 @@ namespace Werewolf.Multiplayer
     }
     public static class LobbyProtocol
     {
-        public const int Version = 2;
+        public const int Version = 3;
         public const int MaxFrame = 32768;
         public static byte[] GazeIntent(int sequence, float yaw, float pitch)
         {
@@ -159,17 +159,24 @@ namespace Werewolf.Multiplayer
                 yaw >= -180f && yaw <= 180f && pitch >= -60f && pitch <= 58f;
         }
         public static byte[] GazeView(Guid playerId, int sequence, float yaw, float pitch)
+            => GazeView(playerId, sequence, yaw, pitch, 0);
+        public static byte[] GazeView(Guid playerId, int sequence, float yaw, float pitch, long epoch)
         {
-            var payload = new byte[28]; Array.Copy(playerId.ToByteArray(), payload, 16);
-            Array.Copy(GazeIntent(sequence, yaw, pitch), 0, payload, 16, 12); return payload;
+            var payload = new byte[36]; Array.Copy(playerId.ToByteArray(), payload, 16);
+            Array.Copy(GazeIntent(sequence, yaw, pitch), 0, payload, 16, 12);
+            Array.Copy(BitConverter.GetBytes(epoch), 0, payload, 28, 8); return payload;
         }
         public static bool TryReadGazeView(byte[] payload, out Guid playerId, out int sequence, out float yaw, out float pitch)
+            => TryReadGazeView(payload, out playerId, out sequence, out yaw, out pitch, out _);
+        public static bool TryReadGazeView(byte[] payload, out Guid playerId, out int sequence, out float yaw,
+            out float pitch, out long epoch)
         {
-            playerId = Guid.Empty; sequence = 0; yaw = 0; pitch = 0;
-            if (payload == null || payload.Length != 28) return false;
+            playerId = Guid.Empty; sequence = 0; yaw = 0; pitch = 0; epoch = 0;
+            if (payload == null || payload.Length != 36) return false;
             var id = new byte[16]; Array.Copy(payload, id, 16); playerId = new Guid(id);
             var intent = new byte[12]; Array.Copy(payload, 16, intent, 0, 12);
-            return playerId != Guid.Empty && TryReadGazeIntent(intent, out sequence, out yaw, out pitch);
+            epoch = BitConverter.ToInt64(payload, 28);
+            return playerId != Guid.Empty && epoch >= 0 && TryReadGazeIntent(intent, out sequence, out yaw, out pitch);
         }
         public static bool TryNormalizeNickname(string input, out string nickname)
         {

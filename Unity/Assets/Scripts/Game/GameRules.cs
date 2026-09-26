@@ -79,16 +79,95 @@ namespace Werewolf.Game
             if (command.CommandId == Guid.Empty || command.Sequence <= history.HighWater)
                 return Reject(actorFromConnection, command);
             history.HighWater = command.Sequence;
-            // 03-02 adds phase actions here. The shared replay gate is in place now.
             var result = Reject(actorFromConnection, command);
-            if (State == null || command.SessionId != sessionId || command.GameId != State.GameId ||
-                command.TurnId != State.TurnId || !State.Participants.Any(p => p.Id == actorFromConnection))
-                result = Reject(actorFromConnection, command);
+            if (State != null && command.SessionId == sessionId && command.GameId == State.GameId &&
+                command.TurnId == State.TurnId && State.Phase == GamePhase.Wolves &&
+                command.Kind == GameCommandKind.ToggleVote && clock.NowSeconds < State.Deadline &&
+                State.Participants.Any(p => p.Id == actorFromConnection && p.Alive && p.Connected && p.Role == GameRole.Wolf))
+            {
+                var before = State.Voting.Deadline;
+                if (State.Voting.ToggleChoice(actorFromConnection, command.TargetId,
+                    command.TargetId.HasValue, clock.NowSeconds))
+                {
+                    State.Deadline = State.Voting.Deadline;
+                    State.Revision++;
+                    result = new CommandResult(command.CommandId, GameCommandStatus.Accepted,
+                        Project(actorFromConnection).Revision);
+                }
+            }
             history.Results[command.CommandId] = (command, result); history.Order.Enqueue(command.CommandId);
             if (history.Order.Count > 256) history.Results.Remove(history.Order.Dequeue());
             return result;
         }
-        public void Tick() { } // 03-02 owns first-night transitions.
+        public void Tick()
+        {
+            if (State == null || State.Phase == GamePhase.Result) return;
+            // Transition from the preceding authoritative deadline, not delayed Pump time.
+            for (var transitions = 0; transitions < 16 && clock.NowSeconds >= State.Deadline; transitions++)
+            {
+                var endedAt = State.Deadline;
+                switch (State.Phase)
+                {
+                    case GamePhase.FirstNight:
+                    case GamePhase.NightAnnouncement:
+                        Enter(GamePhase.RoleTransition, endedAt + 3); break;
+                    case GamePhase.RoleTransition:
+                        Enter(GamePhase.Wolves, endedAt + 30);
+                        State.Voting = new GameVoting(GameVoteKind.Wolves,
+                            State.Participants.Where(p => p.Alive && p.Connected && p.Role == GameRole.Wolf).Select(p => p.Id),
+                            State.Participants.Where(p => p.Alive && p.Connected).Select(p => p.Id), State.Deadline);
+                        break;
+                    case GamePhase.Wolves:
+                        var target = State.Voting.Resolve(random, id =>
+                            State.Participants.Any(p => p.Id == id && p.Role == GameRole.Wolf));
+                        State.WolfResult = target;
+                        if (target.HasValue) State.PendingDeaths.Add(new GamePendingDeath
+                        { TargetId = target.Value, NightNumber = State.NightNumber, Reason = "Wolves" });
+                        State.Voting = null;
+                        Enter(GamePhase.Dawn, endedAt);
+                        ResolveDawn();
+                        if (State.Phase != GamePhase.Result) Enter(GamePhase.PreDay, endedAt + 2);
+                        break;
+                    case GamePhase.Dawn:
+                        ResolveDawn();
+                        if (State.Phase != GamePhase.Result) Enter(GamePhase.PreDay, endedAt + 2);
+                        break;
+                    case GamePhase.PreDay:
+                        Enter(GamePhase.Day, double.MaxValue); return; // 03-03 owns day votes.
+                    default: return;
+                }
+            }
+        }
+        void Enter(GamePhase phase, double deadline)
+        { State.Phase = phase; State.Deadline = deadline; State.Revision++; State.PermissionEpoch++; }
+        // Invoked by the day authority after its vote resolves (03-03).
+        public void BeginNextNight()
+        {
+            if (State == null || State.Phase != GamePhase.Day) return;
+            State.NightNumber++; State.TurnId++; State.WolfResult = null;
+            Enter(GamePhase.NightAnnouncement, clock.NowSeconds + 5);
+        }
+        void ResolveDawn()
+        {
+            foreach (var pending in State.PendingDeaths.Where(d => d.NightNumber == State.NightNumber).ToArray())
+            {
+                var victim = State.Participants.FirstOrDefault(p => p.Id == pending.TargetId);
+                if (victim != null && victim.Alive)
+                { victim.Alive = false; State.Voting?.RemovePlayer(victim.Id); State.Revision++; }
+            }
+            State.PendingDeaths.Clear();
+            CheckTerminal();
+        }
+        void CheckTerminal()
+        {
+            if (State.Phase == GamePhase.Result) return;
+            var village = State.Participants.Any(p => p.Alive && p.Camp == GameCamp.Village);
+            var wolves = State.Participants.Any(p => p.Alive && p.Camp == GameCamp.Wolves);
+            if (village && wolves) return;
+            State.Winner = village ? GameCamp.Village : wolves ? GameCamp.Wolves : (GameCamp?)null;
+            State.IsDraw = !village && !wolves;
+            Enter(GamePhase.Result, double.MaxValue);
+        }
         internal void AdvancePrivateRevision()
         {
             if (State != null) State.Revision++;
@@ -97,8 +176,10 @@ namespace Werewolf.Game
         {
             var player = State?.Participants.FirstOrDefault(p => p.Id == participant);
             if (player == null || !player.Connected) return;
-            player.Connected = false; player.Alive = false; State.Revision++;
+            player.Connected = false; player.Alive = false; State.Voting?.RemovePlayer(participant);
+            State.PendingDeaths.RemoveAll(d => d.TargetId == participant); State.Revision++;
             State.PermissionEpoch++;
+            CheckTerminal();
         }
         public GameView Project(Guid recipient)
         {

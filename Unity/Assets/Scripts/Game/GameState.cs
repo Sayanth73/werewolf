@@ -3,10 +3,11 @@ using System.Collections.Generic;
 
 namespace Werewolf.Game
 {
-    public enum GamePhase : byte { FirstNight = 1, Wolves = 2, Dawn = 3, Day = 4, Result = 5 }
+    public enum GamePhase : byte { FirstNight = 1, Wolves = 2, Dawn = 3, Day = 4, Result = 5,
+        RoleTransition = 6, PreDay = 7, NightAnnouncement = 8 }
     public enum GameRole : byte { Villager = 1, Wolf = 2 }
     public enum GameCamp : byte { Village = 1, Wolves = 2 }
-    public enum GameCommandKind : byte { Start = 1 }
+    public enum GameCommandKind : byte { Start = 1, ToggleVote = 2 }
     public enum GameCommandStatus : byte { Accepted = 1, Rejected = 2, Duplicate = 3 }
 
     public sealed class GameCommand
@@ -46,7 +47,13 @@ namespace Werewolf.Game
         public double Deadline { get; internal set; }
         public Guid? CaptainId { get; internal set; }
         internal List<GameParticipant> Participants { get; } = new List<GameParticipant>();
+        internal GameVoting Voting { get; set; }
+        internal List<GamePendingDeath> PendingDeaths { get; } = new List<GamePendingDeath>();
+        internal Guid? WolfResult { get; set; }
+        public GameCamp? Winner { get; internal set; }
+        public bool IsDraw { get; internal set; }
     }
+    internal sealed class GamePendingDeath { public Guid TargetId; public int NightNumber; public string Reason; }
     internal sealed class GameParticipant
     {
         public Guid Id;
@@ -65,8 +72,11 @@ namespace Werewolf.Game
         public int SeatIndex { get; }
         public bool Alive { get; }
         public bool Connected { get; }
-        public GameSeat(Guid id, string name, int seatIndex, bool alive = true, bool connected = true)
-        { PlayerId = id; Name = name; SeatIndex = seatIndex; Alive = alive; Connected = connected; }
+        public GameRole? RevealedRole { get; }
+        public GameSeat(Guid id, string name, int seatIndex, bool alive = true, bool connected = true,
+            GameRole? revealedRole = null)
+        { PlayerId = id; Name = name; SeatIndex = seatIndex; Alive = alive; Connected = connected;
+          RevealedRole = revealedRole; }
     }
     public sealed class GameView
     {
@@ -86,13 +96,30 @@ namespace Werewolf.Game
         public IReadOnlyList<GameSeat> WolfPartners { get; }
         public bool CanSeeGaze { get; }
         public bool CanSendGaze { get; }
+        public bool IsAsleep { get; }
+        public bool CanVote { get; }
+        public bool CanObserveVote { get; }
+        public Guid? OwnVote { get; }
+        public Guid? WolfResult { get; }
+        public IReadOnlyList<Guid> EligibleTargets { get; }
+        public IReadOnlyList<GameBallot> Ballots { get; }
+        public IReadOnlyList<Guid> VisiblePlayerIds { get; }
         public GameView(Guid sessionId, Guid gameId, long turnId, long revision, long permissionEpoch,
             GamePhase phase, int nightNumber, double deadline, double serverNow, Guid selfId,
             GameRole role, GameCamp camp, IReadOnlyList<GameSeat> seats,
-            IReadOnlyList<GameSeat> wolfPartners, bool canSeeGaze, bool canSendGaze)
+            IReadOnlyList<GameSeat> wolfPartners, bool canSeeGaze, bool canSendGaze,
+            bool isAsleep = true, bool canVote = false, bool canObserveVote = false,
+            Guid? ownVote = null, Guid? wolfResult = null,
+            IReadOnlyList<Guid> eligibleTargets = null, IReadOnlyList<GameBallot> ballots = null,
+            IReadOnlyList<Guid> visiblePlayerIds = null)
         { SessionId = sessionId; GameId = gameId; TurnId = turnId; Revision = revision;
           PermissionEpoch = permissionEpoch; Phase = phase; NightNumber = nightNumber;
           Deadline = deadline; ServerNow = serverNow; SelfId = selfId; Role = role; Camp = camp;
-          Seats = seats; WolfPartners = wolfPartners; CanSeeGaze = canSeeGaze; CanSendGaze = canSendGaze; }
+          Seats = seats; WolfPartners = wolfPartners; CanSeeGaze = canSeeGaze; CanSendGaze = canSendGaze;
+          IsAsleep = isAsleep; CanVote = canVote; CanObserveVote = canObserveVote;
+          OwnVote = ownVote; WolfResult = wolfResult;
+          EligibleTargets = eligibleTargets ?? Array.AsReadOnly(Array.Empty<Guid>());
+          Ballots = ballots ?? Array.AsReadOnly(Array.Empty<GameBallot>());
+          VisiblePlayerIds = visiblePlayerIds ?? Array.AsReadOnly(Array.Empty<Guid>()); }
     }
 }
