@@ -1,5 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace Werewolf.Multiplayer
 {
@@ -35,17 +41,111 @@ namespace Werewolf.Multiplayer
         public readonly byte[] Fingerprint;
         public LobbyInvitation(string endpoint, int port, Guid lobbyId, byte[] secret, byte[] fingerprint)
         { Endpoint = endpoint; Port = port; LobbyId = lobbyId; Secret = (byte[])secret.Clone(); Fingerprint = (byte[])fingerprint.Clone(); }
-        public string Encode() { return "WW1"; }
+        public string Encode()
+        {
+            if (!ValidEndpoint(Endpoint) || Port < 1 || Port > 65535 || LobbyId == Guid.Empty ||
+                Secret.Length != 32 || Fingerprint.Length != 32) throw new ArgumentException("Invalid invitation fields");
+            var address = new UTF8Encoding(false, true).GetBytes(Endpoint);
+            using (var buffer = new MemoryStream())
+            {
+                buffer.WriteByte(1);
+                buffer.WriteByte((byte)(address.Length >> 8)); buffer.WriteByte((byte)address.Length);
+                buffer.Write(address, 0, address.Length);
+                buffer.WriteByte((byte)(Port >> 8)); buffer.WriteByte((byte)Port);
+                var id = LobbyId.ToByteArray(); buffer.Write(id, 0, id.Length);
+                buffer.Write(Secret, 0, 32); buffer.Write(Fingerprint, 0, 32);
+                var body = buffer.ToArray();
+                using (var sha = SHA256.Create())
+                {
+                    var hash = sha.ComputeHash(body);
+                    buffer.Write(hash, 0, 8);
+                }
+                return "WW1" + Convert.ToBase64String(buffer.ToArray()).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+            }
+        }
         public static bool TryParse(string text, out LobbyInvitation invitation)
-        { invitation = null; return false; }
+        {
+            invitation = null;
+            if (text == null) return false;
+            text = text.Trim();
+            if (text.Length > 2048 || !text.StartsWith("WW1", StringComparison.Ordinal)) return false;
+            var encoded = text.Substring(3);
+            if (encoded.Length == 0 || encoded.Any(c => !((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+                (c >= '0' && c <= '9') || c == '-' || c == '_'))) return false;
+            try
+            {
+                var b64 = encoded.Replace('-', '+').Replace('_', '/');
+                var raw = Convert.FromBase64String(b64.PadRight((b64.Length + 3) / 4 * 4, '='));
+                if (raw.Length < 94 || raw[0] != 1 || Convert.ToBase64String(raw).TrimEnd('=').Replace('+', '-').Replace('/', '_') != encoded) return false;
+                var len = raw[1] * 256 + raw[2];
+                if (len < 1 || len > 253 || raw.Length != 3 + len + 2 + 16 + 32 + 32 + 8) return false;
+                using (var sha = SHA256.Create())
+                {
+                    var hash = sha.ComputeHash(raw, 0, raw.Length - 8);
+                    var diff = 0;
+                    for (var i = 0; i < 8; i++) diff |= hash[i] ^ raw[raw.Length - 8 + i];
+                    if (diff != 0) return false;
+                }
+                var endpoint = new UTF8Encoding(false, true).GetString(raw, 3, len);
+                if (!ValidEndpoint(endpoint)) return false;
+                var offset = 3 + len;
+                var port = raw[offset++] * 256 + raw[offset++];
+                if (port == 0) return false;
+                var idBytes = new byte[16]; Array.Copy(raw, offset, idBytes, 0, 16); offset += 16;
+                var id = new Guid(idBytes);
+                if (id == Guid.Empty) return false;
+                var secret = new byte[32]; Array.Copy(raw, offset, secret, 0, 32); offset += 32;
+                var pin = new byte[32]; Array.Copy(raw, offset, pin, 0, 32);
+                invitation = new LobbyInvitation(endpoint, port, id, secret, pin);
+                return true;
+            }
+            catch (FormatException) { return false; }
+            catch (DecoderFallbackException) { return false; }
+            catch (ArgumentException) { return false; }
+        }
+
+        private static bool ValidEndpoint(string value)
+        {
+            if (string.IsNullOrEmpty(value) || value.Length > 253 || value.Trim() != value) return false;
+            if (IPAddress.TryParse(value, out _)) return true;
+            if (value.Contains(":") || value.StartsWith(".") || value.EndsWith(".")) return false;
+            var labels = value.Split('.');
+            foreach (var label in labels)
+            {
+                if (label.Length < 1 || label.Length > 63 || label[0] == '-' || label[label.Length - 1] == '-') return false;
+                foreach (var c in label)
+                    if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-')) return false;
+            }
+            return true;
+        }
     }
     public static class LobbyProtocol
     {
         public const int Version = 1;
         public const int MaxFrame = 32768;
         public static bool TryNormalizeNickname(string input, out string nickname)
-        { nickname = null; return false; }
+        {
+            nickname = null;
+            if (input == null) return false;
+            var normalized = input.Trim().Normalize(NormalizationForm.FormC);
+            if (normalized.Length == 0 || normalized.IndexOfAny(new[] { '<', '>', '&' }) >= 0) return false;
+            var elements = new StringInfo(normalized).LengthInTextElements;
+            if (elements < 1 || elements > 24) return false;
+            foreach (var c in normalized)
+            {
+                var category = CharUnicodeInfo.GetUnicodeCategory(c);
+                if (char.IsControl(c) || category == UnicodeCategory.Format || category == UnicodeCategory.Surrogate ||
+                    category == UnicodeCategory.PrivateUse || category == UnicodeCategory.OtherNotAssigned ||
+                    category == UnicodeCategory.LineSeparator || category == UnicodeCategory.ParagraphSeparator) return false;
+            }
+            nickname = normalized;
+            return true;
+        }
         public static bool FixedTimeEquals(byte[] a, byte[] b)
-        { return false; }
+        {
+            var diff = 0;
+            for (var i = 0; i < 32; i++) diff |= (a != null && i < a.Length ? a[i] : 0) ^ (b != null && i < b.Length ? b[i] : 0);
+            return diff == 0 && a != null && b != null && a.Length == 32 && b.Length == 32;
+        }
     }
 }
