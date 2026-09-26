@@ -27,6 +27,9 @@ namespace Werewolf.Multiplayer
         GameObject voiceHudObject;
         Button voiceHudButton, voiceMenuButton;
         Text voiceHudLabel, voiceStatusLabel;
+        Text listeningVolumeLabel;
+        Slider listeningVolumeSlider;
+        bool changingAudioVolume;
         GameObject stickyComposition, stickyNavigation, stickyActions, stickyComposer;
         GameObject stickyPhase;
         Text phaseCountdown;
@@ -282,6 +285,7 @@ namespace Werewolf.Multiplayer
         }
         void Update()
         {
+            if (preferences != null) bootstrap?.VoicePlayback?.SetVolume(preferences.ListeningVolume / 100f);
             UpdateVoicePresentation();
             if (Session != null && Session.State == LobbyState.Failed && Session.WasGameInterrupted &&
                 (screen == Screen.Partie || screen == Screen.Carte || screen == Screen.Discussion ||
@@ -690,7 +694,7 @@ namespace Werewolf.Multiplayer
             targetAlpha = 1; Resize(); Rebuild(restore);
         }
         void Refresh()
-        { RestyleVoiceHud(); Rebuild(CaptureUiState()); }
+        { if (changingAudioVolume) return; RestyleVoiceHud(); Rebuild(CaptureUiState()); }
         void OnChatChanged()
         {
             if (screen != Screen.Discussion || chatPanel == null) return;
@@ -797,7 +801,8 @@ namespace Werewolf.Multiplayer
             { child.gameObject.SetActive(false); Destroy(child.gameObject); }
             focusOrder.Clear(); initialFocus = null; invitationValue = null; invitationField = null;
             connectionStatus = null; errorLabel = null; chatCountLabel = null;
-            voiceMenuButton = null; voiceStatusLabel = null;
+            voiceMenuButton = null; voiceStatusLabel = null; listeningVolumeLabel = null;
+            listeningVolumeSlider = null;
             chatFeedbackLabel = null; chatSendButton = null; chatHistoryRoot = null; chatDraftField = null;
             currentContent = contentObject.transform;
             var title = screen == Screen.Accueil ? "Jouer entre amis" :
@@ -906,11 +911,20 @@ namespace Werewolf.Multiplayer
         void BuildVoiceControls()
         {
             Label("Microphone", 20, Ivory, 36, true);
+            var game = Session?.LocalGameView;
+            var self = game?.Seats?.FirstOrDefault(seat => seat.PlayerId == game.SelfId);
+            Label(game == null || game.Phase == GamePhase.Result ?
+                "Canal commun : vous entendez les autres joueurs." : self?.Alive == false ?
+                "Canal des morts : vous parlez aux morts. Vous entendez aussi les vivants quand leur canal est ouvert." :
+                "Canal des vivants : les morts peuvent vous entendre ; vous entendez les vivants.",
+                14, Muted, self?.Alive == false ? 72 : 52);
             voiceStatusLabel = Label(Voice?.StatusText ?? "Micro coupé", 15, Muted, 48);
             voiceMenuButton = Button(Voice?.RequiresActivationGesture == true ?
                 "Réactiver le micro" : Voice?.LocalMicrophoneEnabled == true ?
                 "Couper le micro" : "Activer le micro", ToggleVoice, true);
             voiceMenuButton.gameObject.name = "Contrôle du microphone";
+            if (screen != Screen.Accessibilité)
+                Button("Ouvrir les réglages audio", ShowAccessibility);
         }
         static bool IsPrivate(IPAddress ip)
         {
@@ -1616,7 +1630,79 @@ namespace Werewolf.Multiplayer
                     .GetComponent<LayoutElement>().flexibleWidth = 1;
             }
             currentContent = previous;
+            BuildAudioSettings();
             Button("Retour", ReturnFromAccessibility);
+        }
+        void SetAudioVolume(int value)
+        {
+            changingAudioVolume = true;
+            try { preferences.SetListeningVolume(Mathf.Clamp(value, 0, 100)); }
+            finally { changingAudioVolume = false; }
+            bootstrap?.VoicePlayback?.SetVolume(preferences.ListeningVolume / 100f);
+            if (listeningVolumeLabel != null)
+                listeningVolumeLabel.text = "Volume d’écoute : " + preferences.ListeningVolume + " %";
+            if (listeningVolumeSlider != null)
+                listeningVolumeSlider.SetValueWithoutNotify(preferences.ListeningVolume);
+        }
+        void BuildAudioSettings()
+        {
+            Label("Réglages audio", 20, Ivory, 42, true);
+            Label("Choisir un microphone", 16, Ivory, 34, true);
+            var devices = Voice?.AvailableDevices ?? Array.Empty<string>();
+            if (devices.Length == 0)
+                Label("Aucun microphone détecté. Branchez-en un, puis actualisez. Vous pouvez continuer à écouter.",
+                    14, Muted, 70);
+            else
+            {
+                if (!string.IsNullOrEmpty(preferences.InputDeviceId) &&
+                    Array.IndexOf(devices, preferences.InputDeviceId) < 0)
+                    Label("Ce microphone n’est plus disponible. Choisissez un autre périphérique.",
+                        14, ErrorColor, 58);
+                foreach (var choice in devices)
+                {
+                    var selected = choice;
+                    Button(choice + (preferences.InputDeviceId == choice ? " ✓" : ""), () =>
+                    {
+                        potionGestureBlocked = true; menuGestureBlocked = true;
+                        Voice?.SelectDevice(selected);
+                        if (Voice == null) preferences.SetInputDevice(selected);
+                    }).gameObject.name = "Microphone : " + choice;
+                }
+            }
+            Button("Actualiser les microphones", () => { potionGestureBlocked = true; Refresh(); });
+            if (Voice?.RequiresActivationGesture == true || Voice?.StatusText.Contains("échouée") == true ||
+                Voice?.StatusText.Contains("refusé") == true || Voice?.StatusText.Contains("indisponible") == true)
+                Button("Réessayer l’activation", ToggleVoice);
+            listeningVolumeLabel = Label("Volume d’écoute : " + preferences.ListeningVolume + " %",
+                16, Ivory, 38, true);
+            var previous = currentContent;
+            currentContent = HorizontalRow("Réglage du volume", 48 * preferences.TextScale);
+            Button("−", () => SetAudioVolume(preferences.ListeningVolume - 5))
+                .GetComponent<LayoutElement>().preferredWidth = 48 * preferences.TextScale;
+            var sliderObject = new GameObject("Volume d’écoute", typeof(RectTransform), typeof(Image),
+                typeof(Slider), typeof(LayoutElement));
+            sliderObject.transform.SetParent(currentContent, false);
+            sliderObject.GetComponent<LayoutElement>().flexibleWidth = 1;
+            sliderObject.GetComponent<LayoutElement>().preferredHeight = 48 * preferences.TextScale;
+            UiStyle.Surface(sliderObject.GetComponent<Image>(), Slate);
+            var handle = new GameObject("Poignée du volume", typeof(RectTransform), typeof(Image));
+            handle.transform.SetParent(sliderObject.transform, false);
+            var handleRect = handle.GetComponent<RectTransform>();
+            handleRect.anchorMin = new Vector2(0, 0); handleRect.anchorMax = new Vector2(0, 1);
+            handleRect.sizeDelta = new Vector2(24 * preferences.TextScale, 0);
+            handle.GetComponent<Image>().color = Amber;
+            var slider = sliderObject.GetComponent<Slider>();
+            listeningVolumeSlider = slider;
+            slider.minValue = 0; slider.maxValue = 100; slider.wholeNumbers = true;
+            slider.handleRect = handleRect;
+            slider.SetValueWithoutNotify(preferences.ListeningVolume);
+            slider.onValueChanged.AddListener(value => SetAudioVolume(Mathf.RoundToInt(value)));
+            sliderObject.AddComponent<FocusOutline>();
+            focusOrder.Add(slider);
+            Button("+", () => SetAudioVolume(preferences.ListeningVolume + 5))
+                .GetComponent<LayoutElement>().preferredWidth = 48 * preferences.TextScale;
+            currentContent = previous;
+            Label("Un casque réduit les risques d’écho.", 14, Muted, 40);
         }
         void ErrorLabel() { if (!string.IsNullOrEmpty(fieldError)) errorLabel = Label(fieldError, 14, ErrorColor, 85); }
         Text Label(string value, int size, Color color, float height, bool bold = false, Color? background = null)

@@ -56,6 +56,7 @@ namespace Werewolf.Multiplayer
         AudioSource source;
         AudioClip clip;
         float volume = 1f;
+        public float ListeningVolume => Volatile.Read(ref volume);
         int observedNonzero;
         int callbackCount;
         int staleBlocks;

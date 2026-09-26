@@ -78,6 +78,7 @@ namespace Werewolf.Multiplayer
 
     internal sealed class DesktopVoicePermissionBackend : IVoicePermissionBackend
     {
+        long failedRequestToken;
 #if UNITY_STANDALONE_OSX && !UNITY_EDITOR
         const string Library = "WerewolfVoicePermission";
         [DllImport(Library, EntryPoint = "ww_voice_authorization_status")]
@@ -105,7 +106,8 @@ namespace Werewolf.Multiplayer
         public VoicePermissionStatus GetStatus()
         {
 #if UNITY_STANDALONE_OSX && !UNITY_EDITOR
-            return FromMac(NativeStatus());
+            try { return FromMac(NativeStatus()); }
+            catch (Exception) { return VoicePermissionStatus.UnknownDesktop; }
 #else
             return VoicePermissionStatus.UnknownDesktop;
 #endif
@@ -113,15 +115,18 @@ namespace Werewolf.Multiplayer
         public void Request(long token)
         {
 #if UNITY_STANDALONE_OSX && !UNITY_EDITOR
-            NativeRequest((ulong)token);
+            try { NativeRequest((ulong)token); } catch (Exception) { failedRequestToken = token; }
 #endif
         }
         public bool TryPoll(out long token, out VoicePermissionStatus status)
         {
             token = 0; status = VoicePermissionStatus.UnknownDesktop;
 #if UNITY_STANDALONE_OSX && !UNITY_EDITOR
+            if (failedRequestToken != 0)
+            { token = failedRequestToken; failedRequestToken = 0; return true; }
             ulong nativeToken; int nativeStatus;
-            if (NativePoll(out nativeToken, out nativeStatus) == 0) return false;
+            try { if (NativePoll(out nativeToken, out nativeStatus) == 0) return false; }
+            catch (Exception) { token = 0; status = VoicePermissionStatus.UnknownDesktop; return false; }
             token = (long)nativeToken;
             status = FromMac(nativeStatus);
             return true;
@@ -131,8 +136,9 @@ namespace Werewolf.Multiplayer
         }
         public void Cancel(long token)
         {
+            if (failedRequestToken == token) failedRequestToken = 0;
 #if UNITY_STANDALONE_OSX && !UNITY_EDITOR
-            NativeCancel((ulong)token);
+            try { NativeCancel((ulong)token); } catch (Exception) { }
 #endif
         }
     }

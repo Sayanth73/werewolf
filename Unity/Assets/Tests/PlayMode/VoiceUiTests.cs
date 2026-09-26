@@ -8,11 +8,105 @@ using UnityEngine.TestTools;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 
 namespace Werewolf.Multiplayer.Tests
 {
     public sealed class VoiceUiTests
     {
+        sealed class Permission : IVoicePermission
+        {
+            public VoicePermissionStatus GetStatus() => VoicePermissionStatus.Authorized;
+            public VoicePermissionStatus RequestAtUserGesture() => VoicePermissionStatus.Authorized;
+            public void CancelPending() { }
+        }
+        sealed class Input : IVoiceInput
+        {
+            public string[] Names = { "micro A", "micro B" };
+            public int Starts, Stops, Position;
+            public string LastDevice;
+            public string[] Devices => Names;
+            public void GetDeviceCaps(string device, out int minimum, out int maximum)
+            { minimum = 0; maximum = 0; }
+            public IVoiceClip Start(string device, int frequency)
+            { Starts++; LastDevice = device; return new Clip(); }
+            public int GetPosition(string device) => Position;
+            public void Stop(string device) { Stops++; }
+        }
+        sealed class Clip : IVoiceClip
+        {
+            public int Frequency => 48000;
+            public int Channels => 1;
+            public int Frames => 48000;
+            public bool GetData(float[] data, int offsetFrames) => true;
+        }
+        [UnityTest]
+        public IEnumerator DeviceLossStopsCaptureAndSelectionRestartsOnlyWhenEnabled()
+        {
+            var host = new LobbySession();
+            var opening = host.HostAsync(new HostOptions { Nickname = "Host", BindPort = 0,
+                AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
+            while (!opening.IsCompleted) yield return null;
+            if (opening.IsFaulted) throw opening.Exception;
+            var input = new Input { Position = 2400 };
+            var prefs = new LobbyUiPreferences(true); prefs.SetInputDevice("micro A");
+            var controller = new VoiceController(new Permission(), input);
+            try
+            {
+                controller.Initialize(host, prefs); controller.Tick();
+                Assert.That(controller.LocalMicrophoneEnabled, Is.False);
+                Assert.That(input.Starts, Is.Zero);
+                controller.SetMicrophoneEnabled(true); controller.Tick();
+                Assert.That(input.Starts, Is.EqualTo(1));
+                controller.SelectDevice("micro B"); controller.Tick();
+                Assert.That(input.Stops, Is.GreaterThan(0));
+                Assert.That(input.LastDevice, Is.EqualTo("micro B"));
+                input.Names = new[] { "micro A" }; controller.Tick();
+                Assert.That(controller.CaptureActive, Is.False);
+                Assert.That(controller.StatusText, Does.Contain("plus disponible"));
+                Assert.That(input.Starts, Is.EqualTo(2));
+                controller.SetMicrophoneEnabled(false);
+                controller.SelectDevice("micro A"); controller.Tick();
+                Assert.That(input.Starts, Is.EqualTo(2));
+            }
+            finally { controller.Stop(); host.Dispose(); }
+        }
+        [UnityTest]
+        public IEnumerator AudioPanelSelectsDeviceAndVolumeWithoutCaptureUntilGesture()
+        {
+            SceneManager.LoadScene("Campfire"); yield return null;
+            var bootstrap = UnityEngine.Object.FindFirstObjectByType<MultiplayerBootstrap>();
+            var input = new Input();
+            bootstrap.VoiceControllerFactory = () => new VoiceController(new Permission(), input);
+            bootstrap.StartMultiplayer(); yield return null;
+            var menu = bootstrap.Menu;
+            Assert.That(menu.TryOpenCreate(), Is.True);
+            menu.SetNickname("Host"); menu.SetAddress("127.0.0.1");
+            Assert.That(menu.BeginHost(), Is.True);
+            var until = DateTime.UtcNow.AddSeconds(10);
+            while (menu.ScreenName == "Attente" && DateTime.UtcNow < until) yield return null;
+            try
+            {
+                Assert.That(menu.ScreenName, Is.EqualTo("Salon"));
+                menu.ShowAccessibility();
+                var option = Array.Find(menu.GetComponentsInChildren<Button>(), b =>
+                    b.gameObject.name == "Microphone : micro B");
+                Assert.That(option, Is.Not.Null);
+                Assert.That(option.GetComponent<LayoutElement>().preferredHeight, Is.GreaterThanOrEqualTo(44));
+                option.onClick.Invoke();
+                Assert.That(bootstrap.VoiceController.SelectedDevice, Is.EqualTo("micro B"));
+                Assert.That(input.Starts, Is.Zero);
+                var slider = Array.Find(menu.GetComponentsInChildren<Slider>(), s =>
+                    s.gameObject.name == "Volume d’écoute");
+                Assert.That(slider, Is.Not.Null);
+                slider.value = 37;
+                Assert.That(menu.Preferences.ListeningVolume, Is.EqualTo(37));
+                Assert.That(bootstrap.VoicePlayback.ListeningVolume, Is.EqualTo(.37f).Within(.001f));
+                Assert.That(bootstrap.VoiceController.LocalMicrophoneEnabled, Is.False);
+                Assert.That(EventSystem.current, Is.Not.Null);
+            }
+            finally { bootstrap.Session.Dispose(); }
+        }
         [Test]
         public void AudioPreferencesPersistWithoutEnablingTheMicrophone()
         {

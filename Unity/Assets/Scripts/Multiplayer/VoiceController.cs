@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 using Werewolf.Game;
 
 namespace Werewolf.Multiplayer
@@ -7,6 +8,7 @@ namespace Werewolf.Multiplayer
     {
         readonly IVoicePermission permission;
         readonly VoiceCapture capture;
+        readonly IVoiceInput input;
         LobbySession session;
         LobbyUiPreferences preferences;
         string device;
@@ -18,7 +20,14 @@ namespace Werewolf.Multiplayer
             Func<double> seconds = null)
         {
             this.permission = permission ?? new VoicePermission();
-            capture = new VoiceCapture(input ?? new UnityVoiceInput(), seconds);
+            this.input = input ?? new UnityVoiceInput();
+            capture = new VoiceCapture(this.input, seconds);
+        }
+        public string SelectedDevice => device ?? "";
+        public string[] AvailableDevices
+        {
+            get { try { return (string[])(input.Devices?.Clone() ?? Array.Empty<string>()); }
+                catch (Exception) { return Array.Empty<string>(); } }
         }
         public bool LocalMicrophoneEnabled => enabled;
         public bool RequiresActivationGesture => requiresGesture;
@@ -32,9 +41,15 @@ namespace Werewolf.Multiplayer
                 var access = permission.GetStatus();
                 if (access == VoicePermissionStatus.Pending) return "Autorisation du micro en attente…";
                 if (access == VoicePermissionStatus.Denied || access == VoicePermissionStatus.Restricted)
-                    return "Accès au microphone refusé par le système. Vous pouvez continuer à écouter.";
+                    return Application.platform == RuntimePlatform.OSXPlayer ?
+                        "Accès au microphone refusé sur macOS. Autorisez-le dans Confidentialité et sécurité, puis réessayez. Vous pouvez continuer à écouter." :
+                        "Accès au microphone refusé par le système. Autorisez-le dans les réglages de confidentialité, puis réessayez. Vous pouvez continuer à écouter.";
                 if (capture.NoDevice) return "Aucun microphone détecté. Vous pouvez continuer à écouter.";
-                if (failed || capture.Failed) return "Micro indisponible. Vérifiez le périphérique et son autorisation.";
+                if (!string.IsNullOrEmpty(device) && Array.IndexOf(AvailableDevices, device) < 0)
+                    return "Ce microphone n’est plus disponible. Choisissez un autre périphérique dans Réglages audio.";
+                if (access == VoicePermissionStatus.UnknownDesktop && Application.platform == RuntimePlatform.OSXPlayer)
+                    return "Autorisation du micro indisponible sur ce Mac. Vérifiez les réglages de macOS, puis réessayez.";
+                if (failed || capture.Failed) return "Activation échouée. Vérifiez le périphérique et son autorisation, puis réessayez. Vous pouvez continuer à écouter.";
                 if (session?.LocalVoiceCanSend != true)
                     return session?.PublicSnapshot?.SilenceVoiceAtNight == true &&
                         session.LocalGameView?.ScenePeriod == ScenePeriod.Night ?
@@ -47,6 +62,7 @@ namespace Werewolf.Multiplayer
         {
             StopCapture();
             session = owner; preferences = local;
+            device = local?.InputDeviceId ?? "";
             sessionId = Guid.Empty; epoch = 0; enabled = false; stopped = false;
             failed = false; requiresGesture = false; waitingForPermission = false;
         }
@@ -68,6 +84,8 @@ namespace Werewolf.Multiplayer
             if (waitingForPermission)
             { permission.CancelPending(); waitingForPermission = false; requiresGesture = enabled; }
             device = selected; failed = false; StopCapture();
+            if (preferences != null && preferences.InputDeviceId != (selected ?? ""))
+                preferences.SetInputDevice(selected ?? "");
         }
         public void Tick()
         {
@@ -96,14 +114,21 @@ namespace Werewolf.Multiplayer
             if (!enabled || !session.LocalVoiceCanSend)
             { if (capture.Active || starting) StopCapture(); return; }
             if (requiresGesture) return;
+            if (!string.IsNullOrEmpty(device) && Array.IndexOf(AvailableDevices, device) < 0)
+            { failed = true; if (capture.Active || starting) StopCapture(); return; }
             var access = permission.GetStatus();
             waitingForPermission = access == VoicePermissionStatus.Pending;
             if (access != VoicePermissionStatus.Authorized &&
-                access != VoicePermissionStatus.UnknownDesktop)
+                !(access == VoicePermissionStatus.UnknownDesktop && Application.platform != RuntimePlatform.OSXPlayer))
             { if (capture.Active || starting) StopCapture(); return; }
             if (failed) return;
             if (!capture.Active && !capture.Failed && !starting)
             {
+                if (string.IsNullOrEmpty(device) && AvailableDevices.Length > 0)
+                {
+                    device = AvailableDevices[0];
+                    preferences?.SetInputDevice(device);
+                }
                 starting = true;
                 if (!capture.Start(device)) { failed = true; starting = false; return; }
             }
