@@ -100,7 +100,7 @@ namespace Werewolf.Multiplayer
                 current.Phase == GamePhase.CaptainTieBreak ? "Départage du Capitaine" :
                 current.Phase == GamePhase.CaptainSuccession ? "Succession du Capitaine" :
                 current.Phase == GamePhase.Day ? "Jour" : "Résultat";
-            var personal = current.IsAsleep ? "Vous dormez" : "Éveillé";
+            var personal = current.IsAsleep ? "Vous dormez. Le tour continue." : "Éveillé";
             var label = indefinite ? phase : phase + "  ·  Temps restant : " + (
                 (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00")) + "  ·  " + personal;
             if (label == lastText) return;

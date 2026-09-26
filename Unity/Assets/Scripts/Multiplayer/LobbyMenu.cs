@@ -609,14 +609,14 @@ namespace Werewolf.Multiplayer
                 var title = channel == ChatChannel.Common ? "Commun" :
                     channel == ChatChannel.Dead ? "Morts" : "Loups";
                 Button(title + (chatPanel.Selected == channel ? " · sélectionné" : ""),
-                    () => chatPanel.Select(choice), chatPanel.Selected == channel);
+                    () => chatPanel.Select(choice));
             }
             var entries = chatPanel.Entries;
-            if (entries.Count == 0) Label("Aucun message dans ce canal.", 16, Muted, 42);
+            if (entries.Count == 0) Label("Aucun message dans ce canal. Les messages apparaîtront ici.", 16, Muted, 42);
             foreach (var entry in entries.Skip(Math.Max(0, entries.Count - 20)))
                 Label(entry.DisplayName + " : " + entry.Text, 16, Ivory, 44, false, Slate);
             if (!chatPanel.CanWrite)
-                Label("Lecture seule : vous ne pouvez pas écrire dans ce canal maintenant.", 16, Muted, 58);
+                Label("Lecture seule pendant cette phase", 16, Muted, 48);
             else
             {
                 var field = Input("Votre message", chatPanel.Draft, SetChatDraft, 4096);
@@ -697,7 +697,7 @@ namespace Werewolf.Multiplayer
                     true, unavailable: launching || count < 6 || count > 12);
                 Label("Invitation", 20, Ivory, 40, true);
                 invitationValue = Label(redacted ? "[invitation masquée]" : InvitationPreview(Session.HostInvitation), 14, Muted, 75);
-                Button("Copier l'invitation", CopyInvitation, true);
+                Button("Copier l'invitation", CopyInvitation);
                 Label("Partagez-la seulement avec vos invités.", 14, Muted, 40);
             }
             else Label("En attente du lancement par l'hôte", 16, Muted, 52);
@@ -739,7 +739,7 @@ namespace Werewolf.Multiplayer
                         var seat = game.Seats.First(s => s.PlayerId == target);
                         var id = target;
                         Button("Choisir " + DisplayName(seat, duplicateNames), () => ChooseVote(id),
-                            pendingVoteCommand == Guid.Empty, unavailable: pendingVoteCommand != Guid.Empty);
+                            unavailable: pendingVoteCommand != Guid.Empty);
                     }
                 }
                 else Label("Le Capitaine choisit son successeur. Vous attendez la décision.", 16, Muted, 54);

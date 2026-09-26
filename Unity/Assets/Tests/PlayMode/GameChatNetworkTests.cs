@@ -388,7 +388,7 @@ namespace Werewolf.Game.Tests
                         else
                         {
                             Assert.That(panel.Draft, Is.EqualTo("Texte5"));
-                            Assert.That(panel.Feedback, Does.Contain("Trop de messages"));
+                            Assert.That(panel.Feedback, Does.Contain("Patientez avant d’envoyer"));
                             Assert.That(panel.Entries.Count, Is.EqualTo(5));
                         }
                     }

@@ -41,9 +41,9 @@ namespace Werewolf.Multiplayer
         public bool Send()
         {
             if (pending != Guid.Empty) return false;
-            if (!CanWrite) { Feedback = "Lecture seule : vous ne pouvez pas écrire ici."; changed?.Invoke(); return false; }
+            if (!CanWrite) { Feedback = "Message non envoyé : vous ne pouvez plus écrire dans ce canal pendant cette phase."; changed?.Invoke(); return false; }
             if (!GameChat.TryNormalizeText(Draft, out _))
-            { Feedback = "Message invalide ou trop long (240 caractères maximum)."; changed?.Invoke(); return false; }
+            { Feedback = "Raccourcissez votre message à 240 caractères."; changed?.Invoke(); return false; }
             // A local pending state appears at once; only the authority acknowledgement clears the draft.
             Feedback = "Envoi en cours…";
             pending = Guid.NewGuid();
@@ -70,11 +70,11 @@ namespace Werewolf.Multiplayer
                         drafts[pendingChannel] = "";
                     Feedback = "Message envoyé."; break;
                 case ChatStatus.RateLimited:
-                    Feedback = "Trop de messages. Attendez quelques secondes avant un nouvel envoi."; break;
+                    Feedback = "Patientez avant d’envoyer un autre message."; break;
                 case ChatStatus.TooLong:
-                    Feedback = "Message invalide ou trop long (240 caractères maximum)."; break;
+                    Feedback = "Raccourcissez votre message à 240 caractères."; break;
                 default:
-                    Feedback = "Envoi refusé : ce canal n'est plus disponible en écriture."; break;
+                    Feedback = "Message non envoyé : vous ne pouvez plus écrire dans ce canal pendant cette phase."; break;
             }
             pendingText = null;
             changed?.Invoke();
@@ -84,6 +84,7 @@ namespace Werewolf.Multiplayer
             if (!session.LocalChatPermissions.CanRead(selected))
             { selected = ChatChannel.Common; pending = Guid.Empty;
               Feedback = "Ce canal n'est plus disponible."; }
+            else if (Feedback == "Ce canal n'est plus disponible.") Feedback = "";
             changed?.Invoke();
         }
         public void Dispose()

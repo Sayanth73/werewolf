@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Sockets;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
@@ -26,17 +27,21 @@ namespace Werewolf.Multiplayer
             public int NextExclusive(int upperBound) => upperBound > count - wolves
                 ? count - upperBound : upperBound - 1;
         }
+        const string WolfCanary = "QA_WOLF_ONLY_9a84b7c3";
         [Serializable] sealed class Report
         {
             public string scenario, process, state, stage, error, clock, gameIdSha256, outcome;
             public int pid, participants, qaTlsSessions, captureCount;
             public long revision, turnId;
             public bool tls, gameFinished, returnedToLobby, distinctGameId, hostClosedObserved;
+            public bool privateBytesCorrect, privateBytesAbsent, successionObserved, chatReadOnlyObserved;
         }
         readonly List<LobbySession> qaSessions = new List<LobbySession>();
         Clock clock;
         string captureDirectory;
         int captureCount;
+        volatile bool guestSawCanary;
+        readonly Dictionary<Guid, List<byte[]>> qaRaw = new Dictionary<Guid, List<byte[]>>();
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
         {
@@ -111,31 +116,94 @@ namespace Werewolf.Multiplayer
                 var joining = peer.JoinAsync(session.HostInvitation, "QA " + i, CancellationToken.None);
                 await Wait(() => joining.IsCompleted, 10);
                 if (peer.State != LobbyState.Joined) throw new InvalidOperationException("QA TLS admission failed");
+                if (report.scenario == "permissions")
+                {
+                    var payloads = new List<byte[]>(); qaRaw[peer.LocalPlayerId] = payloads;
+                    Upstream(peer).ReceivedPayload = (type, payload) =>
+                    { if (type == FrameType.ChatPage) lock (payloads) payloads.Add(payload); };
+                }
             }
             report.qaTlsSessions = qaSessions.Count;
             report.participants = session.PublicSnapshot.Players.Count;
             report.tls = report.participants == count;
             if (!report.tls) throw new InvalidOperationException("Wrong connected count");
+            var salonScrolls = menu.GetComponentsInChildren<UnityEngine.UI.ScrollRect>();
+            foreach (var scroll in salonScrolls) scroll.verticalNormalizedPosition = 1;
             await Capture(menu, "salon-100.png");
+            if (count == 12 && salonScrolls.Length > 1)
+            {
+                salonScrolls[1].verticalNormalizedPosition = 0;
+                await Capture(menu, "salon-12-bas-100.png");
+            }
             report.stage = "start";
             if (!session.TryStartGame(Guid.NewGuid())) throw new InvalidOperationException("Normal start failed");
             var originalId = session.LocalGameView.GameId;
             report.gameIdSha256 = HashId(originalId);
             await Wait(() => qaSessions.All(s => s.LocalGameView != null), 10);
             await Capture(menu, "carte-masquee-100.png", true);
+            menu.Preferences.SetTextScale(1.5f);
+            await Capture(menu, "carte-masquee-150.png", true);
+            menu.Preferences.SetTextScale(1f);
             menu.SendMessage("Escape");
+            if (report.scenario == "host-loss")
+            {
+                report.stage = "host-loss-before-verdict";
+                await Wait(() => File.Exists(invitationPath + ".guest-ready"), 20);
+                await session.LeaveAsync();
+                return;
+            }
             var all = new[] { session }.Concat(qaSessions).ToArray();
             var wolfIds = qaSessions.Where(s => s.LocalGameView.Role == GameRole.Wolf)
                 .Select(s => s.LocalPlayerId).ToArray();
             if (wolfIds.Length != (count <= 8 ? 2 : 3))
                 throw new InvalidOperationException("Deterministic QA composition invalid");
             bool sleepCaptured = false, voteCaptured = false;
+            bool privateChatSent = false;
             for (var cycle = 0; cycle < 90 && session.LocalGameView.Phase != GamePhase.Result; cycle++)
             {
                 var view = session.LocalGameView;
                 report.stage = view.Phase.ToString();
                 if (view.Phase == GamePhase.Wolves && !sleepCaptured)
-                { await Capture(menu, "sommeil-100.png"); sleepCaptured = true; }
+                {
+                    await Capture(menu, "sommeil-100.png");
+                    menu.Preferences.SetTextScale(1.5f);
+                    await Capture(menu, "sommeil-150.png");
+                    menu.Preferences.SetTextScale(1f);
+                    sleepCaptured = true;
+                }
+                if (report.scenario == "permissions" && view.Phase == GamePhase.Wolves && !privateChatSent)
+                {
+                    var wolves = qaSessions.Where(s => s.LocalGameView.Role == GameRole.Wolf).ToArray();
+                    if (!wolves[0].TrySendChat(ChatChannel.Wolves, WolfCanary, out _))
+                        throw new InvalidOperationException("Private message rejected");
+                    await Wait(() => wolves[1].LocalChatEntries.Any(e => e.Text == WolfCanary), 10);
+                    var allowed = qaRaw[wolves[1].LocalPlayerId];
+                    var blocked = qaRaw[qaSessions.First(s => s.LocalGameView.Role == GameRole.Villager).LocalPlayerId];
+                    report.privateBytesCorrect = Contains(allowed, WolfCanary) && !Contains(blocked, WolfCanary);
+                    if (!report.privateBytesCorrect) throw new InvalidOperationException("TLS private audience mismatch");
+                    privateChatSent = true;
+                }
+                if (report.scenario == "ui" && view.Phase == GamePhase.Wolves && view.NightNumber >= 2 &&
+                    view.Seats.Any(p => p.PlayerId == session.LocalPlayerId && p.Alive))
+                {
+                    foreach (var wolf in qaSessions.Where(s => s.LocalGameView.Role == GameRole.Wolf && s.LocalGameView.CanVote))
+                    { if (!wolf.TryVote(session.LocalPlayerId, out _)) throw new InvalidOperationException("Wolf vote failed");
+                      await Task.Delay(50); }
+                }
+                if (report.scenario == "ui" && view.Phase == GamePhase.CaptainSuccession)
+                {
+                    await Capture(menu, "succession-150.png");
+                    var scroll = menu.GetComponentInChildren<UnityEngine.UI.ScrollRect>();
+                    if (scroll != null) scroll.verticalNormalizedPosition = 0;
+                    await Capture(menu, "chat-lecture-seule-150.png");
+                    report.successionObserved = true;
+                    report.chatReadOnlyObserved = !session.LocalChatPermissions.CanWrite(ChatChannel.Common);
+                    var successor = qaSessions.First(s => s.LocalGameView.Role == GameRole.Villager &&
+                        view.Seats.Any(p => p.PlayerId == s.LocalPlayerId && p.Alive));
+                    if (!session.TryVote(successor.LocalPlayerId, out _))
+                        throw new InvalidOperationException("Succession command failed");
+                    continue;
+                }
                 if (view.Phase == GamePhase.VillageVote)
                 {
                     if (!voteCaptured)
@@ -161,14 +229,21 @@ namespace Werewolf.Multiplayer
                         if (!actor.TryVote(session.LocalPlayerId, out _)) throw new InvalidOperationException("Election failed");
                         await Task.Delay(20);
                     }
-                clock.NowSeconds = view.Deadline + 0.01;
+                clock.NowSeconds = session.LocalGameView.Deadline + 0.01;
                 session.Pump();
-                await Wait(() => qaSessions.All(s => s.LocalGameView?.TurnId == session.LocalGameView.TurnId), 10);
+                await Wait(() => qaSessions.All(s => s.LocalGameView?.TurnId == session.LocalGameView.TurnId &&
+                    s.LocalGameView?.Phase == session.LocalGameView.Phase), 10);
             }
             if (session.LocalGameView.Phase != GamePhase.Result) throw new TimeoutException("No normal verdict");
             report.gameFinished = true; report.outcome = session.LocalGameView.Outcome.ToString();
+            if (report.scenario == "permissions" && !report.privateBytesCorrect)
+                throw new InvalidOperationException("Private bytes unproven");
+            if (report.scenario == "ui" && (!report.successionObserved || !report.chatReadOnlyObserved))
+                throw new InvalidOperationException("Succession/read-only UI unproven");
             report.turnId = session.LocalGameView.TurnId; report.revision = session.LocalGameView.Revision;
+            menu.Preferences.SetTextScale(1f);
             await Capture(menu, "resultat-100.png");
+            menu.Preferences.SetTextScale(1.5f);
             await Capture(menu, "resultat-150.png");
             report.stage = "result-guest";
             await Wait(() => File.Exists(invitationPath + ".guest-result"), 20);
@@ -196,16 +271,39 @@ namespace Werewolf.Multiplayer
             if (!menu.BeginJoin()) throw new InvalidOperationException("Join control rejected");
             await Wait(() => menu.ScreenName == "Salon" && session.State == LobbyState.Joined, 20);
             report.tls = true;
+            if (report.scenario == "permissions")
+                Upstream(session).ReceivedPayload = (type, payload) =>
+                { if (type == FrameType.ChatPage && ContainsBytes(payload, Encoding.UTF8.GetBytes(WolfCanary)))
+                    guestSawCanary = true; };
             report.stage = "guest-game";
             await Wait(() => session.LocalGameView != null, 20);
             report.gameIdSha256 = HashId(session.LocalGameView.GameId);
             await Capture(menu, "invite-carte-masquee-100.png", true);
+            menu.Preferences.SetTextScale(1.5f);
+            await Capture(menu, "invite-carte-masquee-150.png", true);
+            menu.Preferences.SetTextScale(1f);
             menu.SendMessage("Escape");
+            if (report.scenario == "host-loss")
+            {
+                File.WriteAllText(invitationPath + ".guest-ready", "ready");
+                report.stage = "interruption-before-verdict";
+                await Wait(() => session.State == LobbyState.Failed, 20);
+                report.hostClosedObserved = session.Error == LobbyError.HostClosed;
+                if (!report.hostClosedObserved || !session.WasGameInterrupted || session.LocalGameView != null)
+                    throw new InvalidOperationException("Host loss invented a result");
+                await Capture(menu, "interruption-100.png");
+                menu.Preferences.SetTextScale(1.5f);
+                await Capture(menu, "interruption-150.png");
+                return;
+            }
             await Wait(() => session.LocalGameView?.Phase == GamePhase.Result ||
                 session.State == LobbyState.Failed, 40);
             if (session.LocalGameView?.Phase != GamePhase.Result)
                 throw new InvalidOperationException("Guest missed verdict");
             report.gameFinished = true; report.outcome = session.LocalGameView.Outcome.ToString();
+            report.privateBytesAbsent = !guestSawCanary;
+            if (report.scenario == "permissions" && !report.privateBytesAbsent)
+                throw new InvalidOperationException("Guest received private wolf bytes");
             report.turnId = session.LocalGameView.TurnId; report.revision = session.LocalGameView.Revision;
             await Capture(menu, "invite-resultat-100.png");
             File.WriteAllText(invitationPath + ".guest-result", "ready");
@@ -219,6 +317,14 @@ namespace Werewolf.Multiplayer
         static string HashId(Guid id)
         { using (var sha = SHA256.Create()) return BitConverter.ToString(sha.ComputeHash(id.ToByteArray()))
                 .Replace("-", "").ToLowerInvariant(); }
+        static TlsPeer Upstream(LobbySession session) => (TlsPeer)typeof(LobbySession)
+            .GetField("upstream", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(session);
+        static bool Contains(List<byte[]> pages, string value)
+        { lock (pages) return pages.Any(page => ContainsBytes(page, Encoding.UTF8.GetBytes(value))); }
+        static bool ContainsBytes(byte[] payload, byte[] value)
+        { for (var i = 0; i <= payload.Length - value.Length; i++)
+          { var same = true; for (var j = 0; j < value.Length; j++) if (payload[i + j] != value[j]) { same = false; break; }
+            if (same) return true; } return false; }
         static async Task Wait(Func<bool> ready, int seconds)
         {
             var deadline = DateTime.UtcNow.AddSeconds(seconds);

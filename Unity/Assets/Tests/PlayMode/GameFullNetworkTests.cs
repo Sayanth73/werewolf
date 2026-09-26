@@ -20,6 +20,49 @@ namespace Werewolf.Game.Tests
         [UnityTest] public IEnumerator TwelvePeersFinishThroughTlsAndKeepPrivateChatPrivate() => Complete(12);
 
         [UnityTest]
+        public IEnumerator ProductionClockAndCsprngStartOnSixTlsPeers()
+        {
+            using (var host = new LobbySession())
+            {
+                var liveClock = host.GameClockFactory();
+                Assert.That(liveClock, Is.TypeOf<MonotonicGameClock>());
+                var before = liveClock.NowSeconds;
+                yield return new UnityEngine.WaitForSecondsRealtime(.05f);
+                Assert.That(liveClock.NowSeconds, Is.GreaterThan(before));
+                using (var liveRandom = host.GameRandomFactory() as IDisposable)
+                {
+                    Assert.That(liveRandom, Is.TypeOf<CryptoGameRandom>());
+                    for (var i = 0; i < 16; i++)
+                        Assert.That(((IGameRandom)liveRandom).NextExclusive(6), Is.InRange(0, 5));
+                }
+                var opening = host.HostAsync(new HostOptions { Nickname = "Hote", BindPort = 0,
+                    AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
+                var until = DateTime.UtcNow.AddSeconds(10);
+                while (!opening.IsCompleted && DateTime.UtcNow < until) yield return null;
+                Assert.That(host.State, Is.EqualTo(LobbyState.Joined));
+                var guests = new List<LobbySession>();
+                try
+                {
+                    for (var i = 0; i < 5; i++)
+                    {
+                        var guest = new LobbySession(); guests.Add(guest);
+                        var joining = guest.JoinAsync(host.HostInvitation, "Joueur" + i, CancellationToken.None);
+                        until = DateTime.UtcNow.AddSeconds(10);
+                        while (!joining.IsCompleted && DateTime.UtcNow < until) { host.Pump(); yield return null; }
+                        Assert.That(guest.State, Is.EqualTo(LobbyState.Joined));
+                    }
+                    Assert.That(host.TryStartGame(Guid.NewGuid()), Is.True);
+                    until = DateTime.UtcNow.AddSeconds(10);
+                    while (guests.Any(g => g.LocalGameView == null) && DateTime.UtcNow < until)
+                    { host.Pump(); foreach (var guest in guests) guest.Pump(); yield return null; }
+                    Assert.That(guests.Count(g => g.LocalGameView.Role == GameRole.Wolf) +
+                        (host.LocalGameView.Role == GameRole.Wolf ? 1 : 0), Is.EqualTo(2));
+                }
+                finally { foreach (var guest in guests) guest.Dispose(); }
+            }
+        }
+
+        [UnityTest]
         public IEnumerator SixTlsPeersReachWolvesVerdictAfterRepeatedTotalVillageAbstention()
         {
             var clock = new Clock();

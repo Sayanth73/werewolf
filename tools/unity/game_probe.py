@@ -17,7 +17,8 @@ SCENARIOS = ("six", "twelve", "permissions", "ui", "host-loss")
 FIELDS = {"scenario", "process", "state", "stage", "error", "clock", "gameIdSha256",
           "outcome", "pid", "participants", "qaTlsSessions", "captureCount", "revision",
           "turnId", "tls", "gameFinished", "returnedToLobby", "distinctGameId",
-          "hostClosedObserved"}
+          "hostClosedObserved", "privateBytesCorrect", "privateBytesAbsent",
+          "successionObserved", "chatReadOnlyObserved"}
 
 
 def validate_report(report, scenario, process):
@@ -25,7 +26,12 @@ def validate_report(report, scenario, process):
         raise ValueError("Unexpected Player evidence schema")
     if report["state"] != "Passed" or report["error"] or report["pid"] <= 0:
         raise ValueError(f"Player did not pass at stage {report.get('stage')}")
-    if not report["tls"] or not report["gameFinished"] or report["outcome"] != "Village":
+    if not report["tls"]:
+        raise ValueError("Player TLS proof missing")
+    if scenario == "host-loss":
+        if report["gameFinished"] or report["outcome"]:
+            raise ValueError("Interrupted game invented a verdict")
+    elif not report["gameFinished"] or report["outcome"] != "Village":
         raise ValueError("Player did not observe a completed TLS Village game")
     if len(report["gameIdSha256"]) != 64 or report["captureCount"] < 2:
         raise ValueError("Player game identity or captures missing")
@@ -36,7 +42,9 @@ def self_test():
                   error="", clock="injected-monotonic-offset", gameIdSha256="a" * 64,
                   outcome="Village", pid=101, participants=6, qaTlsSessions=4,
                   captureCount=5, revision=12, turnId=4, tls=True, gameFinished=True,
-                  returnedToLobby=True, distinctGameId=True, hostClosedObserved=False)
+                  returnedToLobby=True, distinctGameId=True, hostClosedObserved=False,
+                  privateBytesCorrect=False, privateBytesAbsent=False,
+                  successionObserved=False, chatReadOnlyObserved=False)
     validate_report(sample, "six", "host")
     for altered in ({**sample, "secret": "no"}, {**sample, "pid": 0}):
         try:
@@ -99,10 +107,20 @@ def run_scenario(player, manifest, run_dir, scenario):
             expected = 12 if scenario == "twelve" else 6
             if data["host"]["participants"] != expected or data["host"]["qaTlsSessions"] != expected - 2:
                 raise ValueError("TLS QA session count wrong")
-            if not data["host"]["returnedToLobby"] or not data["guest"]["hostClosedObserved"]:
-                raise ValueError("Return or post-verdict host closure missing")
-            if scenario != "host-loss" and not data["host"]["distinctGameId"]:
-                raise ValueError("Rematch identity missing")
+            if scenario == "host-loss":
+                if not data["guest"]["hostClosedObserved"]:
+                    raise ValueError("Early host loss was not observed")
+            else:
+                if not data["host"]["returnedToLobby"] or not data["guest"]["hostClosedObserved"]:
+                    raise ValueError("Return or post-verdict host closure missing")
+                if not data["host"]["distinctGameId"]:
+                    raise ValueError("Rematch identity missing")
+            if scenario == "permissions" and not (data["host"]["privateBytesCorrect"] and
+                                                   data["guest"]["privateBytesAbsent"]):
+                raise ValueError("Private audience byte proof missing")
+            if scenario == "ui" and not (data["host"]["successionObserved"] and
+                                          data["host"]["chatReadOnlyObserved"]):
+                raise ValueError("UI succession/read-only proof missing")
             for role in reports:
                 captures = folder / f"{role}-captures"
                 if not captures.is_dir() or not list(captures.glob("*.png")) or \
@@ -118,6 +136,10 @@ def run_scenario(player, manifest, run_dir, scenario):
                       "participants": expected, "qaTlsSessions": expected - 2,
                       "gameIdSha256": data["host"]["gameIdSha256"], "outcome": data["host"]["outcome"],
                       "clock": data["host"]["clock"], "tls": True,
+                      "privateBytesCorrect": data["host"]["privateBytesCorrect"],
+                      "privateBytesAbsent": data["guest"]["privateBytesAbsent"],
+                      "successionObserved": data["host"]["successionObserved"],
+                      "chatReadOnlyObserved": data["host"]["chatReadOnlyObserved"],
                       "captures": sum(data[role]["captureCount"] for role in reports)}
             (folder / "result.json").write_text(json.dumps(result, indent=2) + "\n")
             print(f"{scenario} passed: {expected} TLS participants, two Mac Players, {folder}")
