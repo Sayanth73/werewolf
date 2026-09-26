@@ -626,9 +626,15 @@ namespace Werewolf.Multiplayer
             var result = gameRules.TryStart(LocalPlayerId, effectiveRoster, composition, command);
             LastGameResult = result;
             if (result.Status != GameCommandStatus.Accepted) return false;
-            ResetVoice(false);
-            voicePublicStamp = null;
-            if (LocalGameView == null) BroadcastGameViews();
+            // GameRules returns the cached Accepted result for an idempotent
+            // command retry. Only the first launch may revoke lobby voice and
+            // publish the initial game access; a replay must preserve its epoch.
+            if (LocalGameView == null)
+            {
+                ResetVoice(false);
+                voicePublicStamp = null;
+                BroadcastGameViews();
+            }
             return true;
         }
         public bool TrySetComposition(GameComposition chosen)
