@@ -46,7 +46,7 @@ La phase 2 conserve le statut human_needed et quatre essais dans 02-HUMAN-UAT ; 
 - 02-02 : environ 38 minutes, 3 tâches, 13 fichiers source/test/outils ; 27/27 PlayMode complet, tests ciblés verts, deux vrais Players Mac sur le build final et revue clavier native CUA. LOBBY-01…04 vérifiées ; phase 02 partielle jusqu'à 02-03. Voir `02-02-SUMMARY.md`.
 - 02-03 : environ 42 minutes, 3 tâches, 7/7 EditMode et 36/36 PlayMode complets avant retouches de revue, suites ciblées vertes après celles-ci ; deux vrais Players Mac avec sièges et tête/cou visibles, douze présences via sockets QA, refus du treizième, paquets Mac/Windows réussis. Voir `02-03-SUMMARY.md` et `docs/DEMO-MULTIJOUEUR.md`.
 - 03-01 : 25 minutes, 3 tâches, 14 fichiers source/test et leurs métadonnées ; EditMode 15/15, PlayMode réseau 4/4 sur sockets 6/12, LobbyMenu 10/10. Lancement, carte et places figées livrés localement ; nuit/cycle et recettes humaines encore ouverts. Voir `03-01-SUMMARY.md`.
-- 03-02 : 20 minutes, 3 tâches, 13 fichiers source/test et leurs métadonnées ; GameNight 9/9, GameProjection 2/2, GameNightNetwork 2/2, régressions GameStartNetwork 8/8, NetworkGaze 5/5 et LobbyMenu 10/10. Nuit, scrutin privé et aube livrés localement ; jour, résultat et recettes humaines encore ouverts. Voir `03-02-SUMMARY.md`.
+- 03-02 : 25 minutes, 3 tâches, 13 fichiers source/test et leurs métadonnées ; GameNight 9/9, GameProjection 2/2, GameNightNetwork 2/2 (masque de scène et siège vérifiés), régressions GameStartNetwork 8/8, NetworkGaze 5/5 et LobbyMenu 10/10. Nuit, scrutin privé et aube livrés localement ; jour, résultat et recettes humaines encore ouverts. Voir `03-02-SUMMARY.md`.
 
 ## Accumulated Context
 
