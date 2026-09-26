@@ -250,7 +250,7 @@ namespace Werewolf.Game
             PermissionChanging?.Invoke(State.PermissionEpoch + 1);
             player.Connected = false; player.Alive = false; State.Voting?.RemovePlayer(participant);
             State.TieCandidates.Remove(participant);
-            if (State.Voting != null)
+            if (State.Voting != null && State.Phase != GamePhase.CaptainTieBreak)
             { State.Voting.ShortenIfAllVoted(clock.NowSeconds); State.Deadline = State.Voting.Deadline; }
             State.PendingDeaths.RemoveAll(d => d.TargetId == participant); State.Revision++;
             State.PermissionEpoch++;

@@ -74,6 +74,11 @@ namespace Werewolf.Game.Tests
             Assert.That(f.Rules.State.Phase, Is.EqualTo(GamePhase.NightAnnouncement));
             Assert.That(f.Rules.Project(f.Players[0].PlayerId).Seats.All(s => s.Alive), Is.True);
             Assert.That(f.Rules.State.NightNumber, Is.EqualTo(2));
+            f.Clock.NowSeconds = 551; f.Rules.Tick();
+            Assert.That(f.Rules.State.Phase, Is.EqualTo(GamePhase.VillageVote));
+            f.Clock.NowSeconds = 731; f.Rules.Tick();
+            Assert.That(f.Rules.State.NightNumber, Is.EqualTo(3));
+            Assert.That(f.Rules.Project(f.Players[0].PlayerId).Seats.All(s => s.Alive), Is.True);
         }
 
         [Test]
@@ -118,6 +123,15 @@ namespace Werewolf.Game.Tests
             clock.NowSeconds = 148; rules.Tick();
             Assert.That(rules.State.Phase, Is.EqualTo(GamePhase.VillageVote));
             Assert.That(rules.State.CaptainId, Is.Null);
+            var living = rules.Project(players[0].PlayerId).Seats.Where(s => s.Alive).ToArray();
+            for (var i = 0; i < 2; i++)
+                Assert.That(rules.Apply(living[i].PlayerId,
+                    new GameCommand(session, rules.State.GameId, rules.State.TurnId,
+                        Guid.NewGuid(), 2, GameCommandKind.ChooseTarget, living[1 - i].PlayerId)).Status,
+                    Is.EqualTo(GameCommandStatus.Accepted));
+            clock.NowSeconds = 168; rules.Tick();
+            Assert.That(rules.State.Phase, Is.EqualTo(GamePhase.NightAnnouncement));
+            Assert.That(rules.Project(players[0].PlayerId).Seats.Count(s => s.Alive), Is.EqualTo(2));
         }
 
         [Test]
@@ -158,6 +172,61 @@ namespace Werewolf.Game.Tests
             Assert.That(seats.Count(s => !s.Alive), Is.EqualTo(1));
             Assert.That(new[] { f.Players[1].PlayerId, f.Players[3].PlayerId },
                 Does.Contain(seats.First(s => !s.Alive).PlayerId));
+        }
+
+        [Test]
+        public void RemovingTieTargetRevokesItWithoutADeadVictim()
+        {
+            var f = new Fixture();
+            f.Apply(0, GameCommandKind.ChooseTarget, f.Players[0].PlayerId);
+            f.Clock.NowSeconds = 328; f.Rules.Tick();
+            f.Apply(0, GameCommandKind.ChooseTarget, f.Players[1].PlayerId);
+            f.Apply(2, GameCommandKind.ChooseTarget, f.Players[3].PlayerId);
+            f.Clock.NowSeconds = 508; f.Rules.Tick();
+            f.Rules.Disconnect(f.Players[3].PlayerId);
+            Assert.That(f.Rules.Project(f.Players[0].PlayerId).EligibleTargets,
+                Is.EquivalentTo(new[] { f.Players[1].PlayerId }));
+            Assert.That(f.Apply(0, GameCommandKind.ChooseTieTarget, f.Players[3].PlayerId).Status,
+                Is.EqualTo(GameCommandStatus.Rejected));
+            f.Clock.NowSeconds = 538; f.Rules.Tick();
+            Assert.That(f.Rules.State.Phase, Is.EqualTo(GamePhase.NightAnnouncement));
+            Assert.That(f.Rules.Project(f.Players[0].PlayerId).Seats.First(s => s.PlayerId == f.Players[1].PlayerId).Alive,
+                Is.False);
+        }
+
+        [Test]
+        public void PublicShorteningNeverExtendsATurnWithLessThanTwentySecondsLeft()
+        {
+            var voters = Enumerable.Range(0, 6).Select(_ => Guid.NewGuid()).ToArray();
+            var vote = new GameVoting(GameVoteKind.Village, voters, voters, 328);
+            for (var i = 0; i < voters.Length; i++)
+                Assert.That(vote.ToggleChoice(voters[i], voters[0], true, 320), Is.True);
+            Assert.That(vote.Deadline, Is.EqualTo(328));
+            Assert.That(vote.ToggleChoice(voters[0], null, false, 321), Is.True);
+            Assert.That(vote.Deadline, Is.EqualTo(328));
+            Assert.That(vote.RemovePlayer(voters[1]), Is.True);
+            vote.ShortenIfAllVoted(322);
+            Assert.That(vote.Deadline, Is.EqualTo(328));
+        }
+
+        [Test]
+        public void CaptainDisconnectDuringTieRevokesChoiceAndResolvesOnce()
+        {
+            var f = new Fixture();
+            f.Apply(0, GameCommandKind.ChooseTarget, f.Players[0].PlayerId);
+            f.Clock.NowSeconds = 328; f.Rules.Tick();
+            f.Apply(0, GameCommandKind.ChooseTarget, f.Players[1].PlayerId);
+            f.Apply(2, GameCommandKind.ChooseTarget, f.Players[3].PlayerId);
+            f.Clock.NowSeconds = 508; f.Rules.Tick();
+            f.Rules.Disconnect(f.Players[0].PlayerId);
+            Assert.That(f.Rules.State.Phase, Is.EqualTo(GamePhase.NightAnnouncement));
+            var alive = f.Rules.Project(f.Players[1].PlayerId).Seats;
+            Assert.That(alive.Count(s => !s.Alive), Is.EqualTo(2));
+            Assert.That(new[] { f.Players[1].PlayerId, f.Players[3].PlayerId },
+                Does.Contain(alive.First(s => !s.Alive && s.PlayerId != f.Players[0].PlayerId).PlayerId));
+            var turn = f.Rules.State.TurnId;
+            f.Rules.Tick();
+            Assert.That(f.Rules.State.TurnId, Is.EqualTo(turn));
         }
     }
 }
