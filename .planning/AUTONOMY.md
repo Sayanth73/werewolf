@@ -6,6 +6,7 @@ Autorisation explicite du créateur, 26 septembre 2026 : « géré les parties p
 
 ## Contrat
 
+- Règles communes permanentes : appliquer le bloc prioritaire d’`AGENTS.md` à chaque étape et le transmettre à tout agent/sous-agent. Consulter le passage pertinent de la référence du plugin avant chaque décision ou modification ; lire et appliquer `apple-design` pour tout travail visuel ou d’interface. Une mention du skill ou un test fonctionnel vert ne remplace pas la revue du rendu réel.
 - Portée : salons privés 6–12, regard synchronisé, première partie Villageois/Loups et Capitaine, Voyante/Sorcière/Petite Fille, permissions et vocal intégré.
 - Ordre : 2 → 3 → 4 → 5, un plan d’implémentation à la fois, sur les assets actuels. Root Astra architecture/orchestration, exécutants Sol medium ; pas de multiplication de sous-agents sans travail indépendant utile.
 - Conservation : sources GLB/Blender, artefacts et modifications préexistantes non suivies, dont docs/art/ASSET-WORKFLOW.md. Aucun nettoyage global, aucun git add global.

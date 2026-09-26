@@ -2,7 +2,7 @@
 
 **Projet cible :** jeu Unity de Loup-Garou 3D, Windows et macOS, destiné à Steam.
 
-**État :** référence issue d'une analyse statique du code, à utiliser pendant le cadrage GSD. Les comportements décrits ne sont pas des résultats de tests en jeu et les anomalies ne sont pas des choix de conception approuvés.
+**État :** référence issue d'une analyse statique du code, à consulter obligatoirement à chaque étape du projet : question de fonctionnement, décision, plan, implémentation, modification, correction, test et revue. Cette consigne s’applique à tous les agents et sous-agents, conformément au bloc prioritaire d’`AGENTS.md`. Les comportements décrits ne sont pas des résultats de tests en jeu et les anomalies ne sont pas des choix de conception approuvés.
 
 ## Source figée
 

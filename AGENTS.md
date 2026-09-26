@@ -1,8 +1,33 @@
 # Consignes du dépôt
 
+## Règles prioritaires communes — obligatoires à chaque étape
+
+**Consigne explicite du créateur, 26 septembre 2026. Ces règles s’appliquent à tout le monde : agent principal, orchestrateur, planificateur, exécutant, relecteur, agent et sous-agent, quels que soient le modèle, la phase et la taille de la tâche. Lire ce fichier au début de toute mission.**
+
+### 1. Le plugin est la référence de fonctionnement permanente
+
+- Avant chaque étape, question de fonctionnement, décision, plan, implémentation, modification, correction, test ou revue, consulter `docs/REFERENCE-LOUPGAROU.md` puis relire le passage pertinent dans `docs/reference-plugin/`. Cette obligation ne se limite pas au cadrage initial d’une phase.
+- Partir du comportement documenté du plugin : règles, interactions dans la scène, votes, rôles, délais, visibilité, informations privées, canaux et cas limites. Ne pas le remplacer par une variante générique du Loup-Garou ou une préférence de l’agent. Ne pas demander au créateur de réexpliquer ce que la référence décrit déjà.
+- Indiquer dans chaque tâche, plan et compte rendu le **fichier et la section de référence**, le comportement à préserver et la vérification correspondante. Pour une modification purement technique ou visuelle, identifier le comportement du plugin qu’elle doit conserver.
+- Si le document ne répond pas, consulter les sources épinglées qu’il référence avant de conclure. Distinguer explicitement un point non documenté, une anomalie du plugin et une adaptation Unity ; ne jamais présenter une invention comme le fonctionnement du plugin. Les choix expressément demandés par le créateur, dont Unity et le vocal intégré, restent identifiés comme tels.
+- Les anciens choix de l’agent, plans et implémentations qui contredisent cette consigne doivent être corrigés. Le style de l’interface ne justifie aucune modification silencieuse de la mécanique de jeu.
+
+### 2. Apple Design est obligatoire pour tout travail visuel ou d’interface
+
+- Pour toute discussion, conception, planification, implémentation, modification, correction ou revue de design graphique, de présentation visuelle ou d’interface, **lire et appliquer** `/Users/sayanth/.agents/skills/apple-design/SKILL.md`. Chaque agent ou sous-agent concerné doit le lire lui-même avant ce travail ; la lecture par l’orchestrateur ne suffit pas.
+- Cela inclut menus, accueil, salons, invitations, réglages, pause, cartes de rôle, HUD, réticules, ciblage, compteurs au-dessus des personnages, chats, vocal, notifications, résultats, typographie, couleurs, icônes, espacements et transitions. Un prototype, une correction rapide ou une phase dite technique ne constitue pas une exception.
+- Traduire réellement les principes du skill dans le résultat : hiérarchie claire, typographie soignée, espaces cohérents, lisibilité, retours immédiats, transitions interruptibles, navigation et accessibilité. Adapter à Unity, au clavier/souris Windows/macOS et à la DA médiévale stylisée du projet.
+- **Mentionner le skill dans un document ne vaut pas application.** Inspecter le rendu réel dans le jeu, notamment à 100 % et 150 % de texte, vérifier les interactions et corriger les écarts avant de présenter une interface comme vérifiée. Des tests fonctionnels verts ne constituent ni une revue visuelle ni l’approbation esthétique du créateur.
+
+### 3. Transmission et contrôle à chaque délégation
+
+- Chaque mission déléguée doit imposer la lecture de cet `AGENTS.md`, donner les passages pertinents de la référence du plugin et rappeler l’obligation Apple Design dès qu’elle touche au visuel ou à l’interface. Un sous-agent transmet les mêmes obligations à ses propres sous-agents.
+- Chaque étape GSD et chaque revue vérifient ces deux points : **conformité au passage du plugin cité** et, pour le visuel/l’interface, **application observable d’Apple Design**. Une étape ne peut être déclarée terminée sur la seule base de l’existence du code ou d’une citation du skill.
+- Ces obligations sont permanentes pour la suite du projet. Les plans existants doivent les respecter même s’ils ont été écrits avant ce rappel.
+
 ## Projet et progression
 - Jeu Unity 3D de Loup-Garou pour Windows et macOS, avec Steam comme cible.
-- Lire `.planning/PROJECT.md` pour le cadrage approuvé et `docs/REFERENCE-LOUPGAROU.md` pour la référence du plugin avant de cadrer une phase.
+- Lire `.planning/PROJECT.md` pour le cadrage approuvé ; consulter la référence du plugin à chaque étape selon les règles prioritaires ci-dessus.
 - Suivre GSD de façon interactive, une étape à la fois. L'audit du plugin, le cadrage, les préférences de workflow, les cinq rôles, les 41 exigences de `.planning/REQUIREMENTS.md` et les six phases de `.planning/ROADMAP.md` sont approuvés le 25 septembre 2026. La phase 1 est planifiée en six plans séquentiels, contrôlés le 25 septembre 2026 : lire `.planning/phases/01-prendre-place-autour-du-feu/01-CONTEXT.md`, `01-01-PLAN.md` et `SKELETON.md` avant son exécution. Unity 6000.3.17f1/URP est retenu ; un PC Windows de test est accessible. Ne pas redemander les choix de lumière, de vue assise et de village déjà consignés.
 - Demande du 25 septembre 2026 : avancer en autonomie jusqu’à une première démo Mac avec personnage assis, cercle de 6 à 12 places et vue à 360° (plans 01-01 à 01-03). Réaliser les plans séquentiellement, puis présenter la démo. La revue artistique intermédiaire est préparée et contrôlée par l’agent ; l’avis du créateur reste à recueillir à ce point d’arrêt, sans prétendre à son approbation. Les plans 01-01 à 01-03 sont désormais réalisés : voir leurs SUMMARY et `docs/DEMO-MAC.md`. Les plans 01-04 à 01-06 ne sont pas lancés dans cette tranche ; attendre le retour ou la demande de reprise du créateur.
 
@@ -14,7 +39,7 @@
 - Poursuivre plan par plan avec tests, revue et preuves ; distinguer les vérifications automatiques/locales des essais humains Mac/Windows/microphones encore nécessaires. Une absence de compte cloud ne doit pas être masquée par une prétendue validation Internet.
 - Ne pas engager de dépense, créer d’abonnement ni publier de service public sans autorisation spécifique. Les choix sont délégués à l’agent ; les validations esthétiques et physiques du créateur ne sont jamais supposées.
 
-## Menus et interfaces
+## Menus et interfaces — application des règles prioritaires
 - Consigne du créateur du 26 septembre 2026 : utiliser obligatoirement le skill `apple-design` pour toute conception, implémentation, modification ou revue de menus et d’interfaces. Cela couvre notamment accueil, salons, invitations, réglages, pause, rôles, votes, chats, contrôles vocaux, notifications et écrans de résultat.
 - Lire `/Users/sayanth/.agents/skills/apple-design/SKILL.md` avant ces travaux et appliquer ses principes de hiérarchie, typographie, retour immédiat, transitions fluides et interruptibles, navigation cohérente et accessibilité. Adapter les exemples web aux composants Unity et aux usages clavier/souris sur Windows et macOS, en conservant la DA médiévale stylisée du jeu.
 - Inclure explicitement cette obligation dans les plans GSD et les tâches déléguées qui touchent l’interface, afin qu’elle s’applique aussi aux sous-agents.
