@@ -1,7 +1,7 @@
 # Phase 4 — Carte des patrons du code
 
 **Mappé :** 2026-09-26  
-**Base immuable :** `4970b5d` (code de `21d89a9`, après 03-04). Les numéros de ligne ci-dessous désignent exclusivement ces blobs Git.  
+**Base immuable :** `4970b5d` (code de `21d89a9`, après 03-04). Les numéros de ligne des sections initiales désignent ces blobs Git ; l'addendum chat cite ses propres commits figés.
 **Portée :** préparation de la phase 4, sans implémentation. `04-CONTEXT.md`, `04-PERMISSION-MATRIX.md` et `04-UI-SPEC.md` fixent le comportement ; ce fichier identifie seulement les points de raccord réels. Pas de `04-RESEARCH.md` dans cette base. Le chat 03-05 attend un addendum sur son commit final.
 
 ## Classification des fichiers
@@ -112,7 +112,7 @@ Les avatars visibles sont une liste de `VisiblePlayerIds`, pas une variation de 
 
 La base `4970b5d` ne contient pas de chat. **Ne pas reprendre les signatures projetées dans l'ancienne histoire de `03-PATTERNS.md`.** L'addendum suivant cartographie le **commit de cœur chat `6363e5b`**, livré après la base ; il ne couvre pas encore l'UI ni les tests réseau finaux de 03-05.
 
-### Addendum chat 03-05 — modèle, wire et session figés à `6363e5b`
+### Addendum chat 03-05 — cœur initial `6363e5b`, delta final de code `663e61c`
 
 | API ou état réel | Source (`6363e5b`) | Point d'intégration phase 4 |
 |---|---|---|
@@ -127,7 +127,20 @@ La base `4970b5d` ne contient pas de chat. **Ne pas reprendre les signatures pro
 
 **Composition partagée :** le chat montre un patron d'`Access`/pages propres au destinataire (`LobbySession.cs:159–189`), mais ne transporte aucune composition. La composition est publique, visible des invités et modifiable par l'hôte seulement : étendre le `LobbySnapshot`/codec de salon et le chemin d'édition/démarrage déjà identifiés dans « Composition », sans détour par les canaux chat ni second moteur. La mise à jour doit conserver la personnalisation visible invalide quand le roster change.
 
-**À relire après livraison finale 03-05 :** relever les signatures UI/tests PlayMode effectivement mergées, les chemins complets de retour salon/révocation et l'état final des codecs. Le présent addendum décrit uniquement `6363e5b`; il ne vaut ni audit de logique du chat, ni validation de l'UI ou des tests finaux.
+### Delta de code à `663e61c` (inclut les correctifs `2c0ae66`)
+
+Les signatures du tableau précédent restent celles du cœur initial ; les changements ci-dessous sont les références actuelles pour la planification de phase 4.
+
+| Point réel actuel | Source figée `663e61c` | Conséquence pour « Murmures » |
+|---|---|---|
+| `ChatEntry` accepte publiquement un `order` ; `GameChat.GetView` trie le flux autorisé puis réattribue `Order = index + 1` aux 100 entrées retenues | `GameChat.cs:64–76,166–174` | `MessageId` reste compteur **du canal source**, `Order` devient rang de présentation de la vue courante. Une projection Petite Fille doit fabriquer son **propre** compteur/ordre opaque ; ne pas exposer l'ID du message loup ni son rang dans un ensemble contenant des canaux non autorisés. Le mapping `AuthorId → pseudonyme` reste privé à l'hôte et indépendant du siège/ordre d'arrivée. |
+| `GameChatWire.WritePage/ReadPage` sérialise maintenant `MessageId`, `Order`, `AuthorId`, `DisplayName`, `Text` et vérifie `Order` entre 1 et 100 | `GameChatWire.cs:84–105,108–135` | Étendre le codec pour les pages anonymes avant envoi. **Aucun `AuthorId`, vrai nom, siège ou identifiant de source ne doit figurer dans la trame Murmures**. Un simple `DisplayName = Murmure n` sur le `ChatEntry` actuel laisserait encore `AuthorId` et `MessageId` sérialisés. |
+| `TrySendChat` normalise le texte avant commande ; `GameChatPanel` possède brouillons, sélection, attente et accusé, sans écouteur clavier/caméra | `LobbySession.cs:105–122` ; `GameChatPanel.cs:8–85` | Réutiliser `CanWrite` et `Readable` : Petite Fille sélectionne Murmures avec `CanWrite == false`, sans brouillon ni `Send`. Le panneau n'affiche que les `LocalChatEntries` du canal sélectionné. |
+| `LobbyMenu.BuildChat` crée les onglets lisibles et le champ d'envoi seulement si `chatPanel.CanWrite` ; il est appelé au salon, en partie et au résultat | `LobbyMenu.cs:591–635,801–802,834–836` | Ajouter « Murmures · Lecture seule » aux onglets autorisés ; aucun `Input` ni activation Entrée pour ce canal. Conserver l'unique propriétaire clavier/focus de `LobbyMenu` et le skill `apple-design`. |
+| `BroadcastChatViews` distribue `ChatAccess` puis pages ; `BroadcastChatChannel` refait désormais les pages de **tous** les canaux lisibles ; `chatRecipientVersions` distingue les invalidations par destinataire | `LobbySession.cs:161–236` | Ajouter Murmures aux listes explicites `:202` et `:232` seulement après une projection hôte distincte. Une mutation privée loup ne doit pas créer de vue/compteur observable chez un tiers non autorisé. Réévaluer les droits à chaque envoi et transition. |
+| `ChatSendSlot` coalesce les pages par `(destinataire, canal)` ; `FlushChatPages` vérifie la version du slot à chaque écriture ; `ApplyChatAccess/Page` utilise `receivedChatContext` séparé du contexte local ; `PublishClientChat` trie par `Order` | `LobbySession.cs:54–65,238–313` | Utiliser le même writer et les mêmes gardes `Context/GameId/TurnId/PermissionEpoch`, sans second transport. Le lot Murmures doit remplacer un lot retenu lors de révocation ; aucune page brute des Loups ne doit être recyclée en rattrapage. `Order` côté client doit rester propre aux messages déjà autorisés. |
+
+**Relecture encore nécessaire :** les tests finaux et le SUMMARY 03-05 ne sont pas dans le périmètre de cette carte de code. Vérifier leurs chemins/preuves après leur commit, puis confronter l'addendum à toute correction ultérieure avant les plans. Cette cartographie n'est pas une revue de bugs ni une validation des tests.
 
 **Autres nouveautés sans analogue exact :** composition éditable, consultation Voyante persistante, ressources Sorcière. Leurs analogues de flux et points d'extension sont ci-dessus ; leurs nouveaux types et signatures restent à définir par la planification.
 
