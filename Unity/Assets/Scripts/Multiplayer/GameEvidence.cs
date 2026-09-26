@@ -50,11 +50,21 @@ namespace Werewolf.Multiplayer
         {
             public int NextExclusive(int upperBound) => upperBound == 6 ? 1 : upperBound - 1;
         }
+        // Put the Seer on the graphical host and the Little Girl on the graphical
+        // guest. Remaining draws are identity; every role still uses normal commands.
+        sealed class FiveRolesRandom : IGameRandom
+        {
+            readonly int count;
+            public FiveRolesRandom(int count) { this.count = count; }
+            public int NextExclusive(int upperBound) => upperBound == count ? 1 :
+                upperBound == count - 2 ? 0 : upperBound - 1;
+        }
         const string WolfCanary = "QA_WOLF_ONLY_9a84b7c3";
         const string DeadCanary = "QA_WOLF_AFTER_DEATH_b52f13d7";
         [Serializable] sealed class Report
         {
-            public string scenario, process, state, stage, error, clock, gameIdSha256, outcome;
+            public string scenario, process, state, stage, error, clock, gameIdSha256,
+                publicStateSha256, outcome;
             public int pid, participants, qaTlsSessions, refused, captureCount;
             public long revision, turnId;
             public bool tls, gameFinished, returnedToLobby, distinctGameId, hostClosedObserved;
@@ -78,6 +88,8 @@ namespace Werewolf.Multiplayer
                 murmurReadOnlyUi, murmurReceivedUi, murmurAliasStable,
                 murmurNoWolfVotes, murmurHostAbsent, murmurRevoked,
                 murmurKeyboard, murmurSmallViewport;
+            public bool fiveComposition, fiveSeer, fiveWitch, fiveMurmurs,
+                fivePermissions, fiveDawn, fiveVote, fiveConverged, fiveReset;
         }
         readonly List<LobbySession> qaSessions = new List<LobbySession>();
         Clock clock;
@@ -104,7 +116,8 @@ namespace Werewolf.Multiplayer
             captureDirectory = Arg(args, "--qa-capture-dir");
             var report = new Report { scenario = Arg(args, "--qa-scenario") ?? "",
                 process = Arg(args, "--qa-process") ?? "", state = "Failed", stage = "startup",
-                error = "", clock = "injected-monotonic-offset", gameIdSha256 = "", outcome = "",
+                error = "", clock = "injected-monotonic-offset", gameIdSha256 = "",
+                publicStateSha256 = "", outcome = "",
                 pid = System.Diagnostics.Process.GetCurrentProcess().Id };
             try
             {
@@ -142,10 +155,12 @@ namespace Werewolf.Multiplayer
             var seer = report.scenario.StartsWith("seer-", StringComparison.Ordinal);
             var witch = report.scenario.StartsWith("witch-", StringComparison.Ordinal);
             var murmurs = report.scenario == "murmurs-guest";
+            var five = report.scenario.StartsWith("five-roles-", StringComparison.Ordinal);
             var visualAudit = scene || report.scenario == "ui";
             var count = report.scenario.EndsWith("twelve", StringComparison.Ordinal) ? 12 : 6;
             session.GameClockFactory = () => clock;
-            session.GameRandomFactory = () => murmurs ? new LittleGirlRandom() :
+            session.GameRandomFactory = () => five ? new FiveRolesRandom(count) :
+                murmurs ? new LittleGirlRandom() :
                 witch ? new WitchRandom(report.scenario == "witch-guest") :
                 seer ? new SeerRandom(report.scenario == "seer-guest") :
                 new FixedRandom(count, scene);
@@ -237,6 +252,17 @@ namespace Werewolf.Multiplayer
                 CompositionMode.Custom))) throw new InvalidOperationException("Witch composition unavailable");
             if (murmurs && !session.TrySetComposition(new GameComposition(3, 2, 0, 0, 1,
                 CompositionMode.Custom))) throw new InvalidOperationException("Little Girl composition unavailable");
+            if (five && !session.TrySetComposition(GameComposition.Preset(count,
+                CompositionMode.FiveRoles))) throw new InvalidOperationException("Five-role composition unavailable");
+            if (five)
+            {
+                await Wait(() => session.PublicSnapshot?.Composition?.Mode ==
+                    CompositionMode.FiveRoles, 5);
+                await Capture(menu, "five-composition-100.png");
+                menu.Preferences.SetTextScale(1.5f);
+                await Capture(menu, "five-composition-150.png");
+                menu.Preferences.SetTextScale(1f);
+            }
             if (!session.TryStartGame(Guid.NewGuid())) throw new InvalidOperationException("Normal start failed");
             var originalId = session.LocalGameView.GameId;
             report.gameIdSha256 = HashId(originalId);
@@ -254,6 +280,8 @@ namespace Werewolf.Multiplayer
             { await RunHostWitch(bootstrap, invitationPath, report); return; }
             if (murmurs)
             { await RunHostMurmurs(bootstrap, invitationPath, report); return; }
+            if (five)
+            { await RunHostFiveRoles(bootstrap, invitationPath, report, originalId); return; }
             if (report.scenario == "host-loss")
             {
                 report.stage = "host-loss-before-verdict";
@@ -456,6 +484,8 @@ namespace Werewolf.Multiplayer
             { await RunGuestWitch(bootstrap, invitationPath, report); return; }
             if (report.scenario == "murmurs-guest")
             { await RunGuestMurmurs(bootstrap, invitationPath, report); return; }
+            if (report.scenario.StartsWith("five-roles-", StringComparison.Ordinal))
+            { await RunGuestFiveRoles(bootstrap, invitationPath, report); return; }
             if (report.scenario == "host-loss")
             {
                 File.WriteAllText(invitationPath + ".guest-ready", "ready");
@@ -869,6 +899,16 @@ namespace Werewolf.Multiplayer
         static string HashId(Guid id)
         { using (var sha = SHA256.Create()) return BitConverter.ToString(sha.ComputeHash(id.ToByteArray()))
                 .Replace("-", "").ToLowerInvariant(); }
+        static string HashPublicState(GameView view)
+        {
+            // Only public result fields are included; no player identity, vote or secret text.
+            var summary = view.Outcome + "|" + string.Join("|", view.Seats.OrderBy(s => s.SeatIndex)
+                .Select(s => s.SeatIndex + ":" + s.Alive + ":" + s.Connected + ":" +
+                    s.RevealedRole + ":" + (s.DeathReason ?? "")));
+            using (var sha = SHA256.Create())
+                return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(summary)))
+                    .Replace("-", "").ToLowerInvariant();
+        }
         static TlsPeer Upstream(LobbySession session) => (TlsPeer)typeof(LobbySession)
             .GetField("upstream", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(session);
         static bool Contains(List<byte[]> pages, string value)
@@ -1527,6 +1567,209 @@ namespace Werewolf.Multiplayer
             File.WriteAllText(invitationPath + ".murmurs-revoked", "ready");
         }
 
+        async Task RunHostFiveRoles(MultiplayerBootstrap bootstrap, string invitationPath,
+            Report report, Guid originalId)
+        {
+            var session = bootstrap.Session; var menu = bootstrap.Menu;
+            var all = new[] { session }.Concat(qaSessions).ToArray();
+            var count = report.participants;
+            var composition = session.PublicSnapshot.Composition;
+            report.fiveComposition = composition != null &&
+                composition.Mode == CompositionMode.FiveRoles && composition.Total == count &&
+                composition.Seers == 1 && composition.Witches == 1 && composition.LittleGirls == 1 &&
+                all.Count(s => s.LocalGameView?.Role == GameRole.Wolf) == (count <= 8 ? 2 : 3) &&
+                all.Count(s => s.LocalGameView?.Role == GameRole.Seer) == 1 &&
+                all.Count(s => s.LocalGameView?.Role == GameRole.Witch) == 1 &&
+                all.Count(s => s.LocalGameView?.Role == GameRole.LittleGirl) == 0 &&
+                session.LocalGameView.Role == GameRole.Seer;
+            if (!report.fiveComposition) throw new InvalidOperationException("Five-role roster mismatch");
+            var wolves = qaSessions.Where(s => s.LocalGameView.Role == GameRole.Wolf).ToArray();
+            var witch = qaSessions.Single(s => s.LocalGameView.Role == GameRole.Witch);
+            var sacrifice = qaSessions.First(s => s.LocalGameView.Role == GameRole.Villager);
+            var firstWolf = wolves[0].LocalPlayerId;
+            var poisonWolf = wolves[1].LocalPlayerId;
+            var checkedFirstDawn = false;
+            for (var step = 0; step < 110 && session.LocalGameView.Phase != GamePhase.Result; step++)
+            {
+                var view = session.LocalGameView;
+                report.stage = "five-" + view.Phase;
+                if (view.Phase == GamePhase.Seer && view.NightNumber == 1)
+                {
+                    if (!view.CanConsult || !view.EligibleTargets.Contains(firstWolf) ||
+                        !session.TryConsultRole(firstWolf, out var command) || command == Guid.Empty)
+                        throw new InvalidOperationException("Five-role Seer command missing");
+                    await Wait(() => session.LocalGameView?.SeerLastResult?.Role == GameRole.Wolf &&
+                        session.LastGameResult?.CommandId == command &&
+                        session.LastGameResult.Status == GameCommandStatus.Accepted, 5);
+                    report.fiveSeer = true;
+                    File.WriteAllText(invitationPath + ".five-seer", "ready");
+                }
+                if (view.Phase == GamePhase.Wolves && view.NightNumber == 1)
+                {
+                    report.fivePermissions = view.IsAsleep && !view.CanVote &&
+                        view.Ballots.Count == 0 && view.WolfPartners.Count == 0 &&
+                        !session.LocalChatPermissions.CanRead(ChatChannel.Murmurs);
+                    if (!report.fivePermissions) throw new InvalidOperationException("Five-role Seer sleeper leaked wolf rights");
+                    if (!wolves[0].TrySendChat(ChatChannel.Wolves, "Essai prive QA", out _))
+                        throw new InvalidOperationException("Five-role wolf chat rejected");
+                    await Wait(() => File.Exists(invitationPath + ".five-murmurs"), 15);
+                    report.fiveMurmurs = true;
+                    foreach (var wolf in wolves)
+                    {
+                        if (!wolf.TryVote(sacrifice.LocalPlayerId, out var command) || command == Guid.Empty)
+                            throw new InvalidOperationException("Five-role wolf vote rejected");
+                        await Wait(() => wolf.LocalGameView?.OwnVote == sacrifice.LocalPlayerId, 5);
+                    }
+                }
+                if (view.Phase == GamePhase.Witch)
+                {
+                    var w = witch.LocalGameView?.Witch;
+                    if (w?.CanAct != true) throw new InvalidOperationException("Five-role Witch cannot act");
+                    var action = view.NightNumber == 1 ? GameCommandKind.HealWolfVictim :
+                        view.NightNumber == 2 ? GameCommandKind.PoisonTarget : GameCommandKind.PassWitch;
+                    Guid? target = action == GameCommandKind.HealWolfVictim ? sacrifice.LocalPlayerId :
+                        action == GameCommandKind.PoisonTarget ? poisonWolf : (Guid?)null;
+                    if (action == GameCommandKind.HealWolfVictim && w.WolfVictimId != target ||
+                        !witch.TryUseWitch(action, target, out var command) || command == Guid.Empty)
+                        throw new InvalidOperationException("Five-role Witch command rejected");
+                    await Wait(() => witch.LocalGameView?.Witch?.CanAct == false &&
+                        witch.LastGameResult?.CommandId == command &&
+                        witch.LastGameResult.Status == GameCommandStatus.Accepted, 5);
+                    report.fiveWitch = report.fiveWitch || view.NightNumber == 2;
+                }
+                if (view.Phase == GamePhase.PreDay && view.NightNumber == 1 && !checkedFirstDawn)
+                {
+                    report.fiveDawn = view.Seats.First(s => s.PlayerId == sacrifice.LocalPlayerId).Alive &&
+                        view.WolfResult == null && view.SeerLastResult?.NightNumber == 1 &&
+                        witch.LocalGameView?.Witch?.LifeAvailable == false;
+                    if (!report.fiveDawn) throw new InvalidOperationException("Five-role rescued dawn mismatch");
+                    checkedFirstDawn = true;
+                    await Capture(menu, "five-dawn-100.png");
+                    menu.Preferences.SetTextScale(1.5f);
+                    await Capture(menu, "five-dawn-150.png");
+                    menu.Preferences.SetTextScale(1f);
+                    File.WriteAllText(invitationPath + ".five-dawn", "ready");
+                }
+                if (view.Phase == GamePhase.CaptainElection)
+                    foreach (var actor in all.Where(s => s.LocalGameView?.CanVote == true))
+                    {
+                        if (!actor.TryVote(session.LocalPlayerId, out _))
+                            throw new InvalidOperationException("Five-role election rejected");
+                        await Task.Delay(20);
+                    }
+                if (view.Phase == GamePhase.VillageVote)
+                {
+                    var target = wolves.FirstOrDefault(w => view.Seats.Any(s =>
+                        s.PlayerId == w.LocalPlayerId && s.Alive));
+                    if (target != null)
+                    {
+                        foreach (var actor in all.Where(s => s.LocalGameView?.CanVote == true))
+                        {
+                            if (!actor.TryVote(target.LocalPlayerId, out _))
+                                throw new InvalidOperationException("Five-role village vote rejected");
+                            await Task.Delay(20);
+                        }
+                        report.fiveVote = true;
+                    }
+                }
+                clock.NowSeconds = session.LocalGameView.Deadline + .01;
+                session.Pump();
+                await Wait(() => qaSessions.All(s => s.LocalGameView?.TurnId ==
+                    session.LocalGameView.TurnId && s.LocalGameView?.Phase ==
+                    session.LocalGameView.Phase), 10);
+            }
+            var final = session.LocalGameView;
+            if (final?.Phase != GamePhase.Result || final.Outcome != GameOutcome.Village ||
+                !report.fiveSeer || !report.fiveWitch || !report.fiveMurmurs ||
+                !report.fiveDawn || !report.fiveVote)
+                throw new InvalidOperationException("Five-role complete game missing");
+            report.fiveConverged = all.All(s => s.LocalGameView?.GameId == final.GameId &&
+                s.LocalGameView.Phase == GamePhase.Result && s.LocalGameView.Outcome == final.Outcome &&
+                s.LocalGameView.Seats.Select(p => p.Alive).SequenceEqual(final.Seats.Select(p => p.Alive)));
+            if (!report.fiveConverged) throw new InvalidOperationException("Five-role TLS verdict diverged");
+            report.gameFinished = true; report.outcome = final.Outcome.ToString();
+            report.publicStateSha256 = HashPublicState(final);
+            report.turnId = final.TurnId; report.revision = final.Revision;
+            await Capture(menu, "five-result-100.png");
+            menu.Preferences.SetTextScale(1.5f);
+            await Capture(menu, "five-result-150.png");
+            File.WriteAllText(invitationPath + ".guest-result", "ready");
+            await Wait(() => File.Exists(invitationPath + ".five-guest-result"), 15);
+            if (!session.TryReturnToLobby()) throw new InvalidOperationException("Five-role return rejected");
+            await Wait(() => qaSessions.All(s => s.LocalGameView == null), 10);
+            report.returnedToLobby = session.LocalGameView == null;
+            report.fiveReset = report.returnedToLobby && session.TryStartGame(Guid.NewGuid()) &&
+                session.LocalGameView?.GameId != originalId &&
+                session.LocalGameView?.SeerLastResult == null;
+            await Wait(() => qaSessions.All(s => s.LocalGameView?.GameId ==
+                session.LocalGameView?.GameId), 10);
+            report.fiveReset &= witch.LocalGameView?.Witch?.LifeAvailable == true &&
+                witch.LocalGameView?.Witch?.DeathAvailable == true &&
+                witch.LocalGameView?.Witch?.WolfVictimId == null;
+            report.distinctGameId = report.fiveReset;
+            if (!report.fiveReset) throw new InvalidOperationException("Five-role rematch leaked state");
+            await Wait(() => File.Exists(invitationPath + ".five-rematch"), 15);
+            await session.LeaveAsync();
+        }
+
+        async Task RunGuestFiveRoles(MultiplayerBootstrap bootstrap, string invitationPath,
+            Report report)
+        {
+            var session = bootstrap.Session; var menu = bootstrap.Menu;
+            report.participants = session.LocalGameView.Seats.Count;
+            report.fiveComposition = session.LocalGameView.Role == GameRole.LittleGirl &&
+                session.PublicSnapshot?.Composition?.Mode == CompositionMode.FiveRoles;
+            if (!report.fiveComposition) throw new InvalidOperationException("Five-role guest assignment mismatch");
+            await Wait(() => File.Exists(invitationPath + ".five-seer") &&
+                session.LocalGameView?.Phase == GamePhase.Wolves, 20);
+            report.fiveSeer = session.LocalGameView.SeerLastResult == null &&
+                !session.LocalGameView.CanConsult;
+            await Wait(() => session.LocalMurmurs.Count > 0, 20);
+            report.fivePermissions = MurmurViewIsPrivate(session.LocalGameView) &&
+                session.LocalChatPermissions.CanRead(ChatChannel.Murmurs) &&
+                !session.LocalChatPermissions.CanWrite(ChatChannel.Murmurs);
+            report.fiveMurmurs = report.fivePermissions && session.LocalMurmurs.Count > 0;
+            if (!report.fiveSeer || !report.fiveMurmurs)
+                throw new InvalidOperationException("Five-role Little Girl projection mismatch");
+            await Capture(menu, "five-sleeper-100.png");
+            menu.Preferences.SetTextScale(1.5f);
+            await Capture(menu, "five-sleeper-150.png");
+            menu.Preferences.SetTextScale(1f);
+            File.WriteAllText(invitationPath + ".five-murmurs", "ready");
+            await Wait(() => session.LocalGameView?.Phase == GamePhase.Result, 100);
+            var final = session.LocalGameView;
+            report.fiveWitch = final.Seats.Any(s => !s.Alive && s.DeathReason == "Night");
+            report.fiveDawn = File.Exists(invitationPath + ".five-dawn");
+            report.fiveVote = final.Seats.Any(s => !s.Alive && s.DeathReason == "Village");
+            report.fiveConverged = final.Outcome == GameOutcome.Village;
+            report.gameFinished = true; report.outcome = final.Outcome.ToString();
+            report.publicStateSha256 = HashPublicState(final);
+            report.turnId = final.TurnId; report.revision = final.Revision;
+            await Capture(menu, "five-guest-result-100.png");
+            var resetSeen = false; var newGameSeen = false;
+            Action<GameView> onView = next =>
+            {
+                if (next == null) resetSeen = true;
+                else if (resetSeen && next.GameId != final.GameId &&
+                    next.SeerLastResult == null && next.Witch == null)
+                    newGameSeen = true;
+            };
+            session.GameViewChanged += onView;
+            File.WriteAllText(invitationPath + ".five-guest-result", "ready");
+            try
+            {
+                await Wait(() => newGameSeen && session.LocalGameView?.GameId != final.GameId &&
+                    session.LocalMurmurs.Count == 0, 20);
+                report.fiveReset = resetSeen && newGameSeen;
+                File.WriteAllText(invitationPath + ".five-rematch", "ready");
+                await Wait(() => session.State == LobbyState.Failed, 20);
+            }
+            finally { session.GameViewChanged -= onView; }
+            report.hostClosedObserved = session.Error == LobbyError.HostClosed;
+            if (!report.fiveWitch || !report.fiveVote || !report.fiveConverged ||
+                !report.fiveReset) throw new InvalidOperationException("Five-role guest finale mismatch");
+        }
+
         async Task Capture(LobbyMenu menu, string name, bool privateCard = false)
         {
             await CaptureFrame(menu, name, privateCard);
@@ -1535,7 +1778,9 @@ namespace Werewolf.Multiplayer
             if (!Environment.GetCommandLineArgs().Contains("--qa-presentation-audit") ||
                 !(name == "salon-100.png" || name == "carte-masquee-100.png" ||
                   name == "invite-carte-masquee-100.png" || name == "seer-result-100.png" ||
-                  name == "witch-choice-100.png" || name == "murmurs-received-100.png")) return;
+                  name == "witch-choice-100.png" || name == "murmurs-received-100.png" ||
+                  name == "five-dawn-100.png" || name == "five-sleeper-100.png" ||
+                  name == "five-composition-100.png")) return;
             var scale = menu.Preferences.TextScale;
             var contrast = menu.Preferences.HighContrast;
             var reduced = menu.Preferences.ReduceMotion;

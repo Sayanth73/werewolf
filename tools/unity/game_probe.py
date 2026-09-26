@@ -15,9 +15,11 @@ ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "artifacts" / "game"
 SCENARIOS = ("six", "twelve", "permissions", "ui", "host-loss",
              "vote-scene-six", "vote-scene-twelve", "seer-host", "seer-guest",
-             "witch-host", "witch-guest", "murmurs-guest")
+             "witch-host", "witch-guest", "murmurs-guest",
+             "five-roles-six", "five-roles-twelve")
 CANARIES = (b"QA_WOLF_ONLY_9a84b7c3", b"QA_WOLF_AFTER_DEATH_b52f13d7")
 FIELDS = {"scenario", "process", "state", "stage", "error", "clock", "gameIdSha256",
+          "publicStateSha256",
           "outcome", "pid", "participants", "qaTlsSessions", "refused", "captureCount", "revision",
           "turnId", "tls", "gameFinished", "returnedToLobby", "distinctGameId",
           "hostClosedObserved", "privateBytesCorrect", "privateBytesAbsent",
@@ -36,9 +38,11 @@ FIELDS = {"scenario", "process", "state", "stage", "error", "clock", "gameIdSha2
           "witchDawnPublic", "murmurGuestRole", "murmurGuestSleeping",
           "murmurEmptyUi", "murmurReadOnlyUi", "murmurReceivedUi",
           "murmurAliasStable", "murmurNoWolfVotes", "murmurHostAbsent",
-          "murmurRevoked", "murmurKeyboard", "murmurSmallViewport"}
+          "murmurRevoked", "murmurKeyboard", "murmurSmallViewport",
+          "fiveComposition", "fiveSeer", "fiveWitch", "fiveMurmurs",
+          "fivePermissions", "fiveDawn", "fiveVote", "fiveConverged", "fiveReset"}
 TEXT_FIELDS = {"scenario", "process", "state", "stage", "error", "clock",
-               "gameIdSha256", "outcome"}
+               "gameIdSha256", "publicStateSha256", "outcome"}
 INT_FIELDS = {"pid", "participants", "qaTlsSessions", "refused", "captureCount",
               "revision", "turnId", "scenePresses", "sceneReleases",
               "sceneResolvedTargets", "sceneAimMissBounds", "sceneAimMissOccluded",
@@ -62,7 +66,22 @@ def validate_report(report, scenario, process):
         raise ValueError(f"Player did not pass at stage {report.get('stage')}")
     if not report["tls"]:
         raise ValueError("Player TLS proof missing")
-    if scenario == "murmurs-guest":
+    if scenario.startswith("five-roles-"):
+        required = ("fiveComposition", "fiveSeer", "fiveWitch", "fiveMurmurs",
+                    "fivePermissions", "fiveDawn", "fiveVote", "fiveConverged", "fiveReset")
+        expected = 12 if scenario.endswith("twelve") else 6
+        if report["participants"] != expected or \
+                (process == "host" and report["qaTlsSessions"] != expected - 2) or \
+                not all(report[key] for key in required) or not report["gameFinished"] or \
+                report["outcome"] != "Village" or report["captureCount"] < 3 or \
+                len(report["publicStateSha256"]) != 64:
+            raise ValueError("Five-role complete Player game or permissions missing")
+        if process == "host" and (not report["returnedToLobby"] or
+                                  not report["distinctGameId"]):
+            raise ValueError("Five-role rematch reset missing")
+        if process == "guest" and not report["hostClosedObserved"]:
+            raise ValueError("Five-role guest missed host closure")
+    elif scenario == "murmurs-guest":
         if report["outcome"] or report["gameFinished"]:
             raise ValueError("Murmurs turn invented a game verdict")
         if not all(report[key] for key in ("murmurHostAbsent", "murmurRevoked")):
@@ -128,6 +147,11 @@ def validate_pair(host, guest):
                                                    not host["murmurRevoked"] or
                                                    not guest["murmurRevoked"]):
         raise ValueError("Murmurs Players did not converge after revocation")
+    if host["scenario"].startswith("five-roles-") and (host["turnId"] != guest["turnId"] or
+            host["participants"] != guest["participants"] or not host["fiveConverged"] or
+            not guest["fiveConverged"] or
+            host["publicStateSha256"] != guest["publicStateSha256"]):
+        raise ValueError("Five-role Players did not converge on final turn")
 
 
 def scan_sensitive(paths, needles):
@@ -170,6 +194,7 @@ def verify_manifest(build_dir, manifest):
 def self_test():
     sample = dict(scenario="six", process="host", state="Passed", stage="result",
                   error="", clock="injected-monotonic-offset", gameIdSha256="a" * 64,
+                  publicStateSha256="",
                   outcome="Village", pid=101, participants=6, qaTlsSessions=4, refused=0,
                   captureCount=5, revision=12, turnId=4, tls=True, gameFinished=True,
                   returnedToLobby=True, distinctGameId=True, hostClosedObserved=False,
@@ -194,7 +219,10 @@ def self_test():
                   murmurReceivedUi=False, murmurAliasStable=False,
                   murmurNoWolfVotes=False, murmurHostAbsent=False,
                   murmurRevoked=False, murmurKeyboard=False,
-                  murmurSmallViewport=False)
+                  murmurSmallViewport=False,
+                  fiveComposition=False, fiveSeer=False, fiveWitch=False,
+                  fiveMurmurs=False, fivePermissions=False, fiveDawn=False,
+                  fiveVote=False, fiveConverged=False, fiveReset=False)
     validate_report(sample, "six", "host")
     scene = {**sample, "scenario": "vote-scene-six", "outcome": "", "gameFinished": False,
              "scenePresses": 4, "sceneReleases": 4, "sceneResolvedTargets": 4,
@@ -232,6 +260,40 @@ def self_test():
     validate_report(murmurs_host, "murmurs-guest", "host")
     validate_report(murmurs_guest, "murmurs-guest", "guest")
     validate_pair(murmurs_host, murmurs_guest)
+    five = {**sample, "scenario": "five-roles-six", "captureCount": 4,
+            "publicStateSha256": "b" * 64,
+            "fiveComposition": True, "fiveSeer": True, "fiveWitch": True,
+            "fiveMurmurs": True, "fivePermissions": True, "fiveDawn": True,
+            "fiveVote": True, "fiveConverged": True, "fiveReset": True}
+    validate_report(five, "five-roles-six", "host")
+    validate_report({**five, "process": "guest", "pid": 102,
+                     "hostClosedObserved": True}, "five-roles-six", "guest")
+    validate_pair(five, {**five, "process": "guest", "pid": 102,
+                         "hostClosedObserved": True})
+    twelve = {**five, "scenario": "five-roles-twelve", "participants": 12,
+              "qaTlsSessions": 10, "refused": 1}
+    validate_report(twelve, "five-roles-twelve", "host")
+    try:
+        validate_report({**twelve, "qaTlsSessions": 4}, "five-roles-twelve", "host")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Twelve-seat proof accepted four QA TLS sessions")
+    for key in ("fiveComposition", "fiveSeer", "fiveWitch", "fiveMurmurs",
+                "fivePermissions", "fiveDawn", "fiveVote", "fiveConverged", "fiveReset"):
+        try:
+            validate_report({**five, key: False}, "five-roles-six", "host")
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"Five-role validator accepted missing {key}")
+    try:
+        validate_pair(five, {**five, "process": "guest", "pid": 102,
+                             "hostClosedObserved": True, "publicStateSha256": "c" * 64})
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Five-role pair accepted different public deaths")
     for invalid in ({**murmurs_guest, "murmurKeyboard": 1},
                     {**murmurs_guest, "captureCount": 101},
                     {**murmurs_guest, "turnId": 5}):
@@ -409,6 +471,10 @@ def run_scenario(player, manifest, run_dir, scenario, width=1280, height=720,
                         bases.append("seer-result")
                     if scenario == "murmurs-guest" and role == "guest":
                         bases.append("murmurs-received")
+                    if scenario.startswith("five-roles-"):
+                        bases.append("five-dawn" if role == "host" else "five-sleeper")
+                        if role == "host":
+                            bases.append("five-composition")
                     if any(not (captures / f"{base}-{scale}.png").is_file()
                            for base in bases for scale in ("100", "125", "125-contrast")):
                         raise ValueError("Intermediate scale presentation captures missing")
@@ -422,6 +488,7 @@ def run_scenario(player, manifest, run_dir, scenario, width=1280, height=720,
                       "participants": expected, "qaTlsSessions": expected - 2,
                       "refused": data["host"]["refused"],
                       "gameIdSha256": data["host"]["gameIdSha256"], "outcome": data["host"]["outcome"],
+                      "publicStateSha256": data["host"]["publicStateSha256"],
                       "clock": data["host"]["clock"], "tls": True,
                       "privateBytesCorrect": data["host"]["privateBytesCorrect"],
                       "privateBytesAbsent": data["guest"]["privateBytesAbsent"],
@@ -446,6 +513,10 @@ def run_scenario(player, manifest, run_dir, scenario, width=1280, height=720,
                       "murmurRevoked": all(data[role]["murmurRevoked"] for role in reports),
                       "murmurKeyboard": data["guest"]["murmurKeyboard"],
                       "murmurSmallViewport": data["guest"]["murmurSmallViewport"],
+                      "fiveRoles": {key: {role: data[role][key] for role in reports}
+                                    for key in ("fiveComposition", "fiveSeer", "fiveWitch",
+                                                "fiveMurmurs", "fivePermissions", "fiveDawn",
+                                                "fiveVote", "fiveConverged", "fiveReset")},
                       "presentationAudit": presentation_audit,
                       "captures": sum(data[role]["captureCount"] for role in reports)}
             (folder / "result.json").write_text(json.dumps(result, indent=2) + "\n")
