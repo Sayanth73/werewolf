@@ -2,9 +2,9 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: paused
-stopped_at: Pause du créateur — remplacer la fiche de vote par le ciblage des personnages
-last_updated: "2026-09-26T12:16:15.606671+00:00"
+status: executing
+stopped_at: Reprise autorisée — finition 04-01 et plan correctif vote 3D
+last_updated: "2026-09-26T12:22:47.843834+00:00"
 last_activity: 2026-09-26
 progress:
   total_phases: 6
@@ -16,7 +16,7 @@ progress:
 
 # Project State
 
-**Statut : pause explicite du créateur. 04-01 conserve son travail partiel ; VOTE-01 est rouvert pour viser et cliquer les avatars, avec compteur au-dessus des têtes. Ne pas poursuivre les phases automatiquement.**
+**Statut : reprise autonome autorisée jusqu’à livraison des phases 2–5. 04-01 termine sa vérification ; VOTE-01 est rouvert et prioritaire pour viser et cliquer les avatars, avec compteur au-dessus des têtes. Apple-design obligatoire.**
 
 ## Project Reference
 
@@ -27,9 +27,9 @@ See: .planning/PROJECT.md (updated 2026-09-26)
 
 ## Current Position
 
-Phase: 04 (Jouer avec les cinq rôles et leurs permissions) — PAUSED
+Phase: 04 (Jouer avec les cinq rôles et leurs permissions) — reprise
 Plan: 1 of 7
-Status: Paused by user
+Status: Executing
 Last activity: 2026-09-26
 
 Progress: [█████▌░░░░] 55%
@@ -114,7 +114,7 @@ Aucun jalon antérieur clôturé. Les autres rôles, les ressources artistiques 
 
 ## Session Continuity
 
-Last session: 2026-09-26T12:03:42.830272+00:00
-Stopped at: Pause du créateur et recadrage du vote 3D
-Resume file: .planning/phases/04-jouer-avec-les-cinq-r-les-et-leurs-permissions/.continue-here.md
-Next action: Attendre la reprise du créateur. Lire DECISION-VOTE-DANS-LA-SCENE.md, puis traiter le ciblage 3D et les compteurs avant de continuer 04-01/les pouvoirs ; préserver ses modifications non commitées. Les validations historiques de phase 3 ne prouvent pas cette interaction nouvellement exigée.
+Last session: 2026-09-26T12:22:47.843834+00:00
+Stopped at: Reprise explicite, finition 04-01 et préparation du correctif de vote 3D
+Resume file: none (handoff consommé à la reprise)
+Next action: Vérifier la finition 04-01 conservée, contrôler puis exécuter le plan correctif 03-07 de vote dans la scène, puis reprendre 04-02…07 et la phase 5. Les validations historiques de phase 3 ne prouvent pas encore cette interaction.

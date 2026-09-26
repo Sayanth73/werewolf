@@ -1,6 +1,6 @@
 # Tranche autonome 2–5
 
-**État actuel : en pause sur demande explicite du créateur.** Ne pas enchaîner les phases. Le recadrage des votes est consigné dans `DECISION-VOTE-DANS-LA-SCENE.md` ; attendre une demande de reprise.
+**État actuel : reprise explicitement autorisée le 26 septembre 2026.** « continue jusqu’au bout prévu comme ça et utilise Apple design pour les interfaces ». Après finition vérifiée des modifications 04-01 conservées, réaliser le vote direct sur les avatars décrit dans `DECISION-VOTE-DANS-LA-SCENE.md`, puis poursuivre les pouvoirs et le vocal jusqu’à livraison de la tranche 2–5.
 
 Autorisation explicite du créateur, 26 septembre 2026 : « géré les parties phases 2 à phase 5 de manière autonome […] je te laisse vraiment géré tout ».
 

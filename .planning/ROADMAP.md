@@ -214,7 +214,7 @@ Ordre révisé le 26 septembre 2026 : **socle 01-01…03 → 2 → 3 → 4 → 5
 | 1. Prendre place autour du feu | 3/6 | Partial — suite différée | - |
 | 2. Réunir ses amis dans un salon privé | 3/3 | Livré localement — human_needed | - |
 | 3. Terminer une première partie Villageois et Loups-Garous | 6/6 historiques | VOTE-01 rouvert — ciblage 3D demandé ; human_needed | - |
-| 4. Jouer avec les cinq rôles et leurs permissions | 0/7 | 04-01 partiel — pause du créateur | - |
+| 4. Jouer avec les cinq rôles et leurs permissions | 0/7 | 04-01 en finition — reprise autorisée, correctif vote 3D prioritaire | - |
 | 5. Parler ensemble selon son état dans la partie | 0/TBD | Not started | - |
 | 6. Valider le jalon entre amis sur les deux plateformes | 0/TBD | Not started | - |
 

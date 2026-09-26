@@ -19,4 +19,4 @@ Décision du 26 septembre 2026, après demande explicite de pause : le vote ne d
 
 Interaction demandée non implémentée à cette pause. VOTE-01 est rouvert pour ce changement de présentation/interaction. Les preuves historiques des règles restent conservées.
 
-Les agents de 04-01 et de sa revue sont interrompus, sans annulation des modifications locales. Ne pas reprendre automatiquement les phases 4–5. À la reprise autorisée, traiter ce correctif avant de poursuivre les pouvoirs ; harmoniser les contrats/plans concernés et vérifier le clic réel dans la scène, les changements/annulations, les compteurs sur plusieurs clients et les exclusions de données privées.
+Les agents de 04-01 et de sa revue sont interrompus, sans annulation des modifications locales. La reprise est maintenant explicitement autorisée jusqu’à livraison de la tranche 2–5. Traiter ce correctif avant de poursuivre les pouvoirs ; harmoniser les contrats/plans concernés et vérifier le clic réel dans la scène, les changements/annulations, les compteurs sur plusieurs clients et les exclusions de données privées.
