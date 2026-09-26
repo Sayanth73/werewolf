@@ -92,7 +92,12 @@ namespace Werewolf.Phase01.Editor
 
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
             if (target == BuildTarget.StandaloneOSX)
+            {
                 PlayerSettings.SetArchitecture(NamedBuildTarget.Standalone, 1);
+                // Unity's Mac feature extractor reads this shared serialized setting
+                // before building; the public setter is exposed under iOS.
+                PlayerSettings.iOS.microphoneUsageDescription = MicrophoneUsage;
+            }
             var output = Path.Combine(outputDirectory, name == "macos" ? "WerewolfPhase01.app" : "WerewolfPhase01.exe");
             var options = new BuildPlayerOptions
             {
@@ -121,8 +126,7 @@ namespace Werewolf.Phase01.Editor
                 throw new InvalidOperationException("Voice consent bundle must import on macOS only");
         }
 
-        // Unity's desktop Player settings do not expose this key; write it in the
-        // finished app before the archive and its manifest are made.
+        // Also verify the final plist key before sealing and archiving the app.
         private static void EnsureMacMicrophoneUsageDescription(string appPath)
         {
             var path = Path.Combine(appPath, "Contents", "Info.plist");
