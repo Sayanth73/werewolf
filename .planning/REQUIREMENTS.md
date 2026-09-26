@@ -2,7 +2,7 @@
 
 **Defined:** 2026-09-25
 **Core Value:** Permettre à des amis de vivre une partie complète, conviviale et riche en déduction, avec des règles fiables et des actions secrètes préservées.
-**Statut :** 41 exigences approuvées par le créateur le 25 septembre 2026, avec la feuille de route en six phases. La phase 2 est livrée localement avec recette humaine ouverte ; les six plans de phase 3 sont exécutés et leur vérification globale reste ouverte. Les phases 4–5 suivent en autonomie après cette revue.
+**Statut :** 41 exigences approuvées par le créateur le 25 septembre 2026, avec la feuille de route en six phases. La phase 2 est livrée localement avec recette humaine ouverte ; les sept plans de phase 3 sont livrés et vérifiés localement, avec recette humaine ouverte. Composition et Voyante sont livrées en phase 4 ; la suite des phases 4–5 continue en autonomie.
 
 ## Périmètre et référence
 
@@ -56,7 +56,7 @@ La scène s'appuie sur le personnage actuel dans `art/blender/personnage-rig-v02
 
 - [x] **ROLE-01**: Le Villageois participe aux discussions et votes sans recevoir de pouvoir ou de tour nocturne individuel.
 - [x] **ROLE-02**: Les Loups-Garous accèdent à leur concertation textuelle pendant leur tour et choisissent collectivement la cible nocturne selon les règles de sélection et de résolution de la référence.
-- [ ] **ROLE-03**: Chaque nuit, la Voyante peut consulter le rôle d'un autre vivant ; elle seule reçoit le résultat et l'expiration sans choix ne lui donne aucune information.
+- [x] **ROLE-03**: Chaque nuit, la Voyante peut consulter le rôle d'un autre vivant ; elle seule reçoit le résultat et l'expiration sans choix ne lui donne aucune information.
 - [ ] **ROLE-04**: La Sorcière dispose d'une potion de vie et d'une potion de mort pour la partie, peut utiliser au maximum une potion par tour ou ne rien faire, et applique les cibles et délais décrits dans la référence. Son interface ouvre Vie/Mort puis applique au premier clic sur une cible admissible, sans dialogue de confirmation (décision créateur du 26 septembre).
 - [ ] **ROLE-05**: Pendant le tour des loups, la Petite Fille vivante peut lire leurs messages sous pseudonymes sans écrire dans leur canal, voir leurs identités ou recevoir leurs annonces de vote réservées.
 
@@ -147,7 +147,7 @@ Répartition approuvée dans [ROADMAP.md](ROADMAP.md). Chaque exigence `v1` appa
 | END-02 | Phase 3 | Complete |
 | ROLE-01 | Phase 3 | Complete |
 | ROLE-02 | Phase 3 | Complete |
-| ROLE-03 | Phase 4 | Pending |
+| ROLE-03 | Phase 4 | Vérifié localement04-02 — autorité, TLS, deux Players et rendu100/150% ; recette humaine ouverte |
 | ROLE-04 | Phase 4 | Pending |
 | ROLE-05 | Phase 4 | Pending |
 | TEXT-01 | Phase 3 | Complete |

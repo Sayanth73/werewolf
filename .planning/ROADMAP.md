@@ -143,10 +143,10 @@ Ces décisions sont consignées dans 03-CONTEXT et les six plans contrôlés ; l
   4. La Petite Fille vivante lit les messages des loups sous pseudonymes pendant leur tour, sans écrire, voir leurs identités ou recevoir leurs annonces de vote réservées. Pour tous les joueurs, les droits de lecture et d'écriture suivent phase et rôle ; tout accès exceptionnel cesse à sa fin ou à la mort du joueur.
   5. La vue de chaque joueur ne montre les personnages et informations qu'aux moments autorisés par son rôle et son état. Aucun son, animation ou indicateur d'action secrète ne révèle son auteur ou sa cible à un joueur non autorisé.
 
-**Plans:** 1/7 exécuté et revu — sept plans séquentiels contrôlés (`04-PLAN-CHECK.md`)
+**Plans:** 2/7 exécutés et revus — sept plans séquentiels contrôlés (`04-PLAN-CHECK.md`)
 
 - [x] 04-01-PLAN.md — Composition publique, édition et validation hôte.
-- [ ] 04-02-PLAN.md — Voyante, résultat privé et reprise après succession.
+- [x] 04-02-PLAN.md — Voyante, résultat privé et reprise après succession.
 - [ ] 04-03-PLAN.md — Sorcière, ressources uniques et morts simultanées à l’aube.
 - [ ] 04-04-PLAN.md — Murmures anonymes, Petite Fille et révocation des accès.
 - [ ] 04-05-PLAN.md — Visibilité, transitions et accessibilité des pouvoirs.
@@ -215,8 +215,8 @@ Ordre révisé le 26 septembre 2026 : **socle 01-01…03 → 2 → 3 → 4 → 5
 |-------|----------------|--------|-----------|
 | 1. Prendre place autour du feu | 3/6 | Partial — suite différée | - |
 | 2. Réunir ses amis dans un salon privé | 3/3 | Livré localement — human_needed | - |
-| 3. Terminer une première partie Villageois et Loups-Garous | 6/7 | VOTE-01 rouvert — ciblage 3D demandé ; human_needed | - |
-| 4. Jouer avec les cinq rôles et leurs permissions | 1/7 | 04-01 livré — correctif vote 3D prioritaire avant 04-02 | - |
+| 3. Terminer une première partie Villageois et Loups-Garous | 7/7 | Vote direct et refonte UI vérifiés localement ; human_needed | - |
+| 4. Jouer avec les cinq rôles et leurs permissions | 2/7 | Composition et Voyante livrées localement ; 04-03 suivant | - |
 | 5. Parler ensemble selon son état dans la partie | 0/TBD | Not started | - |
 | 6. Valider le jalon entre amis sur les deux plateformes | 0/TBD | Not started | - |
 

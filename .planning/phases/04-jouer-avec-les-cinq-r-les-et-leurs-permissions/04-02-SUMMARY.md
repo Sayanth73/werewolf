@@ -23,7 +23,8 @@ key-decisions:
   - "CanConsult est projeté depuis l'état autoritaire ; Apply refuse à Now >= Deadline et Tick révoque la projection."
   - "Un résultat conserve son NightNumber et son propriétaire après la mort, sans historique public ; reset le purge."
   - "Une ouverture automatique du résultat neutralise le Submit seulement pour sa frame, y compris après réponse invitée asynchrone."
-requirements-completed: [ROLE-03, SCENE-02, SECRET-02]
+requirements-completed: [ROLE-03]
+requirements-contributed: [SCENE-02, SECRET-02]
 duration: 47min
 completed: 2026-09-26
 ---
