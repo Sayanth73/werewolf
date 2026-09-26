@@ -24,6 +24,8 @@ human_verification:
 
 # Phase 3 — Vérification goal-backward
 
+> **Portée historique :** les tableaux et le score ci-dessous vérifient03-01 à03-06, avant le recadrage du vote directement sur les personnages et la refonte UI du créateur. Ils ne prouvent pas ces nouvelles interactions. `VOTE-01` a été rouvert pour03-07 ; consulter son SUMMARY final et `03-UI-REFONTE-REVIEW.md` avant toute conclusion sur l'interface courante. La finition03-07 est encore en cours au moment de cet avertissement. Les recettes humaines restent ouvertes.
+
 **Objectif :** Un groupe de six à douze amis termine une partie privée Villageois/Loups-Garous selon les règles de référence sans divulguer les secrets. L'objectif MVP est une user story valide (`user-story.validate: true`). **Verdict technique :** les cinq critères du roadmap sont étayés ; **statut global `human_needed`** car les cinq recettes de `03-HUMAN-UAT.md` restent en attente. Aucune personne supplémentaire, exécution Windows, connexion Internet ni validation esthétique n'est inférée des sondes QA.
 
 ## User Flow Coverage
