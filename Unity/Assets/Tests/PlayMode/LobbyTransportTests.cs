@@ -10,11 +10,58 @@ using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine.TestTools;
 using Werewolf.Multiplayer;
+using System.Reflection;
 
 namespace Werewolf.Multiplayer.Tests
 {
     public sealed class LobbyTransportTests
     {
+        [UnityTest]
+        public IEnumerator ReliableCommandPrecedesQueuedVoiceWithoutTlsSequenceHole()
+        {
+            var host = new LobbySession(); var guest = new LobbySession();
+            var opening = host.HostAsync(new HostOptions { Nickname = "Host", BindPort = 0,
+                AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
+            while (!opening.IsCompleted) yield return null;
+            if (opening.IsFaulted) throw opening.Exception;
+            try
+            {
+                var joining = guest.JoinAsync(host.HostInvitation, "Guest", CancellationToken.None);
+                var deadline = DateTime.UtcNow.AddSeconds(10);
+                while (!joining.IsCompleted && DateTime.UtcNow < deadline) { host.Pump(); yield return null; }
+                Assert.That(guest.State, Is.EqualTo(LobbyState.Joined));
+                var members = (System.Collections.IEnumerable)typeof(LobbySession).GetField("members",
+                    BindingFlags.NonPublic | BindingFlags.Instance).GetValue(host);
+                TlsPeer outbound = null;
+                foreach (var member in members)
+                    if ((Guid)member.GetType().GetField("Id").GetValue(member) == guest.LocalPlayerId)
+                        outbound = (TlsPeer)member.GetType().GetField("Peer").GetValue(member);
+                Assert.That(outbound, Is.Not.Null);
+                var inbound = (TlsPeer)typeof(LobbySession).GetField("upstream",
+                    BindingFlags.NonPublic | BindingFlags.Instance).GetValue(guest);
+                var observed = new System.Collections.Generic.List<FrameType>();
+                inbound.ReceivedPayload = (type, _) => { lock (observed) observed.Add(type); };
+                var writer = (SemaphoreSlim)typeof(TlsPeer).GetField("writer",
+                    BindingFlags.NonPublic | BindingFlags.Instance).GetValue(outbound);
+                writer.Wait();
+                Task command;
+                try
+                {
+                    for (int i = 0; i < 10; i++)
+                        Assert.That(outbound.TryQueueVoice(FrameType.VoiceFrame, new byte[VoiceWire.FrameBytes],
+                            () => true, host.LocalPlayerId, 1), Is.True);
+                    command = outbound.SendAsync(FrameType.Ping, Array.Empty<byte>(), CancellationToken.None);
+                }
+                finally { writer.Release(); }
+                deadline = DateTime.UtcNow.AddSeconds(5);
+                while ((!command.IsCompleted || outbound.PendingVoiceCount > 0) && DateTime.UtcNow < deadline)
+                { host.Pump(); guest.Pump(); yield return null; }
+                if (command.IsFaulted) throw command.Exception;
+                lock (observed) Assert.That(observed[0], Is.EqualTo(FrameType.Ping));
+                Assert.That(guest.State, Is.EqualTo(LobbyState.Joined));
+            }
+            finally { guest.Dispose(); host.Dispose(); }
+        }
         [UnityTest]
         public IEnumerator ClientAuthorityFrameDisconnectsWithoutSnapshotMutation()
         {
