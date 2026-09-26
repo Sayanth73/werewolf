@@ -104,18 +104,30 @@ namespace Werewolf.Multiplayer
         {
             var socket = new TcpClient();
             SslStream ssl = null;
+            var pinMismatch = false;
             try
             {
                 await WithTimeout(socket.ConnectAsync(host, port), socket, token).ConfigureAwait(false);
                 ssl = new SslStream(socket.GetStream(), false, (sender, certificate, chain, errors) =>
                 {
-                    if (certificate == null || fingerprint == null || fingerprint.Length != 32) return false;
-                    using (var sha = SHA256.Create()) return LobbyProtocol.FixedTimeEquals(sha.ComputeHash(certificate.GetRawCertData()), fingerprint);
+                    if (certificate == null || fingerprint == null || fingerprint.Length != 32)
+                    { pinMismatch = true; return false; }
+                    using (var sha = SHA256.Create())
+                    {
+                        var valid = LobbyProtocol.FixedTimeEquals(sha.ComputeHash(certificate.GetRawCertData()), fingerprint);
+                        if (!valid) pinMismatch = true;
+                        return valid;
+                    }
                 });
                 await WithTimeout(ssl.AuthenticateAsClientAsync(host, null, SslProtocols.Tls12, false), socket, token).ConfigureAwait(false);
                 return new TlsPeer(socket, ssl);
             }
-            catch { ssl?.Dispose(); socket.Close(); throw; }
+            catch (Exception error)
+            {
+                ssl?.Dispose(); socket.Close();
+                if (pinMismatch) throw new AuthenticationException("Pinned host certificate mismatch", error);
+                throw;
+            }
         }
 
         public static async Task<TlsPeer> AuthenticateServerAsync(TcpClient socket, SessionCertificate certificate, CancellationToken token)

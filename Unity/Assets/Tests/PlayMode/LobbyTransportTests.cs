@@ -16,6 +16,74 @@ namespace Werewolf.Multiplayer.Tests
     public sealed class LobbyTransportTests
     {
         [UnityTest]
+        public IEnumerator ClientAuthorityFrameDisconnectsWithoutSnapshotMutation()
+        {
+            var task = RejectClientSnapshot();
+            var deadline = DateTime.UtcNow.AddSeconds(15);
+            while (!task.IsCompleted && DateTime.UtcNow < deadline) yield return null;
+            Assert.IsTrue(task.IsCompleted);
+            if (task.IsFaulted) throw task.Exception;
+            Assert.IsTrue(task.Result);
+        }
+
+        private static async Task<bool> RejectClientSnapshot()
+        {
+            using (var host = new LobbySession())
+            {
+                await host.HostAsync(new HostOptions { Nickname = "Host", BindPort = 0,
+                    AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
+                LobbyInvitation.TryParse(host.HostInvitation, out var code);
+                using (var peer = await TlsTransport.ConnectAsync(code.Endpoint, code.Port, code.Fingerprint, CancellationToken.None))
+                {
+                    byte[] hello;
+                    using (var stream = new System.IO.MemoryStream())
+                    using (var writer = new System.IO.BinaryWriter(stream))
+                    {
+                        writer.Write((byte)LobbyProtocol.Version); writer.Write(code.LobbyId.ToByteArray());
+                        writer.Write(code.Secret); writer.Write((byte)5); writer.Write(System.Text.Encoding.UTF8.GetBytes("Guest"));
+                        hello = stream.ToArray();
+                    }
+                    await peer.SendAsync(FrameType.Hello, hello, CancellationToken.None);
+                    var welcome = peer.ReceiveAsync(CancellationToken.None);
+                    for (var i = 0; i < 500 && !welcome.IsCompleted; i++) { host.Pump(); await Task.Delay(5); }
+                    if (!welcome.IsCompleted) return false;
+                    if ((await welcome).Type != FrameType.Welcome || host.PublicSnapshot.Players.Count != 2) return false;
+                    await peer.SendAsync(FrameType.Snapshot, new byte[] { 1, 2, 3 }, CancellationToken.None);
+                    for (var i = 0; i < 500 && host.PublicSnapshot.Players.Count != 1; i++)
+                    { host.Pump(); await Task.Delay(5); }
+                    return host.PublicSnapshot.Players.Count == 1 && host.PublicSnapshot.HostPlayerId == host.LocalPlayerId;
+                }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator WrongPinMapsToCertificateMismatch()
+        {
+            var task = SessionRejectBadPin();
+            var deadline = DateTime.UtcNow.AddSeconds(12);
+            while (!task.IsCompleted && DateTime.UtcNow < deadline) yield return null;
+            Assert.IsTrue(task.IsCompleted);
+            if (task.IsFaulted) throw task.Exception;
+            Assert.IsTrue(task.Result);
+        }
+
+        private static async Task<bool> SessionRejectBadPin()
+        {
+            using (var host = new LobbySession())
+            using (var guest = new LobbySession())
+            {
+                await host.HostAsync(new HostOptions { Nickname = "Host", BindPort = 0,
+                    AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
+                LobbyInvitation.TryParse(host.HostInvitation, out var code);
+                var bad = (byte[])code.Fingerprint.Clone(); bad[0] ^= 1;
+                var wrong = new LobbyInvitation(code.Endpoint, code.Port, code.LobbyId, code.Secret, bad).Encode();
+                await guest.JoinAsync(wrong, "Guest", CancellationToken.None);
+                return guest.State == LobbyState.Failed && guest.Error == LobbyError.CertificateMismatch &&
+                    host.PublicSnapshot.Players.Count == 1;
+            }
+        }
+
+        [UnityTest]
         public IEnumerator ConcurrentAdmissionNeverExceedsTwelve()
         {
             var task = ConcurrentCapacity();
