@@ -27,6 +27,7 @@ namespace Werewolf.Multiplayer.Tests
             var changed = encoded.Substring(0, encoded.Length - 1) + (encoded.EndsWith("A") ? "B" : "A");
             Assert.IsFalse(LobbyInvitation.TryParse(changed, out _));
             Assert.IsFalse(LobbyInvitation.TryParse(encoded + "!", out _));
+            Assert.IsFalse(LobbyInvitation.TryParse("\n" + encoded, out _));
             Assert.IsFalse(LobbyInvitation.TryParse(new string('A', 2049), out _));
         }
 
@@ -37,6 +38,8 @@ namespace Werewolf.Multiplayer.Tests
             Assert.AreEqual("é", name);
             Assert.IsFalse(LobbyProtocol.TryNormalizeNickname("<b>Alice</b>", out _));
             Assert.IsFalse(LobbyProtocol.TryNormalizeNickname("Al\u200bice", out _));
+            Assert.IsFalse(LobbyProtocol.TryNormalizeNickname("\nAlice", out _));
+            Assert.IsTrue(LobbyProtocol.TryNormalizeNickname("🐺", out _));
             Assert.IsFalse(LobbyProtocol.TryNormalizeNickname("", out _));
         }
     }

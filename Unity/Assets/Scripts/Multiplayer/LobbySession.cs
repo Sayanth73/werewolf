@@ -1,4 +1,12 @@
 using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Net.Sockets;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -6,15 +14,322 @@ namespace Werewolf.Multiplayer
 {
     public sealed class LobbySession : IDisposable
     {
+        private sealed class Member { public Guid Id; public string Name; public TlsPeer Peer; }
+        private readonly List<Member> members = new List<Member>();
+        private readonly ConcurrentQueue<(Action action, int bytes)> events = new ConcurrentQueue<(Action, int)>();
+        private readonly SemaphoreSlim lifecycle = new SemaphoreSlim(1, 1);
+        private readonly SemaphoreSlim handshakes = new SemaphoreSlim(4, 4);
+        private readonly object eventGate = new object();
+        private CancellationTokenSource lifetime;
+        private TcpListener listener;
+        private SessionCertificate certificate;
+        private TlsPeer upstream;
+        private Guid lobbyId;
+        private byte[] secret;
+        private long revision;
+        private int generation, sockets, queuedCount, queuedBytes;
+        private bool isHost;
         public LobbyState State { get; private set; } = LobbyState.Idle;
         public LobbyError Error { get; private set; } = LobbyError.None;
         public Guid LocalPlayerId { get; private set; }
         public LobbySnapshot PublicSnapshot { get; private set; }
         public string HostInvitation { get; private set; }
-        public Task HostAsync(HostOptions options, CancellationToken token) { return Task.CompletedTask; }
-        public Task JoinAsync(string invitation, string nickname, CancellationToken token) { return Task.CompletedTask; }
-        public Task LeaveAsync() { return Task.CompletedTask; }
-        public void Pump() { }
-        public void Dispose() { }
+        public string CertificateBackend { get; private set; }
+
+        public async Task HostAsync(HostOptions options, CancellationToken token)
+        {
+            await lifecycle.WaitAsync(token);
+            try
+            {
+                if (State != LobbyState.Idle && State != LobbyState.Failed) throw new InvalidOperationException("Already active");
+                CloseCore(); State = LobbyState.Opening; Error = LobbyError.None;
+                if (options == null || !LobbyProtocol.TryNormalizeNickname(options.Nickname, out var name) ||
+                    options.BindPort < 0 || options.BindPort > 65535) { Fail(LobbyError.CodeInvalid); return; }
+                certificate = SessionCertificate.Create();
+                CertificateBackend = certificate.Backend;
+                listener = new TcpListener(IPAddress.Any, options.BindPort); listener.Start(16);
+                lifetime = CancellationTokenSource.CreateLinkedTokenSource(token);
+                lobbyId = Guid.NewGuid(); secret = new byte[32];
+                using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(secret);
+                LocalPlayerId = Guid.NewGuid(); members.Add(new Member { Id = LocalPlayerId, Name = name });
+                revision = 1;
+                HostInvitation = new LobbyInvitation(options.AdvertisedEndpoint,
+                    ((IPEndPoint)listener.LocalEndpoint).Port, lobbyId, secret, certificate.Fingerprint).Encode();
+                isHost = true; RebuildSnapshot(); State = LobbyState.Joined;
+                var current = ++generation; _ = AcceptLoop(current, lifetime.Token);
+            }
+            catch { CloseCore(); Fail(LobbyError.Unreachable); }
+            finally { lifecycle.Release(); }
+        }
+
+        public async Task JoinAsync(string invitation, string nickname, CancellationToken token)
+        {
+            await lifecycle.WaitAsync(token);
+            try
+            {
+                if (State != LobbyState.Idle && State != LobbyState.Failed) throw new InvalidOperationException("Already active");
+                CloseCore(); State = LobbyState.Joining; Error = LobbyError.None;
+                if (!LobbyInvitation.TryParse(invitation, out var code) ||
+                    !LobbyProtocol.TryNormalizeNickname(nickname, out var name)) { Fail(LobbyError.CodeInvalid); return; }
+                lifetime = CancellationTokenSource.CreateLinkedTokenSource(token);
+                var current = ++generation;
+                try { upstream = await TlsTransport.ConnectAsync(code.Endpoint, code.Port, code.Fingerprint, lifetime.Token); }
+                catch (System.Security.Authentication.AuthenticationException) { Fail(LobbyError.CertificateMismatch); return; }
+                catch { Fail(LobbyError.Unreachable); return; }
+                try
+                {
+                    await upstream.SendAsync(FrameType.Hello, LobbyWire.Hello(code.LobbyId, code.Secret, name), lifetime.Token);
+                    using (var deadline = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token))
+                    {
+                        deadline.CancelAfter(TimeSpan.FromSeconds(5));
+                        var response = await upstream.ReceiveAsync(deadline.Token);
+                        if (response.Type == FrameType.Reject)
+                        { Fail(LobbyWire.Rejection(response.Payload)); upstream.Dispose(); upstream = null; return; }
+                        if (response.Type != FrameType.Welcome || response.Payload.Length < 16) throw new InvalidDataException();
+                        var id = new byte[16]; Array.Copy(response.Payload, id, 16); LocalPlayerId = new Guid(id);
+                        var snapshot = new byte[response.Payload.Length - 16];
+                        Array.Copy(response.Payload, 16, snapshot, 0, snapshot.Length);
+                        PublicSnapshot = LobbyWire.ReadSnapshot(snapshot);
+                        State = LobbyState.Joined; _ = ReadUpstream(current, lifetime.Token);
+                        _ = Heartbeat(upstream, lifetime.Token);
+                    }
+                }
+                catch { upstream?.Dispose(); upstream = null; Fail(LobbyError.HostClosed); }
+            }
+            finally { lifecycle.Release(); }
+        }
+
+        public async Task LeaveAsync()
+        {
+            await lifecycle.WaitAsync();
+            try { State = LobbyState.Closing; CloseCore(); State = LobbyState.Idle; Error = LobbyError.None; }
+            finally { lifecycle.Release(); }
+        }
+        public void Pump()
+        {
+            var budget = 64;
+            while (budget-- > 0 && events.TryDequeue(out var item))
+            {
+                lock (eventGate) { queuedCount--; queuedBytes -= item.bytes; }
+                item.action();
+            }
+        }
+        private bool Queue(int current, Action action, int bytes)
+        {
+            lock (eventGate)
+            {
+                if (current != generation || queuedCount >= 64 || queuedBytes + bytes > 256 * 1024) return false;
+                queuedCount++; queuedBytes += bytes; events.Enqueue((action, bytes)); return true;
+            }
+        }
+        private async Task AcceptLoop(int current, CancellationToken token)
+        {
+            while (!token.IsCancellationRequested && current == generation)
+            {
+                TcpClient socket;
+                try { socket = await listener.AcceptTcpClientAsync(); } catch { break; }
+                if (Interlocked.Increment(ref sockets) > 16 || !handshakes.Wait(0))
+                { socket.Close(); Interlocked.Decrement(ref sockets); continue; }
+                _ = AcceptPeer(socket, current, token);
+            }
+        }
+        private async Task AcceptPeer(TcpClient socket, int current, CancellationToken token)
+        {
+            TlsPeer peer = null;
+            try
+            {
+                peer = await TlsTransport.AuthenticateServerAsync(socket, certificate, token);
+                using (var deadline = CancellationTokenSource.CreateLinkedTokenSource(token))
+                {
+                    deadline.CancelAfter(TimeSpan.FromSeconds(5));
+                    var hello = await peer.ReceiveAsync(deadline.Token);
+                    var acceptedPeer = peer;
+                    if (hello.Type != FrameType.Hello || !Queue(current, () => Admit(acceptedPeer, hello.Payload, current), hello.Payload.Length))
+                        throw new InvalidDataException();
+                    peer = null;
+                }
+            }
+            catch { peer?.Dispose(); socket.Close(); Interlocked.Decrement(ref sockets); }
+            finally { handshakes.Release(); }
+        }
+        private void Admit(TlsPeer peer, byte[] payload, int current)
+        {
+            if (current != generation || !isHost) { peer.Dispose(); return; }
+            LobbyError reason;
+            if (!LobbyWire.TryReadHello(payload, out var version, out var id, out var provided, out var name)) reason = LobbyError.AccessDenied;
+            else if (version != LobbyProtocol.Version) reason = LobbyError.VersionMismatch;
+            else if (id != lobbyId || !LobbyProtocol.FixedTimeEquals(provided, secret)) reason = LobbyError.AccessDenied;
+            else if (members.Count >= 12) reason = LobbyError.Full;
+            else reason = LobbyError.None;
+            if (reason != LobbyError.None)
+            { _ = RejectAndClose(peer, reason); Interlocked.Decrement(ref sockets); return; }
+            var member = new Member { Id = Guid.NewGuid(), Name = name, Peer = peer };
+            members.Add(member); revision++; RebuildSnapshot();
+            _ = SendWelcome(member);
+            var snapshot = LobbyWire.Snapshot(PublicSnapshot);
+            foreach (var other in members.Where(x => x.Peer != null && x != member))
+                _ = SendSafe(other, FrameType.Snapshot, snapshot);
+            _ = ReadMember(member, current, lifetime.Token);
+            _ = Heartbeat(peer, lifetime.Token);
+        }
+        private static async Task RejectAndClose(TlsPeer peer, LobbyError reason)
+        {
+            try { await peer.SendAsync(FrameType.Reject, new[] { (byte)reason }, CancellationToken.None); }
+            catch { }
+            finally { peer.Dispose(); }
+        }
+        private async Task SendWelcome(Member member)
+        {
+            var snapshot = LobbyWire.Snapshot(PublicSnapshot); var payload = new byte[16 + snapshot.Length];
+            Array.Copy(member.Id.ToByteArray(), payload, 16); Array.Copy(snapshot, 0, payload, 16, snapshot.Length);
+            await SendSafe(member, FrameType.Welcome, payload);
+        }
+        private async Task SendSafe(Member member, FrameType type, byte[] payload)
+        {
+            try { await member.Peer.SendAsync(type, payload, lifetime.Token); }
+            catch { member.Peer.Dispose(); }
+        }
+        private async Task ReadMember(Member member, int current, CancellationToken token)
+        {
+            try
+            {
+                while (!token.IsCancellationRequested)
+                {
+                    var frame = await member.Peer.ReceiveAsync(token);
+                    if (frame.Type == FrameType.Leave) break;
+                    if (frame.Type == FrameType.Ping) await member.Peer.SendAsync(FrameType.Pong, Array.Empty<byte>(), token);
+                    else if (frame.Type != FrameType.Pong) throw new InvalidDataException("Authority frame from client");
+                }
+            }
+            catch { }
+            finally { member.Peer.Dispose(); Queue(current, () => Remove(member), 0); }
+        }
+        private void Remove(Member member)
+        {
+            if (!members.Remove(member)) return;
+            Interlocked.Decrement(ref sockets); revision++; RebuildSnapshot();
+            var snapshot = LobbyWire.Snapshot(PublicSnapshot);
+            foreach (var other in members.Where(x => x.Peer != null)) _ = SendSafe(other, FrameType.Snapshot, snapshot);
+        }
+        private async Task ReadUpstream(int current, CancellationToken token)
+        {
+            try
+            {
+                while (!token.IsCancellationRequested)
+                {
+                    var frame = await upstream.ReceiveAsync(token);
+                    if (frame.Type == FrameType.Snapshot)
+                    {
+                        var snapshot = LobbyWire.ReadSnapshot(frame.Payload);
+                        if (!Queue(current, () => { if (snapshot.Revision > PublicSnapshot.Revision) PublicSnapshot = snapshot; }, frame.Payload.Length))
+                            throw new InvalidDataException("Queue full");
+                    }
+                    else if (frame.Type == FrameType.Ping) await upstream.SendAsync(FrameType.Pong, Array.Empty<byte>(), token);
+                    else if (frame.Type != FrameType.Pong) throw new InvalidDataException("Invalid host frame");
+                }
+            }
+            catch { }
+            finally { upstream?.Dispose(); Queue(current, () => Fail(LobbyError.HostClosed), 0); }
+        }
+        private static async Task Heartbeat(TlsPeer peer, CancellationToken token)
+        {
+            try
+            {
+                while (!token.IsCancellationRequested && peer.Connected)
+                {
+                    await Task.Delay(2000, token);
+                    if (peer.SinceLastReceive > TimeSpan.FromSeconds(10)) break;
+                    await peer.SendAsync(FrameType.Ping, Array.Empty<byte>(), token);
+                }
+            }
+            catch { }
+            finally { peer.Dispose(); }
+        }
+        private void RebuildSnapshot()
+        {
+            var list = members.Select((m, i) => new PlayerPresence(m.Id, m.Name, i)).ToArray();
+            PublicSnapshot = new LobbySnapshot(revision, members[0].Id, Array.AsReadOnly(list));
+        }
+        private void Fail(LobbyError error) { State = LobbyState.Failed; Error = error; }
+        private void CloseCore()
+        {
+            generation++; lifetime?.Cancel(); listener?.Stop(); listener = null;
+            upstream?.Dispose(); upstream = null;
+            foreach (var member in members) member.Peer?.Dispose(); members.Clear();
+            certificate?.Dispose(); certificate = null;
+            lifetime?.Dispose(); lifetime = null;
+            isHost = false; secret = null; HostInvitation = null; CertificateBackend = null; PublicSnapshot = null;
+            LocalPlayerId = Guid.Empty; revision = 0; sockets = 0;
+            while (events.TryDequeue(out _)) { }
+            lock (eventGate) { queuedCount = 0; queuedBytes = 0; }
+        }
+        public void Dispose() { LeaveAsync().GetAwaiter().GetResult(); lifecycle.Dispose(); handshakes.Dispose(); }
+    }
+
+    internal static class LobbyWire
+    {
+        private static readonly UTF8Encoding Utf8 = new UTF8Encoding(false, true);
+        public static byte[] Hello(Guid lobby, byte[] secret, string name)
+        {
+            var nick = Utf8.GetBytes(name);
+            using (var stream = new MemoryStream()) using (var writer = new BinaryWriter(stream))
+            {
+                writer.Write((byte)LobbyProtocol.Version); writer.Write(lobby.ToByteArray()); writer.Write(secret);
+                writer.Write((byte)nick.Length); writer.Write(nick); return stream.ToArray();
+            }
+        }
+        public static bool TryReadHello(byte[] bytes, out int version, out Guid lobby, out byte[] secret, out string name)
+        {
+            version = 0; lobby = Guid.Empty; secret = null; name = null;
+            if (bytes == null || bytes.Length < 51 || bytes.Length > 146) return false;
+            try
+            {
+                version = bytes[0]; var id = new byte[16]; Array.Copy(bytes, 1, id, 0, 16); lobby = new Guid(id);
+                secret = new byte[32]; Array.Copy(bytes, 17, secret, 0, 32);
+                var length = bytes[49];
+                return length >= 1 && bytes.Length == 50 + length &&
+                    LobbyProtocol.TryNormalizeNickname(Utf8.GetString(bytes, 50, length), out name);
+            }
+            catch { return false; }
+        }
+        public static byte[] Snapshot(LobbySnapshot snapshot)
+        {
+            using (var stream = new MemoryStream()) using (var writer = new BinaryWriter(stream))
+            {
+                writer.Write(snapshot.Revision); writer.Write(snapshot.HostPlayerId.ToByteArray());
+                writer.Write((byte)snapshot.Players.Count);
+                foreach (var player in snapshot.Players)
+                {
+                    var nick = Utf8.GetBytes(player.Nickname);
+                    writer.Write(player.PlayerId.ToByteArray()); writer.Write((byte)player.SeatIndex);
+                    writer.Write((byte)nick.Length); writer.Write(nick);
+                }
+                return stream.ToArray();
+            }
+        }
+        public static LobbySnapshot ReadSnapshot(byte[] bytes)
+        {
+            using (var stream = new MemoryStream(bytes, false)) using (var reader = new BinaryReader(stream))
+            {
+                var revision = reader.ReadInt64(); var host = new Guid(reader.ReadBytes(16));
+                var count = reader.ReadByte(); if (count < 1 || count > 12) throw new InvalidDataException();
+                var players = new PlayerPresence[count];
+                for (var i = 0; i < count; i++)
+                {
+                    var id = new Guid(reader.ReadBytes(16)); var seat = reader.ReadByte(); var len = reader.ReadByte();
+                    if (seat != i || len == 0 || len > 96) throw new InvalidDataException();
+                    var nick = Utf8.GetString(reader.ReadBytes(len));
+                    if (!LobbyProtocol.TryNormalizeNickname(nick, out var clean) || clean != nick) throw new InvalidDataException();
+                    players[i] = new PlayerPresence(id, nick, seat);
+                }
+                if (stream.Position != stream.Length || players[0].PlayerId != host) throw new InvalidDataException();
+                return new LobbySnapshot(revision, host, Array.AsReadOnly(players));
+            }
+        }
+        public static LobbyError Rejection(byte[] payload)
+        {
+            return payload.Length == 1 && Enum.IsDefined(typeof(LobbyError), (int)payload[0])
+                ? (LobbyError)payload[0] : LobbyError.AccessDenied;
+        }
     }
 }

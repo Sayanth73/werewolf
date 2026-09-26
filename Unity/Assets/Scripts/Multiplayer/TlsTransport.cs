@@ -18,18 +18,31 @@ namespace Werewolf.Multiplayer
         private readonly TcpClient socket;
         private readonly SslStream stream;
         private readonly SemaphoreSlim writer = new SemaphoreSlim(1, 1);
+        private readonly object queueGate = new object();
+        private int pendingWrites;
+        private int pendingBytes;
+        private long lastReceiveTicks = DateTime.UtcNow.Ticks;
         private int sendSequence;
         private int receiveSequence;
         private int closed;
         public TlsPeer(TcpClient socket, SslStream stream) { this.socket = socket; this.stream = stream; }
         public bool Connected => Volatile.Read(ref closed) == 0 && socket.Connected;
+        public TimeSpan SinceLastReceive => TimeSpan.FromTicks(Math.Max(0, DateTime.UtcNow.Ticks - Interlocked.Read(ref lastReceiveTicks)));
 
         public async Task SendAsync(FrameType type, byte[] payload, CancellationToken token)
         {
             if (payload == null || payload.Length > LobbyProtocol.MaxFrame - 6) throw new InvalidDataException("Frame exceeds limit");
-            await writer.WaitAsync(token).ConfigureAwait(false);
+            lock (queueGate)
+            {
+                if (pendingWrites >= 64 || pendingBytes + payload.Length > 256 * 1024)
+                { Dispose(); throw new InvalidDataException("Outbound queue full"); }
+                pendingWrites++; pendingBytes += payload.Length;
+            }
+            var entered = false;
             try
             {
+                await writer.WaitAsync(token).ConfigureAwait(false);
+                entered = true;
                 if (Volatile.Read(ref closed) != 0) throw new ObjectDisposedException(nameof(TlsPeer));
                 var length = payload.Length + 6;
                 var frame = new byte[length + 4];
@@ -40,7 +53,11 @@ namespace Werewolf.Multiplayer
                 Buffer.BlockCopy(payload, 0, frame, 10, payload.Length);
                 using (token.Register(Dispose)) await stream.WriteAsync(frame, 0, frame.Length, token).ConfigureAwait(false);
             }
-            finally { writer.Release(); }
+            finally
+            {
+                if (entered) writer.Release();
+                lock (queueGate) { pendingWrites--; pendingBytes -= payload.Length; }
+            }
         }
 
         public async Task<(FrameType Type, byte[] Payload)> ReceiveAsync(CancellationToken token)
@@ -55,6 +72,7 @@ namespace Werewolf.Multiplayer
             var sequence = (frame[2] << 24) | (frame[3] << 16) | (frame[4] << 8) | frame[5];
             if (sequence != receiveSequence + 1) throw new InvalidDataException("Invalid frame sequence");
             receiveSequence = sequence;
+            Interlocked.Exchange(ref lastReceiveTicks, DateTime.UtcNow.Ticks);
             var payload = new byte[length - 6];
             Buffer.BlockCopy(frame, 6, payload, 0, payload.Length);
             return ((FrameType)frame[1], payload);

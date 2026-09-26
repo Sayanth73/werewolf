@@ -11,6 +11,7 @@ namespace Werewolf.Multiplayer
 {
     public sealed class MultiplayerEvidence : MonoBehaviour
     {
+        private LobbySession session;
         [Serializable]
         private sealed class Report
         {
@@ -51,6 +52,8 @@ namespace Werewolf.Multiplayer
                 if (string.IsNullOrEmpty(reportPath) || string.IsNullOrEmpty(invitationPath)) throw new InvalidOperationException("QA paths missing");
                 if (mode == "tls-host") await HostTls(invitationPath, report);
                 else if (mode == "tls-client") await ClientTls(invitationPath, report);
+                else if (mode == "admission-host") await HostAdmission(invitationPath, report);
+                else if (mode == "admission-client") await ClientAdmission(invitationPath, report);
                 else throw new InvalidOperationException("Unsupported QA mode");
             }
             catch (Exception ex) { report.error = ex.GetType().Name; }
@@ -59,6 +62,51 @@ namespace Werewolf.Multiplayer
                 if (!string.IsNullOrEmpty(reportPath)) File.WriteAllText(reportPath, JsonUtility.ToJson(report, true));
                 Application.Quit(report.state == "Joined" ? 0 : 1);
             }
+        }
+
+        private void Update() { session?.Pump(); }
+
+        private async Task HostAdmission(string path, Report report)
+        {
+            session = new LobbySession();
+            try
+            {
+                await session.HostAsync(new HostOptions { Nickname = "Host", BindPort = 0,
+                    AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
+                if (session.State != LobbyState.Joined) throw new InvalidOperationException("Host failed");
+                report.backend = session.CertificateBackend;
+                File.WriteAllText(path, session.HostInvitation);
+                var deadline = DateTime.UtcNow.AddSeconds(15);
+                while (session.PublicSnapshot.Players.Count != 2 && DateTime.UtcNow < deadline)
+                    await Task.Delay(20);
+                if (session.PublicSnapshot.Players.Count != 2) throw new TimeoutException("Admission timed out");
+                FillSessionReport(report);
+            }
+            finally { await session.LeaveAsync(); session.Dispose(); session = null; }
+        }
+
+        private async Task ClientAdmission(string path, Report report)
+        {
+            session = new LobbySession();
+            try
+            {
+                await session.JoinAsync(File.ReadAllText(path), "Guest", CancellationToken.None);
+                if (session.State != LobbyState.Joined) throw new InvalidOperationException(session.Error.ToString());
+                FillSessionReport(report);
+                await Task.Delay(500);
+            }
+            finally { await session.LeaveAsync(); session.Dispose(); session = null; }
+        }
+
+        private void FillSessionReport(Report report)
+        {
+            var snapshot = session.PublicSnapshot;
+            report.state = session.State.ToString(); report.error = session.Error.ToString();
+            report.tls = true; report.playerCount = snapshot.Players.Count;
+            report.localPlayerId = session.LocalPlayerId.ToString("N");
+            report.hostPlayerId = snapshot.HostPlayerId.ToString("N");
+            report.orderedPlayerIds = string.Join(",", snapshot.Players.Select(p => p.PlayerId.ToString("N")));
+            report.revision = snapshot.Revision;
         }
 
         private static async Task HostTls(string path, Report report)

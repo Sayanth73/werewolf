@@ -2,6 +2,9 @@ using System;
 using System.Collections;
 using System.Net;
 using System.Net.Sockets;
+using System.Net.Security;
+using System.Security.Authentication;
+using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
@@ -12,6 +15,198 @@ namespace Werewolf.Multiplayer.Tests
 {
     public sealed class LobbyTransportTests
     {
+        [UnityTest]
+        public IEnumerator InvalidFrameLengthsAreRejectedBeforeAllocation()
+        {
+            var task = InvalidLengths();
+            var deadline = DateTime.UtcNow.AddSeconds(15);
+            while (!task.IsCompleted && DateTime.UtcNow < deadline) yield return null;
+            Assert.IsTrue(task.IsCompleted);
+            if (task.IsFaulted) throw task.Exception;
+            Assert.IsTrue(task.Result);
+        }
+
+        private static async Task<bool> InvalidLengths()
+        {
+            using (var cert = SessionCertificate.Create())
+            {
+                foreach (var prefix in new[] { new byte[4], new byte[] { 255, 255, 255, 255 },
+                    new byte[] { 0, 0, 128, 1 } })
+                {
+                    var listener = new TcpListener(IPAddress.Loopback, 0); listener.Start();
+                    try
+                    {
+                        var socket = new TcpClient();
+                        var connecting = socket.ConnectAsync("127.0.0.1", ((IPEndPoint)listener.LocalEndpoint).Port);
+                        var accept = listener.AcceptTcpClientAsync();
+                        await connecting;
+                        using (var ssl = new SslStream(socket.GetStream(), false, (sender, certificate, chain, errors) =>
+                        {
+                            using (var sha = SHA256.Create())
+                                return certificate != null && LobbyProtocol.FixedTimeEquals(
+                                    sha.ComputeHash(certificate.GetRawCertData()), cert.Fingerprint);
+                        }))
+                        {
+                            var auth = ssl.AuthenticateAsClientAsync("127.0.0.1", null, SslProtocols.Tls12, false);
+                            using (var server = await TlsTransport.AuthenticateServerAsync(await accept, cert, CancellationToken.None))
+                            {
+                                await auth;
+                                await ssl.WriteAsync(prefix, 0, prefix.Length);
+                                try { await server.ReceiveAsync(CancellationToken.None); return false; }
+                                catch (System.IO.InvalidDataException) { }
+                            }
+                        }
+                        socket.Close();
+                    }
+                    finally { listener.Stop(); }
+                }
+                return true;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator TwelveIncludesHostAndThirteenthIsRejected()
+        {
+            var task = CapacityAndDeparture();
+            var deadline = DateTime.UtcNow.AddSeconds(30);
+            while (!task.IsCompleted && DateTime.UtcNow < deadline) yield return null;
+            Assert.IsTrue(task.IsCompleted);
+            if (task.IsFaulted) throw task.Exception;
+            Assert.IsTrue(task.Result);
+        }
+
+        private static async Task<bool> CapacityAndDeparture()
+        {
+            using (var host = new LobbySession())
+            {
+                await host.HostAsync(new HostOptions { Nickname = "Same", BindPort = 0,
+                    AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
+                var guests = new System.Collections.Generic.List<LobbySession>();
+                try
+                {
+                    for (var n = 0; n < 12; n++)
+                    {
+                        var guest = new LobbySession(); guests.Add(guest);
+                        var joining = guest.JoinAsync(host.HostInvitation, "Same", CancellationToken.None);
+                        for (var i = 0; i < 500 && !joining.IsCompleted; i++)
+                        { host.Pump(); await Task.Delay(5); }
+                        await joining;
+                    }
+                    host.Pump();
+                    if (host.PublicSnapshot.Players.Count != 12 || guests[11].Error != LobbyError.Full ||
+                        guests[10].State != LobbyState.Joined) return false;
+                    var distinct = new System.Collections.Generic.HashSet<Guid>();
+                    foreach (var p in host.PublicSnapshot.Players) distinct.Add(p.PlayerId);
+                    if (distinct.Count != 12) return false;
+                    await guests[0].LeaveAsync();
+                    for (var i = 0; i < 500 && host.PublicSnapshot.Players.Count != 11; i++)
+                    { host.Pump(); await Task.Delay(5); }
+                    return host.PublicSnapshot.Players.Count == 11 && host.PublicSnapshot.Players[10].SeatIndex == 10;
+                }
+                finally { foreach (var guest in guests) guest.Dispose(); }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator HostLossAndRetryAreDeterministic()
+        {
+            var task = HostLossRetry();
+            var deadline = DateTime.UtcNow.AddSeconds(20);
+            while (!task.IsCompleted && DateTime.UtcNow < deadline) yield return null;
+            Assert.IsTrue(task.IsCompleted);
+            if (task.IsFaulted) throw task.Exception;
+            Assert.IsTrue(task.Result);
+        }
+
+        private static async Task<bool> HostLossRetry()
+        {
+            using (var host = new LobbySession())
+            using (var guest = new LobbySession())
+            {
+                await host.HostAsync(new HostOptions { Nickname = "Host", BindPort = 0,
+                    AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
+                var first = host.HostInvitation;
+                var joining = guest.JoinAsync(first, "Guest", CancellationToken.None);
+                for (var i = 0; i < 500 && !joining.IsCompleted; i++) { host.Pump(); await Task.Delay(5); }
+                await joining;
+                await host.LeaveAsync();
+                for (var i = 0; i < 500 && guest.State != LobbyState.Failed; i++)
+                { guest.Pump(); await Task.Delay(5); }
+                if (guest.State != LobbyState.Failed || guest.Error != LobbyError.HostClosed) return false;
+                await guest.LeaveAsync();
+                await host.HostAsync(new HostOptions { Nickname = "Host", BindPort = 0,
+                    AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
+                if (host.HostInvitation == first) return false;
+                var second = guest.JoinAsync(host.HostInvitation, "Guest", CancellationToken.None);
+                for (var i = 0; i < 500 && !second.IsCompleted; i++) { host.Pump(); await Task.Delay(5); }
+                await second;
+                return guest.State == LobbyState.Joined && guest.PublicSnapshot.Players.Count == 2;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator WrongFingerprintRejectsBeforeHello()
+        {
+            var task = RejectBadPin();
+            var deadline = DateTime.UtcNow.AddSeconds(12);
+            while (!task.IsCompleted && DateTime.UtcNow < deadline) yield return null;
+            Assert.IsTrue(task.IsCompleted);
+            if (task.IsFaulted) throw task.Exception;
+            Assert.IsTrue(task.Result);
+        }
+
+        private static async Task<bool> RejectBadPin()
+        {
+            using (var cert = SessionCertificate.Create())
+            {
+                var listener = new TcpListener(IPAddress.Loopback, 0);
+                listener.Start();
+                try
+                {
+                    var pin = (byte[])cert.Fingerprint.Clone(); pin[0] ^= 1;
+                    var accept = listener.AcceptTcpClientAsync();
+                    var connect = TlsTransport.ConnectAsync("127.0.0.1",
+                        ((IPEndPoint)listener.LocalEndpoint).Port, pin, CancellationToken.None);
+                    var socket = await accept;
+                    try { using (var server = await TlsTransport.AuthenticateServerAsync(socket, cert, CancellationToken.None)) { } }
+                    catch { }
+                    try { using (var client = await connect) { return false; } }
+                    catch (System.Security.Authentication.AuthenticationException) { return true; }
+                    catch (System.IO.IOException) { return true; }
+                }
+                finally { listener.Stop(); }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator WrongSecretNeverCreatesPresence()
+        {
+            var task = RejectBadSecret();
+            var deadline = DateTime.UtcNow.AddSeconds(15);
+            while (!task.IsCompleted && DateTime.UtcNow < deadline) yield return null;
+            Assert.IsTrue(task.IsCompleted);
+            if (task.IsFaulted) throw task.Exception;
+            Assert.IsTrue(task.Result);
+        }
+
+        private static async Task<bool> RejectBadSecret()
+        {
+            using (var host = new LobbySession())
+            using (var guest = new LobbySession())
+            {
+                await host.HostAsync(new HostOptions { Nickname = "Host", BindPort = 0,
+                    AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
+                LobbyInvitation.TryParse(host.HostInvitation, out var code);
+                var bad = (byte[])code.Secret.Clone(); bad[0] ^= 1;
+                var altered = new LobbyInvitation(code.Endpoint, code.Port, code.LobbyId, bad, code.Fingerprint).Encode();
+                var joining = guest.JoinAsync(altered, "Guest", CancellationToken.None);
+                for (var i = 0; i < 500 && !joining.IsCompleted; i++)
+                { host.Pump(); guest.Pump(); await Task.Delay(10); }
+                await joining;
+                return guest.Error == LobbyError.AccessDenied && host.PublicSnapshot.Players.Count == 1;
+            }
+        }
+
         [UnityTest]
         public IEnumerator TwoSessionsShareAuthoritativePresence()
         {

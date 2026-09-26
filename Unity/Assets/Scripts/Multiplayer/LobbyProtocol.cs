@@ -67,7 +67,7 @@ namespace Werewolf.Multiplayer
         {
             invitation = null;
             if (text == null) return false;
-            text = text.Trim();
+            text = text.Trim(' ');
             if (text.Length > 2048 || !text.StartsWith("WW1", StringComparison.Ordinal)) return false;
             var encoded = text.Substring(3);
             if (encoded.Length == 0 || encoded.Any(c => !((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
@@ -127,12 +127,17 @@ namespace Werewolf.Multiplayer
         {
             nickname = null;
             if (input == null) return false;
+            foreach (var c in input)
+                if (char.IsControl(c) || CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.Format) return false;
             var normalized = input.Trim().Normalize(NormalizationForm.FormC);
             if (normalized.Length == 0 || normalized.IndexOfAny(new[] { '<', '>', '&' }) >= 0) return false;
             var elements = new StringInfo(normalized).LengthInTextElements;
             if (elements < 1 || elements > 24) return false;
-            foreach (var c in normalized)
+            for (var i = 0; i < normalized.Length; i++)
             {
+                var c = normalized[i];
+                if (char.IsHighSurrogate(c) && i + 1 < normalized.Length && char.IsLowSurrogate(normalized[i + 1]))
+                { i++; continue; }
                 var category = CharUnicodeInfo.GetUnicodeCategory(c);
                 if (char.IsControl(c) || category == UnicodeCategory.Format || category == UnicodeCategory.Surrogate ||
                     category == UnicodeCategory.PrivateUse || category == UnicodeCategory.OtherNotAssigned ||

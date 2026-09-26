@@ -64,7 +64,8 @@ def run(build_dir: Path, scenario: str):
         def command(mode, report):
             return [str(player), "-batchmode", "-nographics", "--qa-multiplayer", "--qa-mode", mode,
                     "--qa-invitation-file", str(invitation), "--qa-report", str(report)]
-        host = subprocess.Popen(command("tls-host", host_report), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        mode_prefix = "tls" if scenario == "tls" else "admission"
+        host = subprocess.Popen(command(mode_prefix + "-host", host_report), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         client = None
         try:
             deadline = time.monotonic() + 40
@@ -72,14 +73,20 @@ def run(build_dir: Path, scenario: str):
                 if host.poll() is not None or time.monotonic() >= deadline:
                     raise RuntimeError("Host did not create invitation")
                 time.sleep(0.1)
-            client = subprocess.Popen(command("tls-client", client_report), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            client = subprocess.Popen(command(mode_prefix + "-client", client_report), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             client.wait(timeout=40)
             host.wait(timeout=40)
             reports = [json.loads(host_report.read_text()), json.loads(client_report.read_text())]
-            validate_report(reports[0], "tls-host")
-            validate_report(reports[1], "tls-client")
+            validate_report(reports[0], mode_prefix + "-host")
+            validate_report(reports[1], mode_prefix + "-client")
             if reports[0]["pid"] == reports[1]["pid"] or host.returncode or client.returncode:
                 raise ValueError("Distinct Player process or exit evidence failed")
+            if scenario == "admission":
+                if any(r["playerCount"] != 2 for r in reports) or \
+                   reports[0]["orderedPlayerIds"] != reports[1]["orderedPlayerIds"] or \
+                   reports[0]["localPlayerId"] == reports[1]["localPlayerId"] or \
+                   reports[0]["hostPlayerId"] != reports[0]["localPlayerId"]:
+                    raise ValueError("Admission presence mismatch")
             (run_dir / "result.json").write_text(json.dumps({"scenario": scenario,
                 "hostPid": reports[0]["pid"], "clientPid": reports[1]["pid"],
                 "backend": manifest["backend"], "certificate": reports[0]["backend"],
