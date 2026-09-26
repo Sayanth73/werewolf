@@ -24,7 +24,23 @@ human_verification:
 
 # Phase 3 — Vérification goal-backward
 
-> **Portée historique :** les tableaux et le score ci-dessous vérifient03-01 à03-06, avant le recadrage du vote directement sur les personnages et la refonte UI du créateur. Ils ne prouvent pas ces nouvelles interactions. `VOTE-01` a été rouvert pour03-07 ; consulter son SUMMARY final et `03-UI-REFONTE-REVIEW.md` avant toute conclusion sur l'interface courante. La finition03-07 est encore en cours au moment de cet avertissement. Les recettes humaines restent ouvertes.
+> **Portée historique :** les tableaux et le score ci-dessous vérifient03-01 à03-06, avant le recadrage du vote directement sur les personnages et la refonte UI du créateur. Ils ne prouvent pas ces nouvelles interactions. `VOTE-01` a été rouvert pour03-07 ; consulter son SUMMARY final et `03-UI-REFONTE-REVIEW.md` avant toute conclusion sur l'interface courante. La clôture03-07 est documentée dans l’addendum suivant. Les recettes humaines restent ouvertes.
+
+## Addendum — vote dans la scène et refonte03-07
+
+**VOTE-01 vérifiée localement, statut de phase toujours `human_needed`.** La base courante est364a686+a955e76 puis577b1d9 ; les anciennes listes de scrutin ne satisfont plus le parcours. Références relues : `docs/REFERENCE-LOUPGAROU.md`, chapitre01§4 et chapitre04§§1–6. Effets conservés : un bulletin par participant, changement/annulation au clic, voix/participants/pourcentage et marque personnelle au-dessus de la cible, audiences distinctes jour/Loups, capitaine sans double voix, succession nocturne privée sans réveil. Les gardes géométriques et raccourcis Unity sont explicités dans03-VOTE-SCENE-PATTERNS.
+
+| Contrôle nouveau | Preuve et portée |
+|---|---|
+| Visée/clic dans les deux Players, changement, annulation et compteurs convergents6/12 | `artifacts/game/20260926T145741Z-995f5fc5/vote-scene-six/result.json` et `vote-scene-twelve/result.json`, PASS ; deux PIDs distincts par scénario, plus4/10 sessions QA TLS. Buildcbb3bf. |
+| Droits, sommeil, mort, menus et clavier | Sept scénarios PASS du même run ; octets privés comparés en mémoire. UI réelle d’un vivant et d’un mort comparée avant expurgation ; le masquage des captures n’est pas une preuve de confidentialité. Vote12/petite fenêtre : `145910Z-d3a75b23`. |
+| Régressions du jeu et de l’UI | EditMode69/69 `144450Z-80ac9e27`, PlayMode78/78 `145503Z-e1566d9d`, XML inspectés par root ; assertions métier conservées lors de la migration des anciens libellés/tailles/défilements. |
+| Dernière correction de navigation |577b1d9 ajuste uniquement les largeurs des boutons selon leurs libellés. LobbyMenu10/10 `150420Z-05cf9586`, buildcourant52eba (`150445Z-81a5eab6`), probeUI960×540/150% PASS `150508Z-523d4632`. L’ancienne campagne métier conserve son hashcbb3bf ; elle n’est pas comptée comme réexécutée sur52eba. |
+| Apple Design effectivement appliqué | UiStyle partagé, hiérarchie, contraste, navigation, mouvement interruptible, composeur stable et compteurs lisibles. Root et relecteur inspectent le rendu100/150% et960×540 ; détails et limites dans03-UI-REFONTE-REVIEW et03-VOTE-SCENE-CODE-REVIEW. Aucun accord esthétique du créateur supposé. |
+
+La notice `docs/DEMO-VOTE-SCENE.md` et03-07-SUMMARY donnent les chemins et empreintes complets. Les cinq essais03-HUMAN-UAT sont actualisés pour la visée/clic et restent pending. Aucun microphone, connexion Internet/NAT, essai Windows exécuté, souris/pavé tactile physiques ni groupe humain6/12 n’est validé par cet addendum. Les pouvoirs04 et le vocal05 restent la suite autorisée.
+
+## Vérification historique03-01…06
 
 **Objectif :** Un groupe de six à douze amis termine une partie privée Villageois/Loups-Garous selon les règles de référence sans divulguer les secrets. L'objectif MVP est une user story valide (`user-story.validate: true`). **Verdict technique :** les cinq critères du roadmap sont étayés ; **statut global `human_needed`** car les cinq recettes de `03-HUMAN-UAT.md` restent en attente. Aucune personne supplémentaire, exécution Windows, connexion Internet ni validation esthétique n'est inférée des sondes QA.
 

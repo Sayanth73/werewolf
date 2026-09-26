@@ -3,42 +3,42 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Exécution 03-07 — vote direct dans la scène
-last_updated: "2026-09-26T14:56:41.443495+00:00"
+stopped_at: Clôture 03-07 ; reprise autonome 04-02 Voyante
+last_updated: "2026-09-26T15:07:46.721060+00:00"
 last_activity: 2026-09-26
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 23
-  completed_plans: 13
-  percent: 57
+  completed_plans: 14
+  percent: 61
 ---
 
 # Project State
 
-**Statut : reprise autonome autorisée jusqu’à livraison des phases 2–5. 04-01 est terminé et revu ; VOTE-01 est rouvert et prioritaire pour viser et cliquer les avatars, avec compteur au-dessus des têtes. Apple-design obligatoire.**
+**Statut : reprise autonome autorisée jusqu’à livraison des phases 2–5. 04-01 est terminé et revu ; 03-07 livre et éprouve localement la visée/clic des avatars, les compteurs au-dessus des têtes et la refonte UI. Apple-design obligatoire.**
 
 ## Project Reference
 
 See: .planning/PROJECT.md (updated 2026-09-26)
 
 **Core value:** Permettre à un groupe d'amis de vivre une partie complète de Loup-Garou, conviviale et riche en déduction, avec des règles fiables et des actions secrètes préservées.
-**Current focus:** Refonte effective des interfaces autorisée par le créateur, finition03-07 et preuve12, puis reprise des pouvoirs04-02 et du vocal05.
+**Current focus:** Exécuter04-02 Voyante, puis04-03…07 et le vocal05, en conservant la base UI/interaction03-07 vérifiée.
 
 ## Current Position
 
-Phase: 03 (correctif de vote dans la scène), puis 04 et 05
-Plan: 03-07 en exécution ; 04-01 livré
+Phase: 04 (cinq rôles), puis 05
+Plan: 04-02 prochain à exécuter ; 03-07 et04-01 livrés
 Status: Executing
 Last activity: 2026-09-26
 
-Progress: [█████▌░░░░] 57%
+Progress: [██████░░░░] 61%
 
 La phase 2 conserve le statut human_needed et quatre essais dans 02-HUMAN-UAT ; cette attente ne suspend pas les phases 3–5 explicitement autorisées. Unity 6000.3.17f1 avec URP est retenu. Le créateur a confirmé un PC Windows de test ; les premiers Players viseront Windows x64 et macOS Apple silicon. Le transport TCP/TLS direct est livré ; la voix sur ce transport est cadrée pour la phase 5. Le projet Unity et le Player Mac existent depuis 01-01 ; le build Windows est produit mais n’a pas été exécuté sur Windows. Les six exigences et les 17 décisions de phase 1 sont couvertes par les plans contrôlés.
 
 ## Performance Metrics
 
-- Plans terminés : **3/6** phase 1, **3/3** phase 2, **6/7** phase 3 (correctif vote direct ajouté), **1/7** phase 4 ; aucune phase déclarée entièrement validée humainement.
+- Plans terminés : **3/6** phase 1, **3/3** phase 2, **7/7** phase 3 (vote direct et refonte UI inclus), **1/7** phase 4 ; aucune phase déclarée entièrement validée humainement.
 - Livrables : Player Mac local, pipeline Blender/Unity, cercle 6–12, caméra et menus.
 - Tests et références des builds : `01-01-SUMMARY.md`, `01-02-SUMMARY.md`, `01-03-SUMMARY.md`.
 - Démo et commandes : `docs/DEMO-MAC.md`.
@@ -54,13 +54,15 @@ La phase 2 conserve le statut human_needed et quatre essais dans 02-HUMAN-UAT ; 
 
 - 04-01 : composition publique hôte/invités, validation des effectifs, presets et zone de lancement fixe livrés. Composition EditMode 10/10, PlayMode TLS/UI 3/3 ; démarrage 15/15 et 8/8. Revue indépendante sans constat, source ae3d6dd, SUMMARY4093509. LOBBY-05 reste partielle jusqu’à activation éprouvée des cinq rôles.
 
-### Correctif 03-07 en cours
+### Correctif 03-07 livré localement
 
-Contrôle actualisé : refonte inspectée à100/150% et960×540 ; clavier en petite fenêtre et droits des canaux rendus PASS (`144243Z-fc2508e4`, `144315Z-32cff78e`). EditMode69/69 (`144450Z-80ac9e27`) et PlayMode78/78 (`145503Z-e1566d9d`), XML vérifiés par root. Les six échecs intermédiaires provenaient de fixtures dépendantes des anciens libellés, tailles et défilements ; assertions métier conservées. Dernier build Mac et probes6/12 en préparation ; capture du Commun en lecture seule à reprendre avant fermeture du panneau, car sa précédente image montrait la scène. VOTE-01 et03-07 restent ouverts jusqu’à ces preuves finales.
+Le ciblage par caméra/clic, changement/annulation et compteurs n/N/%/choix sont livrés. La refonte Apple Design utilise UiStyle partagé, HUD compact, salon à lancement/navigation fixes, discussion séparée avec composeur stable, texte adapté et mouvement interruptible. Sources finales364a686/a955e76, puis577b1d9 pour la seule largeur des libellés de navigation. Root et relecteur ont inspecté les rendus100/150% et960×540 ; l’avis esthétique du créateur reste ouvert.
 
-Dernière demande : refonte des interfaces existantes puis reprise autonome de la suite normale jusqu'au terme2–5. Contrat `UI-REFONTE-2026-09-26.md`. La preuve12 initialement échouée provenait du pilote visant un avatar masqué par un voisin plus proche dans le cercle : négociation de cible commune sans vote ni contournement du résolveur, correctif54b1300, scénario12 PASS `20260926T133354Z-3d5e9cdc`. Refonte en cours : UiStyle commun, HUD compact, menus centrés, salon à lancement/navigation fixes, discussion séparée et badges sur fond lisible. Preuve6 avec première refonte PASS `20260926T135408Z-174eed28`. Les rendus ultérieurs ont révélé des défauts de layout150%, corrigés itérativement ; finition discussion/réglages/compteurs et vérification960×540 encore en cours. Aucun de ces résultats ne vaut approbation esthétique, ni preuve finale sur le dernier code.
+EditMode69/69 (`144450Z-80ac9e27`) et PlayMode78/78 (`145503Z-e1566d9d`) ; après le seul correctif de largeur, LobbyMenu10/10 (`150420Z-05cf9586`). Sept scénarios sur deux Players Mac et4/10 sessions TLS QA passent dans `artifacts/game/20260926T145741Z-995f5fc5`, dont vote direct6/12 ; contrôle12 à960×540 également vert (`145910Z-d3a75b23`). Ce sont des Players pilotés localement, pas6/12 personnes ni un essai Windows/Internet.
 
-Le vote par visée/clic est implémenté (source `6df2f52`, correctifs `6d8224d` et `74ef2d7`) et les tests ciblés passent. La revue T2 a corrigé rayon partiellement visible, geste après auto-cible, contraste et placement des compteurs ; dernière repasse des badges en cours. La preuve graphique sur deux Players et les scénarios QA 6/12 restent à produire avant clôture de VOTE-01. Deux fixtures historiques ont été corrigées : numéro de commande réutilisé dans GameEnd (`6d75601`, 9/9) et attente du droit de chat loup dans GameFull (`1748283`, filtre 1/1). Le PlayMode complet sera revérifié sur le code final. Aucun pouvoir de 04-02 ni vocal Unity encore exécuté.
+Paquet Mac courant : `artifacts/builds/20260926T150445Z-81a5eab6/macos`, archive SHA52eba1412ab79283ab7116a1f9189f4bcb1c1bf0966d86178f84db168a63af07. Il ajoute uniquement577b1d9 au build métiercbb3bf ; le probeUI impacté est rejoué à960×540/150% dans `150508Z-523d4632`. Le Commun en lecture seule et le libellé Réglages entier sont inspectés dans la capture finale. Les suites métier antérieures restent explicitement associées à leur build ; elles ne sont pas présentées comme sept nouvelles exécutions du paquet52eba.
+
+Voir03-07-SUMMARY,03-UI-REFONTE-REVIEW,03-VOTE-SCENE-CODE-REVIEW et `docs/DEMO-VOTE-SCENE.md`. VOTE-01 est vérifiée localement ; les cinq recettes humaines mises à jour restent pending. Aucun pouvoir04-02 ni vocal Unity encore exécuté à cette clôture.
 
 Préparation indépendante du vocal : générateur de vecteurs synthétiques FFmpeg suivi `tools/unity/voice_codec_oracle.py` (`d5912ae`), notes05-CODEC-ORACLE. Aucun microphone activé ; cela ne valide pas le futur codec C#.
 

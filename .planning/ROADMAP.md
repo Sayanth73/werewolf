@@ -1,7 +1,7 @@
 # Roadmap: Loup-Garou 3D — premier jalon jouable
 
 **Statut : ordre révisé et exécution autonome des phases 2 à 5 autorisés le 26 septembre 2026. Phase 1 partielle (01-01 à 01-03 livrés) ; village, lumière et recette visuelle différés après la phase 5.**
-**Workflow status:** phases 2–5 autonomous run — phase 3 execution ; phase 2 human UAT pending
+**Workflow status:** phases 2–5 autonomous run — phase 4 execution ; phases 2–3 human UAT pending
 **Granularity:** standard
 
 ## Overview
@@ -111,7 +111,7 @@ Choix agent consignés dans 02-CONTEXT.md : hôte direct TCP/TLS, invitation ave
   4. Un vivant choisit, change ou annule sa cible de vote, et les observateurs autorisés voient le changement. L'élection du Capitaine, son remplacement après sa mort et le vote d'élimination respectent délais, pluralité, absence de vote et égalités de la référence ; le Capitaine départage sans voix double.
   5. Chaque joueur consulte l'issue et les gagnants, y compris les morts du camp vainqueur. Seule l'élimination du camp adverse donne la victoire ; l'absence des deux camps donne l'égalité, la seule parité numérique ne termine pas la partie et aucun tour ne redémarre après sa fin.
 
-**Plans:** 6/7 exécutés historiquement ; 03-07 correctif de vote direct en préparation, recette humaine ouverte (`03-HUMAN-UAT.md`)
+**Plans:** 7/7 exécutés et vérifiés localement, dont03-07 vote direct/refonte UI ; recette humaine ouverte (`03-HUMAN-UAT.md`)
 
 - [x] 03-01-PLAN.md — Lancement, cartes privées et places figées.
 - [x] 03-02-PLAN.md — Nuit, attaque des loups, aube et confidentialité.
@@ -122,7 +122,7 @@ Choix agent consignés dans 02-CONTEXT.md : hôte direct TCP/TLS, invitation ave
 
 **UI hint:** yes
 
-- [ ] 03-07-PLAN.md — Viser et cliquer les personnages, compteurs au-dessus des têtes et preuve dans deux Players. Correctif prioritaire avant 04-02.
+- [x] 03-07-PLAN.md — Visée/clic des personnages, compteurs au-dessus des têtes, refonte UI et preuve dans deux Players à6/12 ; vérification locale, avis et essais humains ouverts.
 
 Restriction de cette tranche : seules les compositions Villageois/Loups-Garous validées pour 6 à 12 joueurs sont proposées et acceptées. Aucun rôle non encore disponible ne peut être sélectionné ou lancé. Le choix complet parmi les cinq types de rôles relève exclusivement de LOBBY-05 en phase 4. Les échanges de cette première tranche sont textuels ; le vocal intégré arrive en phase 5.
 
