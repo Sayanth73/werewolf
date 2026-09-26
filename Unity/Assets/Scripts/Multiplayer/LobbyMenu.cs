@@ -94,7 +94,8 @@ namespace Werewolf.Multiplayer
         public bool EvidenceRedacted => redacted;
         public GameCommandKind? SelectedPotion => sceneVote?.SelectedPotion;
         public int VisiblePlayerCount => Session?.PublicSnapshot?.Players?.Count ?? 0;
-        public bool SceneInputAllowed => screen == Screen.Vue && Time.frameCount > sceneEnteredFrame &&
+        public bool SceneInputAllowed => Session?.State == LobbyState.Joined &&
+            screen == Screen.Vue && Time.frameCount > sceneEnteredFrame &&
             view != null && view.InputCaptured && view.CaptureFrame != Time.frameCount &&
             !(EventSystem.current?.currentSelectedGameObject?.GetComponent<InputField>() is InputField);
         public void SetSceneVote(SceneVoteInteraction interaction) { sceneVote = interaction; }
@@ -215,7 +216,8 @@ namespace Werewolf.Multiplayer
             if ((screen == Screen.Salon || screen == Screen.Discussion ||
                 screen == Screen.Accessibilité && previousScreen == Screen.Salon) && Session != null)
             {
-                if (Session.State == LobbyState.Failed)
+                if (Session.State == LobbyState.Failed &&
+                    Session.LocalGameView?.Phase != GamePhase.Result)
                 { status = "L'hôte a fermé le salon. Revenez à l'accueil pour créer ou rejoindre un salon."; Show(Screen.Perte); }
                 else if (screen == Screen.Salon && Session.PublicSnapshot != null &&
                     Session.PublicSnapshot.Revision != shownRevision) Refresh();
@@ -1423,6 +1425,9 @@ namespace Werewolf.Multiplayer
                 game.Outcome == GameOutcome.Wolves ? "Victoire des Loups-Garous" :
                 "Égalité : aucun camp ne survit";
             Label(outcome, 20, Ivory, 60, true, Slate);
+            if (Session.State == LobbyState.Failed)
+                Label("L’hôte s’est déconnecté. Le résultat reçu reste consultable hors ligne.",
+                    16, Muted, 70);
             if (Session.HostInvitation != null)
                 Button("Retourner au salon", () => Session.TryReturnToLobby(), true);
             else Button("Quitter la partie", LeaveLobby, true, true);

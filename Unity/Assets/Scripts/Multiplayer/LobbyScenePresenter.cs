@@ -30,6 +30,8 @@ namespace Werewolf.Multiplayer
         void ApplyGameView(GameView received)
         {
             gameView = received;
+            if (received == null && session?.State == LobbyState.Failed && ring != null)
+            { ring.ClearParticipants(); shownRoster = null; shownRevision = -1; return; }
             ConfigureGameSeats();
         }
         void ConfigureGameSeats()
@@ -78,7 +80,7 @@ namespace Werewolf.Multiplayer
             var snapshot = session.PublicSnapshot;
             if (session.State != LobbyState.Joined || snapshot == null || session.LocalPlayerId == Guid.Empty)
             {
-                if (shownRevision >= 0) { ring.ClearParticipants(); shownRevision = -1; shownRoster = null; }
+                if (shownRoster != null) { ring.ClearParticipants(); shownRevision = -1; shownRoster = null; }
                 gameView = null;
                 return;
             }

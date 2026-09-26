@@ -18,7 +18,9 @@ namespace Werewolf.Multiplayer
         Text phaseLabel, status, timer, timerCaption;
         GameView current;
         double receivedAt;
-        float veilVelocity;
+        float veilFrom, veilTo;
+        double veilStartedAt;
+        const float VeilDurationSeconds = 3f;
         int lastWidth, lastHeight;
         bool compactHud;
         public GameView Current => current;
@@ -116,7 +118,14 @@ namespace Werewolf.Multiplayer
             Restyle();
             bar?.SetActive(view != null && (menu == null || menu.ScreenName == "Vue"));
             if (view == null && veilImage != null)
-            { var color = veilImage.color; color.a = 0; veilImage.color = color; veilVelocity = 0; }
+            { var color = veilImage.color; color.a = 0; veilImage.color = color;
+              veilFrom = veilTo = 0; veilStartedAt = receivedAt; }
+            else if (view != null && veilImage != null)
+            {
+                var target = view.ScenePeriod == ScenePeriod.Night ? .76f : 0f;
+                if (!Mathf.Approximately(target, veilTo))
+                { veilFrom = veilImage.color.a; veilTo = target; veilStartedAt = receivedAt; }
+            }
         }
 
         void Update()
@@ -129,8 +138,16 @@ namespace Werewolf.Multiplayer
             if (veilImage != null)
             {
                 var color = veilImage.color;
-                color.a = UiStyle.Motion(color.a, current.ScenePeriod == ScenePeriod.Night ? .76f : 0,
-                    ref veilVelocity, preferences != null && preferences.ReduceMotion);
+                // The opacity is presentation only. Recipient permissions have already changed
+                // synchronously in the scene and target components before this frame renders.
+                if (preferences?.ReduceMotion == true)
+                {
+                    color.a = veilTo;
+                    veilFrom = veilTo; // A later preference change cannot replay the old fade.
+                    veilStartedAt = Time.realtimeSinceStartupAsDouble;
+                }
+                else color.a = Mathf.Lerp(veilFrom, veilTo, Mathf.Clamp01((float)
+                    ((Time.realtimeSinceStartupAsDouble - veilStartedAt) / VeilDurationSeconds)));
                 veilImage.color = color;
             }
             var indefinite = current.Deadline == double.MaxValue;
