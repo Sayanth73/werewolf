@@ -6,6 +6,8 @@ using System.Net.Sockets;
 using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using System.Collections.Generic;
+using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -22,6 +24,13 @@ namespace Werewolf.Multiplayer
         private readonly SslStream stream;
         private readonly SemaphoreSlim writer = new SemaphoreSlim(1, 1);
         private readonly object queueGate = new object();
+        private sealed class VoicePending
+        {
+            public FrameType Type; public byte[] Payload; public Func<bool> Permit;
+            public Guid Sender; public long Epoch; public long Enqueued;
+        }
+        private readonly List<VoicePending> voiceQueue = new List<VoicePending>();
+        private bool voiceRunner;
         private int pendingWrites;
         private int pendingBytes;
         private long lastReceiveTicks = DateTime.UtcNow.Ticks;
@@ -31,8 +40,61 @@ namespace Werewolf.Multiplayer
         public TlsPeer(TcpClient socket, SslStream stream) { this.socket = socket; this.stream = stream; }
         public bool Connected => Volatile.Read(ref closed) == 0 && socket.Connected;
         public TimeSpan SinceLastReceive => TimeSpan.FromTicks(Math.Max(0, DateTime.UtcNow.Ticks - Interlocked.Read(ref lastReceiveTicks)));
-        public int PendingVoiceCount => 0;
-        public bool TryQueueVoice(FrameType type, byte[] payload, Func<bool> permit, Guid senderKey, long epoch) => false;
+        public int PendingVoiceCount { get { lock (queueGate) return voiceQueue.Count; } }
+        public bool TryQueueVoice(FrameType type, byte[] payload, Func<bool> permit, Guid senderKey, long epoch)
+        {
+            if ((type != FrameType.VoiceIntent && type != FrameType.VoiceFrame) ||
+                payload == null || payload.Length != (type == FrameType.VoiceIntent ? VoiceWire.IntentBytes : VoiceWire.FrameBytes) ||
+                permit == null || senderKey == Guid.Empty || epoch <= 0 || Volatile.Read(ref closed) != 0)
+                return false;
+            lock (queueGate)
+            {
+                if (Volatile.Read(ref closed) != 0) return false;
+                var same = 0;
+                for (var i = 0; i < voiceQueue.Count; i++) if (voiceQueue[i].Sender == senderKey) same++;
+                if (same >= 4)
+                {
+                    var index = voiceQueue.FindIndex(v => v.Sender == senderKey);
+                    if (index >= 0) voiceQueue.RemoveAt(index);
+                }
+                if (voiceQueue.Count >= 44) voiceQueue.RemoveAt(0);
+                voiceQueue.Add(new VoicePending { Type = type, Payload = (byte[])payload.Clone(), Permit = permit,
+                    Sender = senderKey, Epoch = epoch, Enqueued = Stopwatch.GetTimestamp() });
+                if (!voiceRunner) { voiceRunner = true; _ = DrainVoice(); }
+                return true;
+            }
+        }
+        public void PurgeVoice()
+        { lock (queueGate) voiceQueue.Clear(); }
+        private async Task DrainVoice()
+        {
+            try
+            {
+                while (Volatile.Read(ref closed) == 0)
+                {
+                    lock (queueGate)
+                        if (voiceQueue.Count == 0) { voiceRunner = false; return; }
+                    await writer.WaitAsync().ConfigureAwait(false);
+                    try
+                    {
+                        VoicePending pending = null;
+                        lock (queueGate)
+                        {
+                            if (pendingWrites == 0 && voiceQueue.Count != 0)
+                            { pending = voiceQueue[0]; voiceQueue.RemoveAt(0); }
+                        }
+                        if (pending != null && Stopwatch.GetTimestamp() - pending.Enqueued <= Stopwatch.Frequency / 10 &&
+                            Volatile.Read(ref closed) == 0 && pending.Permit())
+                            await WriteFrame(pending.Type, pending.Payload, CancellationToken.None).ConfigureAwait(false);
+                    }
+                    finally { writer.Release(); }
+                    // Let already queued reliable senders acquire the writer.
+                    await Task.Delay(1).ConfigureAwait(false);
+                }
+            }
+            catch { Dispose(); }
+            finally { if (Volatile.Read(ref closed) != 0) lock (queueGate) { voiceQueue.Clear(); voiceRunner = false; } }
+        }
 
         public async Task SendAsync(FrameType type, byte[] payload, CancellationToken token)
         { await SendIfAsync(type, payload, token, null).ConfigureAwait(false); }
@@ -55,14 +117,7 @@ namespace Werewolf.Multiplayer
                 entered = true;
                 if (Volatile.Read(ref closed) != 0) throw new ObjectDisposedException(nameof(TlsPeer));
                 if (permit != null && !permit()) return false;
-                var length = payload.Length + 6;
-                var frame = new byte[length + 4];
-                frame[0] = (byte)(length >> 24); frame[1] = (byte)(length >> 16); frame[2] = (byte)(length >> 8); frame[3] = (byte)length;
-                frame[4] = LobbyProtocol.Version; frame[5] = (byte)type;
-                var sequence = ++sendSequence;
-                frame[6] = (byte)(sequence >> 24); frame[7] = (byte)(sequence >> 16); frame[8] = (byte)(sequence >> 8); frame[9] = (byte)sequence;
-                Buffer.BlockCopy(payload, 0, frame, 10, payload.Length);
-                using (token.Register(Dispose)) await stream.WriteAsync(frame, 0, frame.Length, token).ConfigureAwait(false);
+                await WriteFrame(type, payload, token).ConfigureAwait(false);
                 return true;
             }
             finally
@@ -70,6 +125,18 @@ namespace Werewolf.Multiplayer
                 if (entered) writer.Release();
                 lock (queueGate) { pendingWrites--; pendingBytes -= payload.Length; }
             }
+        }
+
+        private async Task WriteFrame(FrameType type, byte[] payload, CancellationToken token)
+        {
+            var length = payload.Length + 6;
+            var frame = new byte[length + 4];
+            frame[0] = (byte)(length >> 24); frame[1] = (byte)(length >> 16); frame[2] = (byte)(length >> 8); frame[3] = (byte)length;
+            frame[4] = LobbyProtocol.Version; frame[5] = (byte)type;
+            var sequence = ++sendSequence;
+            frame[6] = (byte)(sequence >> 24); frame[7] = (byte)(sequence >> 16); frame[8] = (byte)(sequence >> 8); frame[9] = (byte)sequence;
+            Buffer.BlockCopy(payload, 0, frame, 10, payload.Length);
+            using (token.Register(Dispose)) await stream.WriteAsync(frame, 0, frame.Length, token).ConfigureAwait(false);
         }
 
         public async Task<(FrameType Type, byte[] Payload)> ReceiveAsync(CancellationToken token)
@@ -107,6 +174,7 @@ namespace Werewolf.Multiplayer
         public void Dispose()
         {
             if (Interlocked.Exchange(ref closed, 1) != 0) return;
+            PurgeVoice();
             try { socket.Close(); } catch (ObjectDisposedException) { }
             try { stream.Dispose(); } catch (ObjectDisposedException) { }
         }

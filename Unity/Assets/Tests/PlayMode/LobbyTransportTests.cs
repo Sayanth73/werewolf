@@ -48,7 +48,8 @@ namespace Werewolf.Multiplayer.Tests
                 try
                 {
                     for (int i = 0; i < 10; i++)
-                        Assert.That(outbound.TryQueueVoice(FrameType.VoiceFrame, new byte[VoiceWire.FrameBytes],
+                        Assert.That(outbound.TryQueueVoice(FrameType.VoiceFrame,
+                            VoiceWire.WriteFrame(host.LocalPlayerId, 1, (uint)(i + 1), new byte[VoiceWire.BlockBytes]),
                             () => true, host.LocalPlayerId, 1), Is.True);
                     command = outbound.SendAsync(FrameType.Ping, Array.Empty<byte>(), CancellationToken.None);
                 }
@@ -57,7 +58,12 @@ namespace Werewolf.Multiplayer.Tests
                 while ((!command.IsCompleted || outbound.PendingVoiceCount > 0) && DateTime.UtcNow < deadline)
                 { host.Pump(); guest.Pump(); yield return null; }
                 if (command.IsFaulted) throw command.Exception;
-                lock (observed) Assert.That(observed[0], Is.EqualTo(FrameType.Ping));
+                lock (observed)
+                {
+                    var relevant = observed.FindAll(t => t == FrameType.Ping || t == FrameType.VoiceFrame);
+                    Assert.That(relevant.Count, Is.GreaterThan(0));
+                    Assert.That(relevant[0], Is.EqualTo(FrameType.Ping));
+                }
                 Assert.That(guest.State, Is.EqualTo(LobbyState.Joined));
             }
             finally { guest.Dispose(); host.Dispose(); }
