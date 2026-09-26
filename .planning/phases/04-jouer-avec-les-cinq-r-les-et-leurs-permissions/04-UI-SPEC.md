@@ -20,6 +20,8 @@ La décision du créateur dans DECISION-VOTE-DANS-LA-SCENE et le contrat03-VOTE-
 
 Actualisation du26septembre : la forme des menus, du HUD, du ciblage et des compteurs suit désormais `.planning/UI-REFONTE-2026-09-26.md` et ses composants effectivement livrés avant04-02. Conserver les copies, droits, confirmations et règles ci-dessous ; ne pas recréer les gros blocs et la barre pleine largeur des captures historiques. Les tailles de texte entraînent une adaptation du layout et non un agrandissement mécanique de toutes les zones vides. Le contrôle historique ci-dessous ne constitue pas une validation de cette refonte.
 
+Chronologie en menu : le nouveau HUD de scène se masque quand un panneau est ouvert, pour ne pas le recouvrir. Conserver phase et temps restant lisibles dans les panneaux de pouvoir et de confirmation eux-mêmes, ainsi que dans la discussion pendant un tour temporisé. Le chrono provient de la même projection autoritaire et ne donne aucun droit supplémentaire. Prévoir cette présentation compacte dès04-02 puis04-03 et la contrôler dans04-05 à100/150%, plutôt que rétablir une barre superposée aux menus.
+
 | Property | Value |
 |---|---|
 | Tool | Unity 6000.3 UGUI/Input System de phases 2–3 ; réutiliser ciblage de scène03-07, contrôles de pouvoir, carte, chat et composition |
