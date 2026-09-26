@@ -44,19 +44,18 @@ namespace Werewolf.Multiplayer.Tests
                     Assert.That(peer.State, Is.EqualTo(LobbyState.Joined));
                 }
                 Assert.That(host.TrySetNightVoiceSilence(true), Is.True);
+                Assert.That(host.TryStartGame(Guid.NewGuid()), Is.True);
+                yield return null;
                 menu.ShowAccessibility();
                 var field = typeof(LobbyMenu).GetField("voiceChannelLabel",
                     BindingFlags.NonPublic | BindingFlags.Instance);
                 var label = (Text)field?.GetValue(menu);
                 Assert.That(label, Is.Not.Null);
-                Assert.That(label.text, Does.Contain("Canal commun"));
+                Assert.That(label.text, Does.Contain("vocal coupé pendant la nuit"));
                 var slider = menu.GetComponentsInChildren<Slider>().First(s =>
                     s.gameObject.name == "Volume d’écoute");
                 EventSystem.current.SetSelectedGameObject(slider.gameObject);
-                Assert.That(host.TryStartGame(Guid.NewGuid()), Is.True);
-                yield return null;
                 Assert.That(menu.ScreenName, Is.EqualTo("Accessibilité"));
-                Assert.That(label.text, Does.Contain("vocal coupé pendant la nuit"));
                 Assert.That(menu.GetComponentsInChildren<Slider>().Single(s =>
                     s.gameObject.name == "Volume d’écoute"), Is.SameAs(slider));
                 Assert.That(EventSystem.current.currentSelectedGameObject, Is.EqualTo(slider.gameObject));

@@ -26,7 +26,7 @@ namespace Werewolf.Multiplayer
         GameObject canvasObject, panelObject, contentObject;
         GameObject voiceHudObject;
         Button voiceHudButton, voiceMenuButton;
-        Text voiceHudLabel, voiceStatusLabel, voiceSpeakerLabel;
+        Text voiceHudLabel, voiceChannelLabel, voiceStatusLabel, voiceSpeakerLabel;
         Text listeningVolumeLabel;
         Slider listeningVolumeSlider;
         bool changingAudioVolume;
@@ -256,6 +256,7 @@ namespace Werewolf.Multiplayer
                     state.Contains("échouée") || state.Contains("plus disponible") ? "Micro indisponible · M" :
                     "Activation du micro… · M";
             UpdateVoiceLabel(voiceStatusLabel, state);
+            UpdateVoiceLabel(voiceChannelLabel, VoiceChannelText());
             if (voiceSpeakerLabel != null)
             {
                 var playback = bootstrap?.VoicePlayback;
@@ -830,7 +831,8 @@ namespace Werewolf.Multiplayer
             { child.gameObject.SetActive(false); Destroy(child.gameObject); }
             focusOrder.Clear(); initialFocus = null; invitationValue = null; invitationField = null;
             connectionStatus = null; errorLabel = null; chatCountLabel = null;
-            voiceMenuButton = null; voiceStatusLabel = null; voiceSpeakerLabel = null;
+            voiceMenuButton = null; voiceChannelLabel = null;
+            voiceStatusLabel = null; voiceSpeakerLabel = null;
             listeningVolumeLabel = null;
             listeningVolumeSlider = null;
             chatFeedbackLabel = null; chatSendButton = null; chatHistoryRoot = null; chatDraftField = null;
@@ -941,18 +943,7 @@ namespace Werewolf.Multiplayer
         void BuildVoiceControls()
         {
             Label("Microphone", 20, Ivory, 36, true);
-            var game = Session?.LocalGameView;
-            var self = game?.Seats?.FirstOrDefault(seat => seat.PlayerId == game.SelfId);
-            var silentNight = game != null && game.Phase != GamePhase.Result &&
-                game.ScenePeriod == ScenePeriod.Night && Session?.PublicSnapshot?.SilenceVoiceAtNight == true;
-            Label(game == null || game.Phase == GamePhase.Result ?
-                "Canal commun : vous entendez les autres joueurs." : self?.Alive == false && silentNight ?
-                "Canal des morts : vous parlez aux morts. Le canal des vivants est coupé cette nuit." :
-                self?.Alive == false ?
-                "Canal des morts : vous parlez aux morts. Vous entendez aussi les vivants quand leur canal est ouvert." :
-                silentNight ? "Canal des vivants : vocal coupé pendant la nuit." :
-                "Canal des vivants : les morts peuvent vous entendre ; vous entendez les vivants.",
-                14, Muted, self?.Alive == false ? 72 : 52);
+            voiceChannelLabel = Label(VoiceChannelText(), 14, Muted, 72);
             voiceStatusLabel = Label(Voice?.StatusText ?? "Micro coupé", 15, Muted, 48);
             voiceSpeakerLabel = Label("Aucune voix reçue", 14, Muted, 36);
             voiceMenuButton = Button(Voice?.NeedsActivationRetry == true ?
@@ -961,6 +952,20 @@ namespace Werewolf.Multiplayer
             voiceMenuButton.gameObject.name = "Contrôle du microphone";
             if (screen != Screen.Accessibilité)
                 Button("Ouvrir les réglages audio", ShowAccessibility);
+        }
+        string VoiceChannelText()
+        {
+            var game = Session?.LocalGameView;
+            var self = game?.Seats?.FirstOrDefault(seat => seat.PlayerId == game.SelfId);
+            var silentNight = game != null && game.Phase != GamePhase.Result &&
+                game.ScenePeriod == ScenePeriod.Night && Session?.PublicSnapshot?.SilenceVoiceAtNight == true;
+            return game == null || game.Phase == GamePhase.Result ?
+                "Canal commun : vous entendez les autres joueurs." : self?.Alive == false && silentNight ?
+                "Canal des morts : vous parlez aux morts. Le canal des vivants est coupé cette nuit." :
+                self?.Alive == false ?
+                "Canal des morts : vous parlez aux morts. Vous entendez aussi les vivants quand leur canal est ouvert." :
+                silentNight ? "Canal des vivants : vocal coupé pendant la nuit." :
+                "Canal des vivants : les morts peuvent vous entendre ; vous entendez les vivants.";
         }
         static bool IsPrivate(IPAddress ip)
         {
