@@ -75,3 +75,13 @@ Ce plan prouve une lecture locale synthétique, pas une conversation entre perso
 ## Self-Check: PASSED
 
 Les deux nouveaux fichiers source/test, ce SUMMARY et les six commits indiqués existent ; `git diff --check` est propre. Les fichiers d’art et `docs/art/ASSET-WORKFLOW.md` du checkout partagé n’ont pas été indexés.
+
+## Addendum — revue ciblée du plan 05-02
+
+La revue avant 05-03 a révélé trois écarts corrigés dans `LobbySession.cs` (`4ad07d6` RED, `9f32104` GREEN). La référence reste `docs/REFERENCE-LOUPGAROU.md` et `docs/reference-plugin/04-visibilite-chats-et-interactions.md` §§1–6,8,10 : cette correction ne change ni visibilité, ni droits textuels, ni votes/cibles, ni confidentialité des pouvoirs ; le vocal salon reste l’adaptation Unity D-01.
+
+1. Un nouvel `VoiceAccess` réinitialise maintenant ensemble epoch, auteurs audibles, file audio et compteurs anti-rejeu sous `voiceGate`. Dans trois vraies sessions TLS, le premier bloc séquence 1 du nouvel epoch est reçu après l’admission d’un autre joueur ; un doublon dans ce même epoch reste refusé.
+2. `Pump` partage un seul plafond de 24 opérations audio et 2 ms entre routage des intentions et livraison locale. La sélection fait tourner les auteurs dans chacune des deux files, et alterne les deux files quand elles sont occupées. Le test place des blocs groupés par douze auteurs et vérifie que les quatre premières livraisons proviennent de quatre auteurs différents ; il vérifie aussi le plafond commun quand les deux files sont pleines.
+3. Chaque entrée reçoit un timestamp monotone dès l’admission réseau. Le timestamp de l’intention est conservé au routage et à l’admission locale ; toute entrée de plus de 200 ms est jetée avant transmission ou `VoiceReceived`. Le test retient successivement l’intention à l’hôte puis la projection au récepteur pendant plus de 260 ms : aucun bloc ne parvient à l’écoute.
+
+Les trois RED ont compilé et échoué sur leurs assertions fonctionnelles : XML `20260926T203605Z-feec9711` (epoch), `20260926T203639Z-97a3b68f` (rotation) et `20260926T203708Z-52d474f3` (ancienneté). Le filtre complet `VoiceNetworkTests` est ensuite **8/8 vert**, XML `artifacts/tests/20260926T203831Z-57cd202f/results.xml`. Aucune capture micro ni campagne douze voix n’a été lancée ; VOICE-01/02 restent ouvertes pour les plans suivants.
