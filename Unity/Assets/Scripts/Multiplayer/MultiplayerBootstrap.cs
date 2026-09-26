@@ -32,6 +32,9 @@ namespace Werewolf.Multiplayer
         {
             if (started) return;
             started = true;
+            // The host must keep accepting TLS peers and pumping authority events
+            // while a friend's Player owns the foreground window.
+            Application.runInBackground = true;
             if (preview == null) preview = FindFirstObjectByType<PreviewControls>();
             if (seatedView == null) seatedView = FindFirstObjectByType<SeatedView>();
             if (seatRing == null) seatRing = FindFirstObjectByType<SeatRing>();
@@ -53,7 +56,8 @@ namespace Werewolf.Multiplayer
             var owner = new GameObject("LobbyMenu");
             owner.transform.SetParent(transform, false);
             menu = owner.AddComponent<LobbyMenu>();
-            menu.Initialize(this, seatedView, new LobbyUiPreferences());
+            menu.Initialize(this, seatedView, new LobbyUiPreferences(
+                Environment.GetCommandLineArgs().Contains("--qa-multiplayer")));
         }
         void Update() { session?.Pump(); }
         async void OnDestroy() { await Shutdown(); }

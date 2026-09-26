@@ -43,7 +43,7 @@ namespace Werewolf.Multiplayer
         { Endpoint = endpoint; Port = port; LobbyId = lobbyId; Secret = (byte[])secret.Clone(); Fingerprint = (byte[])fingerprint.Clone(); }
         public string Encode()
         {
-            if (!ValidEndpoint(Endpoint) || Port < 1 || Port > 65535 || LobbyId == Guid.Empty ||
+            if (!IsValidEndpoint(Endpoint) || Port < 1 || Port > 65535 || LobbyId == Guid.Empty ||
                 Secret.Length != 32 || Fingerprint.Length != 32) throw new ArgumentException("Invalid invitation fields");
             var address = new UTF8Encoding(false, true).GetBytes(Endpoint);
             using (var buffer = new MemoryStream())
@@ -87,7 +87,7 @@ namespace Werewolf.Multiplayer
                     if (diff != 0) return false;
                 }
                 var endpoint = new UTF8Encoding(false, true).GetString(raw, 3, len);
-                if (!ValidEndpoint(endpoint)) return false;
+                if (!IsValidEndpoint(endpoint)) return false;
                 var offset = 3 + len;
                 var port = raw[offset++] * 256 + raw[offset++];
                 if (port == 0) return false;
@@ -104,7 +104,7 @@ namespace Werewolf.Multiplayer
             catch (ArgumentException) { return false; }
         }
 
-        private static bool ValidEndpoint(string value)
+        public static bool IsValidEndpoint(string value)
         {
             if (string.IsNullOrEmpty(value) || value.Length > 253 || value.Trim() != value) return false;
             if (IPAddress.TryParse(value, out _)) return true;

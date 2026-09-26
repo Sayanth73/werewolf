@@ -91,7 +91,8 @@ namespace Werewolf.Multiplayer
                 lifetime = CancellationTokenSource.CreateLinkedTokenSource(token);
                 var current = ++generation;
                 try { upstream = await TlsTransport.ConnectAsync(code.Endpoint, code.Port, code.Fingerprint, lifetime.Token); }
-                catch (System.Security.Authentication.AuthenticationException) { Fail(LobbyError.CertificateMismatch); return; }
+                catch (System.Security.Authentication.AuthenticationException)
+                { Fail(LobbyError.CertificateMismatch); return; }
                 catch (OperationCanceledException) { CloseCore(); State = LobbyState.Idle; return; }
                 catch { Fail(LobbyError.Unreachable); return; }
                 try

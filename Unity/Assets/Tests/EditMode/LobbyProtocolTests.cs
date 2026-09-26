@@ -42,5 +42,13 @@ namespace Werewolf.Multiplayer.Tests
             Assert.IsTrue(LobbyProtocol.TryNormalizeNickname("🐺", out _));
             Assert.IsFalse(LobbyProtocol.TryNormalizeNickname("", out _));
         }
+
+        [Test]
+        public void NicknameMustFitTheWireAndRejectMalformedUtf16()
+        {
+            var manyCombiningMarks = string.Concat(Enumerable.Repeat("a\u0300\u0301\u0302\u0303\u0304", 24));
+            Assert.IsFalse(LobbyProtocol.TryNormalizeNickname(manyCombiningMarks, out _));
+            Assert.IsFalse(LobbyProtocol.TryNormalizeNickname("\uD800", out _));
+        }
     }
 }

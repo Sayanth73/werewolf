@@ -21,13 +21,14 @@ namespace Werewolf.Multiplayer
         SeatedView view;
         LobbyUiPreferences preferences;
         GameObject canvasObject, panelObject, contentObject;
+        Transform currentContent;
         CanvasGroup group;
         RectTransform panelRect;
         Font font;
         readonly List<Selectable> focusOrder = new List<Selectable>();
         Screen screen = Screen.Accueil, previousScreen;
         string nickname = "", invitation = "", address = "", port = "7777", fieldError = "", status = "";
-        bool advanced, noLan, redacted, opening, stopping;
+        bool advanced, noLan, redacted, opening, stopping, pendingHost;
         long shownRevision = -1;
         int operation, lastWidth, lastHeight;
         CancellationTokenSource operationToken;
@@ -102,15 +103,42 @@ namespace Werewolf.Multiplayer
             var fitter = contentObject.GetComponent<ContentSizeFitter>();
             fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             scroll.content = cr;
+            currentContent = contentObject.transform;
+            var scrollbarObject = new GameObject("Barre de défilement", typeof(RectTransform), typeof(Image), typeof(Scrollbar));
+            scrollbarObject.transform.SetParent(panelObject.transform, false);
+            var barRect = scrollbarObject.GetComponent<RectTransform>();
+            barRect.anchorMin = new Vector2(1, 0); barRect.anchorMax = Vector2.one;
+            barRect.offsetMin = new Vector2(-14, 24); barRect.offsetMax = new Vector2(-4, -24);
+            scrollbarObject.GetComponent<Image>().color = Slate;
+            var handle = new GameObject("Poignée", typeof(RectTransform), typeof(Image));
+            handle.transform.SetParent(scrollbarObject.transform, false);
+            var handleRect = handle.GetComponent<RectTransform>();
+            handleRect.anchorMin = Vector2.zero; handleRect.anchorMax = Vector2.one;
+            handleRect.offsetMin = Vector2.zero; handleRect.offsetMax = Vector2.zero;
+            handle.GetComponent<Image>().color = Amber;
+            var scrollbar = scrollbarObject.GetComponent<Scrollbar>();
+            scrollbar.handleRect = handleRect; scrollbar.direction = Scrollbar.Direction.BottomToTop;
+            scroll.verticalScrollbar = scrollbar;
+            scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
             Resize();
         }
         void Resize()
         {
             if (panelRect == null) return;
             var scaler = canvasObject.GetComponent<CanvasScaler>();
-            var factor = Mathf.Max(.1f, scaler.scaleFactor);
-            panelRect.sizeDelta = new Vector2(Mathf.Min(560, UnityEngine.Screen.width / factor - 48),
-                Mathf.Min(640, UnityEngine.Screen.height / factor - 48));
+            var compact = UnityEngine.Screen.width < 900;
+            scaler.referenceResolution = compact ? new Vector2(720, 540) : new Vector2(1280, 720);
+            var factor = Mathf.Sqrt((UnityEngine.Screen.width / scaler.referenceResolution.x) *
+                (UnityEngine.Screen.height / scaler.referenceResolution.y));
+            factor = Mathf.Max(.1f, factor);
+            var availableWidth = UnityEngine.Screen.width / factor - 48;
+            var desktopSalon = (screen == Screen.Salon || screen == Screen.Confirmation) && availableWidth >= 1100;
+            var width = Mathf.Min(desktopSalon ? 1040 : compact ? 720 : 560, availableWidth);
+            var desiredHeight = screen == Screen.Accueil ? 340 : screen == Screen.Accessibilité ? 590 : 640;
+            var height = Mathf.Min(desiredHeight, UnityEngine.Screen.height / factor - 48);
+            panelRect.sizeDelta = new Vector2(width, height);
+            var anchorX = desktopSalon ? .5f : availableWidth >= 1100 ? .27f : .5f;
+            panelRect.anchorMin = panelRect.anchorMax = new Vector2(anchorX, .5f);
             lastWidth = UnityEngine.Screen.width; lastHeight = UnityEngine.Screen.height;
         }
         void Update()
@@ -127,6 +155,8 @@ namespace Werewolf.Multiplayer
                 var duration = preferences != null && preferences.ReduceMotion ? .08f : .16f;
                 group.alpha = Mathf.MoveTowards(group.alpha, targetAlpha, Time.unscaledDeltaTime / duration);
                 group.interactable = targetAlpha > .5f; group.blocksRaycasts = targetAlpha > .5f;
+                if (screen == Screen.Vue && group.alpha <= 0 && canvasObject.activeSelf)
+                    canvasObject.SetActive(false);
             }
             var keyboard = Keyboard.current;
             if (keyboard == null) return;
@@ -145,6 +175,22 @@ namespace Werewolf.Multiplayer
             var index = enabled.FindIndex(x => x.gameObject == current);
             index = index < 0 ? (direction > 0 ? 0 : enabled.Count - 1) : (index + direction + enabled.Count) % enabled.Count;
             EventSystem.current.SetSelectedGameObject(enabled[index].gameObject);
+            KeepFocusedControlVisible(enabled[index]);
+        }
+        void KeepFocusedControlVisible(Selectable selected)
+        {
+            var scroll = selected.GetComponentInParent<ScrollRect>();
+            if (scroll == null || scroll.content == null || scroll.viewport == null) return;
+            Canvas.ForceUpdateCanvases();
+            var rect = selected.GetComponent<RectTransform>();
+            var bounds = RectTransformUtility.CalculateRelativeRectTransformBounds(scroll.viewport, rect);
+            var viewRect = scroll.viewport.rect;
+            var range = scroll.content.rect.height - viewRect.height;
+            if (range <= 0) return;
+            if (bounds.min.y < viewRect.yMin + 8)
+                scroll.verticalNormalizedPosition -= (viewRect.yMin + 8 - bounds.min.y) / range;
+            else if (bounds.max.y > viewRect.yMax - 8)
+                scroll.verticalNormalizedPosition += (bounds.max.y - viewRect.yMax + 8) / range;
         }
         void Escape()
         {
@@ -168,9 +214,9 @@ namespace Werewolf.Multiplayer
             if (!LobbyProtocol.TryNormalizeNickname(nickname, out _))
             { fieldError = "Saisissez un pseudo de 1 à 24 caractères, sans caractères de contrôle."; Refresh(); return false; }
             if (!int.TryParse(port, out var parsedPort) || parsedPort < 1 || parsedPort > 65535 ||
-                string.IsNullOrWhiteSpace(address) || address.Length > 253 || address.Trim() != address)
+                !LobbyInvitation.IsValidEndpoint(address))
             { fieldError = "Vérifiez l'adresse annoncée et le port TCP."; advanced = true; Refresh(); return false; }
-            fieldError = ""; opening = true; operation++; operationToken = new CancellationTokenSource();
+            fieldError = ""; opening = true; pendingHost = true; operation++; operationToken = new CancellationTokenSource();
             Show(Screen.Attente); _ = OpenAsync(operation, parsedPort, operationToken.Token); return true;
         }
         async Task OpenAsync(int serial, int bindPort, CancellationToken token)
@@ -194,7 +240,7 @@ namespace Werewolf.Multiplayer
             { fieldError = "Saisissez un pseudo de 1 à 24 caractères, sans caractères de contrôle."; Refresh(); return false; }
             if (!LobbyInvitation.TryParse(invitation, out _))
             { fieldError = "Ce code est incomplet ou contient une erreur. Collez l'invitation complète."; Refresh(); return false; }
-            fieldError = ""; opening = true; operation++; operationToken = new CancellationTokenSource();
+            fieldError = ""; opening = true; pendingHost = false; operation++; operationToken = new CancellationTokenSource();
             Show(Screen.Attente); _ = ConnectAsync(operation, operationToken.Token); return true;
         }
         async Task ConnectAsync(int serial, CancellationToken token)
@@ -215,8 +261,7 @@ namespace Werewolf.Multiplayer
         {
             if (screen != Screen.Attente || stopping) return;
             stopping = true; operation++; operationToken?.Cancel();
-            var destination = opening && Session?.State == LobbyState.Opening ? Screen.Création :
-                Session?.State == LobbyState.Joining ? Screen.Rejoindre : previousScreen;
+            var destination = pendingHost ? Screen.Création : Screen.Rejoindre;
             try { await Session.LeaveAsync(); }
             catch { }
             opening = false; stopping = false; fieldError = ""; Show(destination);
@@ -246,7 +291,11 @@ namespace Werewolf.Multiplayer
         {
             redacted = enabled;
             if (invitationValue != null) invitationValue.text = enabled ? "[invitation masquée]" : Session?.HostInvitation ?? "";
-            if (invitationField != null) invitationField.contentType = enabled ? InputField.ContentType.Password : InputField.ContentType.Standard;
+            if (invitationField != null)
+            {
+                invitationField.contentType = enabled ? InputField.ContentType.Password : InputField.ContentType.Standard;
+                invitationField.ForceLabelUpdate();
+            }
         }
         void CopyInvitation()
         {
@@ -259,11 +308,11 @@ namespace Werewolf.Multiplayer
         void Show(Screen next)
         {
             screen = next;
-            if (canvasObject != null) canvasObject.SetActive(next != Screen.Vue);
+            if (canvasObject != null && next != Screen.Vue) canvasObject.SetActive(true);
             view?.SetMenuOpen(next != Screen.Vue);
             if (next == Screen.Vue)
             { targetAlpha = 0; EventSystem.current?.SetSelectedGameObject(null); view?.TryRecapturePointer(); return; }
-            targetAlpha = 1; Refresh();
+            targetAlpha = 1; Resize(); Refresh();
         }
         void Refresh()
         {
@@ -271,6 +320,7 @@ namespace Werewolf.Multiplayer
             foreach (Transform child in contentObject.transform)
             { child.gameObject.SetActive(false); Destroy(child.gameObject); }
             focusOrder.Clear(); initialFocus = null; invitationValue = null; invitationField = null;
+            currentContent = contentObject.transform;
             var title = screen == Screen.Accueil ? "Jouer entre amis" :
                 screen == Screen.Création ? "Créer un salon" : screen == Screen.Rejoindre ? "Rejoindre un salon" :
                 screen == Screen.Attente ? (opening && Session?.State == LobbyState.Opening ? "Ouverture du salon…" : "Connexion à l'hôte…") :
@@ -304,6 +354,7 @@ namespace Werewolf.Multiplayer
                     Input("Votre pseudo", nickname, SetNickname, 24);
                     Label("1 à 24 caractères", 14, Muted, 32);
                     invitationField = Input("Code ou invitation", invitation, SetInvitation, 2048, true);
+                    if (redacted) { invitationField.contentType = InputField.ContentType.Password; invitationField.ForceLabelUpdate(); }
                     Label("Collez le code complet reçu de l'hôte", 14, Muted, 40);
                     ErrorLabel(); Button("Rejoindre le salon", () => BeginJoin(), true); Button("Retour", () => Show(Screen.Accueil));
                     break;
@@ -338,6 +389,83 @@ namespace Werewolf.Multiplayer
             var snapshot = Session?.PublicSnapshot;
             if (snapshot == null) return;
             shownRevision = snapshot.Revision;
+            var factor = canvasObject.GetComponent<CanvasScaler>().scaleFactor;
+            var desktop = UnityEngine.Screen.width / Mathf.Max(.1f, factor) - 48 >= 1100;
+            if (desktop)
+            {
+                var row = new GameObject("Présences et invitation", typeof(RectTransform),
+                    typeof(HorizontalLayoutGroup), typeof(LayoutElement));
+                row.transform.SetParent(contentObject.transform, false);
+                row.GetComponent<LayoutElement>().preferredHeight = preferences.TextScale >= 1.5f ? 390 : 420;
+                var layout = row.GetComponent<HorizontalLayoutGroup>();
+                layout.spacing = 32; layout.childControlWidth = true; layout.childControlHeight = true;
+                layout.childForceExpandWidth = true; layout.childForceExpandHeight = true;
+                currentContent = ColumnScroll(row.transform, "Présences", 600);
+                BuildPresence(snapshot);
+                currentContent = ColumnScroll(row.transform, "Invitation et statut", 400);
+                BuildInvitationAndLaunch();
+                currentContent = contentObject.transform;
+                var footer = new GameObject("Actions du salon", typeof(RectTransform),
+                    typeof(HorizontalLayoutGroup), typeof(LayoutElement));
+                footer.transform.SetParent(currentContent, false);
+                footer.GetComponent<LayoutElement>().preferredHeight = 52 * preferences.TextScale;
+                var footerLayout = footer.GetComponent<HorizontalLayoutGroup>();
+                footerLayout.spacing = 16; footerLayout.childControlWidth = true;
+                footerLayout.childControlHeight = true; footerLayout.childForceExpandWidth = true;
+                var previous = currentContent; currentContent = footer.transform;
+                Button(Session.HostInvitation != null ? "Fermer le salon" : "Quitter le salon", LeaveLobby);
+                Button("Accessibilité", ShowAccessibility);
+                Button("Voir autour du feu", () => Show(Screen.Vue));
+                currentContent = previous;
+            }
+            else
+            {
+                BuildPresence(snapshot); BuildInvitationAndLaunch();
+                Button(Session.HostInvitation != null ? "Fermer le salon" : "Quitter le salon", LeaveLobby);
+                Button("Accessibilité", ShowAccessibility);
+                Button("Voir autour du feu", () => Show(Screen.Vue));
+            }
+        }
+        Transform ColumnScroll(Transform parent, string name, float preferredWidth)
+        {
+            var root = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(ScrollRect), typeof(LayoutElement));
+            root.transform.SetParent(parent, false);
+            root.GetComponent<LayoutElement>().preferredWidth = preferredWidth;
+            root.GetComponent<Image>().color = Slate;
+            var viewport = new GameObject("Viewport", typeof(RectTransform), typeof(Image), typeof(Mask));
+            viewport.transform.SetParent(root.transform, false);
+            var vr = viewport.GetComponent<RectTransform>(); vr.anchorMin = Vector2.zero; vr.anchorMax = Vector2.one;
+            vr.offsetMin = new Vector2(16, 16); vr.offsetMax = new Vector2(-16, -16);
+            viewport.GetComponent<Image>().color = Slate;
+            viewport.GetComponent<Mask>().showMaskGraphic = false;
+            var content = new GameObject("Contenu", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
+            content.transform.SetParent(viewport.transform, false);
+            var cr = content.GetComponent<RectTransform>(); cr.anchorMin = new Vector2(0, 1);
+            cr.anchorMax = Vector2.one; cr.pivot = new Vector2(.5f, 1); cr.sizeDelta = Vector2.zero;
+            var layout = content.GetComponent<VerticalLayoutGroup>(); layout.spacing = 8;
+            layout.childControlHeight = true; layout.childControlWidth = true;
+            layout.childForceExpandHeight = false; layout.childForceExpandWidth = true;
+            content.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var scroll = root.GetComponent<ScrollRect>(); scroll.content = cr; scroll.viewport = vr;
+            scroll.horizontal = false; scroll.vertical = true; scroll.movementType = ScrollRect.MovementType.Clamped;
+            var track = new GameObject("Barre", typeof(RectTransform), typeof(Image), typeof(Scrollbar));
+            track.transform.SetParent(root.transform, false);
+            var tr = track.GetComponent<RectTransform>(); tr.anchorMin = new Vector2(1, 0); tr.anchorMax = Vector2.one;
+            tr.offsetMin = new Vector2(-12, 12); tr.offsetMax = new Vector2(-3, -12);
+            track.GetComponent<Image>().color = Charcoal;
+            var handle = new GameObject("Poignée", typeof(RectTransform), typeof(Image));
+            handle.transform.SetParent(track.transform, false);
+            var hr = handle.GetComponent<RectTransform>(); hr.anchorMin = Vector2.zero; hr.anchorMax = Vector2.one;
+            hr.offsetMin = Vector2.zero; hr.offsetMax = Vector2.zero;
+            handle.GetComponent<Image>().color = Amber;
+            var bar = track.GetComponent<Scrollbar>(); bar.handleRect = hr;
+            bar.direction = Scrollbar.Direction.BottomToTop;
+            scroll.verticalScrollbar = bar;
+            scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
+            return content.transform;
+        }
+        void BuildPresence(LobbySnapshot snapshot)
+        {
             Label(snapshot.Players.Count + "/12 joueurs présents", 20, Amber, 46, true);
             Label(status == "Invitation copiée" ? status : "Connecté", 16, Amber, 34);
             var duplicateCounts = snapshot.Players.GroupBy(p => p.Nickname).ToDictionary(g => g.Key, g => g.Count());
@@ -351,6 +479,9 @@ namespace Werewolf.Multiplayer
             { Label("Vous êtes seul dans le salon", 20, Ivory, 38); Label("Copiez l'invitation pour faire venir vos amis.", 14, Muted, 50); }
             Label(snapshot.Players.Count < 6 ? "En attente de joueurs : " + snapshot.Players.Count + "/6 minimum" :
                 "Groupe réuni : " + snapshot.Players.Count + "/12 joueurs", 16, Muted, 40);
+        }
+        void BuildInvitationAndLaunch()
+        {
             if (Session.HostInvitation != null)
             {
                 Label("Invitation", 20, Ivory, 40, true);
@@ -360,9 +491,6 @@ namespace Werewolf.Multiplayer
             }
             var launch = Button("Lancer la partie", () => { }); launch.interactable = false;
             Label("La partie sera disponible dans la prochaine étape.", 14, Muted, 42);
-            Button(Session.HostInvitation != null ? "Fermer le salon" : "Quitter le salon", LeaveLobby);
-            Button("Accessibilité", ShowAccessibility);
-            Button("Voir autour du feu", () => Show(Screen.Vue));
         }
         void BuildAccessibility()
         {
@@ -380,7 +508,7 @@ namespace Werewolf.Multiplayer
         Text Label(string value, int size, Color color, float height, bool bold = false, Color? background = null)
         {
             var item = new GameObject("Texte", typeof(RectTransform), typeof(LayoutElement));
-            item.transform.SetParent(contentObject.transform, false);
+            item.transform.SetParent(currentContent, false);
             item.GetComponent<LayoutElement>().preferredHeight = height * preferences.TextScale;
             if (background.HasValue) { var image = item.AddComponent<Image>(); image.color = background.Value; }
             var child = new GameObject("Libellé", typeof(RectTransform), typeof(Text));
@@ -399,7 +527,7 @@ namespace Werewolf.Multiplayer
         Button Button(string caption, Action action, bool primary = false)
         {
             var item = new GameObject(caption, typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
-            item.transform.SetParent(contentObject.transform, false);
+            item.transform.SetParent(currentContent, false);
             item.GetComponent<LayoutElement>().preferredHeight = (primary ? 52 : 48) * preferences.TextScale;
             var image = item.GetComponent<Image>(); image.color = primary ? Amber : Slate;
             var button = item.GetComponent<Button>(); button.onClick.AddListener(() => action());
@@ -408,6 +536,7 @@ namespace Werewolf.Multiplayer
             colors.selectedColor = new Color(1, .9f, .72f); button.colors = colors;
             var outline = item.AddComponent<Outline>(); outline.effectColor = Amber;
             outline.effectDistance = preferences.HighContrast ? new Vector2(3, -3) : new Vector2(2, -2);
+            outline.effectColor = primary ? Ivory : Amber;
             outline.enabled = false; item.AddComponent<FocusOutline>();
             var captionText = new GameObject("Libellé", typeof(RectTransform), typeof(Text));
             captionText.transform.SetParent(item.transform, false);
@@ -423,7 +552,7 @@ namespace Werewolf.Multiplayer
         {
             Label(caption, 14, Ivory, 30, true);
             var item = new GameObject(caption, typeof(RectTransform), typeof(Image), typeof(InputField), typeof(LayoutElement));
-            item.transform.SetParent(contentObject.transform, false);
+            item.transform.SetParent(currentContent, false);
             item.GetComponent<LayoutElement>().preferredHeight = 52 * preferences.TextScale;
             item.GetComponent<Image>().color = Slate;
             var text = new GameObject("Valeur", typeof(RectTransform), typeof(Text));

@@ -5,6 +5,8 @@ using System.Linq;
 using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
+using System.IO;
+using System.Text;
 using NUnit.Framework;
 using UnityEngine.TestTools;
 
@@ -147,6 +149,100 @@ namespace Werewolf.Multiplayer.Tests
                 return v4.State == LobbyState.Joined && v6.State == LobbyState.Joined &&
                     host.PublicSnapshot.Players.Count == 3;
             }
+        }
+
+        [UnityTest]
+        public IEnumerator ShortHelloTimeoutFreesCapacityForAnHonestGuest()
+        {
+            var task = HelloDeadline();
+            var until = DateTime.UtcNow.AddSeconds(15);
+            while (!task.IsCompleted && DateTime.UtcNow < until) yield return null;
+            Assert.IsTrue(task.IsCompleted);
+            if (task.IsFaulted) throw task.Exception;
+            Assert.IsTrue(task.Result);
+        }
+        private static async Task<bool> HelloDeadline()
+        {
+            using (var host = new LobbySession()) using (var honest = new LobbySession())
+            {
+                host.HelloTimeoutMilliseconds = 100;
+                await host.HostAsync(new HostOptions { Nickname = "Host", BindPort = 0,
+                    AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
+                LobbyInvitation.TryParse(host.HostInvitation, out var code);
+                using (var idle = await TlsTransport.ConnectAsync(code.Endpoint, code.Port, code.Fingerprint, CancellationToken.None))
+                {
+                    using (var deadline = new CancellationTokenSource(1000))
+                    {
+                        try { await idle.ReceiveAsync(deadline.Token); return false; }
+                        catch (EndOfStreamException) { }
+                        catch (IOException) { }
+                    }
+                }
+                var join = honest.JoinAsync(host.HostInvitation, "Honest", CancellationToken.None);
+                for (var n = 0; !join.IsCompleted && n < 300; n++) { host.Pump(); await Task.Delay(5); }
+                await join;
+                return honest.State == LobbyState.Joined && host.PublicSnapshot.Players.Count == 2;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator FloodingPeerIsRemovedWhileHonestPeerKeepsItsSeat()
+        {
+            var task = FloodAndRecover();
+            var until = DateTime.UtcNow.AddSeconds(20);
+            while (!task.IsCompleted && DateTime.UtcNow < until) yield return null;
+            Assert.IsTrue(task.IsCompleted);
+            if (task.IsFaulted) throw task.Exception;
+            Assert.IsTrue(task.Result);
+        }
+        private static async Task<bool> FloodAndRecover()
+        {
+            using (var host = new LobbySession()) using (var honest = new LobbySession())
+            {
+                var frozen = DateTime.UtcNow; host.BudgetClock = () => frozen;
+                await host.HostAsync(new HostOptions { Nickname = "Host", BindPort = 0,
+                    AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
+                var join = honest.JoinAsync(host.HostInvitation, "Honest", CancellationToken.None);
+                for (var n = 0; !join.IsCompleted && n < 300; n++) { host.Pump(); await Task.Delay(5); }
+                await join;
+                LobbyInvitation.TryParse(host.HostInvitation, out var code);
+                using (var attacker = await TlsTransport.ConnectAsync(code.Endpoint, code.Port, code.Fingerprint, CancellationToken.None))
+                {
+                    byte[] hello;
+                    using (var stream = new MemoryStream()) using (var writer = new BinaryWriter(stream))
+                    {
+                        writer.Write((byte)LobbyProtocol.Version); writer.Write(code.LobbyId.ToByteArray());
+                        writer.Write(code.Secret); writer.Write((byte)8); writer.Write(Encoding.UTF8.GetBytes("Attacker"));
+                        hello = stream.ToArray();
+                    }
+                    await attacker.SendAsync(FrameType.Hello, hello, CancellationToken.None);
+                    var welcome = attacker.ReceiveAsync(CancellationToken.None);
+                    for (var n = 0; !welcome.IsCompleted && n < 300; n++) { host.Pump(); await Task.Delay(5); }
+                    if (!welcome.IsCompleted) return false;
+                    var response = await welcome;
+                    if (response.Type != FrameType.Welcome || Contains(response.Payload, code.Secret)) return false;
+                    for (var i = 0; i < 50; i++)
+                    {
+                        try { await attacker.SendAsync(FrameType.Pong, Array.Empty<byte>(), CancellationToken.None); }
+                        catch (IOException) { break; }
+                        catch (ObjectDisposedException) { break; }
+                    }
+                    for (var n = 0; n < 300 && host.PublicSnapshot.Players.Count != 2; n++)
+                    { host.Pump(); honest.Pump(); await Task.Delay(5); }
+                    return host.PublicSnapshot.Players.Count == 2 && honest.State == LobbyState.Joined &&
+                        host.QueuedEventCount <= 64;
+                }
+            }
+        }
+        private static bool Contains(byte[] data, byte[] secret)
+        {
+            for (var i = 0; i <= data.Length - secret.Length; i++)
+            {
+                var equal = true;
+                for (var j = 0; j < secret.Length; j++) if (data[i + j] != secret[j]) { equal = false; break; }
+                if (equal) return true;
+            }
+            return false;
         }
     }
 }

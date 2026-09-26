@@ -24,6 +24,14 @@ namespace Werewolf.Phase02.Editor
             if (owner == null) owner = new GameObject("MultiplayerBootstrap");
             var bootstrap = owner.GetComponent<MultiplayerBootstrap>() ?? owner.AddComponent<MultiplayerBootstrap>();
             bootstrap.Configure(controls, view, ring);
+            if (GameObject.Find("Phase01_Fire") == null)
+            {
+                var firePrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Fire.prefab");
+                if (firePrefab == null) throw new InvalidOperationException("Phase 1 fire prefab missing");
+                var fire = (GameObject)PrefabUtility.InstantiatePrefab(firePrefab, scene);
+                fire.name = "Phase01_Fire";
+                fire.transform.position = Vector3.zero;
+            }
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
