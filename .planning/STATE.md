@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Reprise autorisée — finition 04-01 et plan correctif vote 3D
+stopped_at: Exécution 03-07 — vote direct dans la scène
 last_updated: "2026-09-26T12:22:47.843834+00:00"
 last_activity: 2026-09-26
 progress:
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-09-26)
 ## Current Position
 
 Phase: 03 (correctif de vote dans la scène), puis 04 et 05
-Plan: 03-07 en contrôle ; 04-01 livré
+Plan: 03-07 en exécution ; 04-01 livré
 Status: Executing
 Last activity: 2026-09-26
 
@@ -119,4 +119,4 @@ Aucun jalon antérieur clôturé. Les autres rôles, les ressources artistiques 
 Last session: 2026-09-26T12:22:47.843834+00:00
 Stopped at: Reprise explicite, finition 04-01 et préparation du correctif de vote 3D
 Resume file: none (handoff consommé à la reprise)
-Next action: Contrôler puis exécuter le plan correctif 03-07 de vote dans la scène, puis reprendre 04-02…07 et la phase 5. Les validations historiques de phase 3 ne prouvent pas encore cette interaction.
+Next action: Terminer le plan correctif 03-07 de vote dans la scène, puis reprendre 04-02…07 et la phase 5. Les validations historiques de phase 3 ne prouvent pas encore cette interaction.
