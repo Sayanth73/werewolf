@@ -16,6 +16,106 @@ namespace Werewolf.Multiplayer.Tests
     public sealed class LobbyTransportTests
     {
         [UnityTest]
+        public IEnumerator ConcurrentAdmissionNeverExceedsTwelve()
+        {
+            var task = ConcurrentCapacity();
+            var deadline = DateTime.UtcNow.AddSeconds(20);
+            while (!task.IsCompleted && DateTime.UtcNow < deadline) yield return null;
+            Assert.IsTrue(task.IsCompleted);
+            if (task.IsFaulted) throw task.Exception;
+            Assert.IsTrue(task.Result);
+        }
+
+        private static async Task<bool> ConcurrentCapacity()
+        {
+            using (var host = new LobbySession())
+            {
+                await host.HostAsync(new HostOptions { Nickname = "Host", BindPort = 0,
+                    AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
+                var guests = new System.Collections.Generic.List<LobbySession>();
+                try
+                {
+                    var joining = new System.Collections.Generic.List<Task>();
+                    for (var i = 0; i < 16; i++)
+                    {
+                        var guest = new LobbySession(); guests.Add(guest);
+                        joining.Add(guest.JoinAsync(host.HostInvitation, "Guest", CancellationToken.None));
+                    }
+                    var all = Task.WhenAll(joining);
+                    for (var i = 0; i < 1500 && !all.IsCompleted; i++)
+                    { host.Pump(); await Task.Delay(5); }
+                    await all;
+                    host.Pump();
+                    var count = host.PublicSnapshot.Players.Count;
+                    var ids = new System.Collections.Generic.HashSet<Guid>();
+                    foreach (var p in host.PublicSnapshot.Players) ids.Add(p.PlayerId);
+                    return count <= 12 && count >= 2 && ids.Count == count &&
+                        guests.FindAll(g => g.State == LobbyState.Joined).Count == count - 1;
+                }
+                finally { foreach (var guest in guests) guest.Dispose(); }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator TruncatedFrameAndCancellationReleasePort()
+        {
+            var task = TruncateCancelAndReuse();
+            var deadline = DateTime.UtcNow.AddSeconds(20);
+            while (!task.IsCompleted && DateTime.UtcNow < deadline) yield return null;
+            Assert.IsTrue(task.IsCompleted);
+            if (task.IsFaulted) throw task.Exception;
+            Assert.IsTrue(task.Result);
+        }
+
+        private static async Task<bool> TruncateCancelAndReuse()
+        {
+            using (var cert = SessionCertificate.Create())
+            {
+                var listener = new TcpListener(IPAddress.Loopback, 0); listener.Start();
+                var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+                try
+                {
+                    var socket = new TcpClient();
+                    var connecting = socket.ConnectAsync("127.0.0.1", port);
+                    var accept = listener.AcceptTcpClientAsync(); await connecting;
+                    using (var ssl = new SslStream(socket.GetStream(), false, (sender, certificate, chain, errors) =>
+                    {
+                        using (var sha = SHA256.Create())
+                            return certificate != null && LobbyProtocol.FixedTimeEquals(
+                                sha.ComputeHash(certificate.GetRawCertData()), cert.Fingerprint);
+                    }))
+                    {
+                        var auth = ssl.AuthenticateAsClientAsync("127.0.0.1", null, SslProtocols.Tls12, false);
+                        using (var server = await TlsTransport.AuthenticateServerAsync(await accept, cert, CancellationToken.None))
+                        {
+                            await auth;
+                            await ssl.WriteAsync(new byte[] { 0, 0, 0, 10, 1 }, 0, 5);
+                            socket.Close();
+                            try { await server.ReceiveAsync(CancellationToken.None); return false; }
+                            catch (System.IO.EndOfStreamException) { }
+                            catch (System.IO.IOException) { }
+                        }
+                    }
+                    var accept2 = listener.AcceptTcpClientAsync();
+                    var client2 = TlsTransport.ConnectAsync("127.0.0.1", port, cert.Fingerprint, CancellationToken.None);
+                    using (var server2 = await TlsTransport.AuthenticateServerAsync(await accept2, cert, CancellationToken.None))
+                    using (var peer2 = await client2)
+                    using (var cancellation = new CancellationTokenSource(100))
+                    {
+                        try { await server2.ReceiveAsync(cancellation.Token); return false; }
+                        catch (OperationCanceledException) { }
+                        catch (System.IO.IOException) { }
+                        catch (ObjectDisposedException) { }
+                    }
+                }
+                finally { listener.Stop(); }
+                var replacement = new TcpListener(IPAddress.Loopback, port);
+                replacement.Start(); replacement.Stop();
+                return true;
+            }
+        }
+
+        [UnityTest]
         public IEnumerator InvalidFrameLengthsAreRejectedBeforeAllocation()
         {
             var task = InvalidLengths();
