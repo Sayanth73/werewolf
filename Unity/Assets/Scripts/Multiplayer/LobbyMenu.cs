@@ -38,6 +38,8 @@ namespace Werewolf.Multiplayer
         Text invitationValue;
         Text errorLabel;
         Text connectionStatus;
+        Text chatCountLabel;
+        GameChatPanel chatPanel;
         float copyFeedbackUntil;
         bool retryConnection;
         bool launching;
@@ -67,6 +69,7 @@ namespace Werewolf.Multiplayer
             preferences.Changed += Refresh;
             if (Session != null) Session.GameViewChanged += OnGameView;
             if (Session != null) Session.GameResultChanged += OnGameResult;
+            if (Session != null) chatPanel = new GameChatPanel(Session, OnChatChanged);
             font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             address = DetectLan(out noLan);
             BuildRoot(); Show(Screen.Accueil);
@@ -427,6 +430,17 @@ namespace Werewolf.Multiplayer
         }
         void Refresh()
         { Rebuild(CaptureUiState()); }
+        void OnChatChanged()
+        { if (screen == Screen.Salon || screen == Screen.Partie) Refresh(); }
+        void SetChatDraft(string text)
+        {
+            chatPanel?.SetDraft(text);
+            if (chatCountLabel != null)
+            {
+                chatCountLabel.text = chatPanel.ElementCount + "/240 caractères";
+                chatCountLabel.color = chatPanel.ElementCount > 240 ? ErrorColor : Muted;
+            }
+        }
         UiState CaptureUiState()
         {
             if (contentObject == null || screen == Screen.Vue) return null;
@@ -453,7 +467,7 @@ namespace Werewolf.Multiplayer
             foreach (Transform child in contentObject.transform)
             { child.gameObject.SetActive(false); Destroy(child.gameObject); }
             focusOrder.Clear(); initialFocus = null; invitationValue = null; invitationField = null;
-            connectionStatus = null; errorLabel = null;
+            connectionStatus = null; errorLabel = null; chatCountLabel = null;
             currentContent = contentObject.transform;
             var title = screen == Screen.Accueil ? "Jouer entre amis" :
                 screen == Screen.Création ? "Créer un salon" : screen == Screen.Rejoindre ? "Rejoindre un salon" :
@@ -579,6 +593,41 @@ namespace Werewolf.Multiplayer
                 Button("Accessibilité", ShowAccessibility);
                 Button("Voir autour du feu", () => Show(Screen.Vue));
             }
+            BuildChat();
+        }
+        void BuildChat()
+        {
+            if (chatPanel == null || Session == null || Session.State != LobbyState.Joined &&
+                Session.LocalGameView?.Phase != GamePhase.Result) return;
+            var readable = chatPanel.Readable;
+            if (readable == ChatChannel.None) return;
+            Label("Discussion", 20, Ivory, 46, true);
+            foreach (var channel in new[] { ChatChannel.Common, ChatChannel.Dead, ChatChannel.Wolves })
+            {
+                if ((readable & channel) != channel) continue;
+                var choice = channel;
+                var title = channel == ChatChannel.Common ? "Commun" :
+                    channel == ChatChannel.Dead ? "Morts" : "Loups";
+                Button(title + (chatPanel.Selected == channel ? " · sélectionné" : ""),
+                    () => chatPanel.Select(choice), chatPanel.Selected == channel);
+            }
+            var entries = chatPanel.Entries;
+            if (entries.Count == 0) Label("Aucun message dans ce canal.", 16, Muted, 42);
+            foreach (var entry in entries.Skip(Math.Max(0, entries.Count - 20)))
+                Label(entry.DisplayName + " : " + entry.Text, 16, Ivory, 44, false, Slate);
+            if (!chatPanel.CanWrite)
+                Label("Lecture seule : vous ne pouvez pas écrire dans ce canal maintenant.", 16, Muted, 58);
+            else
+            {
+                var field = Input("Votre message", chatPanel.Draft, SetChatDraft, 4096);
+                field.onEndEdit.AddListener(_ =>
+                { if (Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame) chatPanel.Send(); });
+                chatCountLabel = Label(chatPanel.ElementCount + "/240 caractères", 14,
+                    chatPanel.ElementCount > 240 ? ErrorColor : Muted, 32);
+                Button(chatPanel.IsPending ? "Envoi en cours…" : "Envoyer le message",
+                    () => chatPanel.Send(), true, unavailable: chatPanel.IsPending);
+            }
+            if (!string.IsNullOrEmpty(chatPanel.Feedback)) Label(chatPanel.Feedback, 14, Muted, 44);
         }
         Transform ColumnScroll(Transform parent, string name, float preferredWidth)
         {
@@ -754,6 +803,7 @@ namespace Werewolf.Multiplayer
                 Label(resultName == null ? "Aucune cible retenue par la meute." :
                     "Cible retenue par la meute : " + resultName, 16, Ivory, 48);
             }
+            BuildChat();
             Button("Voir autour du feu", () => Show(Screen.Vue), true);
             Button("Voir ma carte", () => Show(Screen.Carte));
             Button("Accessibilité", ShowAccessibility);
@@ -786,6 +836,7 @@ namespace Werewolf.Multiplayer
             foreach (var seat in game.Seats)
                 Label(DisplayName(seat, duplicates) + " · " + RoleName(seat.RevealedRole) + " · " +
                     LifeName(seat), 16, Muted, 40);
+            BuildChat();
             if (Session.HostInvitation != null)
                 Button("Retourner au salon", () => Session.TryReturnToLobby(), true);
             else Button("Quitter la partie", LeaveLobby, true, true);
@@ -912,6 +963,7 @@ namespace Werewolf.Multiplayer
         {
             if (Session != null) Session.GameViewChanged -= OnGameView;
             if (Session != null) Session.GameResultChanged -= OnGameResult;
+            chatPanel?.Dispose(); chatPanel = null;
             if (preferences != null) preferences.Changed -= Refresh;
             operation++; operationToken?.Cancel();
             if (canvasObject != null) Destroy(canvasObject);
