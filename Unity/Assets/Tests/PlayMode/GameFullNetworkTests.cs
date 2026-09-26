@@ -19,6 +19,321 @@ namespace Werewolf.Game.Tests
         [UnityTest] public IEnumerator SixPeersFinishThroughTlsAndKeepPrivateChatPrivate() => Complete(6);
         [UnityTest] public IEnumerator TwelvePeersFinishThroughTlsAndKeepPrivateChatPrivate() => Complete(12);
 
+        // Plugin: reference-plugin/01-cycle-votes-et-victoire.md §§2–5 and
+        // 02-roles-village-et-liens.md §§Voyante, Sorcière, Petite Fille.
+        // FiveRoles is the declared Unity composition; actions use the production TLS session.
+        [UnityTest] public IEnumerator SixFiveRolePeersFinishVillageAfterLifeAndSuccession()
+            => CompleteFiveRoles(6, GameOutcome.Village);
+        [UnityTest] public IEnumerator TwelveFiveRolePeersFinishVillageAfterLifeAndSuccession()
+            => CompleteFiveRoles(12, GameOutcome.Village);
+        [UnityTest] public IEnumerator SixFiveRolePeersFinishWolvesAfterRepeatedAbstention()
+            => CompleteFiveRoles(6, GameOutcome.Wolves);
+        [UnityTest] public IEnumerator SixFiveRolePeersDrawFromAtomicWolfAndWitchDeaths()
+            => CompleteFiveRoles(6, GameOutcome.Draw);
+        [UnityTest] public IEnumerator TwelveTlsPeersWithTenWolvesFinishThroughWitchPass()
+            => CompleteLargePack(10);
+        [UnityTest] public IEnumerator TwelveTlsPeersWithElevenWolvesFinishAfterDawn()
+            => CompleteLargePack(11);
+
+        static void PumpAll(LobbySession host, IEnumerable<LobbySession> guests)
+        { host.Pump(); foreach (var guest in guests) guest.Pump(); }
+
+        static IEnumerator WaitFor(Func<bool> ready, LobbySession host, List<LobbySession> guests)
+        {
+            var until = DateTime.UtcNow.AddSeconds(12);
+            while (!ready() && DateTime.UtcNow < until) { PumpAll(host, guests); yield return null; }
+            Assert.That(ready(), Is.True, "TLS five-role state did not converge");
+        }
+
+        static IEnumerator Settle(LobbySession host, List<LobbySession> guests, int frames = 3)
+        { for (var i = 0; i < frames; i++) { PumpAll(host, guests); yield return null; } }
+
+        static bool Alive(GameView view, Guid id) => view.Seats.Any(p => p.PlayerId == id && p.Alive);
+
+        static IEnumerator CompleteFiveRoles(int count, GameOutcome expected)
+        {
+            var clock = new Clock();
+            var host = new LobbySession { GameClockFactory = () => clock,
+                GameRandomFactory = () => new FixedRandom() };
+            var guests = new List<LobbySession>();
+            try
+            {
+                var opening = host.HostAsync(new HostOptions { Nickname = "Hote", BindPort = 0,
+                    AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
+                var openingLimit = DateTime.UtcNow.AddSeconds(12);
+                while (!opening.IsCompleted && DateTime.UtcNow < openingLimit) yield return null;
+                Assert.That(opening.IsCompleted, Is.True);
+                if (opening.IsFaulted) throw opening.Exception;
+                for (var i = 1; i < count; i++)
+                {
+                    var guest = new LobbySession(); guests.Add(guest);
+                    var joining = guest.JoinAsync(host.HostInvitation, "Joueur" + i,
+                        CancellationToken.None);
+                    var until = DateTime.UtcNow.AddSeconds(12);
+                    while (!joining.IsCompleted && DateTime.UtcNow < until)
+                    { host.Pump(); yield return null; }
+                    Assert.That(guest.State, Is.EqualTo(LobbyState.Joined));
+                }
+                var chosen = expected == GameOutcome.Draw
+                    ? new GameComposition(2, 1, 1, 1, 1, CompositionMode.Custom)
+                    : GameComposition.Preset(count, CompositionMode.FiveRoles);
+                Assert.That(host.TrySetComposition(chosen), Is.True);
+                Assert.That(host.TryStartGame(Guid.NewGuid()), Is.True);
+                var all = new[] { host }.Concat(guests).ToArray();
+                yield return WaitFor(() => all.All(s => s.LocalGameView != null), host, guests);
+                var gameId = host.LocalGameView.GameId;
+                Assert.That(all.Select(s => s.LocalGameView.GameId).Distinct().Single(), Is.EqualTo(gameId));
+                Assert.That(all.Count(s => s.LocalGameView.Role == GameRole.Seer), Is.EqualTo(1));
+                Assert.That(all.Count(s => s.LocalGameView.Role == GameRole.Witch), Is.EqualTo(1));
+                Assert.That(all.Count(s => s.LocalGameView.Role == GameRole.LittleGirl), Is.EqualTo(1));
+                var seer = all.Single(s => s.LocalGameView.Role == GameRole.Seer);
+                var witch = all.Single(s => s.LocalGameView.Role == GameRole.Witch);
+                var girl = all.Single(s => s.LocalGameView.Role == GameRole.LittleGirl);
+                var captainCandidate = all.First(s => s.LocalGameView.Role ==
+                    (expected == GameOutcome.Village ? GameRole.Villager :
+                        expected == GameOutcome.Draw ? GameRole.Witch : GameRole.Wolf));
+                var villagers = all.Where(s => s.LocalGameView.Role == GameRole.Villager).ToArray();
+                var seenSeer = false; var seenMurmur = false; var seenHeal = false;
+                var seenPoison = false; var seenPass = false; var seenSuccession = false;
+                var sawParity = false; var villageVotes = 0; var nightDeaths = 0;
+                for (var step = 0; step < 160 && host.LocalGameView.Phase != GamePhase.Result; step++)
+                {
+                    var view = host.LocalGameView;
+                    Assert.That(view.GameId, Is.EqualTo(gameId));
+                    if (view.Phase == GamePhase.Seer && Alive(view, seer.LocalPlayerId))
+                    {
+                        var target = all.First(s => s.LocalGameView.Role == GameRole.Wolf &&
+                            Alive(view, s.LocalPlayerId));
+                        Assert.That(seer.TryConsultRole(target.LocalPlayerId, out var id), Is.True);
+                        yield return WaitFor(() => seer.LastGameResult?.CommandId == id &&
+                            seer.LocalGameView.SeerLastResult?.NightNumber == view.NightNumber,
+                            host, guests);
+                        Assert.That(seer.LocalGameView.SeerLastResult.Role, Is.EqualTo(GameRole.Wolf));
+                        seenSeer = true;
+                    }
+                    else if (view.Phase == GamePhase.Wolves)
+                    {
+                        var wolves = all.Where(s => s.LocalGameView.Role == GameRole.Wolf &&
+                            Alive(view, s.LocalPlayerId)).ToArray();
+                        var target = expected == GameOutcome.Village
+                            ? villagers.FirstOrDefault(s => Alive(view, s.LocalPlayerId))
+                            : expected == GameOutcome.Draw
+                                ? view.NightNumber == 1 ? villagers[0] :
+                                    view.NightNumber == 2 ? seer : witch
+                                : all.First(s => s.LocalGameView.Role != GameRole.Wolf &&
+                                    Alive(view, s.LocalPlayerId));
+                        Assert.That(target, Is.Not.Null);
+                        if (Alive(view, girl.LocalPlayerId))
+                        {
+                            yield return WaitFor(() => girl.LocalChatPermissions.CanRead(ChatChannel.Murmurs) &&
+                                wolves[0].LocalChatPermissions.CanWrite(ChatChannel.Wolves), host, guests);
+                            var line = "Nuit" + view.NightNumber;
+                            Assert.That(wolves[0].TrySendChat(ChatChannel.Wolves, line, out _), Is.True);
+                            yield return WaitFor(() => girl.LocalMurmurs.Any(m => m.Text == line), host, guests);
+                            Assert.That(girl.LocalGameView.VisiblePlayerIds, Is.Empty);
+                            Assert.That(girl.LocalGameView.Ballots, Is.Empty);
+                            seenMurmur = true;
+                        }
+                        foreach (var wolf in wolves)
+                        {
+                            Assert.That(wolf.TryVote(target.LocalPlayerId, out _), Is.True);
+                            yield return Settle(host, guests);
+                        }
+                        yield return WaitFor(() => wolves.All(w => w.LocalGameView.OwnVote ==
+                            target.LocalPlayerId), host, guests);
+                    }
+                    else if (view.Phase == GamePhase.Witch && Alive(view, witch.LocalPlayerId))
+                    {
+                        yield return WaitFor(() => witch.LocalGameView.Witch?.CanAct == true,
+                            host, guests);
+                        var action = expected == GameOutcome.Village && view.NightNumber == 1
+                            ? GameCommandKind.HealWolfVictim
+                            : expected == GameOutcome.Draw && view.NightNumber == 3
+                                ? GameCommandKind.PoisonTarget : GameCommandKind.PassWitch;
+                        Guid? target = action == GameCommandKind.HealWolfVictim
+                            ? witch.LocalGameView.Witch.WolfVictimId
+                            : action == GameCommandKind.PoisonTarget
+                                ? (Guid?)all.Single(s => s.LocalGameView.Role == GameRole.Wolf).LocalPlayerId
+                                : null;
+                        Assert.That(witch.TryUseWitch(action, target, out var id), Is.True);
+                        yield return WaitFor(() => witch.LastGameResult?.CommandId == id,
+                            host, guests);
+                        Assert.That(witch.LastGameResult.Status, Is.EqualTo(GameCommandStatus.Accepted));
+                        seenHeal |= action == GameCommandKind.HealWolfVictim;
+                        seenPoison |= action == GameCommandKind.PoisonTarget;
+                        seenPass |= action == GameCommandKind.PassWitch;
+                    }
+                    else if (view.Phase == GamePhase.CaptainElection)
+                    {
+                        foreach (var actor in all.Where(s => Alive(view, s.LocalPlayerId)))
+                        {
+                            Assert.That(actor.TryVote(captainCandidate.LocalPlayerId, out _), Is.True);
+                            yield return Settle(host, guests);
+                        }
+                    }
+                    else if (view.Phase == GamePhase.CaptainSuccession)
+                    {
+                        Assert.That(expected, Is.EqualTo(GameOutcome.Village));
+                        Assert.That(captainCandidate.LocalGameView.CanVote, Is.True);
+                        Assert.That(captainCandidate.TryVote(witch.LocalPlayerId, out var id), Is.True);
+                        yield return WaitFor(() => captainCandidate.LastGameResult?.CommandId == id,
+                            host, guests);
+                        seenSuccession = true;
+                    }
+                    else if (view.Phase == GamePhase.VillageVote)
+                    {
+                        if (expected == GameOutcome.Village || expected == GameOutcome.Draw)
+                        {
+                            var target = expected == GameOutcome.Village
+                                ? all.First(s => s.LocalGameView.Role == GameRole.Wolf &&
+                                    Alive(view, s.LocalPlayerId))
+                                : villageVotes == 0 ? villagers[1] : girl;
+                            foreach (var actor in all.Where(s => Alive(view, s.LocalPlayerId)))
+                            {
+                                Assert.That(actor.TryVote(target.LocalPlayerId, out _), Is.True);
+                                yield return Settle(host, guests);
+                            }
+                            villageVotes++;
+                        }
+                        else Assert.That(view.Ballots, Is.Empty);
+                    }
+                    var beforeDeaths = host.LocalGameView.Seats.Count(s => !s.Alive);
+                    clock.NowSeconds = Math.Max(clock.NowSeconds + .01, host.LocalGameView.Deadline + .01);
+                    host.Pump();
+                    yield return WaitFor(() => all.All(s => s.LocalGameView?.TurnId ==
+                        host.LocalGameView.TurnId && s.LocalGameView?.Phase == host.LocalGameView.Phase),
+                        host, guests);
+                    Assert.That(all.All(s => s.LocalGameView.GameId == gameId &&
+                        s.LocalGameView.Outcome == host.LocalGameView.Outcome &&
+                        s.LocalGameView.Seats.Select(p => p.Alive).SequenceEqual(
+                            host.LocalGameView.Seats.Select(p => p.Alive))), Is.True);
+                    var aliveWolves = all.Count(s => s.LocalGameView.Role == GameRole.Wolf &&
+                        Alive(host.LocalGameView, s.LocalPlayerId));
+                    if (aliveWolves > 0 && host.LocalGameView.Seats.Count(s => s.Alive) == 2 * aliveWolves)
+                    {
+                        sawParity = true;
+                        Assert.That(host.LocalGameView.Outcome, Is.EqualTo(GameOutcome.None));
+                    }
+                    nightDeaths += Math.Max(0, host.LocalGameView.Seats.Count(s => !s.Alive) - beforeDeaths);
+                }
+                Assert.That(host.LocalGameView.Phase, Is.EqualTo(GamePhase.Result));
+                Assert.That(all.All(s => s.LocalGameView.Outcome == expected &&
+                    s.LocalGameView.WinnerIds.SequenceEqual(host.LocalGameView.WinnerIds)), Is.True);
+                Assert.That(seenSeer && seenMurmur && seenPass, Is.True);
+                Assert.That(nightDeaths, Is.GreaterThan(0));
+                if (expected == GameOutcome.Village)
+                { Assert.That(seenHeal && seenSuccession, Is.True); }
+                if (expected == GameOutcome.Draw)
+                { Assert.That(seenPoison && sawParity, Is.True); }
+                if (expected == GameOutcome.Wolves)
+                { Assert.That(sawParity, Is.True); }
+                Assert.That(host.TryReturnToLobby(), Is.True);
+                yield return WaitFor(() => guests.All(s => s.LocalGameView == null), host, guests);
+                Assert.That(host.TryStartGame(Guid.NewGuid()), Is.True);
+                yield return WaitFor(() => guests.All(s => s.LocalGameView != null), host, guests);
+                Assert.That(host.LocalGameView.GameId, Is.Not.EqualTo(gameId));
+                Assert.That(all.All(s => s.LocalGameView.SeerLastResult == null &&
+                    s.LocalGameView.Witch?.WolfVictimId == null && s.LocalMurmurs.Count == 0), Is.True);
+                Assert.That(witch.LocalGameView.Witch.LifeAvailable &&
+                    witch.LocalGameView.Witch.DeathAvailable, Is.True);
+            }
+            finally { foreach (var guest in guests) guest.Dispose(); host.Dispose(); }
+        }
+
+        static IEnumerator CompleteLargePack(int wolves)
+        {
+            var clock = new Clock();
+            var host = new LobbySession { GameClockFactory = () => clock,
+                GameRandomFactory = () => new FixedRandom() };
+            var guests = new List<LobbySession>();
+            try
+            {
+                var opening = host.HostAsync(new HostOptions { Nickname = "Hote", BindPort = 0,
+                    AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
+                var openingLimit = DateTime.UtcNow.AddSeconds(12);
+                while (!opening.IsCompleted && DateTime.UtcNow < openingLimit) yield return null;
+                Assert.That(opening.IsCompleted, Is.True);
+                if (opening.IsFaulted) throw opening.Exception;
+                for (var i = 1; i < 12; i++)
+                {
+                    var guest = new LobbySession(); guests.Add(guest);
+                    var joining = guest.JoinAsync(host.HostInvitation, "Joueur" + i,
+                        CancellationToken.None);
+                    var until = DateTime.UtcNow.AddSeconds(12);
+                    while (!joining.IsCompleted && DateTime.UtcNow < until)
+                    { host.Pump(); yield return null; }
+                    Assert.That(guest.State, Is.EqualTo(LobbyState.Joined));
+                }
+                Assert.That(host.TrySetComposition(new GameComposition(0, wolves, 0,
+                    wolves == 10 ? 1 : 0, 1, CompositionMode.Custom)), Is.True);
+                Assert.That(host.TryStartGame(Guid.NewGuid()), Is.True);
+                var all = new[] { host }.Concat(guests).ToArray();
+                yield return WaitFor(() => all.All(s => s.LocalGameView != null), host, guests);
+                var gameId = host.LocalGameView.GameId;
+                var pack = all.Where(s => s.LocalGameView.Role == GameRole.Wolf).ToArray();
+                var girl = all.Single(s => s.LocalGameView.Role == GameRole.LittleGirl);
+                var witch = wolves == 10 ? all.Single(s => s.LocalGameView.Role == GameRole.Witch) : null;
+                Assert.That(pack.Length, Is.EqualTo(wolves));
+                Assert.That(pack.All(s => s.LocalGameView.WolfPartners.Count == wolves - 1), Is.True);
+                Assert.That(girl.LocalGameView.WolfPartners, Is.Empty);
+                var sawGirlListening = false; var sawWitchPass = false;
+                for (var step = 0; step < 36 && host.LocalGameView.Phase != GamePhase.Result; step++)
+                {
+                    var view = host.LocalGameView;
+                    if (view.Phase == GamePhase.Wolves)
+                    {
+                        yield return WaitFor(() => girl.LocalChatPermissions.CanRead(ChatChannel.Murmurs),
+                            host, guests);
+                        sawGirlListening = true;
+                        foreach (var wolf in pack)
+                        {
+                            Assert.That(wolf.TryVote(girl.LocalPlayerId, out _), Is.True);
+                            yield return Settle(host, guests);
+                        }
+                        yield return WaitFor(() => pack.All(w => w.LocalGameView.OwnVote ==
+                            girl.LocalPlayerId), host, guests);
+                    }
+                    else if (view.Phase == GamePhase.Witch)
+                    {
+                        Assert.That(witch, Is.Not.Null);
+                        yield return WaitFor(() => witch.LocalGameView.Witch?.CanAct == true,
+                            host, guests);
+                        Assert.That(witch.TryUseWitch(GameCommandKind.PassWitch, null,
+                            out var id), Is.True);
+                        yield return WaitFor(() => witch.LastGameResult?.CommandId == id,
+                            host, guests);
+                        sawWitchPass = true;
+                    }
+                    else if (view.Phase == GamePhase.CaptainElection ||
+                        view.Phase == GamePhase.VillageVote)
+                    {
+                        var target = view.Phase == GamePhase.CaptainElection
+                            ? pack[0].LocalPlayerId : witch.LocalPlayerId;
+                        foreach (var actor in all.Where(s => Alive(view, s.LocalPlayerId)))
+                        {
+                            Assert.That(actor.TryVote(target, out _), Is.True);
+                            yield return Settle(host, guests);
+                        }
+                    }
+                    clock.NowSeconds = Math.Max(clock.NowSeconds + .01,
+                        host.LocalGameView.Deadline + .01);
+                    host.Pump();
+                    yield return WaitFor(() => all.All(s => s.LocalGameView?.TurnId ==
+                        host.LocalGameView.TurnId && s.LocalGameView?.Phase == host.LocalGameView.Phase),
+                        host, guests);
+                }
+                Assert.That(sawGirlListening, Is.True);
+                Assert.That(sawWitchPass, Is.EqualTo(wolves == 10));
+                Assert.That(all.All(s => s.LocalGameView.GameId == gameId &&
+                    s.LocalGameView.Phase == GamePhase.Result &&
+                    s.LocalGameView.Outcome == GameOutcome.Wolves &&
+                    s.LocalGameView.WinnerIds.SequenceEqual(host.LocalGameView.WinnerIds)), Is.True);
+                Assert.That(host.LocalGameView.Seats.Single(s => s.PlayerId == girl.LocalPlayerId).Alive,
+                    Is.False);
+            }
+            finally { foreach (var guest in guests) guest.Dispose(); host.Dispose(); }
+        }
+
         [UnityTest]
         public IEnumerator ProductionClockAndCsprngStartOnSixTlsPeers()
         {
