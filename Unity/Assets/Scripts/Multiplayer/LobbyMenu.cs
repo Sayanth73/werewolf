@@ -724,7 +724,8 @@ namespace Werewolf.Multiplayer
                 screen == Screen.Attente ? (pendingHost ? "Ouverture du salon…" : "Connexion à l'hôte…") :
                 screen == Screen.Salon || screen == Screen.Confirmation ? "Salon privé" :
                 screen == Screen.Carte ? "Votre carte" : screen == Screen.Discussion ? "Discussion" :
-                screen == Screen.Partie && seerResultOpen && Session?.LocalGameView?.SeerLastResult != null ?
+                screen == Screen.Partie && Session?.LocalGameView?.Phase != GamePhase.Result &&
+                    seerResultOpen && Session?.LocalGameView?.SeerLastResult != null ?
                     "Votre consultation" :
                 screen == Screen.Partie || screen == Screen.ConfirmationPartie ?
                     PhaseTitle(Session?.LocalGameView?.Phase ?? GamePhase.FirstNight,
