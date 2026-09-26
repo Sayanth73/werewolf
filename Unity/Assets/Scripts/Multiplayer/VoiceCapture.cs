@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using UnityEngine;
 
 namespace Werewolf.Multiplayer
@@ -46,11 +47,119 @@ namespace Werewolf.Multiplayer
 
     public sealed class VoiceCapture
     {
-        public VoiceCapture(IVoiceInput input, Func<double> seconds = null) { }
-        public bool Active => false;
-        public bool Failed => false;
-        public bool Start(string device) => false;
-        public void Tick(Action<byte[]> send) { }
-        public void Stop() { }
+        readonly IVoiceInput input;
+        readonly Func<double> seconds;
+        readonly short[] block = new short[VoiceCodec.SamplesPerBlock];
+        IVoiceClip clip;
+        string device;
+        double startedAt, polledAt, windowRemaining, sum;
+        int lastPosition, blockLength;
+        bool starting, failed;
+        public VoiceCapture(IVoiceInput input, Func<double> seconds = null)
+        {
+            this.input = input ?? throw new ArgumentNullException(nameof(input));
+            this.seconds = seconds ?? (() => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency);
+        }
+        public bool Active { get; private set; }
+        public bool Failed => failed;
+        public bool Start(string selectedDevice)
+        {
+            Stop(); failed = false;
+            device = selectedDevice;
+            try
+            {
+                var devices = input.Devices;
+                if (devices == null || devices.Length == 0 ||
+                    !string.IsNullOrEmpty(device) && Array.IndexOf(devices, device) < 0)
+                { failed = true; return false; }
+                if (string.IsNullOrEmpty(device)) device = devices[0];
+                input.GetDeviceCaps(device, out var minimum, out var maximum);
+                int requested = minimum == 0 && maximum == 0 ? 48000 :
+                    maximum >= 48000 && minimum <= 48000 ? 48000 :
+                    maximum >= 44100 && minimum <= 44100 ? 44100 : maximum;
+                if (requested <= 0) { failed = true; return false; }
+                clip = input.Start(device, requested);
+                if (clip == null || clip.Frequency < 16000 || clip.Channels < 1 || clip.Channels > 8 ||
+                    clip.Frames <= 0)
+                { Stop(); failed = true; return false; }
+                startedAt = polledAt = seconds();
+                lastPosition = 0; windowRemaining = clip.Frequency / 16000.0;
+                sum = 0; blockLength = 0; starting = true;
+                return true;
+            }
+            catch (Exception)
+            { Stop(); failed = true; return false; }
+        }
+        public void Tick(Action<byte[]> send)
+        {
+            if (clip == null || send == null) return;
+            try
+            {
+                var now = seconds();
+                var position = input.GetPosition(device);
+                if (position < 0 || position >= clip.Frames)
+                { Stop(); failed = true; return; }
+                if (starting && position == 0)
+                {
+                    if (now - startedAt >= 2) { Stop(); failed = true; }
+                    return;
+                }
+                if (starting) { starting = false; Active = true; }
+                var advanced = (position - lastPosition + clip.Frames) % clip.Frames;
+                if (now - polledAt >= clip.Frames / (double)clip.Frequency || advanced > clip.Frames / 2)
+                {
+                    // The ring no longer identifies which samples are fresh. Discard all history.
+                    lastPosition = position; polledAt = now; ResetResampler(); return;
+                }
+                if (advanced == 0) return;
+                var offset = lastPosition;
+                while (advanced > 0)
+                {
+                    var frames = Math.Min(advanced, Math.Min(clip.Frames - offset, 4096));
+                    var samples = new float[frames * clip.Channels];
+                    if (!clip.GetData(samples, offset)) { Stop(); failed = true; return; }
+                    for (var frame = 0; frame < frames; frame++)
+                    {
+                        double mono = 0;
+                        for (var channel = 0; channel < clip.Channels; channel++)
+                            mono += samples[frame * clip.Channels + channel];
+                        AddSample(mono / clip.Channels, send);
+                    }
+                    advanced -= frames; offset = (offset + frames) % clip.Frames;
+                }
+                lastPosition = position; polledAt = now;
+            }
+            catch (Exception)
+            { Stop(); failed = true; }
+        }
+        void AddSample(double value, Action<byte[]> send)
+        {
+            // Integrate each input frame over the output window. The box kernel removes
+            // frequencies above the reduced sample rate without resetting phase at Tick.
+            var remaining = 1.0;
+            var ratio = clip.Frequency / 16000.0;
+            while (remaining > 1e-9)
+            {
+                var portion = Math.Min(remaining, windowRemaining);
+                sum += value * portion;
+                remaining -= portion; windowRemaining -= portion;
+                if (windowRemaining > 1e-9) continue;
+                var pcm = (short)Math.Max(short.MinValue, Math.Min(short.MaxValue,
+                    Math.Round(sum / ratio * short.MaxValue)));
+                block[blockLength++] = pcm;
+                sum = 0; windowRemaining = ratio;
+                if (blockLength != block.Length) continue;
+                send(VoiceCodec.Encode321(block));
+                blockLength = 0;
+            }
+        }
+        void ResetResampler()
+        { sum = 0; blockLength = 0; windowRemaining = clip.Frequency / 16000.0; }
+        public void Stop()
+        {
+            if (clip != null) try { input.Stop(device); } catch (Exception) { }
+            clip = null; Active = false; starting = false;
+            failed = false; sum = 0; blockLength = 0; windowRemaining = 0;
+        }
     }
 }

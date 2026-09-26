@@ -66,6 +66,8 @@ namespace Werewolf.Multiplayer
         }
         public void PurgeVoice()
         { lock (queueGate) voiceQueue.Clear(); }
+        public void PurgeVoice(Guid sender)
+        { lock (queueGate) voiceQueue.RemoveAll(pending => pending.Sender == sender); }
         private async Task DrainVoice()
         {
             try

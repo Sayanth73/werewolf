@@ -1,0 +1,92 @@
+using System;
+using System.Collections;
+using System.Threading;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+using Werewolf.Multiplayer;
+
+namespace Werewolf.Game.Tests
+{
+    public sealed class VoiceCaptureLifecycleTests
+    {
+        sealed class Permission : IVoicePermission
+        {
+            public VoicePermissionStatus Status = VoicePermissionStatus.Authorized;
+            public int Requests;
+            public VoicePermissionStatus GetStatus() => Status;
+            public VoicePermissionStatus RequestAtUserGesture() { Requests++; return Status; }
+            public void CancelPending() { }
+        }
+        sealed class Clip : IVoiceClip
+        {
+            public int Frequency => 48000;
+            public int Channels => 2;
+            public int Frames => 48000;
+            public bool GetData(float[] data, int offsetFrames)
+            {
+                for (int i = 0; i < data.Length; i++)
+                    data[i] = (float)(.3 * Math.Sin(2 * Math.PI * 440 * (offsetFrames + i / 2) / Frequency));
+                return true;
+            }
+        }
+        sealed class Input : IVoiceInput
+        {
+            public int Position, Starts, Stops;
+            public string[] Devices => new[] { "synthetic" };
+            public void GetDeviceCaps(string device, out int minimum, out int maximum)
+            { minimum = 0; maximum = 0; }
+            public IVoiceClip Start(string device, int frequency) { Starts++; return new Clip(); }
+            public int GetPosition(string device) => Position;
+            public void Stop(string device) { Stops++; }
+        }
+
+        [UnityTest]
+        public IEnumerator FakeInputCrossesCodecTlsAndRealAudioCallbackOnlyAfterGesture()
+        {
+            var host = new LobbySession(); var sender = new LobbySession();
+            var opened = host.HostAsync(new HostOptions { Nickname = "Host", BindPort = 0,
+                AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
+            while (!opened.IsCompleted) yield return null;
+            if (opened.IsFaulted) throw opened.Exception;
+            var joined = sender.JoinAsync(host.HostInvitation, "Sender", CancellationToken.None);
+            var deadline = Time.realtimeSinceStartup + 10;
+            while ((!joined.IsCompleted || sender.VoiceEpoch != host.VoiceEpoch) &&
+                Time.realtimeSinceStartup < deadline)
+            { host.Pump(); sender.Pump(); yield return null; }
+            Assert.That(sender.State, Is.EqualTo(LobbyState.Joined));
+            var owner = new GameObject("voice-capture-lifecycle");
+            owner.AddComponent<AudioListener>();
+            var playback = owner.AddComponent<VoicePlayback>();
+            var input = new Input(); var permission = new Permission();
+            var controller = new VoiceController(permission, input);
+            var prefs = new LobbyUiPreferences(true);
+            try
+            {
+                playback.Initialize(host.LocalPlayerId);
+                playback.Reset(host.VoiceEpoch);
+                host.VoiceReceived += (author, epoch, sequence, block) =>
+                    playback.Enqueue(author, epoch, sequence, VoiceCodec.DecodeBlock(block));
+                controller.Initialize(sender, prefs);
+                for (int i = 0; i < 3; i++) { sender.Pump(); host.Pump(); controller.Tick(); yield return null; }
+                Assert.That(input.Starts, Is.Zero, "Startup must not touch the microphone");
+                controller.SetMicrophoneEnabled(true);
+                deadline = Time.realtimeSinceStartup + 3;
+                while (playback.ObservedNonzeroSamples == 0 && Time.realtimeSinceStartup < deadline)
+                {
+                    input.Position = (input.Position + 2400) % 48000;
+                    sender.Pump(); host.Pump(); controller.Tick();
+                    yield return null;
+                }
+                Assert.That(controller.CaptureActive, Is.True);
+                Assert.That(playback.ObservedNonzeroSamples, Is.GreaterThan(0));
+                controller.SetMicrophoneEnabled(false);
+                Assert.That(input.Stops, Is.GreaterThan(0));
+                Assert.That(controller.CaptureActive, Is.False);
+                Assert.That(controller.StatusText, Is.EqualTo("Micro coupé"));
+            }
+            finally
+            { controller.Stop(); playback.Stop(); sender.Dispose(); host.Dispose(); UnityEngine.Object.Destroy(owner); }
+        }
+    }
+}

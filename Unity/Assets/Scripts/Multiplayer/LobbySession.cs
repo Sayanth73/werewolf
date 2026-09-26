@@ -49,6 +49,7 @@ namespace Werewolf.Multiplayer
         private long voiceEpoch;
         private uint localVoiceSequence;
         private bool localVoiceCanSend;
+        private long localVoiceSendGeneration;
         private readonly HashSet<Guid> localVoiceAudible = new HashSet<Guid>();
         private readonly HashSet<Guid> voiceSendAllowed = new HashSet<Guid>();
         private readonly Dictionary<Guid, HashSet<Guid>> voiceRoutes = new Dictionary<Guid, HashSet<Guid>>();
@@ -57,6 +58,7 @@ namespace Werewolf.Multiplayer
         public event Action<Guid, long, uint, byte[]> VoiceReceived;
         public event Action<long, bool> VoiceAccessChanged;
         public long VoiceEpoch => Volatile.Read(ref voiceEpoch);
+        public bool LocalVoiceCanSend { get { lock (voiceGate) return State == LobbyState.Joined && localVoiceCanSend; } }
         public int QueuedVoiceCount { get { lock (voiceGate) return voiceIncoming.Count; } }
         private static bool VoiceFresh(long admitted) => admitted > 0 &&
             Stopwatch.GetTimestamp() - admitted <= Stopwatch.Frequency / 5;
@@ -170,11 +172,12 @@ namespace Werewolf.Multiplayer
         public bool TrySendVoice(byte[] ima)
         {
             if (ima == null || ima.Length != VoiceWire.BlockBytes || ima[2] > 88 || ima[3] != 0) return false;
-            long currentEpoch; uint sequence;
+            long currentEpoch, sendGeneration; uint sequence;
             lock (voiceGate)
             {
                 if (State != LobbyState.Joined || !localVoiceCanSend || voiceEpoch <= 0) return false;
-                currentEpoch = voiceEpoch; sequence = ++localVoiceSequence;
+                currentEpoch = voiceEpoch; sendGeneration = localVoiceSendGeneration;
+                sequence = ++localVoiceSequence;
                 if (sequence == 0) return false;
             }
             if (isHost)
@@ -184,7 +187,17 @@ namespace Werewolf.Multiplayer
             }
             return upstream != null && upstream.TryQueueVoice(FrameType.VoiceIntent,
                 VoiceWire.WriteIntent(currentEpoch, sequence, ima),
-                () => VoiceCanSend(LocalPlayerId, currentEpoch), LocalPlayerId, currentEpoch);
+                () => sendGeneration == Interlocked.Read(ref localVoiceSendGeneration) &&
+                    VoiceCanSend(LocalPlayerId, currentEpoch), LocalPlayerId, currentEpoch);
+        }
+        public void PurgeLocalVoiceSend()
+        {
+            Interlocked.Increment(ref localVoiceSendGeneration);
+            var author = LocalPlayerId;
+            if (author == Guid.Empty) return;
+            upstream?.PurgeVoice(author);
+            foreach (var member in members) member.Peer?.PurgeVoice(author);
+            lock (voiceGate) voiceIntents.RemoveAll(item => item.author == author);
         }
         private bool VoiceCanSend(Guid author, long epoch)
         { lock (voiceGate) return State == LobbyState.Joined && voiceEpoch == epoch &&
@@ -278,10 +291,12 @@ namespace Werewolf.Multiplayer
                 !members.Any(m => m.Id == author && (m.Peer == null || Volatile.Read(ref m.Departed) == 0))) return;
             if (author != LocalPlayerId) AdmitVoice(author, epoch, sequence, block, admitted);
             var frame = VoiceWire.WriteFrame(author, epoch, sequence, block);
+            var localGeneration = Interlocked.Read(ref localVoiceSendGeneration);
             foreach (var recipient in members.Where(m => m.Peer != null && m.Id != author &&
                 VoiceCanDeliver(author, m.Id, epoch)))
                 recipient.Peer.TryQueueVoice(FrameType.VoiceFrame, frame,
                     () => VoiceCanDeliver(author, recipient.Id, epoch) &&
+                        (author != LocalPlayerId || localGeneration == Interlocked.Read(ref localVoiceSendGeneration)) &&
                         Volatile.Read(ref recipient.Departed) == 0, author, epoch);
         }
         public ChatAck LastChatAck { get; private set; }

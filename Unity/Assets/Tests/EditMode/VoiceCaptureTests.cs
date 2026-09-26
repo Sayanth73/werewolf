@@ -23,10 +23,11 @@ namespace Werewolf.Game.Tests
         {
             public readonly Clip Clip = new Clip();
             public int Position, Starts, Stops;
+            public bool ReturnNull;
             public string[] Devices => new[] { "fake" };
             public void GetDeviceCaps(string device, out int minimum, out int maximum)
             { minimum = 0; maximum = 0; }
-            public IVoiceClip Start(string device, int frequency) { Starts++; return Clip; }
+            public IVoiceClip Start(string device, int frequency) { Starts++; return ReturnNull ? null : Clip; }
             public int GetPosition(string device) => Position;
             public void Stop(string device) { Stops++; }
         }
@@ -47,6 +48,44 @@ namespace Werewolf.Game.Tests
             Assert.That(VoiceCodec.DecodeBlock(blocks[0]).Length, Is.EqualTo(321));
             capture.Stop();
             Assert.That(input.Stops, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void NullClipAndNoPositionNeverBecomeActive()
+        {
+            var input = new Input { ReturnNull = true };
+            var capture = new VoiceCapture(input);
+            Assert.That(capture.Start("fake"), Is.False);
+            Assert.That(capture.Failed, Is.True);
+            input.ReturnNull = false;
+            double now = 0;
+            capture = new VoiceCapture(input, () => now);
+            Assert.That(capture.Start("fake"), Is.True);
+            now = 2.1;
+            capture.Tick(_ => Assert.Fail("No frames may be sent without cursor progress"));
+            Assert.That(capture.Active, Is.False);
+            Assert.That(capture.Failed, Is.True);
+            Assert.That(input.Stops, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void MuteAndWholeRingGapDiscardOldSamples()
+        {
+            var input = new Input(); double now = 0;
+            var capture = new VoiceCapture(input, () => now);
+            var sent = new List<byte[]>();
+            Assert.That(capture.Start("fake"), Is.True);
+            input.Position = 4800; now = .1; capture.Tick(sent.Add);
+            Assert.That(sent.Count, Is.GreaterThan(0));
+            capture.Stop(); sent.Clear();
+            input.Position = 0; now = .2;
+            Assert.That(capture.Start("fake"), Is.True);
+            now = 1.35; input.Position = 6000;
+            capture.Tick(sent.Add);
+            Assert.That(sent, Is.Empty, "A missed whole wrap must not replay stale PCM");
+            now = 1.40; input.Position = 8400;
+            capture.Tick(sent.Add);
+            Assert.That(sent.Count, Is.GreaterThan(0));
         }
     }
 }
