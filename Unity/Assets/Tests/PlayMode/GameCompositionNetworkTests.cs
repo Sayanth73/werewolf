@@ -58,6 +58,54 @@ namespace Werewolf.Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator FiveWolvesReceiveFourPartnersOverTlsWithoutRevealingThemToVillage()
+        {
+            using (var host = new LobbySession())
+            {
+                var opening = host.HostAsync(new HostOptions { Nickname = "Hôte", BindPort = 0,
+                    AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
+                while (!opening.IsCompleted) yield return null;
+                if (opening.IsFaulted) throw opening.Exception;
+                var guests = new List<LobbySession>();
+                try
+                {
+                    for (var i = 0; i < 5; i++)
+                    {
+                        var guest = new LobbySession(); guests.Add(guest);
+                        var joining = guest.JoinAsync(host.HostInvitation, "Invité" + i, CancellationToken.None);
+                        var until = DateTime.UtcNow.AddSeconds(10);
+                        while (!joining.IsCompleted && DateTime.UtcNow < until) { host.Pump(); yield return null; }
+                        Assert.That(joining.IsCompleted, Is.True);
+                        if (joining.IsFaulted) throw joining.Exception;
+                        Assert.That(guest.State, Is.EqualTo(LobbyState.Joined));
+                    }
+                    Assert.That(host.TrySetComposition(new GameComposition(1, 5, 0, 0, 0,
+                        CompositionMode.Custom)), Is.True);
+                    var deadline = DateTime.UtcNow.AddSeconds(10);
+                    while (guests.Any(g => g.PublicSnapshot.Composition.Wolves != 5) && DateTime.UtcNow < deadline)
+                    { host.Pump(); foreach (var guest in guests) guest.Pump(); yield return null; }
+                    Assert.That(guests.All(g => g.PublicSnapshot.Composition.Wolves == 5), Is.True);
+                    Assert.That(host.TryStartGame(Guid.NewGuid()), Is.True);
+                    deadline = DateTime.UtcNow.AddSeconds(10);
+                    while (guests.Any(g => g.LocalGameView == null) && DateTime.UtcNow < deadline)
+                    { host.Pump(); foreach (var guest in guests) guest.Pump(); yield return null; }
+                    Assert.That(guests.All(g => g.LocalGameView != null), Is.True);
+                    var views = guests.Select(g => g.LocalGameView).Append(host.LocalGameView).ToArray();
+                    Assert.That(views.Count(v => v.Role == GameRole.Wolf), Is.EqualTo(5));
+                    Assert.That(views.Count(v => v.Role == GameRole.Villager), Is.EqualTo(1));
+                    foreach (var view in views)
+                    {
+                        var expected = view.Role == GameRole.Wolf ? 4 : 0;
+                        Assert.That(view.WolfPartners.Count, Is.EqualTo(expected));
+                        Assert.That(view.WolfPartners.Select(p => p.PlayerId).Distinct().Count(), Is.EqualTo(expected));
+                        Assert.That(view.WolfPartners.All(p => p.PlayerId != view.SelfId), Is.True);
+                    }
+                }
+                finally { foreach (var guest in guests) guest.Dispose(); }
+            }
+        }
+
+        [UnityTest]
         public IEnumerator PresetTracksRosterButCustomStaysVisibleAndBlocksInvalidLaunch()
         {
             using (var host = new LobbySession())
@@ -138,8 +186,21 @@ namespace Werewolf.Game.Tests
                 Assert.That(header.GetComponentsInChildren<Text>().Any(t => t.text.Contains("6 à 12")), Is.True);
                 listScroll.verticalNormalizedPosition = 0;
                 yield return null;
+                Canvas.ForceUpdateCanvases();
                 Assert.That(header.gameObject.activeInHierarchy, Is.True);
-                Assert.That(header.GetComponent<RectTransform>().rect.height, Is.GreaterThan(200));
+                var panel = header.parent.GetComponent<RectTransform>();
+                var panelRect = panel.rect;
+                var status = header.GetComponentsInChildren<Text>().First(t => t.text.Contains("6 à 12"));
+                foreach (var control in new[] { header.GetComponent<RectTransform>(),
+                    launch.GetComponent<RectTransform>(), status.rectTransform })
+                {
+                    var bounds = RectTransformUtility.CalculateRelativeRectTransformBounds(panel, control);
+                    Assert.That(bounds.min.y, Is.GreaterThanOrEqualTo(panelRect.yMin),
+                        "Fixed status and launch must stay inside the panel at 150% text");
+                    Assert.That(bounds.max.y, Is.LessThanOrEqualTo(panelRect.yMax));
+                    Assert.That(bounds.min.x, Is.GreaterThanOrEqualTo(panelRect.xMin));
+                    Assert.That(bounds.max.x, Is.LessThanOrEqualTo(panelRect.xMax));
+                }
             }
             finally { menu.Preferences.SetTextScale(originalScale); bootstrap.Session.Dispose(); }
         }

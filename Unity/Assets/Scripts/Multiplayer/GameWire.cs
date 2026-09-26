@@ -103,7 +103,11 @@ namespace Werewolf.Multiplayer
         public static byte[] WriteView(GameView view)
         {
             if (view == null || view.Seats == null || view.WolfPartners == null || view.Seats.Count < 6 ||
-                view.Seats.Count > 12 || view.WolfPartners.Count > 2 || view.Role == GameRole.Villager && view.WolfPartners.Count != 0 ||
+                view.Seats.Count > 12 || view.WolfPartners.Count >= view.Seats.Count ||
+                view.Role != GameRole.Wolf && view.WolfPartners.Count != 0 ||
+                view.WolfPartners.Select(p => p.PlayerId).Distinct().Count() != view.WolfPartners.Count ||
+                view.WolfPartners.Any(p => p.PlayerId == view.SelfId ||
+                    !view.Seats.Any(s => s.PlayerId == p.PlayerId && s.SeatIndex == p.SeatIndex)) ||
                 view.EligibleTargets.Count > 12 || view.Ballots.Count > 12 || view.VisiblePlayerIds.Count > 12 ||
                 (!view.CanObserveVote && (view.EligibleTargets.Count != 0 || view.Ballots.Count != 0 || view.OwnVote.HasValue)))
                 throw new InvalidDataException("Invalid view");
@@ -153,7 +157,7 @@ namespace Werewolf.Multiplayer
                 var seats = new GameSeat[count];
                 for (var i = 0; i < count; i++) seats[i] = Seat(reader, phase == GamePhase.Result);
                 var partnerCount = reader.ReadByte();
-                if (partnerCount > 2) throw new InvalidDataException("Partner count");
+                if (partnerCount >= count) throw new InvalidDataException("Partner count");
                 var partners = new GameSeat[partnerCount];
                 for (var i = 0; i < partnerCount; i++) partners[i] = Seat(reader);
                 var asleep = reader.ReadByte(); var canVote = reader.ReadByte(); var observe = reader.ReadByte();
@@ -181,13 +185,14 @@ namespace Werewolf.Multiplayer
                     !Enum.IsDefined(typeof(GameOutcome), outcome) ||
                     (phase == GamePhase.Result) != (outcome != GameOutcome.None) ||
                     (role == GameRole.Wolf ? camp != GameCamp.Wolves : camp != GameCamp.Village) ||
-                    role == GameRole.Villager && partnerCount != 0 ||
+                    role != GameRole.Wolf && partnerCount != 0 ||
                     double.IsNaN(deadline) || double.IsInfinity(deadline) || double.IsNaN(now) || double.IsInfinity(now) ||
                     seats.Select(s => s.PlayerId).Distinct().Count() != count ||
                     seats.Select(s => s.SeatIndex).Distinct().Count() != count ||
                     seats.Any(s => s.SeatIndex >= count) ||
                     !seats.Any(s => s.PlayerId == self) ||
                     (phase == GamePhase.Result && seats.Any(s => !s.RevealedRole.HasValue)) ||
+                    partners.Select(p => p.PlayerId).Distinct().Count() != partnerCount ||
                     partners.Any(p => p.PlayerId == self || !seats.Any(s => s.PlayerId == p.PlayerId && s.SeatIndex == p.SeatIndex)) ||
                     (! (observe == 1) && (targetCount != 0 || ballotCount != 0 || own.HasValue)) ||
                     (canVote == 1 && observe != 1) || (asleep == 1 && (see || send || visibleCount != 0)) ||

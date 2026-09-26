@@ -77,6 +77,20 @@ Les XML et logs sont des preuves locales. Ils ne constituent ni recette humaine 
 
 La revue statique indépendante [`04-COMPOSITION-REVIEW.md`](./04-COMPOSITION-REVIEW.md) sur `ae3d6dd` compte **0 constat critique, 0 avertissement et 0 information** dans le périmètre de ce plan. Elle ne rejoue pas Unity.
 
+### Addendum de correction — codec des partenaires Loups
+
+Une revue complémentaire a trouvé une régression de 04-01 que la revue initiale avait manquée : `GameComposition.Issue` autorisait `Custom(1 Villageois, 5 Loups)` mais `GameWire.WriteView` et `ReadView` limitaient encore les partenaires d'un Loup à deux. Le lancement était admis par l'autorité, puis la diffusion de la vue d'un Loup invité échouait. La revue liée ci-dessus est mise à jour avec **un BLOCKER résolu** ; son ancien bilan zéro ne décrit plus l'intégration complète.
+
+Le codec accepte maintenant au plus `Seats.Count - 1` partenaires (borne structurelle 11), tous distincts, présents dans les sièges, différents du destinataire, et uniquement dans la vue d'un Loup. Lecture et écriture appliquent les mêmes contraintes ; le format réseau reste identique. Cela préserve la reconnaissance privée du groupe Loup décrite dans `docs/reference-plugin/03-roles-loups-et-solitaires.md` §2 et `04-visibilite-chats-et-interactions.md` §4. La composition 6–12 est l'adaptation Unity approuvée.
+
+| Contrôle complémentaire | Résultat | XML SHA-256 |
+|---|---|---|
+| RED EditMode `CustomFiveWolvesKeepFourDistinctPartnersOnPrivateWire` | 1 exécuté, échec métier attendu sur `Invalid view` après admission réussie | `artifacts/tests/20260926T141931Z-7bbfca3e/results.xml` · `129a2460fbbd016a8bf3ae4bb84b4d7c8d5c41fe43dabaaad09d732d07cb4447` |
+| GREEN EditMode `GameStartTests` | 18/18 ; cinq et onze Loups, vues privées, rejets de partenaires malformés | `artifacts/tests/20260926T142130Z-11b24809/results.xml` · `70d3ee3a884455a12f195479ac4ca8a33b142649bcfb5155a8b4a2a905f658b9` |
+| GREEN PlayMode `GameCompositionNetworkTests` | 4/4 ; cinq Loups et un Villageois via TLS, chaque Loup invité reçoit quatre partenaires, Villageois aucun | `artifacts/tests/20260926T142141Z-98ef999a/results.xml` · `cdea42105d47848a2f96ca2c215402499abd51b4e0baaeb3f929ba0b0fa183a7` |
+
+Après ajustement de la trame malformée pour garder un index de siège cohérent avec l'identifiant dupliqué, le test négatif codec ciblé repasse 1/1 dans `artifacts/tests/20260926T142249Z-ab410c31/results.xml` (SHA-256 `94a0f7b4cbfea02b4eb586889514eb2c3e2915f05599c55386f32162a877cbb2`). Ces contrôles sont locaux ; ils ne remplacent pas les recettes humaines déjà ouvertes.
+
 ## Décisions et limites
 
 - Les valeurs `Seer`, `Witch` et `LittleGirl` existent dans l'enum sans pouvoir jouable. `SupportedRoles` ne les autorise pas au démarrage de production ; les plans 04-02 à 04-04 ajouteront les boucles et permissions avant de les activer.
