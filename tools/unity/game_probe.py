@@ -22,8 +22,11 @@ FIELDS = {"scenario", "process", "state", "stage", "error", "clock", "gameIdSha2
           "hostClosedObserved", "privateBytesCorrect", "privateBytesAbsent",
           "deadBytesAbsent", "successionObserved", "chatReadOnlyObserved",
           "scenePresses", "sceneReleases", "sceneResolvedTargets",
+          "sceneAimMissBounds", "sceneAimMissOccluded", "sceneAimMissNeighbor",
+          "sceneAimMissOther",
           "sceneFirstLabel", "sceneMovedLabel", "sceneCancelledLabel",
-          "sceneAuthoritativeVotes", "sceneRemoteConverged", "sceneSleepPrivate"}
+          "sceneAuthoritativeVotes", "sceneRemoteConverged", "sceneSleepPrivate",
+          "sceneGuestIsWolf", "sceneGuestCanVote", "sceneGuestCanObserveVote"}
 
 
 def validate_report(report, scenario, process):
@@ -40,6 +43,9 @@ def validate_report(report, scenario, process):
                 report["sceneFirstLabel"] != 1 or report["sceneMovedLabel"] != 2 or
                 report["sceneCancelledLabel"] != 0):
             raise ValueError("Scene input, authoritative ballot or rendered counter proof missing")
+        if process == "guest" and not (report["sceneGuestIsWolf"] and
+                report["sceneGuestCanVote"] and report["sceneGuestCanObserveVote"]):
+            raise ValueError("QA guest was not projected as an awake wolf")
     elif scenario == "host-loss":
         if report["gameFinished"] or report["outcome"]:
             raise ValueError("Interrupted game invented a verdict")
@@ -102,12 +108,30 @@ def self_test():
                   deadBytesAbsent=False,
                   successionObserved=False, chatReadOnlyObserved=False,
                   scenePresses=0, sceneReleases=0, sceneResolvedTargets=0,
+                  sceneAimMissBounds=0, sceneAimMissOccluded=0,
+                  sceneAimMissNeighbor=0, sceneAimMissOther=0,
                   sceneFirstLabel=0, sceneMovedLabel=0, sceneCancelledLabel=0,
                   sceneAuthoritativeVotes=False, sceneRemoteConverged=False,
-                  sceneSleepPrivate=False)
+                  sceneSleepPrivate=False, sceneGuestIsWolf=False,
+                  sceneGuestCanVote=False, sceneGuestCanObserveVote=False)
     validate_report(sample, "six", "host")
-    validate_report({**sample, "scenario": "vote-scene-six", "outcome": ""},
-                    "vote-scene-six", "host")
+    scene = {**sample, "scenario": "vote-scene-six", "outcome": "", "gameFinished": False,
+             "scenePresses": 4, "sceneReleases": 4, "sceneResolvedTargets": 4,
+             "sceneFirstLabel": 1, "sceneMovedLabel": 2, "sceneCancelledLabel": 0,
+             "sceneAuthoritativeVotes": True, "sceneRemoteConverged": True,
+             "sceneSleepPrivate": True}
+    validate_report(scene, "vote-scene-six", "host")
+    validate_report({**scene, "process": "guest", "sceneGuestIsWolf": True,
+                     "sceneGuestCanVote": True, "sceneGuestCanObserveVote": True},
+                    "vote-scene-six", "guest")
+    for invalid in ({**scene, "scenePresses": 0}, {**scene, "sceneMovedLabel": 0},
+                    {**scene, "sceneRemoteConverged": False}):
+        try:
+            validate_report(invalid, "vote-scene-six", "host")
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Scene validator accepted missing input or rendered counter proof")
     for altered in ({**sample, "secret": "no"}, {**sample, "pid": 0}):
         try:
             validate_report(altered, "six", "host")
@@ -195,15 +219,18 @@ def run_scenario(player, manifest, run_dir, scenario):
             for role in reports:
                 validate_report(data[role], scenario, role)
             validate_pair(data["host"], data["guest"])
-            expected = 12 if scenario == "twelve" else 6
+            expected = 12 if scenario.endswith("twelve") else 6
             if data["host"]["participants"] != expected or data["host"]["qaTlsSessions"] != expected - 2:
                 raise ValueError("TLS QA session count wrong")
             if data["host"]["refused"] != (1 if expected == 12 else 0):
                 raise ValueError("Capacity refusal proof missing")
-            if scenario == "host-loss":
+            if scenario.startswith("vote-scene-"):
+                if not all(data[role]["sceneRemoteConverged"] for role in reports):
+                    raise ValueError("Both Players did not converge on rendered counters")
+            elif scenario == "host-loss":
                 if not data["guest"]["hostClosedObserved"]:
                     raise ValueError("Early host loss was not observed")
-            else:
+            elif not scenario.startswith("vote-scene-"):
                 if not data["host"]["returnedToLobby"] or not data["guest"]["hostClosedObserved"]:
                     raise ValueError("Return or post-verdict host closure missing")
                 if not data["host"]["distinctGameId"]:
@@ -236,6 +263,11 @@ def run_scenario(player, manifest, run_dir, scenario):
                       "deadBytesAbsent": data["host"]["deadBytesAbsent"],
                       "successionObserved": data["host"]["successionObserved"],
                       "chatReadOnlyObserved": data["host"]["chatReadOnlyObserved"],
+                      "scenePresses": {role: data[role]["scenePresses"] for role in reports},
+                      "sceneFirstLabel": {role: data[role]["sceneFirstLabel"] for role in reports},
+                      "sceneMovedLabel": {role: data[role]["sceneMovedLabel"] for role in reports},
+                      "sceneCancelledLabel": {role: data[role]["sceneCancelledLabel"] for role in reports},
+                      "sceneRemoteConverged": all(data[role]["sceneRemoteConverged"] for role in reports),
                       "captures": sum(data[role]["captureCount"] for role in reports)}
             (folder / "result.json").write_text(json.dumps(result, indent=2) + "\n")
             print(f"{scenario} passed: {expected} TLS participants, two Mac Players, {folder}")

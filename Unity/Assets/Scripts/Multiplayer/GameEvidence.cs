@@ -10,7 +10,10 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using Werewolf.Game;
+using Werewolf.Phase01;
 
 namespace Werewolf.Multiplayer
 {
@@ -21,11 +24,11 @@ namespace Werewolf.Multiplayer
         sealed class Clock : IGameClock { public double NowSeconds { get; set; } = 100; }
         sealed class FixedRandom : IGameRandom
         {
-            readonly int count, wolves;
-            public FixedRandom(int count)
-            { this.count = count; wolves = count <= 8 ? 2 : 3; }
+            readonly int count, wolves, firstWolf;
+            public FixedRandom(int count, bool guestWolf = false)
+            { this.count = count; wolves = count <= 8 ? 2 : 3; firstWolf = guestWolf ? 1 : 2; }
             public int NextExclusive(int upperBound) => upperBound > count - wolves
-                ? count - upperBound : upperBound - 1;
+                ? count - upperBound + firstWolf : upperBound - 1;
         }
         const string WolfCanary = "QA_WOLF_ONLY_9a84b7c3";
         const string DeadCanary = "QA_WOLF_AFTER_DEATH_b52f13d7";
@@ -37,6 +40,13 @@ namespace Werewolf.Multiplayer
             public bool tls, gameFinished, returnedToLobby, distinctGameId, hostClosedObserved;
             public bool privateBytesCorrect, privateBytesAbsent, deadBytesAbsent,
                 successionObserved, chatReadOnlyObserved;
+            public int scenePresses, sceneReleases, sceneResolvedTargets;
+            public int sceneAimMissBounds, sceneAimMissOccluded, sceneAimMissNeighbor,
+                sceneAimMissOther;
+            public int sceneFirstLabel, sceneMovedLabel, sceneCancelledLabel;
+            public bool sceneAuthoritativeVotes, sceneRemoteConverged, sceneSleepPrivate;
+            // Report only predicates about the QA guest's own projection, not its role card.
+            public bool sceneGuestIsWolf, sceneGuestCanVote, sceneGuestCanObserveVote;
         }
         readonly List<LobbySession> qaSessions = new List<LobbySession>();
         Clock clock;
@@ -97,9 +107,10 @@ namespace Werewolf.Multiplayer
             menu.Preferences.SetHighContrast(false);
             menu.Preferences.SetReduceMotion(false);
             clock = new Clock();
-            var count = report.scenario == "twelve" ? 12 : 6;
+            var scene = report.scenario.StartsWith("vote-scene-", StringComparison.Ordinal);
+            var count = report.scenario.EndsWith("twelve", StringComparison.Ordinal) ? 12 : 6;
             session.GameClockFactory = () => clock;
-            session.GameRandomFactory = () => new FixedRandom(count);
+            session.GameRandomFactory = () => new FixedRandom(count, scene);
             menu.SetEvidenceRedaction(true);
             if (!menu.TryOpenCreate()) throw new InvalidOperationException("Create screen unavailable");
             menu.SetNickname("Hote QA"); menu.SetAddress("127.0.0.1");
@@ -158,6 +169,8 @@ namespace Werewolf.Multiplayer
             await Capture(menu, "carte-masquee-150.png", true);
             menu.Preferences.SetTextScale(1f);
             menu.SendMessage("Escape");
+            if (scene)
+            { await RunHostScene(bootstrap, invitationPath, report); return; }
             if (report.scenario == "host-loss")
             {
                 report.stage = "host-loss-before-verdict";
@@ -327,6 +340,8 @@ namespace Werewolf.Multiplayer
             await Capture(menu, "invite-carte-masquee-150.png", true);
             menu.Preferences.SetTextScale(1f);
             menu.SendMessage("Escape");
+            if (report.scenario.StartsWith("vote-scene-", StringComparison.Ordinal))
+            { await RunGuestScene(bootstrap, invitationPath, report); return; }
             if (report.scenario == "host-loss")
             {
                 File.WriteAllText(invitationPath + ".guest-ready", "ready");
@@ -361,6 +376,281 @@ namespace Werewolf.Multiplayer
                 throw new InvalidOperationException("Late private bytes reached guest");
             await Capture(menu, "invite-hote-ferme-100.png");
         }
+        async Task<bool> SceneCanFocus(MultiplayerBootstrap bootstrap, Guid target, Report report)
+        {
+            var session = bootstrap.Session;
+            var menu = bootstrap.Menu;
+            var interaction = bootstrap.SceneVote;
+            var seated = FindFirstObjectByType<SeatedView>();
+            var ring = FindFirstObjectByType<SeatRing>();
+            if (menu.ScreenName == "Carte" || menu.ScreenName == "Partie") menu.SendMessage("Escape");
+            // Two Player windows cannot both own native focus. QA replays a focus
+            // notification, then uses the normal capture guard before input.
+            seated.SendMessage("OnApplicationFocus", true);
+            seated.TryRecapturePointer();
+            await Wait(() => menu.SceneInputAllowed && ring?.LocalSeat != null, 5);
+            if (target == session.LocalPlayerId) seated.SetOrientation(seated.Yaw, 70f);
+            else
+            {
+                var seat = ring.Seats.First(s => s.PlayerId == target.ToString("N"));
+                var renderer = seat.Avatar.GetComponentsInChildren<Renderer>()
+                    .First(r => r.enabled && r.gameObject.activeInHierarchy);
+                var direction = renderer.bounds.center - Camera.main.transform.position;
+                var horizontal = Vector3.ProjectOnPlane(direction, Vector3.up);
+                seated.SetOrientation(Vector3.SignedAngle(seated.SeatAnchor.forward, horizontal, Vector3.up),
+                    -Mathf.Atan2(direction.y, horizontal.magnitude) * Mathf.Rad2Deg);
+            }
+            await Task.Delay(80);
+            interaction.RefreshTarget();
+            if (interaction.FocusedTargetId == target) return true;
+            if (interaction.FocusedTargetId.HasValue) { report.sceneAimMissNeighbor++; return false; }
+            if (target == session.LocalPlayerId) { report.sceneAimMissOther++; return false; }
+            var targetSeat = ring.Seats.First(s => s.PlayerId == target.ToString("N"));
+            var renderers = targetSeat.Avatar.GetComponentsInChildren<Renderer>()
+                .Where(r => r.enabled && r.gameObject.activeInHierarchy).ToArray();
+            if (renderers.Length == 0) { report.sceneAimMissOther++; return false; }
+            var bounds = renderers[0].bounds;
+            foreach (var renderer in renderers.Skip(1)) bounds.Encapsulate(renderer.bounds);
+            bounds.Expand(.24f);
+            var ray = new Ray(Camera.main.transform.position, Camera.main.transform.forward);
+            if (!bounds.IntersectRay(ray, out var distance) || distance < 0 || distance >= 50f)
+            { report.sceneAimMissBounds++; return false; }
+            var blocked = Physics.RaycastAll(ray, distance).Any(hit => !hit.collider.isTrigger &&
+                !hit.collider.transform.IsChildOf(targetSeat.transform) &&
+                (ring.LocalSeat == null || !hit.collider.transform.IsChildOf(ring.LocalSeat.transform)) &&
+                hit.collider.gameObject.layer != 2);
+            if (blocked) report.sceneAimMissOccluded++;
+            else report.sceneAimMissOther++;
+            return false;
+        }
+        async Task SceneClick(MultiplayerBootstrap bootstrap, Guid target, Guid? expected,
+            Report report)
+        {
+            if (!await SceneCanFocus(bootstrap, target, report))
+                throw new InvalidOperationException("Scene target was not resolved");
+            var session = bootstrap.Session;
+            var interaction = bootstrap.SceneVote;
+            report.sceneResolvedTargets++;
+            // QA inserts local InputSystem states. Unity's ordinary Update then
+            // routes the click through LobbyMenu; no direct menu callback or vote.
+            var nativeMouse = Mouse.current;
+            if (nativeMouse != null) InputSystem.DisableDevice(nativeMouse);
+            var mouse = InputSystem.AddDevice<Mouse>();
+            try
+            {
+                InputSystem.QueueStateEvent(mouse, new MouseState());
+                await Task.Delay(60);
+                InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(MouseButton.Left));
+                report.scenePresses++;
+                await Task.Delay(80);
+                InputSystem.QueueStateEvent(mouse, new MouseState());
+                report.sceneReleases++;
+                await Task.Delay(60);
+            }
+            finally
+            { InputSystem.RemoveDevice(mouse);
+              if (nativeMouse != null) InputSystem.EnableDevice(nativeMouse); }
+            await Wait(() => session.LocalGameView?.OwnVote == expected &&
+                !interaction.HasPendingIntent, 10);
+            if (session.LastGameResult?.Status != GameCommandStatus.Accepted)
+                throw new InvalidOperationException("Scene vote was not authoritatively accepted");
+            await Task.Delay(260); // Strict >200 ms interval between physical attempts.
+        }
+        static bool SceneLabel(WhatScene scene, Guid target, int votes, int denominator)
+        {
+            return scene.Interaction.Labels.TryGetValue(target, out var text) &&
+                text != null && text.gameObject.activeInHierarchy &&
+                text.text.Contains(votes + "/" + denominator);
+        }
+        readonly struct WhatScene
+        {
+            public readonly SceneVoteInteraction Interaction;
+            public WhatScene(SceneVoteInteraction source) { Interaction = source; }
+        }
+        static IEnumerable<Guid> SceneQaCandidates(GameView view) => view.Seats
+            .Where(s => s.Name.StartsWith("QA ") && s.Alive && s.Connected &&
+                view.EligibleTargets.Contains(s.PlayerId) &&
+                view.VisiblePlayerIds.Contains(s.PlayerId))
+            .OrderBy(s => s.SeatIndex).Select(s => s.PlayerId);
+        async Task<Guid> HostChooseSharedSceneTarget(MultiplayerBootstrap bootstrap,
+            string invitationPath, Report report)
+        {
+            var focusable = new List<Guid>();
+            foreach (var candidate in SceneQaCandidates(bootstrap.Session.LocalGameView))
+                if (await SceneCanFocus(bootstrap, candidate, report)) focusable.Add(candidate);
+            if (focusable.Count == 0)
+                throw new InvalidOperationException("No host-visible QA target");
+            File.WriteAllLines(invitationPath + ".common-candidates.tmp",
+                focusable.Select(id => id.ToString("N")));
+            File.Move(invitationPath + ".common-candidates.tmp",
+                invitationPath + ".common-candidates");
+            await Wait(() => File.Exists(invitationPath + ".common-choice"), 15);
+            if (!Guid.TryParse(File.ReadAllText(invitationPath + ".common-choice"), out var chosen) ||
+                !focusable.Contains(chosen))
+                throw new InvalidOperationException("No mutually visible QA target");
+            return chosen;
+        }
+        async Task<Guid> GuestChooseSharedSceneTarget(MultiplayerBootstrap bootstrap,
+            string invitationPath, Report report)
+        {
+            await Wait(() => File.Exists(invitationPath + ".common-candidates"), 15);
+            var eligible = new HashSet<Guid>(SceneQaCandidates(bootstrap.Session.LocalGameView));
+            foreach (var line in File.ReadAllLines(invitationPath + ".common-candidates"))
+                if (Guid.TryParse(line, out var candidate) && eligible.Contains(candidate) &&
+                    await SceneCanFocus(bootstrap, candidate, report))
+                {
+                    File.WriteAllText(invitationPath + ".common-choice.tmp", candidate.ToString("N"));
+                    File.Move(invitationPath + ".common-choice.tmp",
+                        invitationPath + ".common-choice");
+                    return candidate;
+                }
+            throw new InvalidOperationException("No mutually visible QA target");
+        }
+        async Task RunHostScene(MultiplayerBootstrap bootstrap, string invitationPath, Report report)
+        {
+            var session = bootstrap.Session;
+            var menu = bootstrap.Menu;
+            var scene = bootstrap.SceneVote;
+            report.stage = "scene-wolves";
+            if (session.LocalGameView.Role != GameRole.Villager)
+                throw new InvalidOperationException("QA host is not sleeper");
+            clock.NowSeconds = 113; session.Pump();
+            await Wait(() => session.LocalGameView?.Phase == GamePhase.Wolves, 5);
+            await Wait(() => File.Exists(invitationPath + ".wolf-voted"), 15);
+            if (session.LocalGameView.CanVote || session.LocalGameView.CanObserveVote ||
+                session.LocalGameView.Ballots.Count != 0 || scene.Labels.Count != 0)
+                throw new InvalidOperationException("Sleeper saw private wolf vote");
+            report.sceneSleepPrivate = true;
+            await Capture(menu, "scene-sommeil-100.png");
+            menu.Preferences.SetTextScale(1.5f);
+            await Capture(menu, "scene-sommeil-150.png");
+            menu.Preferences.SetTextScale(1f);
+            clock.NowSeconds = 143; session.Pump();
+            clock.NowSeconds = 148; session.Pump();
+            await Wait(() => session.LocalGameView?.Phase == GamePhase.CaptainElection, 5);
+            var guest = session.LocalGameView.Seats.First(s => s.Name == "Invite QA").PlayerId;
+            report.stage = "scene-common-target";
+            var common = await HostChooseSharedSceneTarget(bootstrap, invitationPath, report);
+            var denominator = session.LocalGameView.Seats.Count(s => s.Alive && s.Connected);
+            report.stage = "scene-first";
+            await SceneClick(bootstrap, guest, guest, report);
+            File.WriteAllText(invitationPath + ".host-first", "ready");
+            await Wait(() => File.Exists(invitationPath + ".guest-first") &&
+                session.LocalGameView.Ballots.Count == 2, 15);
+            await Wait(() => SceneLabel(new WhatScene(scene), session.LocalPlayerId, 1, denominator), 5);
+            report.sceneFirstLabel = 1;
+            await Capture(menu, "vote-scene-first-100.png");
+            menu.Preferences.SetTextScale(1.5f);
+            await Capture(menu, "vote-scene-first-150.png");
+            menu.Preferences.SetTextScale(1f);
+            report.stage = "scene-change";
+            await SceneClick(bootstrap, common, common, report);
+            File.WriteAllText(invitationPath + ".host-moved", "ready");
+            await Wait(() => File.Exists(invitationPath + ".guest-moved") &&
+                session.LocalGameView.Ballots.Count == 2 &&
+                session.LocalGameView.Ballots.All(b => b.TargetId == common), 15);
+            await Wait(() => SceneLabel(new WhatScene(scene), common, 2, denominator), 5);
+            report.sceneMovedLabel = 2;
+            await Capture(menu, "vote-scene-change-100.png");
+            report.stage = "scene-cancel";
+            await SceneClick(bootstrap, common, null, report);
+            File.WriteAllText(invitationPath + ".host-cancelled", "ready");
+            await Wait(() => File.Exists(invitationPath + ".guest-cancelled") &&
+                session.LocalGameView.Ballots.Count == 0, 15);
+            scene.RefreshTarget();
+            await Wait(() => SceneLabel(new WhatScene(scene), common, 0, denominator), 5);
+            report.sceneCancelledLabel = 0;
+            report.sceneAuthoritativeVotes = true;
+            report.sceneRemoteConverged = true;
+            await Capture(menu, "vote-scene-cancel-100.png");
+            File.WriteAllText(invitationPath + ".host-complete", "ready");
+            report.turnId = session.LocalGameView.TurnId;
+            report.revision = session.LocalGameView.Revision;
+            await session.LeaveAsync();
+        }
+        async Task RunGuestScene(MultiplayerBootstrap bootstrap, string invitationPath, Report report)
+        {
+            var session = bootstrap.Session;
+            var menu = bootstrap.Menu;
+            var scene = bootstrap.SceneVote;
+            report.participants = session.LocalGameView.Seats.Count;
+            report.stage = "scene-wolf";
+            await Wait(() => session.LocalGameView?.Phase == GamePhase.Wolves, 15);
+            report.sceneGuestIsWolf = session.LocalGameView.Role == GameRole.Wolf;
+            report.sceneGuestCanVote = session.LocalGameView.CanVote;
+            report.sceneGuestCanObserveVote = session.LocalGameView.CanObserveVote;
+            if (!report.sceneGuestIsWolf || !report.sceneGuestCanVote ||
+                !report.sceneGuestCanObserveVote)
+                throw new InvalidOperationException("QA guest is not awake wolf");
+            // Seat placement is independently shuffled from roles. A fixed QA
+            // nickname can be hidden behind the fire or another avatar at 12
+            // seats, so aim at each eligible projected villager until the
+            // normal scene resolver identifies one. No vote is sent on a miss.
+            report.stage = "scene-wolf-target";
+            Guid? victim = null;
+            var candidates = session.LocalGameView.Seats.Where(s => s.Name.StartsWith("QA ") &&
+                s.Alive && session.LocalGameView.EligibleTargets.Contains(s.PlayerId) &&
+                session.LocalGameView.VisiblePlayerIds.Contains(s.PlayerId) &&
+                !session.LocalGameView.WolfPartners.Any(w => w.PlayerId == s.PlayerId))
+                .OrderBy(s => s.SeatIndex).ToArray();
+            foreach (var candidate in candidates)
+            {
+                try
+                {
+                    await SceneClick(bootstrap, candidate.PlayerId, candidate.PlayerId, report);
+                    victim = candidate.PlayerId;
+                    break;
+                }
+                catch (InvalidOperationException ex) when (ex.Message == "Scene target was not resolved")
+                { /* Camera miss: try another valid seat without sending a command. */ }
+            }
+            if (!victim.HasValue)
+                throw new InvalidOperationException("No scene-visible eligible QA villager");
+            report.stage = "scene-wolf-voted";
+            report.sceneSleepPrivate = true;
+            await Capture(menu, "scene-loup-100.png");
+            File.WriteAllText(invitationPath + ".wolf-voted", "ready");
+            await Wait(() => session.LocalGameView?.Phase == GamePhase.CaptainElection, 15);
+            var host = session.LocalGameView.Seats.First(s => s.Name == "Hote QA").PlayerId;
+            report.stage = "scene-common-target";
+            var common = await GuestChooseSharedSceneTarget(bootstrap, invitationPath, report);
+            var denominator = session.LocalGameView.Seats.Count(s => s.Alive && s.Connected);
+            report.stage = "scene-observe-host";
+            await Wait(() => File.Exists(invitationPath + ".host-first") &&
+                session.LocalGameView.Ballots.Any(b => b.VoterId == host &&
+                    b.TargetId == session.LocalPlayerId), 15);
+            await Wait(() => SceneLabel(new WhatScene(scene), session.LocalPlayerId, 1, denominator), 5);
+            await SceneClick(bootstrap, host, host, report);
+            await Wait(() => SceneLabel(new WhatScene(scene), host, 1, denominator), 5);
+            report.sceneFirstLabel = 1;
+            await Capture(menu, "vote-scene-first-100.png");
+            File.WriteAllText(invitationPath + ".guest-first", "ready");
+            report.stage = "scene-change";
+            await Wait(() => File.Exists(invitationPath + ".host-moved") &&
+                session.LocalGameView.Ballots.Any(b => b.VoterId == host && b.TargetId == common), 15);
+            await SceneClick(bootstrap, common, common, report);
+            await Wait(() => SceneLabel(new WhatScene(scene), common, 2, denominator), 5);
+            report.sceneMovedLabel = 2;
+            menu.Preferences.SetTextScale(1.5f);
+            await Capture(menu, "vote-scene-change-150.png");
+            menu.Preferences.SetTextScale(1f);
+            File.WriteAllText(invitationPath + ".guest-moved", "ready");
+            report.stage = "scene-cancel";
+            await Wait(() => File.Exists(invitationPath + ".host-cancelled") &&
+                session.LocalGameView.Ballots.Count == 1, 15);
+            await SceneClick(bootstrap, common, null, report);
+            await Wait(() => session.LocalGameView.Ballots.Count == 0, 10);
+            scene.RefreshTarget();
+            await Wait(() => SceneLabel(new WhatScene(scene), common, 0, denominator), 5);
+            report.sceneCancelledLabel = 0;
+            report.sceneAuthoritativeVotes = true;
+            report.sceneRemoteConverged = true;
+            await Capture(menu, "vote-scene-cancel-100.png");
+            report.turnId = session.LocalGameView.TurnId;
+            report.revision = session.LocalGameView.Revision;
+            File.WriteAllText(invitationPath + ".guest-cancelled", "ready");
+            await Wait(() => File.Exists(invitationPath + ".host-complete"), 15);
+        }
         static string HashId(Guid id)
         { using (var sha = SHA256.Create()) return BitConverter.ToString(sha.ComputeHash(id.ToByteArray()))
                 .Replace("-", "").ToLowerInvariant(); }
@@ -382,8 +672,8 @@ namespace Werewolf.Multiplayer
         {
             Directory.CreateDirectory(captureDirectory);
             menu.SetEvidenceRedaction(true);
-            if (name.StartsWith("vote") && menu.ScreenName != "Partie")
-                throw new InvalidOperationException("Vote panel is not visible");
+            if (name.StartsWith("vote") && menu.ScreenName != "Vue")
+                throw new InvalidOperationException("Scene vote is not visible");
             privateCard |= menu.ScreenName == "Carte";
             GameObject mask = null;
             try
