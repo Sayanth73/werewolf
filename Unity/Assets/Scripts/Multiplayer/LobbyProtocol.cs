@@ -149,7 +149,7 @@ namespace Werewolf.Multiplayer
     }
     public static class LobbyProtocol
     {
-        public const int Version = 6;
+        public const int Version = 7;
         public const int MaxFrame = 32768;
         public static byte[] GazeIntent(int sequence, float yaw, float pitch, long epoch = 0)
         {

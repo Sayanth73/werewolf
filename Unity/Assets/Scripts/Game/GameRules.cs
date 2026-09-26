@@ -24,6 +24,8 @@ namespace Werewolf.Game
         long permissionEpochCounter;
         public event Action<long> PermissionChanging;
         public GameState State { get; private set; }
+        public static readonly IReadOnlyCollection<GameRole> SupportedRoles =
+            Array.AsReadOnly(new[] { GameRole.Villager, GameRole.Wolf });
         public GameRules(Guid sessionId, Guid hostId, IGameClock clock, IGameRandom random)
         {
             if (sessionId == Guid.Empty || hostId == Guid.Empty) throw new ArgumentException("Missing authority identity");
@@ -33,6 +35,11 @@ namespace Werewolf.Game
         }
 
         public CommandResult TryStart(Guid actor, IReadOnlyList<PlayerPresence> roster, GameCommand command)
+            => TryStart(actor, roster, GameComposition.Preset(Math.Max(1, Math.Min(12, roster?.Count ?? 1)),
+                CompositionMode.VillageAndWolves), command);
+
+        public CommandResult TryStart(Guid actor, IReadOnlyList<PlayerPresence> roster,
+            GameComposition composition, GameCommand command)
         {
             if (command == null) return new CommandResult(Guid.Empty, GameCommandStatus.Rejected, ViewSequence(actor));
             if (!histories.TryGetValue(actor, out var history)) histories[actor] = history = new History();
@@ -44,13 +51,18 @@ namespace Werewolf.Game
             CommandResult result;
             if (actor != hostId || command.SessionId != sessionId || command.GameId != Guid.Empty ||
                 command.TurnId != 0 || command.Kind != GameCommandKind.Start || command.TargetId.HasValue ||
-                State != null || !ValidRoster(roster, hostId)) result = Reject(actor, command);
+                State != null || !ValidRoster(roster, hostId) || composition == null ||
+                composition.Issue(roster.Count, SupportedRoles).Length != 0) result = Reject(actor, command);
             else
             {
                 var count = roster.Count;
                 var roles = new GameRole[count];
-                var wolfCount = count <= 8 ? 2 : 3;
-                for (var i = 0; i < count; i++) roles[i] = i < wolfCount ? GameRole.Wolf : GameRole.Villager;
+                var index = 0;
+                for (var i = 0; i < composition.Villagers; i++) roles[index++] = GameRole.Villager;
+                for (var i = 0; i < composition.Wolves; i++) roles[index++] = GameRole.Wolf;
+                for (var i = 0; i < composition.Seers; i++) roles[index++] = GameRole.Seer;
+                for (var i = 0; i < composition.Witches; i++) roles[index++] = GameRole.Witch;
+                for (var i = 0; i < composition.LittleGirls; i++) roles[index++] = GameRole.LittleGirl;
                 Shuffle(roles);
                 var seats = Enumerable.Range(0, count).ToArray();
                 Shuffle(seats); // Separate Fisher–Yates pass and random draws.

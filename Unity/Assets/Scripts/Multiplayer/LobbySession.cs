@@ -31,6 +31,7 @@ namespace Werewolf.Multiplayer
             { PlayerId = id; Sequence = sequence; Yaw = yaw; Pitch = pitch; }
         }
         private readonly List<Member> members = new List<Member>();
+        private GameComposition composition;
         private readonly ConcurrentQueue<(Action action, int bytes)> events = new ConcurrentQueue<(Action, int)>();
         private readonly SemaphoreSlim lifecycle = new SemaphoreSlim(1, 1);
         private readonly SemaphoreSlim handshakes = new SemaphoreSlim(4, 4);
@@ -347,13 +348,27 @@ namespace Werewolf.Multiplayer
                 new GameCommand(lobbyId, Guid.Empty, 0, commandId,
                     ++localCommandSequence, GameCommandKind.Start);
             lastStartCommand = command;
-            var result = gameRules.TryStart(LocalPlayerId, effectiveRoster, command);
+            var result = gameRules.TryStart(LocalPlayerId, effectiveRoster, composition, command);
             LastGameResult = result;
             if (result.Status != GameCommandStatus.Accepted) return false;
             if (LocalGameView == null) BroadcastGameViews();
             return true;
         }
-        public bool TrySetComposition(GameComposition composition) => false;
+        public bool TrySetComposition(GameComposition chosen)
+        {
+            if (!isHost || State != LobbyState.Joined || gameRules?.State != null || chosen == null ||
+                !Enum.IsDefined(typeof(CompositionMode), chosen.Mode) ||
+                chosen.Villagers < 0 || chosen.Villagers > 12 || chosen.Wolves < 0 || chosen.Wolves > 12 ||
+                chosen.Seers < 0 || chosen.Seers > 1 || chosen.Witches < 0 || chosen.Witches > 1 ||
+                chosen.LittleGirls < 0 || chosen.LittleGirls > 1) return false;
+            composition = chosen.Mode == CompositionMode.Custom ? chosen :
+                GameComposition.Preset(members.Count, chosen.Mode);
+            revision++; RebuildSnapshot();
+            var snapshot = LobbyWire.Snapshot(PublicSnapshot);
+            foreach (var member in members.Where(m => m.Peer != null))
+                _ = SendSafe(member, FrameType.Snapshot, snapshot);
+            return true;
+        }
         public bool TryReturnToLobby()
         {
             var view = LocalGameView;
@@ -459,6 +474,7 @@ namespace Werewolf.Multiplayer
                 lobbyId = Guid.NewGuid(); secret = new byte[32];
                 using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(secret);
                 LocalPlayerId = Guid.NewGuid(); members.Add(new Member { Id = LocalPlayerId, Name = name });
+                composition = GameComposition.Preset(1, CompositionMode.VillageAndWolves);
                 gameClock = GameClockFactory();
                 var random = GameRandomFactory();
                 gameRandomLifetime = random as IDisposable;
@@ -787,7 +803,7 @@ namespace Werewolf.Multiplayer
             if (!members.Contains(member) || gameRules == null) return;
             // Actor is always the TLS member; no actor field exists on the wire.
             var result = command.Kind == GameCommandKind.Start
-                ? gameRules.TryStart(member.Id, PublicSnapshot.Players, command)
+                ? gameRules.TryStart(member.Id, PublicSnapshot.Players, composition, command)
                 : gameRules.Apply(member.Id, command);
             _ = SendSafe(member, FrameType.GameResult, GameWire.WriteResult(result));
             if (result.Status == GameCommandStatus.Accepted) BroadcastGameViews();
@@ -954,7 +970,11 @@ namespace Werewolf.Multiplayer
         private void RebuildSnapshot()
         {
             var list = members.Select((m, i) => new PlayerPresence(m.Id, m.Name, i)).ToArray();
-            PublicSnapshot = new LobbySnapshot(revision, members[0].Id, Array.AsReadOnly(list));
+            if (composition == null) composition = GameComposition.Preset(list.Length, CompositionMode.VillageAndWolves);
+            else if (composition.Mode != CompositionMode.Custom)
+                composition = GameComposition.Preset(list.Length, composition.Mode);
+            PublicSnapshot = new LobbySnapshot(revision, members[0].Id, Array.AsReadOnly(list),
+                composition, composition.Issue(list.Length, GameRules.SupportedRoles));
         }
         private void Fail(LobbyError error)
         {
@@ -1043,6 +1063,14 @@ namespace Werewolf.Multiplayer
                     writer.Write(player.PlayerId.ToByteArray()); writer.Write((byte)player.SeatIndex);
                     writer.Write((byte)nick.Length); writer.Write(nick);
                 }
+                var composition = snapshot.Composition;
+                writer.Write((byte)composition.Mode);
+                writer.Write((byte)composition.Villagers); writer.Write((byte)composition.Wolves);
+                writer.Write((byte)composition.Seers); writer.Write((byte)composition.Witches);
+                writer.Write((byte)composition.LittleGirls);
+                var issue = Utf8.GetBytes(snapshot.CompositionIssue ?? "");
+                if (issue.Length > 192) throw new InvalidDataException("Composition issue too long");
+                writer.Write((byte)issue.Length); writer.Write(issue);
                 return stream.ToArray();
             }
         }
@@ -1061,8 +1089,19 @@ namespace Werewolf.Multiplayer
                     if (!LobbyProtocol.TryNormalizeNickname(nick, out var clean) || clean != nick) throw new InvalidDataException();
                     players[i] = new PlayerPresence(id, nick, seat);
                 }
-                if (stream.Position != stream.Length || players[0].PlayerId != host) throw new InvalidDataException();
-                return new LobbySnapshot(revision, host, Array.AsReadOnly(players));
+                if (players[0].PlayerId != host || stream.Length - stream.Position < 7)
+                    throw new InvalidDataException();
+                var mode = (CompositionMode)reader.ReadByte();
+                var villagers = reader.ReadByte(); var wolves = reader.ReadByte();
+                var seers = reader.ReadByte(); var witches = reader.ReadByte(); var littleGirls = reader.ReadByte();
+                var issueLength = reader.ReadByte();
+                if (issueLength > 192 || stream.Length - stream.Position != issueLength ||
+                    !Enum.IsDefined(typeof(CompositionMode), mode) || villagers > 12 || wolves > 12 ||
+                    seers > 1 || witches > 1 || littleGirls > 1) throw new InvalidDataException();
+                var issue = Utf8.GetString(reader.ReadBytes(issueLength));
+                var composition = new GameComposition(villagers, wolves, seers, witches, littleGirls, mode);
+                if (issue != composition.Issue(count, GameRules.SupportedRoles)) throw new InvalidDataException();
+                return new LobbySnapshot(revision, host, Array.AsReadOnly(players), composition, issue);
             }
         }
         public static LobbyError Rejection(byte[] payload)

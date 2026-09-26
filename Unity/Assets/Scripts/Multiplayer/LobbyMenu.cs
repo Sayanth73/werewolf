@@ -285,9 +285,9 @@ namespace Werewolf.Multiplayer
         public bool TryLaunchGame()
         {
             if (screen != Screen.Salon || launching || Session?.HostInvitation == null) return false;
-            var count = Session.PublicSnapshot?.Players.Count ?? 0;
-            if (count < 6 || count > 12)
-            { fieldError = "Il faut 6 à 12 joueurs connectés et une composition valide pour lancer la partie.";
+            var issue = Session.PublicSnapshot?.CompositionIssue;
+            if (!string.IsNullOrEmpty(issue))
+            { fieldError = issue;
               Refresh(); return false; }
             launching = true; fieldError = ""; Refresh();
             if (Session.TryStartGame(Guid.NewGuid())) return true;
@@ -685,16 +685,35 @@ namespace Werewolf.Multiplayer
         }
         void BuildInvitationAndLaunch()
         {
-            var count = Session?.PublicSnapshot?.Players.Count ?? 0;
-            var wolves = count <= 8 ? 2 : 3;
+            var snapshot = Session?.PublicSnapshot;
+            var count = snapshot?.Players.Count ?? 0;
+            var composition = snapshot?.Composition;
             Label(count + "/12 joueurs présents", 16, Ivory, 36, true);
-            if (count >= 6)
-                Label("Composition : " + (count - wolves) + " Villageois · " + wolves + " Loups-Garous", 16, Muted, 48);
-            else Label("Composition disponible dès 6 joueurs", 16, Muted, 42);
+            if (composition != null)
+            {
+                Label("Composition · " + composition.Total + "/" + count, 20, Ivory, 42, true);
+                Label("Villageois " + composition.Villagers + " · Loups-Garous " + composition.Wolves +
+                    " · Voyante " + composition.Seers + " · Sorcière " + composition.Witches +
+                    " · Petite Fille " + composition.LittleGirls, 15, Muted, 76);
+                Label("Choix : " + (composition.Mode == CompositionMode.Custom ? "Personnalisé" :
+                    composition.Mode == CompositionMode.FiveRoles ? "Cinq rôles" : "Villageois et Loups"), 15, Amber, 32);
+                if (!string.IsNullOrEmpty(snapshot.CompositionIssue))
+                    Label(snapshot.CompositionIssue, 15, ErrorColor, 58);
+            }
             if (Session.HostInvitation != null)
             {
+                Button("Preset Villageois et Loups", () => ChoosePreset(CompositionMode.VillageAndWolves));
+                Button("Preset Cinq rôles", () => ChoosePreset(CompositionMode.FiveRoles));
+                if (composition != null)
+                {
+                    CompositionCounter("Villageois", composition.Villagers, 0);
+                    CompositionCounter("Loups-Garous", composition.Wolves, 1);
+                    CompositionCounter("Voyante", composition.Seers, 2);
+                    CompositionCounter("Sorcière", composition.Witches, 3);
+                    CompositionCounter("Petite Fille", composition.LittleGirls, 4);
+                }
                 Button(launching ? "Lancement en cours…" : "Lancer la partie", () => TryLaunchGame(),
-                    true, unavailable: launching || count < 6 || count > 12);
+                    true, unavailable: launching || !string.IsNullOrEmpty(snapshot?.CompositionIssue));
                 Label("Invitation", 20, Ivory, 40, true);
                 invitationValue = Label(redacted ? "[invitation masquée]" : InvitationPreview(Session.HostInvitation), 14, Muted, 75);
                 Button("Copier l'invitation", CopyInvitation);
@@ -702,6 +721,27 @@ namespace Werewolf.Multiplayer
             }
             else Label("En attente du lancement par l'hôte", 16, Muted, 52);
             ErrorLabel();
+        }
+        void ChoosePreset(CompositionMode mode)
+        {
+            if (Session.TrySetComposition(GameComposition.Preset(Session.PublicSnapshot.Players.Count, mode)))
+            { fieldError = ""; Refresh(); }
+        }
+        void CompositionCounter(string name, int value, int slot)
+        {
+            Label(name + " : " + value, 16, Ivory, 32);
+            Button("Retirer " + name, () => ChangeComposition(slot, -1), unavailable: value == 0);
+            Button("Ajouter " + name, () => ChangeComposition(slot, 1),
+                unavailable: value >= (slot >= 2 ? 1 : 12));
+        }
+        void ChangeComposition(int slot, int delta)
+        {
+            var c = Session.PublicSnapshot.Composition;
+            var values = new[] { c.Villagers, c.Wolves, c.Seers, c.Witches, c.LittleGirls };
+            values[slot] += delta;
+            if (Session.TrySetComposition(new GameComposition(values[0], values[1], values[2],
+                values[3], values[4], CompositionMode.Custom)))
+            { fieldError = ""; Refresh(); }
         }
         void BuildCard()
         {
