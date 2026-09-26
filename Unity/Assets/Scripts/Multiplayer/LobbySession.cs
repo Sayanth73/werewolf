@@ -263,7 +263,13 @@ namespace Werewolf.Multiplayer
             while (events.TryDequeue(out _)) { }
             lock (eventGate) { queuedCount = 0; queuedBytes = 0; }
         }
-        public void Dispose() { LeaveAsync().GetAwaiter().GetResult(); lifecycle.Dispose(); handshakes.Dispose(); }
+        public void Dispose()
+        {
+            LeaveAsync().GetAwaiter().GetResult();
+            lifecycle.Dispose();
+            // In-flight handshake tasks may still release this semaphore after sockets close.
+            // SemaphoreSlim has no native handle until AvailableWaitHandle is requested.
+        }
     }
 
     internal static class LobbyWire
