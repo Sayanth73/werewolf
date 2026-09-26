@@ -5,6 +5,7 @@ import argparse
 import hashlib
 import json
 import os
+import struct
 from pathlib import Path
 import subprocess
 import tempfile
@@ -191,7 +192,27 @@ def verify_manifest(build_dir, manifest):
         raise ValueError("Executed Player is absent from manifest")
 
 
+def verify_capture_dimensions(path, width, height):
+    with path.open("rb") as handle:
+        header = handle.read(24)
+    if len(header) != 24 or header[:8] != b"\x89PNG\r\n\x1a\n" or header[12:16] != b"IHDR":
+        raise ValueError("Player capture has no PNG dimension header")
+    if struct.unpack(">II", header[16:24]) != (width, height):
+        raise ValueError("Player capture dimensions differ from the requested viewport")
+
+
 def self_test():
+    with tempfile.TemporaryDirectory() as folder:
+        capture = Path(folder) / "dimensions.png"
+        capture.write_bytes(b"\x89PNG\r\n\x1a\n" + struct.pack(">I", 13) + b"IHDR" +
+                            struct.pack(">II", 960, 540))
+        verify_capture_dimensions(capture, 960, 540)
+        try:
+            verify_capture_dimensions(capture, 1280, 720)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("A differently sized capture must not validate a small viewport")
     sample = dict(scenario="six", process="host", state="Passed", stage="result",
                   error="", clock="injected-monotonic-offset", gameIdSha256="a" * 64,
                   publicStateSha256="",
@@ -461,6 +482,8 @@ def run_scenario(player, manifest, run_dir, scenario, width=1280, height=720,
                 if not captures.is_dir() or not list(captures.glob("*.png")) or \
                    any(path.stat().st_size == 0 for path in captures.glob("*.png")):
                     raise ValueError("Real Player captures missing")
+                for capture in captures.glob("*.png"):
+                    verify_capture_dimensions(capture, width, height)
                 if presentation_audit:
                     bases = ["carte-masquee" if role == "host" else "invite-carte-masquee"]
                     if role == "host":

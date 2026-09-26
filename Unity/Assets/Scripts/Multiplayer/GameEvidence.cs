@@ -123,6 +123,20 @@ namespace Werewolf.Multiplayer
             {
                 if (string.IsNullOrEmpty(path) || string.IsNullOrEmpty(invitationPath) ||
                     string.IsNullOrEmpty(captureDirectory)) throw new InvalidOperationException("Missing QA paths");
+                report.stage = "viewport";
+                var width = int.Parse(Arg(args, "-screen-width") ?? "1280");
+                var height = int.Parse(Arg(args, "-screen-height") ?? "720");
+                // Native macOS window restoration can supersede the command line
+                // during startup. Establish the actual QA viewport before playing.
+                Screen.SetResolution(width, height, FullScreenMode.Windowed);
+                var viewportDeadline = Time.realtimeSinceStartup + 5;
+                await Task.Delay(250);
+                while (Screen.width != width || Screen.height != height || Screen.fullScreen)
+                {
+                    if (Time.realtimeSinceStartup >= viewportDeadline)
+                        throw new InvalidOperationException("QA viewport unavailable");
+                    await Task.Delay(50);
+                }
                 var bootstrap = FindFirstObjectByType<MultiplayerBootstrap>();
                 if (bootstrap?.Session == null || bootstrap.Menu == null)
                     throw new InvalidOperationException("Player menu/session unavailable");
