@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Xml;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Profile;
@@ -13,6 +14,8 @@ namespace Werewolf.Phase01.Editor
     public static class Phase01Build
     {
         private const string Scene = "Assets/Scenes/Campfire.unity";
+        private const string VoicePlugin = "Assets/Plugins/macOS/WerewolfVoicePermission.bundle";
+        private const string MicrophoneUsage = "Le microphone sert uniquement au chat vocal intégré lorsque vous l'activez.";
 
         [MenuItem("Werewolf/Phase 01/Inspect Build Profile API")]
         public static void InspectProfileApi()
@@ -85,6 +88,8 @@ namespace Werewolf.Phase01.Editor
                 throw new ArgumentException("Build output must stay under artifacts/builds");
             Directory.CreateDirectory(outputDirectory);
 
+            VerifyConsentPluginImport();
+
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
             if (target == BuildTarget.StandaloneOSX)
                 PlayerSettings.SetArchitecture(NamedBuildTarget.Standalone, 1);
@@ -103,6 +108,46 @@ namespace Werewolf.Phase01.Editor
             Debug.Log("PHASE01_BUILD_REPORT=" + result);
             if (summary.result != BuildResult.Succeeded || summary.totalErrors != 0 || !File.Exists(output) && !Directory.Exists(output))
                 throw new InvalidOperationException("Phase 01 Player build failed");
+            if (target == BuildTarget.StandaloneOSX)
+                EnsureMacMicrophoneUsageDescription(output);
+        }
+
+        private static void VerifyConsentPluginImport()
+        {
+            var importer = AssetImporter.GetAtPath(VoicePlugin) as PluginImporter;
+            if (importer == null || importer.GetCompatibleWithAnyPlatform() ||
+                !importer.GetCompatibleWithPlatform(BuildTarget.StandaloneOSX) ||
+                importer.GetCompatibleWithPlatform(BuildTarget.StandaloneWindows64))
+                throw new InvalidOperationException("Voice consent bundle must import on macOS only");
+        }
+
+        // Unity's desktop Player settings do not expose this key; write it in the
+        // finished app before the archive and its manifest are made.
+        private static void EnsureMacMicrophoneUsageDescription(string appPath)
+        {
+            var path = Path.Combine(appPath, "Contents", "Info.plist");
+            var document = new XmlDocument { XmlResolver = null };
+            document.Load(path);
+            // XmlDocument serializes Apple's external DTD as an invalid empty
+            // internal subset ("[]"); the plist does not require a DTD.
+            if (document.DocumentType != null)
+                document.RemoveChild(document.DocumentType);
+            var dictionary = document.SelectSingleNode("/plist/dict");
+            if (dictionary == null) throw new InvalidDataException("Mac Player Info.plist has no dictionary");
+            XmlNode value = null;
+            for (var node = dictionary.FirstChild; node != null; node = node.NextSibling)
+                if (node.Name == "key" && node.InnerText == "NSMicrophoneUsageDescription")
+                { value = node.NextSibling; break; }
+            if (value == null || value.Name != "string")
+            {
+                var key = document.CreateElement("key");
+                key.InnerText = "NSMicrophoneUsageDescription";
+                value = document.CreateElement("string");
+                dictionary.AppendChild(key);
+                dictionary.AppendChild(value);
+            }
+            value.InnerText = MicrophoneUsage;
+            document.Save(path);
         }
     }
 }

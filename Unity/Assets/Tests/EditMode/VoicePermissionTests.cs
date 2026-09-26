@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -114,11 +115,21 @@ namespace Werewolf.Game.Tests
                 var contents = Path.Combine(app, "Contents");
                 Directory.CreateDirectory(contents);
                 File.WriteAllText(Path.Combine(contents, "Info.plist"),
-                    "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict></dict></plist>");
+                    "<?xml version=\"1.0\" encoding=\"UTF-8\"?>" +
+                    "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" " +
+                    "\"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">" +
+                    "<plist version=\"1.0\"><dict></dict></plist>");
                 hook.Invoke(null, new object[] { app });
                 var plist = File.ReadAllText(Path.Combine(contents, "Info.plist"));
                 Assert.That(plist, Does.Contain("NSMicrophoneUsageDescription"));
                 Assert.That(plist, Does.Contain("microphone"));
+                using (var check = Process.Start(new ProcessStartInfo("/usr/bin/plutil",
+                    "-lint \"" + Path.Combine(contents, "Info.plist") + "\"")
+                { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true }))
+                {
+                    check.WaitForExit();
+                    Assert.That(check.ExitCode, Is.Zero, check.StandardError.ReadToEnd());
+                }
             }
             finally
             {

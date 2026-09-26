@@ -77,6 +77,7 @@ def verify_player(directory):
     info = app / "Contents" / "Info.plist"
     if not info.is_file():
         raise ValueError(f"Missing Player Info.plist: {info}")
+    run("plutil", "-lint", str(info))
     with info.open("rb") as handle:
         plist = plistlib.load(handle)
     if not str(plist.get("NSMicrophoneUsageDescription", "")).strip():
@@ -95,7 +96,8 @@ def main():
     group.add_argument("--verify-player", type=Path)
     args = parser.parse_args()
     if args.verify:
-        if not (BUNDLE / "Contents" / "MacOS" / EXECUTABLE).is_file():
+        binary = BUNDLE / "Contents" / "MacOS" / EXECUTABLE
+        if not binary.is_file() or SOURCE.stat().st_mtime > binary.stat().st_mtime:
             make_bundle()
         verify_binary(BUNDLE)
     else:
