@@ -8,11 +8,14 @@ using UnityEngine.TestTools;
 using System.Reflection;
 using System.Threading.Tasks;
 using System.Linq;
+using Werewolf.Game;
 
 namespace Werewolf.Multiplayer.Tests
 {
     public sealed class VoiceNetworkTests
     {
+        sealed class Clock : IGameClock { public double NowSeconds { get; set; } = 100; }
+        sealed class Random : IGameRandom { public int NextExclusive(int upperBound) => 0; }
         static System.Collections.IList VoiceQueue(LobbySession session, string name) =>
             (System.Collections.IList)typeof(LobbySession).GetField(name,
                 BindingFlags.NonPublic | BindingFlags.Instance).GetValue(session);
@@ -217,6 +220,193 @@ namespace Werewolf.Multiplayer.Tests
                 Assert.That(firstNightHeard, Is.GreaterThan(0), "First-night voice must cross TLS");
             }
             finally { foreach (var guest in guests) guest.Dispose(); host.Dispose(); }
+        }
+        [UnityTest]
+        public IEnumerator SilentFirstNightBlocksLivingAndDawnReopensAfterPublicTransition()
+        {
+            var host = new LobbySession(); var guests = new System.Collections.Generic.List<LobbySession>();
+            var clock = new Clock(); host.GameClockFactory = () => clock;
+            var opening = host.HostAsync(new HostOptions { Nickname = "Host", BindPort = 0,
+                AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
+            while (!opening.IsCompleted) yield return null;
+            if (opening.IsFaulted) throw opening.Exception;
+            try
+            {
+                for (int i = 0; i < 5; i++)
+                {
+                    var guest = new LobbySession(); guests.Add(guest);
+                    var joining = guest.JoinAsync(host.HostInvitation, "Guest" + i, CancellationToken.None);
+                    var until = DateTime.UtcNow.AddSeconds(8);
+                    while (!joining.IsCompleted && DateTime.UtcNow < until)
+                    { host.Pump(); foreach (var peer in guests) peer.Pump(); yield return null; }
+                    Assert.That(guest.State, Is.EqualTo(LobbyState.Joined));
+                }
+                Assert.That(host.TrySetNightVoiceSilence(true), Is.True);
+                Assert.That(host.TryStartGame(Guid.NewGuid()), Is.True);
+                var all = new[] { host }.Concat(guests).ToArray();
+                var ready = DateTime.UtcNow.AddSeconds(8);
+                while (all.Any(s => s.LocalGameView == null || s.VoiceEpoch != host.VoiceEpoch) &&
+                    DateTime.UtcNow < ready)
+                { foreach (var peer in all) peer.Pump(); yield return null; }
+                Assert.That(all.All(s => s.PublicSnapshot.SilenceVoiceAtNight), Is.True);
+                Assert.That(host.TrySetNightVoiceSilence(false), Is.False,
+                    "Authority locks the choice at launch");
+                Assert.That(guests[0].TrySetNightVoiceSilence(false), Is.False);
+                Assert.That(all.All(s => !s.TrySendVoice(new byte[VoiceWire.BlockBytes])), Is.True);
+                clock.NowSeconds = 110; host.Pump();
+                clock.NowSeconds = 113; host.Pump();
+                Assert.That(host.LocalGameView.Phase, Is.EqualTo(GamePhase.Wolves));
+                Assert.That(all.All(s => !s.TrySendVoice(new byte[VoiceWire.BlockBytes])), Is.True);
+                clock.NowSeconds = 143; host.Pump();
+                clock.NowSeconds = 146; host.Pump();
+                Assert.That(host.LocalGameView.Phase, Is.EqualTo(GamePhase.PreDay));
+                ready = DateTime.UtcNow.AddSeconds(8);
+                while (all.Any(s => s.LocalGameView?.Phase != GamePhase.PreDay ||
+                    s.VoiceEpoch != host.VoiceEpoch) && DateTime.UtcNow < ready)
+                { foreach (var peer in all) peer.Pump(); yield return null; }
+                Assert.That(all.All(s => s.TrySendVoice(new byte[VoiceWire.BlockBytes])), Is.True);
+                var dayEpoch = host.VoiceEpoch;
+                foreach (var wolf in all.Where(s => s.LocalGameView.Role == GameRole.Wolf).ToArray())
+                {
+                    var wolfId = wolf.LocalPlayerId;
+                    var leaving = wolf.LeaveAsync();
+                    while (!leaving.IsCompleted) { host.Pump(); yield return null; }
+                    ready = DateTime.UtcNow.AddSeconds(5);
+                    while (host.LocalGameView?.Seats.First(s => s.PlayerId == wolfId).Connected == true &&
+                        DateTime.UtcNow < ready)
+                    { host.Pump(); yield return null; }
+                }
+                Assert.That(host.LocalGameView.Phase, Is.EqualTo(GamePhase.Result));
+                Assert.That(host.VoiceEpoch, Is.GreaterThan(dayEpoch));
+                Assert.That(host.TrySendVoice(new byte[VoiceWire.BlockBytes]), Is.True);
+                var resultEpoch = host.VoiceEpoch;
+                Assert.That(host.TryReturnToLobby(), Is.True);
+                Assert.That(host.PublicSnapshot.SilenceVoiceAtNight, Is.True);
+                Assert.That(host.VoiceEpoch, Is.GreaterThan(resultEpoch));
+                foreach (var former in guests.Where(s => s.State == LobbyState.Joined))
+                { ready = DateTime.UtcNow.AddSeconds(5);
+                  while (former.LocalGameView != null && DateTime.UtcNow < ready)
+                  { host.Pump(); former.Pump(); yield return null; }
+                  Assert.That(former.LocalGameView, Is.Null); }
+                for (int i = 0; i < 2; i++)
+                {
+                    var replacement = new LobbySession(); guests.Add(replacement);
+                    var joining = replacement.JoinAsync(host.HostInvitation, "Replay" + i, CancellationToken.None);
+                    ready = DateTime.UtcNow.AddSeconds(8);
+                    while (!joining.IsCompleted && DateTime.UtcNow < ready)
+                    { host.Pump(); foreach (var peer in guests) peer.Pump(); yield return null; }
+                    Assert.That(replacement.State, Is.EqualTo(LobbyState.Joined));
+                }
+                Assert.That(host.PublicSnapshot.Players.Count, Is.EqualTo(6));
+                Assert.That(host.TryStartGame(Guid.NewGuid()), Is.True);
+                Assert.That(host.VoiceEpoch, Is.GreaterThan(resultEpoch));
+                Assert.That(host.TrySendVoice(new byte[VoiceWire.BlockBytes]), Is.False,
+                    "The retained host choice applies to a new first night");
+            }
+            finally { foreach (var guest in guests) guest.Dispose(); host.Dispose(); }
+        }
+
+        [UnityTest]
+        public IEnumerator PublicWolfDeathRevokesHeldVoiceButDeadHostStillHearsLiving()
+        {
+            var host = new LobbySession(); var guests = new System.Collections.Generic.List<LobbySession>();
+            var clock = new Clock(); host.GameClockFactory = () => clock;
+            host.GameRandomFactory = () => new Random();
+            var opening = host.HostAsync(new HostOptions { Nickname = "Host", BindPort = 0,
+                AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
+            while (!opening.IsCompleted) yield return null;
+            if (opening.IsFaulted) throw opening.Exception;
+            SemaphoreSlim heldWriter = null;
+            try
+            {
+                for (int i = 0; i < 5; i++)
+                {
+                    var guest = new LobbySession(); guests.Add(guest);
+                    var joining = guest.JoinAsync(host.HostInvitation, "Guest" + i, CancellationToken.None);
+                    var until = DateTime.UtcNow.AddSeconds(8);
+                    while (!joining.IsCompleted && DateTime.UtcNow < until)
+                    { host.Pump(); foreach (var peer in guests) peer.Pump(); yield return null; }
+                    Assert.That(guest.State, Is.EqualTo(LobbyState.Joined));
+                }
+                Assert.That(host.TryStartGame(Guid.NewGuid()), Is.True);
+                var all = new[] { host }.Concat(guests).ToArray();
+                var ready = DateTime.UtcNow.AddSeconds(8);
+                while (all.Any(s => s.LocalGameView == null || s.VoiceEpoch != host.VoiceEpoch) &&
+                    DateTime.UtcNow < ready)
+                { foreach (var peer in all) peer.Pump(); yield return null; }
+                Assert.That(host.LocalGameView.Role, Is.EqualTo(GameRole.Villager));
+                clock.NowSeconds = 110; host.Pump(); clock.NowSeconds = 113; host.Pump();
+                ready = DateTime.UtcNow.AddSeconds(8);
+                while (all.Any(s => s.LocalGameView?.Phase != GamePhase.Wolves ||
+                    s.VoiceEpoch != host.VoiceEpoch) && DateTime.UtcNow < ready)
+                { foreach (var peer in all) peer.Pump(); yield return null; }
+                var wolf = all.First(s => s.LocalGameView.Role == GameRole.Wolf);
+                var living = guests.First(s => s.LocalGameView.Role == GameRole.Villager);
+                var epochBeforeVote = host.VoiceEpoch;
+                Assert.That(wolf.TryVote(host.LocalPlayerId, out _), Is.True);
+                for (int i = 0; i < 5; i++)
+                { foreach (var peer in all) peer.Pump(); yield return null; }
+                Assert.That(host.VoiceEpoch, Is.EqualTo(epochBeforeVote), "Private wolf vote is not a voice signal");
+                var members = (System.Collections.IEnumerable)typeof(LobbySession).GetField("members",
+                    BindingFlags.NonPublic | BindingFlags.Instance).GetValue(host);
+                var member = members.Cast<object>().First(m =>
+                    (Guid)m.GetType().GetField("Id").GetValue(m) == living.LocalPlayerId);
+                var receiverTls = (TlsPeer)member.GetType().GetField("Peer").GetValue(member);
+                heldWriter = (SemaphoreSlim)typeof(TlsPeer).GetField("writer",
+                    BindingFlags.NonPublic | BindingFlags.Instance).GetValue(receiverTls);
+                Assert.That(heldWriter.Wait(0), Is.True);
+                var leaked = 0; var heardLiving = 0;
+                living.VoiceReceived += (author, _, __, ___) =>
+                { if (author == host.LocalPlayerId) leaked++; };
+                host.VoiceReceived += (author, _, __, ___) =>
+                { if (author == living.LocalPlayerId) heardLiving++; };
+                Assert.That(host.TrySendVoice(new byte[VoiceWire.BlockBytes]), Is.True);
+                clock.NowSeconds = 143; host.Pump(); clock.NowSeconds = 146; host.Pump();
+                Assert.That(host.LocalGameView.Seats.First(s => s.PlayerId == host.LocalPlayerId).Alive, Is.False);
+                Assert.That(host.VoiceEpoch, Is.GreaterThan(epochBeforeVote));
+                heldWriter.Release(); heldWriter = null;
+                ready = DateTime.UtcNow.AddSeconds(8);
+                while (all.Any(s => s.LocalGameView?.Phase != GamePhase.PreDay ||
+                    s.VoiceEpoch != host.VoiceEpoch) && DateTime.UtcNow < ready)
+                { foreach (var session in all) session.Pump(); yield return null; }
+                Assert.That(host.TrySendVoice(new byte[VoiceWire.BlockBytes]), Is.True);
+                Assert.That(living.TrySendVoice(new byte[VoiceWire.BlockBytes]), Is.True);
+                ready = DateTime.UtcNow.AddSeconds(3);
+                while (heardLiving == 0 && DateTime.UtcNow < ready)
+                { foreach (var session in all) session.Pump(); yield return null; }
+                Assert.That(heardLiving, Is.GreaterThan(0));
+                Assert.That(leaked, Is.Zero, "Living recipient must receive neither old nor dead-host voice");
+                var secondDead = guests.First(s => s != living &&
+                    s.LocalGameView.Role == GameRole.Villager);
+                var heardDead = 0;
+                secondDead.VoiceReceived += (author, _, __, ___) =>
+                { if (author == host.LocalPlayerId) heardDead++; };
+                clock.NowSeconds = 148; host.Pump();
+                clock.NowSeconds = 328; host.Pump();
+                ready = DateTime.UtcNow.AddSeconds(8);
+                while (all.Any(s => s.LocalGameView?.Phase != GamePhase.VillageVote ||
+                    s.VoiceEpoch != host.VoiceEpoch) && DateTime.UtcNow < ready)
+                { foreach (var session in all) session.Pump(); yield return null; }
+                Assert.That(living.TryVote(secondDead.LocalPlayerId, out _), Is.True);
+                for (int i = 0; i < 5; i++)
+                { foreach (var session in all) session.Pump(); yield return null; }
+                clock.NowSeconds = 508; host.Pump();
+                ready = DateTime.UtcNow.AddSeconds(8);
+                while (all.Any(s => s.LocalGameView?.Seats.First(p =>
+                    p.PlayerId == secondDead.LocalPlayerId).Alive == true ||
+                    s.VoiceEpoch != host.VoiceEpoch) && DateTime.UtcNow < ready)
+                { foreach (var session in all) session.Pump(); yield return null; }
+                Assert.That(secondDead.LocalGameView.Seats.First(s =>
+                    s.PlayerId == secondDead.LocalPlayerId).Alive, Is.False);
+                Assert.That(host.TrySendVoice(new byte[VoiceWire.BlockBytes]), Is.True);
+                ready = DateTime.UtcNow.AddSeconds(3);
+                while (heardDead == 0 && DateTime.UtcNow < ready)
+                { foreach (var session in all) session.Pump(); yield return null; }
+                Assert.That(heardDead, Is.GreaterThan(0), "Two dead participants can speak over TLS");
+                Assert.That(leaked, Is.Zero, "Dead channel remains absent from living payloads");
+            }
+            finally
+            { heldWriter?.Release(); foreach (var guest in guests) guest.Dispose(); host.Dispose(); }
         }
         [Test]
         public void AccessAndAudioRejectMalformedLengthsEpochAndCodec()

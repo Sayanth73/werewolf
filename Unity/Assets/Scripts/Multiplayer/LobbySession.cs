@@ -631,7 +631,18 @@ namespace Werewolf.Multiplayer
                 _ = SendSafe(member, FrameType.Snapshot, snapshot);
             return true;
         }
-        public bool TrySetNightVoiceSilence(bool enabled) => false;
+        public bool TrySetNightVoiceSilence(bool enabled)
+        {
+            if (!isHost || State != LobbyState.Joined || gameRules?.State != null) return false;
+            if (silenceVoiceAtNight == enabled) return true;
+            silenceVoiceAtNight = enabled;
+            revision++; RebuildSnapshot();
+            var snapshot = LobbyWire.Snapshot(PublicSnapshot);
+            foreach (var member in members.Where(m => m.Peer != null))
+                _ = SendSafe(member, FrameType.Snapshot, snapshot);
+            ResetVoice(true);
+            return true;
+        }
         public bool TryReturnToLobby()
         {
             var view = LocalGameView;
@@ -767,8 +778,8 @@ namespace Werewolf.Multiplayer
                 HostInvitation = new LobbyInvitation(options.AdvertisedEndpoint,
                     ((IPEndPoint)listener.LocalEndpoint).Port, lobbyId, secret, certificate.Fingerprint).Encode();
                 token.ThrowIfCancellationRequested();
-                isHost = true; RebuildSnapshot(); State = LobbyState.Joined;
                 silenceVoiceAtNight = false; voicePublicStamp = null;
+                isHost = true; RebuildSnapshot(); State = LobbyState.Joined;
                 ResetVoice(true);
                 BroadcastChatViews();
                 var current = ++generation; _ = AcceptLoop(current, lifetime.Token);
@@ -785,6 +796,8 @@ namespace Werewolf.Multiplayer
             {
                 if (State != LobbyState.Idle && State != LobbyState.Failed) throw new InvalidOperationException("Already active");
                 CloseCore(); State = LobbyState.Joining; Error = LobbyError.None;
+                // Access epochs are scoped to the authenticated lobby, not to a previous host.
+                Volatile.Write(ref voiceEpoch, 0);
                 if (!LobbyInvitation.TryParse(invitation, out var code, out var invitationError))
                 { Fail(invitationError); return; }
                 if (!LobbyProtocol.TryNormalizeNickname(nickname, out var name))
@@ -1052,12 +1065,12 @@ namespace Werewolf.Multiplayer
                         if (!VoiceWire.TryReadIntent(frame.Payload, out var voiceEpochValue, out var voiceSequence, out var block))
                             throw new InvalidDataException("Invalid voice intent");
                         var now = Stopwatch.GetTimestamp();
-                        member.VoiceCredits = Math.Min(6, member.VoiceCredits +
-                            Math.Max(0, now - member.VoiceTick) * 60.0 / Stopwatch.Frequency);
-                        member.VoiceTick = now;
                         // Audio has its own bounded admission, never the reliable Unity event queue.
                         lock (voiceGate)
                         {
+                            member.VoiceCredits = Math.Min(6, member.VoiceCredits +
+                                Math.Max(0, now - member.VoiceTick) * 60.0 / Stopwatch.Frequency);
+                            member.VoiceTick = now;
                             if (member.VoiceCredits < 1 || voiceEpochValue != voiceEpoch ||
                                 voiceSequence <= member.LastVoiceSequence ||
                                 !voiceSendAllowed.Contains(member.Id)) continue;
@@ -1351,7 +1364,7 @@ namespace Werewolf.Multiplayer
             else if (composition.Mode != CompositionMode.Custom)
                 composition = GameComposition.Preset(list.Length, composition.Mode);
             PublicSnapshot = new LobbySnapshot(revision, members[0].Id, Array.AsReadOnly(list),
-                composition, composition.Issue(list.Length, GameRules.SupportedRoles));
+                composition, composition.Issue(list.Length, GameRules.SupportedRoles), silenceVoiceAtNight);
         }
         private void Fail(LobbyError error)
         {
@@ -1452,6 +1465,7 @@ namespace Werewolf.Multiplayer
                 var issue = Utf8.GetBytes(snapshot.CompositionIssue ?? "");
                 if (issue.Length > 192) throw new InvalidDataException("Composition issue too long");
                 writer.Write((byte)issue.Length); writer.Write(issue);
+                writer.Write((byte)(snapshot.SilenceVoiceAtNight ? 1 : 0));
                 return stream.ToArray();
             }
         }
@@ -1470,19 +1484,21 @@ namespace Werewolf.Multiplayer
                     if (!LobbyProtocol.TryNormalizeNickname(nick, out var clean) || clean != nick) throw new InvalidDataException();
                     players[i] = new PlayerPresence(id, nick, seat);
                 }
-                if (players[0].PlayerId != host || stream.Length - stream.Position < 7)
+                if (players[0].PlayerId != host || stream.Length - stream.Position < 8)
                     throw new InvalidDataException();
                 var mode = (CompositionMode)reader.ReadByte();
                 var villagers = reader.ReadByte(); var wolves = reader.ReadByte();
                 var seers = reader.ReadByte(); var witches = reader.ReadByte(); var littleGirls = reader.ReadByte();
                 var issueLength = reader.ReadByte();
-                if (issueLength > 192 || stream.Length - stream.Position != issueLength ||
+                if (issueLength > 192 || stream.Length - stream.Position != issueLength + 1 ||
                     !Enum.IsDefined(typeof(CompositionMode), mode) || villagers > 12 || wolves > 12 ||
                     seers > 1 || witches > 1 || littleGirls > 1) throw new InvalidDataException();
                 var issue = Utf8.GetString(reader.ReadBytes(issueLength));
+                var silence = reader.ReadByte();
+                if (silence > 1) throw new InvalidDataException("Invalid night silence");
                 var composition = new GameComposition(villagers, wolves, seers, witches, littleGirls, mode);
                 if (issue != composition.Issue(count, GameRules.SupportedRoles)) throw new InvalidDataException();
-                return new LobbySnapshot(revision, host, Array.AsReadOnly(players), composition, issue);
+                return new LobbySnapshot(revision, host, Array.AsReadOnly(players), composition, issue, silence == 1);
             }
         }
         public static LobbyError Rejection(byte[] payload)

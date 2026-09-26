@@ -5,11 +5,47 @@ using System.Threading;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine.TestTools;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 namespace Werewolf.Multiplayer.Tests
 {
     public sealed class VoiceUiTests
     {
+        [UnityTest]
+        public IEnumerator SalonControlShowsImmediateFeedbackAndKeepsKeyboardTarget()
+        {
+            SceneManager.LoadScene("Campfire"); yield return null;
+            var bootstrap = UnityEngine.Object.FindFirstObjectByType<MultiplayerBootstrap>();
+            bootstrap.StartMultiplayer(); yield return null;
+            var menu = bootstrap.Menu;
+            Assert.That(menu.TryOpenCreate(), Is.True);
+            menu.SetNickname("Host"); menu.SetAddress("127.0.0.1");
+            Assert.That(menu.BeginHost(), Is.True);
+            var until = DateTime.UtcNow.AddSeconds(15);
+            while (menu.ScreenName == "Attente" && DateTime.UtcNow < until) yield return null;
+            try
+            {
+                Assert.That(menu.ScreenName, Is.EqualTo("Salon"));
+                var control = Array.Find(menu.GetComponentsInChildren<Button>(), b =>
+                    b.gameObject.name == "Couper le vocal pendant la nuit");
+                Assert.That(control, Is.Not.Null);
+                Assert.That(control.interactable, Is.True);
+                Assert.That(control.GetComponent<LayoutElement>().preferredHeight, Is.GreaterThanOrEqualTo(44));
+                Assert.That(control.GetComponentInChildren<Text>().text, Does.Contain("Désactivé"));
+                control.onClick.Invoke();
+                Assert.That(bootstrap.Session.PublicSnapshot.SilenceVoiceAtNight, Is.True);
+                control = Array.Find(menu.GetComponentsInChildren<Button>(), b =>
+                    b.gameObject.name == "Couper le vocal pendant la nuit");
+                Assert.That(control.GetComponentInChildren<Text>().text, Does.Contain("Activé"));
+                menu.Preferences.SetTextScale(1.5f);
+                control = Array.Find(menu.GetComponentsInChildren<Button>(), b =>
+                    b.gameObject.name == "Couper le vocal pendant la nuit");
+                Assert.That(control.GetComponent<LayoutElement>().preferredHeight, Is.GreaterThanOrEqualTo(66));
+            }
+            finally { bootstrap.Session.Dispose(); }
+        }
         [UnityTest]
         public IEnumerator OnlyHostCanSetVisibleNightSilenceBeforeLaunch()
         {

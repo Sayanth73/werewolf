@@ -1203,6 +1203,21 @@ namespace Werewolf.Multiplayer
                 Label("Mode · " + (composition.Mode == CompositionMode.Custom ? "Personnalisé" :
                     composition.Mode == CompositionMode.FiveRoles ? "Cinq rôles" : "Villageois et Loups"), 14, Amber, 28);
             }
+            Label("Vocal de nuit", 20, Ivory, 36, true);
+            Label(snapshot.SilenceVoiceAtNight ? "Vocal de nuit : coupé pour les vivants" :
+                "Vocal de nuit : ouvert", 16, Ivory, 42);
+            Label("Si activé, les vivants ne pourront ni parler ni s’entendre pendant la nuit. " +
+                "Les morts pourront toujours se parler.", 14, Muted, 70);
+            if (Session.HostInvitation != null)
+            {
+                var toggle = Button("Couper le vocal pendant la nuit · " +
+                    (snapshot.SilenceVoiceAtNight ? "Activé" : "Désactivé"), () =>
+                    {
+                        if (Session.TrySetNightVoiceSilence(!Session.PublicSnapshot.SilenceVoiceAtNight)) Refresh();
+                    });
+                toggle.gameObject.name = "Couper le vocal pendant la nuit";
+                toggle.GetComponent<LayoutElement>().preferredHeight = 48 * preferences.TextScale;
+            }
             if (Session.HostInvitation != null)
             {
                 var presets = HorizontalRow("Modes de composition", 48 * preferences.TextScale);
@@ -1294,6 +1309,9 @@ namespace Werewolf.Multiplayer
         {
             var game = Session?.LocalGameView;
             if (game == null) return;
+            Label((Session.PublicSnapshot?.SilenceVoiceAtNight == true ?
+                "Vocal de nuit : coupé pour les vivants" : "Vocal de nuit : ouvert") +
+                " · Réglage figé pour cette partie", 14, Muted, 36);
             if (game.Phase == GamePhase.Result) { BuildResult(game); return; }
             if (seerResultOpen && game.SeerLastResult != null)
             {
