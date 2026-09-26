@@ -21,7 +21,7 @@ namespace Werewolf.Game.Tests
         { public int NextExclusive(int upperBound) => upperBound == 6 ? 0 : upperBound - 1; }
 
         [UnityTest]
-        public IEnumerator HostWolfUsesRealMenuListAndSleeperSceneMask()
+        public IEnumerator HostWolfUsesCameraVoteAndSleeperSceneMask()
         {
             yield return SceneManager.LoadSceneAsync("Campfire"); yield return null;
             var bootstrap = UnityEngine.Object.FindFirstObjectByType<MultiplayerBootstrap>();
@@ -46,7 +46,7 @@ namespace Werewolf.Game.Tests
                 var rules = (GameRules)typeof(LobbySession).GetField("gameRules",
                     BindingFlags.Instance | BindingFlags.NonPublic).GetValue(host);
                 typeof(GameRules).GetField("clock", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(rules, clock);
-                typeof(GameRules).GetField("random", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(rules, new Random());
+                typeof(GameRules).GetField("random", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(rules, new VillagerHostRandom());
                 Assert.That(host.TryStartGame(Guid.NewGuid()), Is.True);
                 Assert.That(host.LocalGameView.Role, Is.EqualTo(GameRole.Wolf));
                 yield return null;
@@ -61,26 +61,20 @@ namespace Werewolf.Game.Tests
                 menu.SendMessage("Escape");
                 Assert.That(menu.ScreenName, Is.EqualTo("Vue"));
                 clock.NowSeconds = 113; host.Pump(); yield return null;
-                Assert.That(menu.ScreenName, Is.EqualTo("Partie"));
+                Assert.That(menu.ScreenName, Is.EqualTo("Vue"));
                 Assert.That(Vector3.Distance(seated.transform.position, seatAnchor), Is.LessThan(.001f));
                 Assert.That(ring.Seats.Where(s => s.PlayerId != host.LocalPlayerId.ToString("N"))
                     .All(s => s.Avatar.activeSelf), Is.True, "Awake wolf sees all living players");
-                var targets = menu.GetComponentsInChildren<Button>()
-                    .Where(b => b.gameObject.name.StartsWith("Choisir ")).ToArray();
-                Assert.That(targets.Length, Is.EqualTo(6), "Self and ally remain selectable");
-                targets[0].onClick.Invoke();
-                Assert.That(host.LocalGameView.OwnVote.HasValue, Is.True);
-                Assert.That(menu.GetComponentsInChildren<Button>().Any(b =>
-                    b.gameObject.name.StartsWith("Annuler mon choix pour ")), Is.True);
-                var cancel = menu.GetComponentsInChildren<Button>().First(b =>
-                    b.gameObject.name.StartsWith("Annuler mon choix pour "));
-                cancel.onClick.Invoke();
+                Assert.That(host.LocalGameView.EligibleTargets.Count, Is.EqualTo(6),
+                    "Self and ally remain selectable");
+                yield return SceneVoteInteractionTests.ClickAt(bootstrap, host.LocalPlayerId);
+                Assert.That(host.LocalGameView.OwnVote, Is.EqualTo(host.LocalPlayerId));
+                Assert.That(bootstrap.SceneVote.Labels[host.LocalPlayerId].text, Does.Contain("1/"));
+                yield return SceneVoteInteractionTests.ClickAt(bootstrap, host.LocalPlayerId);
                 Assert.That(host.LocalGameView.OwnVote, Is.Null);
-                Assert.That(menu.GetComponentsInChildren<Text>().Any(t => t.text == "Aucun choix enregistré"), Is.True);
                 menu.Preferences.SetTextScale(1.5f);
-                var scaledTarget = menu.GetComponentsInChildren<Button>().First(b =>
-                    b.gameObject.name.StartsWith("Choisir "));
-                Assert.That(scaledTarget.GetComponentInChildren<Text>().fontSize, Is.EqualTo(24));
+                yield return SceneVoteInteractionTests.ClickAt(bootstrap, host.LocalPlayerId);
+                Assert.That(bootstrap.SceneVote.Labels[host.LocalPlayerId].fontSize, Is.EqualTo(21));
                 menu.Preferences.SetTextScale(1f);
                 var sleepingGuest = guests.First(g => rules.Project(g.LocalPlayerId).Role == GameRole.Villager);
                 var untilView = DateTime.UtcNow.AddSeconds(10);
@@ -118,7 +112,7 @@ namespace Werewolf.Game.Tests
                     typeof(GameRules).GetField("clock", BindingFlags.Instance | BindingFlags.NonPublic)
                         .SetValue(rules, clock);
                     typeof(GameRules).GetField("random", BindingFlags.Instance | BindingFlags.NonPublic)
-                        .SetValue(rules, new VillagerHostRandom());
+                        .SetValue(rules, new Random());
                     Assert.That(host.TryStartGame(Guid.NewGuid()), Is.True);
                     Assert.That(host.LocalGameView.Role, Is.EqualTo(GameRole.Villager));
                     clock.NowSeconds = 110; host.Pump();
