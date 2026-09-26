@@ -10,13 +10,13 @@ progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 22
-  completed_plans: 12
-  percent: 55
+  completed_plans: 13
+  percent: 59
 ---
 
 # Project State
 
-**Statut : reprise autonome autorisée jusqu’à livraison des phases 2–5. 04-01 termine sa vérification ; VOTE-01 est rouvert et prioritaire pour viser et cliquer les avatars, avec compteur au-dessus des têtes. Apple-design obligatoire.**
+**Statut : reprise autonome autorisée jusqu’à livraison des phases 2–5. 04-01 est terminé et revu ; VOTE-01 est rouvert et prioritaire pour viser et cliquer les avatars, avec compteur au-dessus des têtes. Apple-design obligatoire.**
 
 ## Project Reference
 
@@ -28,17 +28,17 @@ See: .planning/PROJECT.md (updated 2026-09-26)
 ## Current Position
 
 Phase: 04 (Jouer avec les cinq rôles et leurs permissions) — reprise
-Plan: 1 of 7
+Plan: 2 of 7 (précédé du correctif 03-07)
 Status: Executing
 Last activity: 2026-09-26
 
-Progress: [█████▌░░░░] 55%
+Progress: [█████▌░░░░] 59%
 
 La phase 2 conserve le statut human_needed et quatre essais dans 02-HUMAN-UAT ; cette attente ne suspend pas les phases 3–5 explicitement autorisées. Unity 6000.3.17f1 avec URP est retenu. Le créateur a confirmé un PC Windows de test ; les premiers Players viseront Windows x64 et macOS Apple silicon. Le transport TCP/TLS direct est livré ; la voix sur ce transport est cadrée pour la phase 5. Le projet Unity et le Player Mac existent depuis 01-01 ; le build Windows est produit mais n’a pas été exécuté sur Windows. Les six exigences et les 17 décisions de phase 1 sont couvertes par les plans contrôlés.
 
 ## Performance Metrics
 
-- Plans terminés : **3/6** phase 1, **3/3** phase 2, **6/6** phase 3, **0/7** phase 4 ; aucune phase déclarée entièrement validée humainement.
+- Plans terminés : **3/6** phase 1, **3/3** phase 2, **6/6** phase 3, **1/7** phase 4 ; aucune phase déclarée entièrement validée humainement.
 - Livrables : Player Mac local, pipeline Blender/Unity, cercle 6–12, caméra et menus.
 - Tests et références des builds : `01-01-SUMMARY.md`, `01-02-SUMMARY.md`, `01-03-SUMMARY.md`.
 - Démo et commandes : `docs/DEMO-MAC.md`.
@@ -51,6 +51,8 @@ La phase 2 conserve le statut human_needed et quatre essais dans 02-HUMAN-UAT ; 
 - 03-04 : 28 minutes, 3 tâches, 12 fichiers source/test et deux nouveaux `.meta` ; GameEnd EditMode 9/9, GameEnd TLS PlayMode 4/4, régressions vote 9/9 et sièges 2/2. Succession, issue, départ, retour salon et revanche livrés localement ; chats, recette complète et essais humains restent ouverts. Voir `03-04-SUMMARY.md`.
 - 03-05 : 27 minutes, 3 tâches, 9 fichiers source/test et cinq nouveaux `.meta` ; GameChat EditMode 5/5, GameChat TLS PlayMode 9/9 et régression GameDay TLS 2/2. Trois canaux, confidentialité des trames, révocations et interface livrés localement ; recette complète et essais humains restent ouverts. Voir `03-05-SUMMARY.md`.
 - 03-06 : environ 3 h avec revue et reprises ; 3 tâches, 10 fichiers source/test/outils et deux `.meta` plus notice ; suites EditMode 56/56 et PlayMode 69/69 avant dernier correctif ciblé, puis GameFullNetwork 4/4 et GameChatNetwork 9/9. Build final Mac/Windows vérifié, cinq scénarios sur deux Players Mac graphiques + sockets TLS QA (6/12) PASS, captures inspectées. Voir `03-06-SUMMARY.md` et `docs/DEMO-PARTIE.md`. Vérification technique 5/5, 16 exigences couvertes ; code sans constat ouvert, sécurité 30/30, UI 18/24 sans bloqueur ; cinq recettes humaines ouvertes (human_needed).
+
+- 04-01 : composition publique hôte/invités, validation des effectifs, presets et zone de lancement fixe livrés. Composition EditMode 10/10, PlayMode TLS/UI 3/3 ; démarrage 15/15 et 8/8. Revue indépendante sans constat, source ae3d6dd, SUMMARY4093509. LOBBY-05 reste partielle jusqu’à activation éprouvée des cinq rôles.
 
 ## Accumulated Context
 
@@ -117,4 +119,4 @@ Aucun jalon antérieur clôturé. Les autres rôles, les ressources artistiques 
 Last session: 2026-09-26T12:22:47.843834+00:00
 Stopped at: Reprise explicite, finition 04-01 et préparation du correctif de vote 3D
 Resume file: none (handoff consommé à la reprise)
-Next action: Vérifier la finition 04-01 conservée, contrôler puis exécuter le plan correctif 03-07 de vote dans la scène, puis reprendre 04-02…07 et la phase 5. Les validations historiques de phase 3 ne prouvent pas encore cette interaction.
+Next action: Contrôler puis exécuter le plan correctif 03-07 de vote dans la scène, puis reprendre 04-02…07 et la phase 5. Les validations historiques de phase 3 ne prouvent pas encore cette interaction.

@@ -133,7 +133,7 @@ Répartition approuvée dans [ROADMAP.md](ROADMAP.md). Chaque exigence `v1` appa
 | LOBBY-02 | Phase 2 | Vérifié localement ; recette Mac/Windows/Internet ouverte |
 | LOBBY-03 | Phase 2 | Vérifié localement ; recette Mac/Windows/Internet ouverte |
 | LOBBY-04 | Phase 2 | Vérifié localement ; recette Mac/Windows/Internet ouverte |
-| LOBBY-05 | Phase 4 | Pending |
+| LOBBY-05 | Phase 4 | Partiel — composition livrée en 04-01, capacités des trois pouvoirs à activer et éprouver |
 | LOBBY-06 | Phase 3 | Vérifié localement en 03-01/06 ; recette humaine ouverte |
 | GAME-01 | Phase 3 | Vérifié localement en 03-01/06 ; recette humaine ouverte |
 | GAME-02 | Phase 3 | Vérifié localement en 03-02/03/06 ; vérification globale et recette humaine ouvertes |
