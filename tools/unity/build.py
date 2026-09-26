@@ -10,6 +10,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tarfile
+import tempfile
 import time
 import uuid
 import zipfile
@@ -43,10 +44,33 @@ def verify_package(folder: Path, target: str) -> dict:
         app = folder / "WerewolfPhase01.app"
         if not (app / "Contents" / "MacOS" / "WerewolfPhase01").is_file() or not (app / "Contents" / "Resources" / "Data").is_dir():
             raise ValueError("Incomplete macOS .app")
+        verified = subprocess.run(["codesign", "--verify", "--deep", "--strict", "--verbose=2", str(app)],
+                                  text=True, capture_output=True, check=False)
+        if verified.returncode:
+            raise ValueError(f"Invalid macOS Player signature: {verified.stderr}")
     else:
         if not (folder / "WerewolfPhase01.exe").is_file() or not (folder / "WerewolfPhase01_Data").is_dir() or not (folder / "UnityPlayer.dll").is_file():
             raise ValueError("Incomplete Windows Player")
     return report
+
+
+def resign_mac_after_plist_change(app: Path) -> None:
+    """Unity signs before Phase01Build edits Info.plist; seal the final bytes."""
+    original = subprocess.run(["codesign", "-d", "--entitlements", ":-", str(app)],
+                              capture_output=True, check=False)
+    entitlements = original.stdout.strip()
+    if original.returncode and entitlements:
+        raise RuntimeError(f"Could not read existing Mac entitlements: {original.stderr.decode(errors='replace')}")
+    with tempfile.TemporaryDirectory(prefix="werewolf-codesign-") as folder:
+        command = ["codesign", "--force", "--deep", "--sign", "-"]
+        if entitlements:
+            entitlement_file = Path(folder) / "entitlements.plist"
+            entitlement_file.write_bytes(entitlements)
+            command.extend(("--entitlements", str(entitlement_file)))
+        command.append(str(app))
+        signed = subprocess.run(command, text=True, capture_output=True, check=False)
+        if signed.returncode:
+            raise RuntimeError(f"Could not re-sign Mac Player: {signed.stderr}")
 
 
 def archive_package(folder: Path, target: str) -> dict:
@@ -90,7 +114,14 @@ def build_target(target: str, run_folder: Path) -> Path:
             raise RuntimeError(f"Unity {target} build timed out; inspect {log}") from exc
     if result.returncode:
         raise RuntimeError(f"Unity {target} exited {result.returncode}; inspect {log}")
+    if target == "macos":
+        resign_mac_after_plist_change(folder / "WerewolfPhase01.app")
     report = verify_package(folder, target)
+    if target == "macos":
+        native = subprocess.run([sys.executable, str(ROOT / "tools" / "unity" / "build_voice_permission.py"),
+                                 "--verify-player", str(folder)], text=True, capture_output=True, check=False)
+        if native.returncode:
+            raise RuntimeError(f"Mac consent package verification failed: {native.stderr}")
     manifest = archive_package(folder, target)
     print(f"{target}: {report['result']}, {manifest['architecture']}, archive SHA-256 {manifest['archiveSha256']}")
     print(f"Build directory: {folder}")

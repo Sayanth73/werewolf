@@ -2,10 +2,10 @@
 #include <atomic>
 #include <stdint.h>
 
-// Packed token/status makes publication indivisible across AVFoundation's callback
-// queue and Unity's main thread. Token 0 means no outstanding request.
-static std::atomic<uint64_t> currentToken(0);
-static std::atomic<uint64_t> completed(0);
+// One atomic word owns both the token and result. Low bits are 0 while pending,
+// 1..4 after completion (AVAuthorizationStatus + 1). A stale callback or cancel
+// cannot change the state after another token has replaced it.
+static std::atomic<uint64_t> state(0);
 
 extern "C" int ww_voice_authorization_status(void)
 {
@@ -16,15 +16,14 @@ extern "C" int ww_voice_authorization_status(void)
 
 extern "C" void ww_voice_request(uint64_t token)
 {
-    if (token == 0 || token > (UINT64_MAX >> 2)) return;
-    currentToken.store(token, std::memory_order_release);
-    completed.store(0, std::memory_order_release);
+    if (token == 0 || token > (UINT64_MAX >> 3)) return;
+    state.store(token << 3, std::memory_order_release);
     @autoreleasepool {
         [AVCaptureDevice requestAccessForMediaType:AVMediaTypeAudio completionHandler:^(BOOL granted) {
             (void)granted;
-            if (currentToken.load(std::memory_order_acquire) != token) return;
-            uint64_t value = (token << 2) | (uint64_t)ww_voice_authorization_status();
-            completed.store(value, std::memory_order_release);
+            uint64_t expected = token << 3;
+            uint64_t value = expected | ((uint64_t)ww_voice_authorization_status() + 1);
+            state.compare_exchange_strong(expected, value, std::memory_order_acq_rel);
         }];
     }
 }
@@ -32,16 +31,20 @@ extern "C" void ww_voice_request(uint64_t token)
 extern "C" int ww_voice_poll(uint64_t *token, int *status)
 {
     if (!token || !status) return 0;
-    uint64_t value = completed.exchange(0, std::memory_order_acq_rel);
-    if (value == 0) return 0;
-    *token = value >> 2;
-    *status = (int)(value & 3);
-    return 1;
+    uint64_t value = state.load(std::memory_order_acquire);
+    while ((value & 7) != 0) {
+        if (state.compare_exchange_weak(value, 0, std::memory_order_acq_rel)) {
+            *token = value >> 3;
+            *status = (int)((value & 7) - 1);
+            return 1;
+        }
+    }
+    return 0;
 }
 
 extern "C" void ww_voice_cancel(uint64_t token)
 {
-    uint64_t expected = token;
-    currentToken.compare_exchange_strong(expected, 0, std::memory_order_acq_rel);
-    completed.store(0, std::memory_order_release);
+    uint64_t value = state.load(std::memory_order_acquire);
+    while ((value >> 3) == token && value != 0)
+        if (state.compare_exchange_weak(value, 0, std::memory_order_acq_rel)) return;
 }

@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Threading;
 
 namespace Werewolf.Multiplayer
 {
@@ -25,7 +26,7 @@ namespace Werewolf.Multiplayer
     {
         readonly IVoicePermissionBackend backend;
         readonly Func<double> seconds;
-        long nextToken;
+        static long nextToken;
         long pendingToken;
         double requestedAt;
         VoicePermissionStatus status;
@@ -36,6 +37,8 @@ namespace Werewolf.Multiplayer
             this.seconds = seconds ?? (() => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency);
             status = this.backend.GetStatus();
         }
+
+        public double PendingSeconds => pendingToken == 0 ? 0 : Math.Max(0, seconds() - requestedAt);
 
         // Called from Unity's main thread. Native completion never calls into managed code.
         public VoicePermissionStatus GetStatus()
@@ -49,12 +52,6 @@ namespace Werewolf.Multiplayer
                 pendingToken = 0;
                 status = result;
             }
-            if (pendingToken != 0 && seconds() - requestedAt >= 2.0)
-            {
-                backend.Cancel(pendingToken);
-                pendingToken = 0;
-                status = VoicePermissionStatus.UnknownDesktop;
-            }
             return status;
         }
 
@@ -63,7 +60,7 @@ namespace Werewolf.Multiplayer
             var current = GetStatus();
             if (pendingToken != 0 || current != VoicePermissionStatus.NotDetermined)
                 return current;
-            pendingToken = ++nextToken;
+            pendingToken = Interlocked.Increment(ref nextToken);
             requestedAt = seconds();
             status = VoicePermissionStatus.Pending;
             backend.Request(pendingToken);

@@ -77,6 +77,7 @@ namespace Werewolf.Game.Tests
             var permission = new VoicePermission(backend, () => now);
             permission.RequestAtUserGesture(); now = 31;
             Assert.That(permission.GetStatus(), Is.EqualTo(VoicePermissionStatus.Pending));
+            Assert.That(permission.PendingSeconds, Is.GreaterThan(30));
             Assert.That(backend.Cancels, Is.Zero);
             backend.Complete(backend.RequestedToken, VoicePermissionStatus.Authorized);
             Assert.That(permission.GetStatus(), Is.EqualTo(VoicePermissionStatus.Authorized));
