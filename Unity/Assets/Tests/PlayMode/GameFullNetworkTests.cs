@@ -187,6 +187,11 @@ namespace Werewolf.Game.Tests
                     if (view.Phase == GamePhase.Result) break;
                     if (view.Phase == GamePhase.Wolves && !deadWolf)
                     {
+                        until = DateTime.UtcNow.AddSeconds(10);
+                        while (!sender.LocalChatPermissions.CanWrite(ChatChannel.Wolves) && DateTime.UtcNow < until)
+                        { host.Pump(); foreach (var guest in guests) guest.Pump(); yield return null; }
+                        Assert.That(sender.LocalChatPermissions.CanWrite(ChatChannel.Wolves), Is.True,
+                            "The projected chat grant must arrive before a wolf sends");
                         Assert.That(sender.TrySendChat(ChatChannel.Wolves, canary, out _), Is.True);
                         until = DateTime.UtcNow.AddSeconds(10);
                         while (!otherWolf.LocalChatEntries.Any(e => e.Text == canary) && DateTime.UtcNow < until)
@@ -197,6 +202,10 @@ namespace Werewolf.Game.Tests
                     if (view.Phase == GamePhase.Wolves && deadWolf && sender.LocalGameView.Role == GameRole.Wolf)
                     {
                         Assert.That(otherWolf.LocalGameView.CanSeeGaze, Is.False);
+                        until = DateTime.UtcNow.AddSeconds(10);
+                        while (!sender.LocalChatPermissions.CanWrite(ChatChannel.Wolves) && DateTime.UtcNow < until)
+                        { host.Pump(); foreach (var guest in guests) guest.Pump(); yield return null; }
+                        Assert.That(sender.LocalChatPermissions.CanWrite(ChatChannel.Wolves), Is.True);
                         Assert.That(sender.TrySendChat(ChatChannel.Wolves, laterCanary, out _), Is.True);
                         for (var settle = 0; settle < 5; settle++)
                         { host.Pump(); foreach (var guest in guests) guest.Pump(); yield return null; }
