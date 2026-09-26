@@ -17,3 +17,9 @@ La [page Unity6000.3 RequestUserAuthorization](https://docs.unity3d.com/6000.3/D
 ## Limites de preuve
 
 Le test synthétique doit traverser codec, vraies connexions TLS, routeur et tampon/AudioSource Unity, avec droits vérifiés sur les octets. Il ne prouve pas que deux humains ont parlé au micro ni évalué la qualité acoustique. Ne pas activer le microphone ambiant pendant cette session autonome pour fabriquer cette preuve. Faire les builds et tests indépendants, garder la recette humaine explicite.
+
+## Préflight local du 26 septembre
+
+`xcrun --find clang` et `xcrun --show-sdk-path` trouvent les CommandLineTools et le SDK macOS installés ; aucune installation n’est nécessaire pour éprouver le petit pont. Le header primaire local `MacOSX.sdk/System/Library/Frameworks/AVFoundation.framework/Headers/AVCaptureDevice.h`, lignes 1994–2055, expose les quatre états NotDetermined=0, Restricted=1, Denied=2, Authorized=3 ainsi que les deux méthodes de statut et demande (macOS 10.14+). Son commentaire précise que le callback arrive sur une queue arbitraire : transférer seulement l’état de façon sûre, puis traiter toute capture/UI sur le thread Unity. Créer un AVCaptureDeviceInput avant le geste serait aussi susceptible de déclencher le dialogue automatiquement ; ne pas le faire au démarrage.
+
+FFmpeg installé expose `adpcm_ima_wav` dans ses encodeurs. Ces vérifications attestent la présence des outils et déclarations, sans compilation d’un pont, demande de permission ni capture audio à ce stade.
