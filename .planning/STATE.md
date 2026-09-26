@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: 04-03 Sorcière vérifiée localement ; passage à 04-04 Petite Fille
-last_updated: "2026-09-26T17:19:52.760894+00:00"
+stopped_at: 04-04 Petite Fille vérifiée localement ; passage à 04-05 présentation et visibilité
+last_updated: "2026-09-26T17:54:10.564912+00:00"
 last_activity: 2026-09-26
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 23
-  completed_plans: 16
-  percent: 70
+  completed_plans: 17
+  percent: 74
 ---
 
 # Project State
@@ -23,22 +23,22 @@ progress:
 See: .planning/PROJECT.md (updated 2026-09-26)
 
 **Core value:** Permettre à un groupe d'amis de vivre une partie complète de Loup-Garou, conviviale et riche en déduction, avec des règles fiables et des actions secrètes préservées.
-**Current focus:** Exécuter 04-04 Petite Fille, puis 04-05…07 et le vocal 05, en conservant les votes et pouvoirs par visée/clic vérifiés.
+**Current focus:** Exécuter 04-05 présentation et visibilité, puis 04-06/07 et le vocal 05, en conservant les votes et pouvoirs par visée/clic vérifiés.
 
 ## Current Position
 
 Phase: 04 (cinq rôles), puis 05
-Plan: 04-04 suivant ; 03-07 et 04-01/02/03 livrés localement
+Plan: 04-05 suivant ; 03-07 et 04-01/02/03/04 livrés localement
 Status: Executing
 Last activity: 2026-09-26
 
-Progress: [███████░░░] 70%
+Progress: [███████░░░] 74%
 
 La phase 2 conserve le statut human_needed et quatre essais dans 02-HUMAN-UAT ; cette attente ne suspend pas les phases 3–5 explicitement autorisées. Unity 6000.3.17f1 avec URP est retenu. Le créateur a confirmé un PC Windows de test ; les premiers Players viseront Windows x64 et macOS Apple silicon. Le transport TCP/TLS direct est livré ; la voix sur ce transport est cadrée pour la phase 5. Le projet Unity et le Player Mac existent depuis 01-01 ; le build Windows est produit mais n’a pas été exécuté sur Windows. Les six exigences et les 17 décisions de phase 1 sont couvertes par les plans contrôlés.
 
 ## Performance Metrics
 
-- Plans terminés : **3/6** phase 1, **3/3** phase 2, **7/7** phase 3 (vote direct et refonte UI inclus), **3/7** phase 4 ; aucune phase déclarée entièrement validée humainement.
+- Plans terminés : **3/6** phase 1, **3/3** phase 2, **7/7** phase 3 (vote direct et refonte UI inclus), **4/7** phase 4 ; aucune phase déclarée entièrement validée humainement.
 - Livrables : Player Mac local, pipeline Blender/Unity, cercle 6–12, caméra et menus.
 - Tests et références des builds : `01-01-SUMMARY.md`, `01-02-SUMMARY.md`, `01-03-SUMMARY.md`.
 - Démo et commandes : `docs/DEMO-MAC.md`.

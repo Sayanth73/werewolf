@@ -36,7 +36,7 @@ La scène s'appuie sur le personnage actuel dans `art/blender/personnage-rig-v02
 - [x] **LOBBY-02**: Un ami peut rejoindre le bon salon en saisissant un code valide et reçoit un message explicite si le code est invalide ou le salon indisponible.
 - [x] **LOBBY-03**: Un joueur peut partager une invitation à son salon et un ami peut l'utiliser pour rejoindre ce salon ; le support technique de cette invitation reste à choisir.
 - [x] **LOBBY-04**: Les participants voient la même liste des joueurs présents et le salon refuse un treizième participant joueur.
-- [ ] **LOBBY-05**: L'hôte peut choisir une composition autorisée parmi les cinq types de rôles, dont le nombre total correspond aux participants ; une composition invalide empêche le lancement avec une explication.
+- [x] **LOBBY-05**: L'hôte peut choisir une composition autorisée parmi les cinq types de rôles, dont le nombre total correspond aux participants ; une composition invalide empêche le lancement avec une explication.
 - [x] **LOBBY-06**: L'hôte peut démarrer une partie avec 6 à 12 participants et une composition valide ; tous les participants rejoignent cette même partie.
 
 ### Cycle, votes et résultat
@@ -58,12 +58,12 @@ La scène s'appuie sur le personnage actuel dans `art/blender/personnage-rig-v02
 - [x] **ROLE-02**: Les Loups-Garous accèdent à leur concertation textuelle pendant leur tour et choisissent collectivement la cible nocturne selon les règles de sélection et de résolution de la référence.
 - [x] **ROLE-03**: Chaque nuit, la Voyante peut consulter le rôle d'un autre vivant ; elle seule reçoit le résultat et l'expiration sans choix ne lui donne aucune information.
 - [x] **ROLE-04**: La Sorcière dispose d'une potion de vie et d'une potion de mort pour la partie, peut utiliser au maximum une potion par tour ou ne rien faire, et applique les cibles et délais décrits dans la référence. Son interface ouvre Vie/Mort puis applique au premier clic sur une cible admissible, sans dialogue de confirmation (décision créateur du 26 septembre). Vérifiée localement dans04-03-SUMMARY ; recette humaine distincte.
-- [ ] **ROLE-05**: Pendant le tour des loups, la Petite Fille vivante peut lire leurs messages sous pseudonymes sans écrire dans leur canal, voir leurs identités ou recevoir leurs annonces de vote réservées.
+- [x] **ROLE-05**: Pendant le tour des loups, la Petite Fille vivante peut lire leurs messages sous pseudonymes sans écrire dans leur canal, voir leurs identités ou recevoir leurs annonces de vote réservées.
 
 ### Canaux textuels et confidentialité
 
 - [x] **TEXT-01**: Les vivants peuvent écrire dans le canal commun lorsque la phase le permet ; les morts peuvent le lire sans y écrire et disposent de leur propre canal d'écriture selon la référence.
-- [ ] **TEXT-02**: Chaque joueur peut lire et écrire seulement dans les canaux autorisés par sa phase et son rôle ; un accès exceptionnel comme celui de la Petite Fille est révoqué à sa fin et à la mort du joueur.
+- [x] **TEXT-02**: Chaque joueur peut lire et écrire seulement dans les canaux autorisés par sa phase et son rôle ; un accès exceptionnel comme celui de la Petite Fille est révoqué à sa fin et à la mort du joueur.
 - [x] **SECRET-01**: Un joueur non autorisé ne reçoit ni rôle caché, ni résultat privé de pouvoir, ni contenu de canal secret ; masquer seulement ces données à l'écran ne suffit pas à protéger ces informations.
 - [ ] **SECRET-02**: Les sons, animations et indicateurs d'une action secrète ne révèlent pas son auteur ou sa cible aux joueurs non autorisés ; les paroles et réactions volontaires du vocal commun restent possibles.
 - [x] **SECRET-03**: Une action reçue hors tour, depuis un mort, sur une cible interdite ou en répétition après sa résolution est refusée sans appliquer d'effet supplémentaire ni consommer une seconde ressource.
@@ -133,7 +133,7 @@ Répartition approuvée dans [ROADMAP.md](ROADMAP.md). Chaque exigence `v1` appa
 | LOBBY-02 | Phase 2 | Vérifié localement ; recette Mac/Windows/Internet ouverte |
 | LOBBY-03 | Phase 2 | Vérifié localement ; recette Mac/Windows/Internet ouverte |
 | LOBBY-04 | Phase 2 | Vérifié localement ; recette Mac/Windows/Internet ouverte |
-| LOBBY-05 | Phase 4 | Partiel — composition livrée en 04-01, capacités des trois pouvoirs à activer et éprouver |
+| LOBBY-05 | Phase 4 | Vérifié localement — 04-01 à 04-04, cinq rôles admis |
 | LOBBY-06 | Phase 3 | Vérifié localement en 03-01/06 ; recette humaine ouverte |
 | GAME-01 | Phase 3 | Vérifié localement en 03-01/06 ; recette humaine ouverte |
 | GAME-02 | Phase 3 | Vérifié localement en 03-02/03/06 ; vérification globale et recette humaine ouvertes |
@@ -149,9 +149,9 @@ Répartition approuvée dans [ROADMAP.md](ROADMAP.md). Chaque exigence `v1` appa
 | ROLE-02 | Phase 3 | Complete |
 | ROLE-03 | Phase 4 | Vérifié localement04-02 — autorité, TLS, deux Players et rendu100/150% ; recette humaine ouverte |
 | ROLE-04 | Phase 4 | Vérifiée localement — 04-03 |
-| ROLE-05 | Phase 4 | Pending |
+| ROLE-05 | Phase 4 | Vérifié localement — 04-04, autorité/TLS/Players |
 | TEXT-01 | Phase 3 | Complete |
-| TEXT-02 | Phase 4 | Pending |
+| TEXT-02 | Phase 4 | Vérifié localement — 03-05 et 04-04, révocations comprises |
 | SECRET-01 | Phase 3 | Complete |
 | SECRET-02 | Phase 4 | Pending |
 | SECRET-03 | Phase 3 | Complete |
