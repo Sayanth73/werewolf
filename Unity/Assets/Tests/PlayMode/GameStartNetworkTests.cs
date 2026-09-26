@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
@@ -224,6 +225,134 @@ namespace Werewolf.Game.Tests
                 foreach (var guest in guests) guest.Dispose();
                 bootstrap.Session.Dispose();
             }
+        }
+
+        [UnityTest]
+        public IEnumerator DepartureQueuedBeforePumpBlocksSixPlayerStart()
+        {
+            using (var host = new LobbySession())
+            {
+                var opening = host.HostAsync(new HostOptions { Nickname = "Hote", BindPort = 0,
+                    AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
+                while (!opening.IsCompleted) yield return null;
+                if (opening.IsFaulted) throw opening.Exception;
+                var guests = new List<LobbySession>();
+                try
+                {
+                    for (var i = 0; i < 5; i++)
+                    {
+                        var guest = new LobbySession(); guests.Add(guest);
+                        var joining = guest.JoinAsync(host.HostInvitation, "Invité" + i, CancellationToken.None);
+                        var deadline = DateTime.UtcNow.AddSeconds(10);
+                        while (!joining.IsCompleted && DateTime.UtcNow < deadline) { host.Pump(); yield return null; }
+                        Assert.That(joining.IsCompleted, Is.True);
+                    }
+                    Assert.That(host.PublicSnapshot.Players.Count, Is.EqualTo(6));
+                    var departing = guests[4].LeaveAsync();
+                    while (!departing.IsCompleted) yield return null;
+                    var until = DateTime.UtcNow.AddSeconds(10);
+                    while (host.QueuedEventCount == 0 && DateTime.UtcNow < until) yield return null;
+                    Assert.That(host.QueuedEventCount, Is.GreaterThan(0), "Remove must already be queued");
+                    Assert.That(host.PublicSnapshot.Players.Count, Is.EqualTo(6), "Snapshot is intentionally stale");
+                    Assert.That(host.TryStartGame(Guid.NewGuid()), Is.False,
+                        "Host click must drain the received departure before validating six players");
+                    host.Pump();
+                    Assert.That(host.PublicSnapshot.Players.Count, Is.EqualTo(5));
+                    Assert.That(host.LocalGameView, Is.Null);
+                }
+                finally { foreach (var guest in guests) guest.Dispose(); }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator LegacyInvitationAndMalformedCodeHaveDifferentLocalErrors()
+        {
+            using (var host = new LobbySession())
+            using (var guest = new LobbySession())
+            {
+                var opening = host.HostAsync(new HostOptions { Nickname = "Hote", BindPort = 0,
+                    AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
+                while (!opening.IsCompleted) yield return null;
+                if (opening.IsFaulted) throw opening.Exception;
+                Assert.That(host.HostInvitation, Does.StartWith("WW2"));
+                var legacy = ToLegacy(host.HostInvitation);
+                var joining = guest.JoinAsync(legacy, "Invité", CancellationToken.None);
+                var deadline = DateTime.UtcNow.AddSeconds(10);
+                while (!joining.IsCompleted && DateTime.UtcNow < deadline) { host.Pump(); yield return null; }
+                Assert.That(joining.IsCompleted, Is.True);
+                Assert.That(guest.State, Is.EqualTo(LobbyState.Failed));
+                Assert.That(guest.Error, Is.EqualTo(LobbyError.VersionMismatch));
+                Assert.That(host.PublicSnapshot.Players.Count, Is.EqualTo(1), "Mismatch must stop before TLS admission");
+                using (var other = new LobbySession())
+                {
+                    var newer = WithProtocolVersion(host.HostInvitation, 99);
+                    var wrongProtocol = other.JoinAsync(newer, "Invité", CancellationToken.None);
+                    while (!wrongProtocol.IsCompleted) yield return null;
+                    Assert.That(other.Error, Is.EqualTo(LobbyError.VersionMismatch),
+                        "A well-formed WW2 with a different wire protocol is incompatible");
+                }
+            }
+            using (var malformed = new LobbySession())
+            {
+                // Valid-looking legacy prefix but invalid checksum remains CodeInvalid.
+                var raw = new LobbyInvitation("127.0.0.1", 7777, Guid.NewGuid(), new byte[32], new byte[32]).Encode();
+                var old = ToLegacy(raw);
+                var broken = old.Substring(0, old.Length - 1) + (old[old.Length - 1] == 'A' ? 'B' : 'A');
+                var joining = malformed.JoinAsync(broken, "Invité", CancellationToken.None);
+                while (!joining.IsCompleted) yield return null;
+                Assert.That(malformed.Error, Is.EqualTo(LobbyError.CodeInvalid));
+            }
+        }
+
+        static string ToLegacy(string current)
+        {
+            var encoded = current.Substring(3).Replace('-', '+').Replace('_', '/');
+            var bytes = Convert.FromBase64String(encoded.PadRight((encoded.Length + 3) / 4 * 4, '='));
+            if (current.StartsWith("WW2", StringComparison.Ordinal))
+            {
+                var old = new byte[bytes.Length - 1];
+                old[0] = 1;
+                Array.Copy(bytes, 2, old, 1, bytes.Length - 2);
+                bytes = old;
+            }
+            else bytes[0] = 1;
+            using (var sha = SHA256.Create())
+            {
+                var digest = sha.ComputeHash(bytes, 0, bytes.Length - 8);
+                Array.Copy(digest, 0, bytes, bytes.Length - 8, 8);
+            }
+            return "WW1" + Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        }
+        static string WithProtocolVersion(string current, byte version)
+        {
+            var encoded = current.Substring(3).Replace('-', '+').Replace('_', '/');
+            var bytes = Convert.FromBase64String(encoded.PadRight((encoded.Length + 3) / 4 * 4, '='));
+            bytes[1] = version;
+            using (var sha = SHA256.Create())
+            {
+                var digest = sha.ComputeHash(bytes, 0, bytes.Length - 8);
+                Array.Copy(digest, 0, bytes, bytes.Length - 8, 8);
+            }
+            return "WW2" + Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        }
+
+        [UnityTest]
+        public IEnumerator JoinMenuNamesValidLegacyVersionAndMalformedCodeSeparately()
+        {
+            yield return SceneManager.LoadSceneAsync("Campfire"); yield return null;
+            var bootstrap = UnityEngine.Object.FindFirstObjectByType<MultiplayerBootstrap>();
+            bootstrap.StartMultiplayer(); yield return null;
+            var menu = bootstrap.Menu;
+            Assert.That(menu.TryOpenJoin(), Is.True);
+            menu.SetNickname("Invité");
+            var current = new LobbyInvitation("127.0.0.1", 7777, Guid.NewGuid(),
+                new byte[32], new byte[32]).Encode();
+            menu.SetInvitation(ToLegacy(current));
+            Assert.That(menu.BeginJoin(), Is.False, "Version mismatch should be local and immediate");
+            Assert.That(menu.GetComponentsInChildren<Text>().Any(t => t.text.Contains("autre version")), Is.True);
+            menu.SetInvitation("WW1invalid!");
+            Assert.That(menu.BeginJoin(), Is.False);
+            Assert.That(menu.GetComponentsInChildren<Text>().Any(t => t.text.Contains("incomplet")), Is.True);
         }
     }
 }
