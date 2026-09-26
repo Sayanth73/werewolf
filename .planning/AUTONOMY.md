@@ -15,4 +15,4 @@ Autorisation explicite du créateur, 26 septembre 2026 : « géré les parties p
 
 ## Décisions d’architecture
 
-En cours : comparaison ciblée réseau/voix dans research/NETWORK-VOICE-OPTIONS.md et contrat règles dans research/FIVE-ROLE-RULES.md. Aucun fournisseur cloud n’est préconfiguré dans le projet Unity.
+Décisions consignées : transport direct TCP/TLS sans compte livré en phase 2 ; voix originale sur ce transport prévue en phase 5, sans capture micro avant un geste du joueur. Voir research/NETWORK-VOICE-OPTIONS.md, research/FIVE-ROLE-RULES.md et les CONTEXT/UI-SPEC 03–05. Aucun fournisseur cloud n’est requis ou configuré. Les six plans de phase 3 ont passé le contrôle ; les phases 4 et 5 restent à planifier après leurs dépendances réelles.
