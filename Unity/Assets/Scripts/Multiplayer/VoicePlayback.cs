@@ -16,11 +16,18 @@ namespace Werewolf.Multiplayer
 
         sealed class Stream
         {
+            public sealed class Block
+            {
+                public readonly short[] Pcm;
+                public readonly uint Sequence;
+                public readonly long ReceivedAt;
+                public Block(short[] pcm, uint sequence)
+                { Pcm = (short[])pcm.Clone(); Sequence = sequence; ReceivedAt = Stopwatch.GetTimestamp(); }
+            }
             public Guid Sender;
             public int Active;
-            public readonly short[][] Pcm = new short[BlocksPerSource][];
-            public readonly uint[] Sequence = new uint[BlocksPerSource];
-            public readonly long[] ReceivedAt = new long[BlocksPerSource];
+            public readonly object Gate = new object();
+            public readonly Block[] Blocks = new Block[BlocksPerSource];
             public int Written;
             public int Read;
             public uint LastEnqueued;
@@ -30,11 +37,7 @@ namespace Werewolf.Multiplayer
             public int Offset;
             public int GapSamples;
             public bool Started;
-
-            public Stream()
-            {
-                for (int i = 0; i < BlocksPerSource; i++) Pcm[i] = new short[SamplesPerBlock];
-            }
+            public Block Playing;
         }
 
         sealed class Generation
@@ -55,9 +58,13 @@ namespace Werewolf.Multiplayer
         float volume = 1f;
         int observedNonzero;
         int callbackCount;
+        int staleBlocks;
+        long lastStaleTicks;
 
         public int ObservedNonzeroSamples => Volatile.Read(ref observedNonzero);
         public int CallbackCount => Volatile.Read(ref callbackCount);
+        public int StaleBlocks => Volatile.Read(ref staleBlocks);
+        public double LastStaleMilliseconds => Volatile.Read(ref lastStaleTicks) * 1000.0 / Stopwatch.Frequency;
         public int SourceCount
         {
             get
@@ -109,17 +116,17 @@ namespace Werewolf.Multiplayer
                 }
             }
             if (stream == null || (stream.HasLastEnqueued && sequence <= stream.LastEnqueued)) return;
-            int written = Volatile.Read(ref stream.Written);
-            if (written - Volatile.Read(ref stream.Read) >= BlocksPerSource) return;
-            int slot = written % BlocksPerSource;
-            Array.Copy(pcm, stream.Pcm[slot], SamplesPerBlock);
-            stream.Sequence[slot] = sequence;
-            stream.ReceivedAt[slot] = Stopwatch.GetTimestamp();
-            stream.LastEnqueued = sequence;
-            stream.HasLastEnqueued = true;
-            Volatile.Write(ref stream.Written, written + 1);
-            if (source != null && !source.isPlaying && written + 1 - Volatile.Read(ref stream.Read) >= StartBlocks)
-                source.Play();
+            bool ready;
+            lock (stream.Gate)
+            {
+                if (stream.HasLastEnqueued && sequence <= stream.LastEnqueued) return;
+                if (stream.Written - stream.Read >= BlocksPerSource) stream.Read++;
+                stream.Blocks[stream.Written % BlocksPerSource] = new Stream.Block(pcm, sequence);
+                stream.LastEnqueued = sequence; stream.HasLastEnqueued = true;
+                stream.Written++;
+                ready = stream.Written - stream.Read >= StartBlocks;
+            }
+            if (source != null && !source.isPlaying && ready) source.Play();
         }
 
         public int BufferedBlocks(Guid sender)
@@ -128,7 +135,7 @@ namespace Werewolf.Multiplayer
             if (generation == null) return 0;
             foreach (var stream in generation.Streams)
                 if (Volatile.Read(ref stream.Active) != 0 && stream.Sender == sender)
-                    return Math.Max(0, Volatile.Read(ref stream.Written) - Volatile.Read(ref stream.Read));
+                    { lock (stream.Gate) return Math.Max(0, stream.Written - stream.Read); }
             return 0;
         }
 
@@ -154,23 +161,33 @@ namespace Werewolf.Multiplayer
                     foreach (var stream in generation.Streams)
                     {
                         if (Volatile.Read(ref stream.Active) == 0) continue;
-                        int read = Volatile.Read(ref stream.Read);
-                        int written = Volatile.Read(ref stream.Written);
-                        if (!stream.Started)
-                        {
-                            if (written - read < StartBlocks) continue;
-                            stream.Started = true;
-                        }
                         if (stream.GapSamples > 0) { stream.GapSamples--; continue; }
-                        while (read < written && now - stream.ReceivedAt[read % BlocksPerSource] > MaximumAgeTicks)
+                        if (stream.Playing == null)
                         {
-                            read++;
-                            stream.Offset = 0;
-                            Volatile.Write(ref stream.Read, read);
+                            if (!Monitor.TryEnter(stream.Gate)) continue;
+                            try
+                            {
+                                if (!stream.Started && stream.Written - stream.Read >= StartBlocks)
+                                    stream.Started = true;
+                                if (stream.Started)
+                                {
+                                    while (stream.Read < stream.Written &&
+                                        now - stream.Blocks[stream.Read % BlocksPerSource].ReceivedAt > MaximumAgeTicks)
+                                    {
+                                        Volatile.Write(ref lastStaleTicks,
+                                            now - stream.Blocks[stream.Read % BlocksPerSource].ReceivedAt);
+                                        Interlocked.Increment(ref staleBlocks);
+                                        stream.Read++;
+                                    }
+                                    if (stream.Read < stream.Written)
+                                        stream.Playing = stream.Blocks[stream.Read++ % BlocksPerSource];
+                                }
+                            }
+                            finally { Monitor.Exit(stream.Gate); }
                         }
-                        if (read >= written) continue;
-                        int slot = read % BlocksPerSource;
-                        uint nextSequence = stream.Sequence[slot];
+                        var playing = stream.Playing;
+                        if (playing == null) continue;
+                        uint nextSequence = playing.Sequence;
                         if (stream.HasExpected && nextSequence > stream.Expected)
                         {
                             stream.Expected = nextSequence;
@@ -178,11 +195,11 @@ namespace Werewolf.Multiplayer
                             continue;
                         }
                         if (stream.Offset == 0) { stream.Expected = nextSequence + 1; stream.HasExpected = true; }
-                        mixed += stream.Pcm[slot][stream.Offset] / (32768f * MaximumSources);
+                        mixed += playing.Pcm[stream.Offset] / (32768f * MaximumSources);
                         if (++stream.Offset == SamplesPerBlock)
                         {
                             stream.Offset = 0;
-                            Volatile.Write(ref stream.Read, read + 1);
+                            stream.Playing = null;
                         }
                     }
                 }

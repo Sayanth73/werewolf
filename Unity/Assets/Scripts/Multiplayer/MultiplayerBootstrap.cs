@@ -19,12 +19,15 @@ namespace Werewolf.Multiplayer
         LobbyScenePresenter presenter;
         GamePresenter gamePresenter;
         SceneVoteInteraction sceneVote;
+        VoicePlayback voicePlayback;
+        Guid playbackOwner;
         GameObject ownedEvents;
         bool started;
         public LobbySession Session => session;
         public LobbyMenu Menu => menu;
         public GamePresenter GamePresenter => gamePresenter;
         public SceneVoteInteraction SceneVote => sceneVote;
+        public VoicePlayback VoicePlayback => voicePlayback;
         public void Configure(PreviewControls controls, SeatedView view, SeatRing ring)
         { preview = controls; seatedView = view; seatRing = ring; }
 
@@ -63,6 +66,9 @@ namespace Werewolf.Multiplayer
                     existing[0].gameObject.AddComponent<InputSystemUIInputModule>();
             }
             session = new LobbySession();
+            voicePlayback = gameObject.AddComponent<VoicePlayback>();
+            session.VoiceReceived += OnVoiceReceived;
+            session.VoiceAccessChanged += OnVoiceAccessChanged;
             presenter = gameObject.AddComponent<LobbyScenePresenter>();
             presenter.Initialize(session, seatRing);
             var owner = new GameObject("LobbyMenu");
@@ -77,12 +83,43 @@ namespace Werewolf.Multiplayer
             sceneVote.Initialize(session, seatRing, seatedView, menu, menu.Preferences);
             menu.SetSceneVote(sceneVote);
         }
-        void Update() { session?.Pump(); }
+        void Update()
+        {
+            EnsurePlayback();
+            session?.Pump();
+        }
+        void EnsurePlayback()
+        {
+            if (voicePlayback == null || session == null) return;
+            if (session.State == LobbyState.Joined && session.LocalPlayerId != Guid.Empty &&
+                playbackOwner != session.LocalPlayerId)
+            {
+                playbackOwner = session.LocalPlayerId;
+                voicePlayback.Initialize(playbackOwner);
+                if (session.VoiceEpoch > 0) voicePlayback.Reset(session.VoiceEpoch);
+            }
+            else if (session.State != LobbyState.Joined && playbackOwner != Guid.Empty)
+            { voicePlayback.Stop(); playbackOwner = Guid.Empty; }
+        }
+        void OnVoiceAccessChanged(long epoch, bool canSend)
+        {
+            EnsurePlayback();
+            voicePlayback?.Reset(epoch);
+        }
+        void OnVoiceReceived(Guid author, long epoch, uint sequence, byte[] block)
+        {
+            if (voicePlayback == null || playbackOwner == Guid.Empty || epoch != session.VoiceEpoch) return;
+            try { voicePlayback.Enqueue(author, epoch, sequence, VoiceCodec.DecodeBlock(block)); }
+            catch (ArgumentException) { /* Damaged audio is dropped without affecting the game. */ }
+        }
         async void OnDestroy() { await Shutdown(); }
         async void OnApplicationQuit() { await Shutdown(); }
         async Task Shutdown()
         {
             menu?.Stop();
+            if (session != null)
+            { session.VoiceReceived -= OnVoiceReceived; session.VoiceAccessChanged -= OnVoiceAccessChanged; }
+            voicePlayback?.Stop();
             session?.Dispose(); session = null;
             if (ownedEvents != null) Destroy(ownedEvents);
             await Task.CompletedTask;

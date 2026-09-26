@@ -13,7 +13,8 @@ namespace Werewolf.Multiplayer
 
         public static byte[] WriteIntent(long epoch, uint sequence, byte[] block)
         {
-            if (epoch <= 0 || sequence == 0 || block == null || block.Length != BlockBytes)
+            if (epoch <= 0 || sequence == 0 || block == null || block.Length != BlockBytes ||
+                block[2] > 88 || block[3] != 0)
                 throw new ArgumentException("Invalid voice intent");
             var bytes = new byte[IntentBytes];
             Buffer.BlockCopy(BitConverter.GetBytes(epoch), 0, bytes, 0, 8);
@@ -26,7 +27,7 @@ namespace Werewolf.Multiplayer
             epoch = 0; sequence = 0; block = null;
             if (payload == null || payload.Length != IntentBytes) return false;
             epoch = BitConverter.ToInt64(payload, 0); sequence = BitConverter.ToUInt32(payload, 8);
-            if (epoch <= 0 || sequence == 0) return false;
+            if (epoch <= 0 || sequence == 0 || payload[14] > 88 || payload[15] != 0) return false;
             block = new byte[BlockBytes]; Buffer.BlockCopy(payload, 12, block, 0, BlockBytes);
             return true;
         }
