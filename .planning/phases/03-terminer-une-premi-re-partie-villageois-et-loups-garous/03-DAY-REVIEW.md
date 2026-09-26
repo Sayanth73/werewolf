@@ -5,6 +5,8 @@ reviewed: 2026-09-26
 depth: deep
 base_commit: 60c312f
 source_commit: fc18943
+final_source_commit: 3dd4066
+executor_fixes: [1e9ee32, 6b589b2]
 files_reviewed: 11
 files_reviewed_list:
   - Unity/Assets/Scripts/Game/GameState.cs
@@ -28,11 +30,17 @@ status: clean
 
 # Phase 03-03 : revue bornée de l'autorité et des projections du jour
 
-**Verdict : aucun défaut démontrable dans les blobs de `fc18943` examinés.** Revue statique du diff depuis `60c312f`, sans Unity, build ou test indépendant. L'UI non commitée, la succession, le rematch et le chat sont hors de ce rapport.
+**Verdict initial : aucun défaut démontrable dans les blobs de `fc18943` examinés.** Les tests de l'exécuteur ont ensuite trouvé deux écarts que cette revue initiale n'avait pas repérés ; ils sont corrigés à `1e9ee32` et `6b589b2`. Vérification différentielle jusqu'à la source finale `3dd4066`, sans Unity, build ou test indépendant. La succession, le rematch, le chat et l'audit large de l'UI sont hors de ce rapport.
 
 ## Narrative Findings (AI reviewer)
 
-Aucun constat ouvert.
+Aucun constat ouvert à `3dd4066` dans ce périmètre.
+
+## Corrections découvertes par les tests de l'exécuteur
+
+**Isolement des tours élection et vote village — fermé à `1e9ee32`.** À `fc18943`, `StartPublicVote` gardait le même `TurnId` entre l'élection et le vote village. Une commande `ChooseTarget` créée pour l'élection, reçue après son expiration avec une nouvelle séquence, pouvait alors être admise comme bulletin village. Le correctif incrémente `TurnId` à chaque ouverture de scrutin public et à l'entrée dans le départage ; la régression `ElectionIsPublicAndItsDeadlineOnlyShrinks` réémet une commande avec l'ancien tour et vérifie son rejet. Ce défaut a été découvert par l'exécuteur, pas par la revue initiale.
+
+**Échéance de départage conservée après un départ — fermé à `6b589b2`.** À `fc18943`, `Disconnect` copiait `State.Voting.Deadline` même pendant `CaptainTieBreak`, où `Voting` conservait encore l'échéance du vote village expiré. Le départ d'un candidat ramenait donc l'échéance de 30 s à une date passée et le prochain `Tick` tranchait immédiatement. Le correctif ne resynchronise l'échéance depuis `Voting` que hors départage. À `6b589b2`, `RemovingTieTargetRevokesItWithoutADeadVictim` vérifiait la cible restante et la résolution à `t=538`, sans vérifier explicitement l'échéance juste après le départ ni un `Tick` anticipé. Le complément `cf037a8` ferme cette limite de preuve : échéance 538 conservée, phase de départage et cible encore vivante après `Tick` à 537, puis résolution à 538. Root a lu ces assertions et vérifié le XML ciblé `artifacts/tests/20260926T074325Z-72649178/results.xml` (9/9), sans relancer Unity. `CaptainDisconnectDuringTieRevokesChoiceAndResolvesOnce` couvre séparément le départ du Capitaine. Ce défaut a aussi été découvert par l'exécuteur.
 
 ## Contrôles effectués
 
