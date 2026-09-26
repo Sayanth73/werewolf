@@ -48,7 +48,7 @@
 - Test d’un flux réseau réel avec les cinq types, résultat partagé ; deux Players Mac capturés avec permissions différentes. Les rôles des clients QA viennent du test et ne sont jamais exposés dans une API de triche au jeu normal. Preuves séparées de toute prétention à12 humains ou à Windows exécuté.
 </decisions>
 <canonical_refs>
-AGENTS.md ; .planning/AUTONOMY.md ; .planning/PROJECT.md ; .planning/REQUIREMENTS.md ; docs/REFERENCE-LOUPGAROU.md ; docs/reference-plugin/02-roles-village-et-liens.md ; docs/reference-plugin/03-roles-loups-et-solitaires.md ; docs/reference-plugin/04-visibilite-chats-et-interactions.md ; .planning/research/FIVE-ROLE-RULES.md ; 03-CONTEXT.md. Analyse source épinglée, aucune copie de code ou assets plugin.
+AGENTS.md ; .planning/AUTONOMY.md ; .planning/PROJECT.md ; .planning/REQUIREMENTS.md ; docs/REFERENCE-LOUPGAROU.md ; docs/reference-plugin/02-roles-village-et-liens.md ; docs/reference-plugin/03-roles-loups-et-solitaires.md ; docs/reference-plugin/04-visibilite-chats-et-interactions.md ; .planning/research/FIVE-ROLE-RULES.md ; 03-CONTEXT.md ; 04-PERMISSION-MATRIX.md (matrice dérivée contrôlée, y compris successions). Analyse source épinglée, aucune copie de code ou assets plugin.
 </canonical_refs>
 <code_context>
 Cadrage indépendant pendant phase2. Attendre livrables2/3 avant mapping et plans techniques. Réutiliser autorité, projections ciblées, tour/commandes, UI et tests déterministes existants ; aucun second moteur ni transport.

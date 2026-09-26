@@ -22,7 +22,7 @@ VOICE-01…06 : capture microphone, écoute réseau, mute visible, droits des vi
 
 Le commun en salle d’attente est un choix agent sous délégation autonome ; les droits en partie et en fin proviennent des décisions approuvées. Cette distinction a été contrôlée lors de la revue de fidélité des contextes3–5.
 
-- « Couper le vocal pendant la nuit » est une option de salon de l’hôte, désactivée par défaut et figée au lancement. Elle ne ferme pas le canal des morts. Le changement nuit/jour se base sur état autoritaire, pas luminosité ni état local du microphone.
+- « Couper le vocal pendant la nuit » est une option de salon de l’hôte, désactivée par défaut et figée au lancement. Elle ne ferme pas le canal des morts. Le changement nuit/jour se base sur état autoritaire, pas luminosité ni état local du microphone. Une succession qui interrompt la nuit conserve ce contexte : ne pas rouvrir le principal au seul motif que la phase porte le nom CaptainSuccession (voir 04-PERMISSION-MATRIX).
 - Aucun vocal secret de loups. Tous les vivants partagent le même droit la nuit normale ; un rôle réveillé ne bénéficie d’aucune exception à l’option silence. Fin de partie revient au commun sans réactiver un micro que le joueur a coupé.
 - Hôte soumis aux mêmes règles pour ses propres entrées/sorties, y compris s’il est éliminé. L’opérateur hôte reste digne de confiance comme décrit en phase2.
 
