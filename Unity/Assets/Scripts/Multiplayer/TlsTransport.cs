@@ -1,0 +1,131 @@
+using System;
+using System.IO;
+using System.Net;
+using System.Net.Security;
+using System.Net.Sockets;
+using System.Security.Authentication;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Werewolf.Multiplayer
+{
+    public enum FrameType : byte { Hello = 1, Welcome = 2, Snapshot = 3, Reject = 4, Ping = 5, Pong = 6, Leave = 7 }
+
+    public sealed class TlsPeer : IDisposable
+    {
+        private readonly TcpClient socket;
+        private readonly SslStream stream;
+        private readonly SemaphoreSlim writer = new SemaphoreSlim(1, 1);
+        private int sendSequence;
+        private int receiveSequence;
+        private int closed;
+        public TlsPeer(TcpClient socket, SslStream stream) { this.socket = socket; this.stream = stream; }
+        public bool Connected => Volatile.Read(ref closed) == 0 && socket.Connected;
+
+        public async Task SendAsync(FrameType type, byte[] payload, CancellationToken token)
+        {
+            if (payload == null || payload.Length > LobbyProtocol.MaxFrame - 6) throw new InvalidDataException("Frame exceeds limit");
+            await writer.WaitAsync(token).ConfigureAwait(false);
+            try
+            {
+                if (Volatile.Read(ref closed) != 0) throw new ObjectDisposedException(nameof(TlsPeer));
+                var length = payload.Length + 6;
+                var frame = new byte[length + 4];
+                frame[0] = (byte)(length >> 24); frame[1] = (byte)(length >> 16); frame[2] = (byte)(length >> 8); frame[3] = (byte)length;
+                frame[4] = LobbyProtocol.Version; frame[5] = (byte)type;
+                var sequence = ++sendSequence;
+                frame[6] = (byte)(sequence >> 24); frame[7] = (byte)(sequence >> 16); frame[8] = (byte)(sequence >> 8); frame[9] = (byte)sequence;
+                Buffer.BlockCopy(payload, 0, frame, 10, payload.Length);
+                using (token.Register(Dispose)) await stream.WriteAsync(frame, 0, frame.Length, token).ConfigureAwait(false);
+            }
+            finally { writer.Release(); }
+        }
+
+        public async Task<(FrameType Type, byte[] Payload)> ReceiveAsync(CancellationToken token)
+        {
+            var prefix = new byte[4];
+            await ReadExact(prefix, token).ConfigureAwait(false);
+            var length = (prefix[0] << 24) | (prefix[1] << 16) | (prefix[2] << 8) | prefix[3];
+            if (length < 6 || length > LobbyProtocol.MaxFrame) throw new InvalidDataException("Invalid frame length");
+            var frame = new byte[length];
+            await ReadExact(frame, token).ConfigureAwait(false);
+            if (frame[0] != LobbyProtocol.Version || frame[1] < 1 || frame[1] > 7) throw new InvalidDataException("Invalid frame envelope");
+            var sequence = (frame[2] << 24) | (frame[3] << 16) | (frame[4] << 8) | frame[5];
+            if (sequence != receiveSequence + 1) throw new InvalidDataException("Invalid frame sequence");
+            receiveSequence = sequence;
+            var payload = new byte[length - 6];
+            Buffer.BlockCopy(frame, 6, payload, 0, payload.Length);
+            return ((FrameType)frame[1], payload);
+        }
+
+        private async Task ReadExact(byte[] target, CancellationToken token)
+        {
+            var offset = 0;
+            using (token.Register(Dispose))
+                while (offset < target.Length)
+                {
+                    var count = await stream.ReadAsync(target, offset, target.Length - offset, token).ConfigureAwait(false);
+                    if (count == 0) throw new EndOfStreamException("TLS peer closed");
+                    offset += count;
+                }
+        }
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref closed, 1) != 0) return;
+            try { socket.Close(); } catch (ObjectDisposedException) { }
+            try { stream.Dispose(); } catch (ObjectDisposedException) { }
+        }
+    }
+
+    public static class TlsTransport
+    {
+        public static async Task<TlsPeer> ConnectAsync(string host, int port, byte[] fingerprint, CancellationToken token)
+        {
+            var socket = new TcpClient();
+            SslStream ssl = null;
+            try
+            {
+                await WithTimeout(socket.ConnectAsync(host, port), socket, token).ConfigureAwait(false);
+                ssl = new SslStream(socket.GetStream(), false, (sender, certificate, chain, errors) =>
+                {
+                    if (certificate == null || fingerprint == null || fingerprint.Length != 32) return false;
+                    using (var sha = SHA256.Create()) return LobbyProtocol.FixedTimeEquals(sha.ComputeHash(certificate.GetRawCertData()), fingerprint);
+                });
+                await WithTimeout(ssl.AuthenticateAsClientAsync(host, null, SslProtocols.Tls12, false), socket, token).ConfigureAwait(false);
+                return new TlsPeer(socket, ssl);
+            }
+            catch { ssl?.Dispose(); socket.Close(); throw; }
+        }
+
+        public static async Task<TlsPeer> AuthenticateServerAsync(TcpClient socket, SessionCertificate certificate, CancellationToken token)
+        {
+            SslStream ssl = null;
+            try
+            {
+                ssl = new SslStream(socket.GetStream(), false);
+                await WithTimeout(ssl.AuthenticateAsServerAsync(certificate.Certificate, false, SslProtocols.Tls12, false), socket, token).ConfigureAwait(false);
+                return new TlsPeer(socket, ssl);
+            }
+            catch { ssl?.Dispose(); socket.Close(); throw; }
+        }
+
+        private static async Task WithTimeout(Task task, TcpClient socket, CancellationToken token)
+        {
+            using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(token))
+            {
+                timeout.CancelAfter(TimeSpan.FromSeconds(5));
+                var completion = await Task.WhenAny(task, Task.Delay(Timeout.Infinite, timeout.Token)).ConfigureAwait(false);
+                if (completion != task)
+                {
+                    socket.Close();
+                    token.ThrowIfCancellationRequested();
+                    throw new TimeoutException("Connection or TLS deadline exceeded");
+                }
+                await task.ConfigureAwait(false);
+            }
+        }
+    }
+}
