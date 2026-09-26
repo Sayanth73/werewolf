@@ -1519,6 +1519,37 @@ namespace Werewolf.Multiplayer
 
         async Task Capture(LobbyMenu menu, string name, bool privateCard = false)
         {
+            await CaptureFrame(menu, name, privateCard);
+            // Opt-in review only. Keep the normal two-Player scenario unchanged,
+            // and inspect the actual intermediate text scale, not an image resize.
+            if (!Environment.GetCommandLineArgs().Contains("--qa-presentation-audit") ||
+                !(name == "salon-100.png" || name == "carte-masquee-100.png" ||
+                  name == "invite-carte-masquee-100.png" || name == "seer-result-100.png" ||
+                  name == "witch-choice-100.png" || name == "murmurs-received-100.png")) return;
+            var scale = menu.Preferences.TextScale;
+            var contrast = menu.Preferences.HighContrast;
+            var reduced = menu.Preferences.ReduceMotion;
+            try
+            {
+                menu.Preferences.SetTextScale(1.25f);
+                await Task.Delay(100);
+                await CaptureFrame(menu, name.Replace("-100.png", "-125.png"), privateCard);
+                menu.Preferences.SetHighContrast(true);
+                menu.Preferences.SetReduceMotion(true);
+                await Task.Delay(100);
+                await CaptureFrame(menu, name.Replace("-100.png", "-125-contrast.png"), privateCard);
+            }
+            finally
+            {
+                menu.Preferences.SetTextScale(scale);
+                menu.Preferences.SetHighContrast(contrast);
+                menu.Preferences.SetReduceMotion(reduced);
+            }
+            await Task.Delay(100);
+        }
+
+        async Task CaptureFrame(LobbyMenu menu, string name, bool privateCard = false)
+        {
             Directory.CreateDirectory(captureDirectory);
             menu.SetEvidenceRedaction(true);
             if (name.StartsWith("vote") && menu.ScreenName != "Vue")

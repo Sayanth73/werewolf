@@ -319,7 +319,8 @@ def self_test():
     print("Self-test passed: allowlist, two distinct PIDs and private cleanup")
 
 
-def run_scenario(player, manifest, run_dir, scenario, width=1280, height=720):
+def run_scenario(player, manifest, run_dir, scenario, width=1280, height=720,
+                 presentation_audit=False):
     folder = run_dir / (scenario + ("-960x540" if scenario == "murmurs-guest" and
                                    (width, height) == (960, 540) else ""))
     folder.mkdir()
@@ -335,7 +336,8 @@ def run_scenario(player, manifest, run_dir, scenario, width=1280, height=720):
                     "-screen-fullscreen", "0", "-logFile", str(logs[role]),
                     "--qa-game", "--qa-process", role, "--qa-scenario", scenario,
                     "--qa-invitation-file", str(invitation), "--qa-report", str(reports[role]),
-                    "--qa-capture-dir", str(folder / f"{role}-captures")]
+                    "--qa-capture-dir", str(folder / f"{role}-captures")] + (
+                        ["--qa-presentation-audit"] if presentation_audit else [])
         host = subprocess.Popen(command("host"), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         guest = None
         try:
@@ -397,6 +399,19 @@ def run_scenario(player, manifest, run_dir, scenario, width=1280, height=720):
                 if not captures.is_dir() or not list(captures.glob("*.png")) or \
                    any(path.stat().st_size == 0 for path in captures.glob("*.png")):
                     raise ValueError("Real Player captures missing")
+                if presentation_audit:
+                    bases = ["carte-masquee" if role == "host" else "invite-carte-masquee"]
+                    if role == "host":
+                        bases.append("salon")
+                    if scenario == f"witch-{role}":
+                        bases.append("witch-choice")
+                    if scenario == f"seer-{role}":
+                        bases.append("seer-result")
+                    if scenario == "murmurs-guest" and role == "guest":
+                        bases.append("murmurs-received")
+                    if any(not (captures / f"{base}-{scale}.png").is_file()
+                           for base in bases for scale in ("100", "125", "125-contrast")):
+                        raise ValueError("Intermediate scale presentation captures missing")
             capability = invitation.read_bytes()
             if not capability:
                 raise ValueError("Empty private invitation")
@@ -431,6 +446,7 @@ def run_scenario(player, manifest, run_dir, scenario, width=1280, height=720):
                       "murmurRevoked": all(data[role]["murmurRevoked"] for role in reports),
                       "murmurKeyboard": data["guest"]["murmurKeyboard"],
                       "murmurSmallViewport": data["guest"]["murmurSmallViewport"],
+                      "presentationAudit": presentation_audit,
                       "captures": sum(data[role]["captureCount"] for role in reports)}
             (folder / "result.json").write_text(json.dumps(result, indent=2) + "\n")
             print(f"{scenario} passed: {expected} TLS participants, two Mac Players, {folder}")
@@ -452,6 +468,8 @@ def main():
     parser.add_argument("--scenario", choices=SCENARIOS + ("all",), default="all")
     parser.add_argument("--width", type=int, default=1280)
     parser.add_argument("--height", type=int, default=720)
+    parser.add_argument("--presentation-audit", action="store_true",
+                        help="Capture actual 125%% text and contrast/reduced-motion panels")
     args = parser.parse_args()
     if args.width < 640 or args.height < 480:
         parser.error("QA Player viewport must be at least 640×480")
@@ -471,9 +489,11 @@ def main():
     run_dir.mkdir()
     scenarios = SCENARIOS if args.scenario == "all" else (args.scenario,)
     for scenario in scenarios:
-        run_scenario(player, manifest, run_dir, scenario, args.width, args.height)
+        run_scenario(player, manifest, run_dir, scenario, args.width, args.height,
+                     args.presentation_audit)
         if scenario == "murmurs-guest" and (args.width, args.height) != (960, 540):
-            run_scenario(player, manifest, run_dir, scenario, 960, 540)
+            run_scenario(player, manifest, run_dir, scenario, 960, 540,
+                         args.presentation_audit)
     print(f"Game evidence run: {run_dir}")
 
 
