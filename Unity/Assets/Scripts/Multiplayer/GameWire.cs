@@ -113,7 +113,14 @@ namespace Werewolf.Multiplayer
                 view.WolfPartners.Any(p => p.PlayerId == view.SelfId ||
                     !view.Seats.Any(s => s.PlayerId == p.PlayerId && s.SeatIndex == p.SeatIndex)) ||
                 view.EligibleTargets.Count > 12 || view.Ballots.Count > 12 || view.VisiblePlayerIds.Count > 12 ||
-                (!view.CanObserveVote && (view.EligibleTargets.Count != 0 || view.Ballots.Count != 0 || view.OwnVote.HasValue)))
+                (!view.CanObserveVote && (view.Ballots.Count != 0 || view.OwnVote.HasValue)) ||
+                (!view.CanObserveVote && !view.CanConsult && view.EligibleTargets.Count != 0) ||
+                (view.CanConsult && (view.Role != GameRole.Seer || view.Phase != GamePhase.Seer ||
+                    view.CanVote || view.CanObserveVote || view.IsAsleep || view.EligibleTargets.Count == 0)) ||
+                (view.SeerLastResult != null && (view.Role != GameRole.Seer ||
+                    view.SeerLastResult.TargetId == Guid.Empty || view.SeerLastResult.NightNumber < 1 ||
+                    view.SeerLastResult.NightNumber > view.NightNumber ||
+                    !Enum.IsDefined(typeof(GameRole), view.SeerLastResult.Role))))
                 throw new InvalidDataException("Invalid view");
             using (var stream = new MemoryStream()) using (var writer = new BinaryWriter(stream))
             {
@@ -215,7 +222,8 @@ namespace Werewolf.Multiplayer
                     (phase == GamePhase.Result && seats.Any(s => !s.RevealedRole.HasValue)) ||
                     partners.Select(p => p.PlayerId).Distinct().Count() != partnerCount ||
                     partners.Any(p => p.PlayerId == self || !seats.Any(s => s.PlayerId == p.PlayerId && s.SeatIndex == p.SeatIndex)) ||
-                    (! (observe == 1) && (targetCount != 0 || ballotCount != 0 || own.HasValue)) ||
+                    (observe != 1 && (ballotCount != 0 || own.HasValue)) ||
+                    (observe != 1 && consultFlag != 1 && targetCount != 0) ||
                     (canVote == 1 && observe != 1) || (asleep == 1 && (see || send || visibleCount != 0)) ||
                     targets.Any(id => !seats.Any(s => s.PlayerId == id && s.Alive && s.Connected)) ||
                     visible.Any(id => !seats.Any(s => s.PlayerId == id && s.Alive && s.Connected)) ||

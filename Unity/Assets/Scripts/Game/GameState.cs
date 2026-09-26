@@ -6,7 +6,7 @@ namespace Werewolf.Game
     public enum GamePhase : byte { FirstNight = 1, Wolves = 2, Dawn = 3, Day = 4, Result = 5,
         RoleTransition = 6, PreDay = 7, NightAnnouncement = 8,
         CaptainElection = 9, VillageVote = 10, CaptainTieBreak = 11, NightEndTransition = 12,
-        CaptainSuccession = 13, Seer = 14 }
+        CaptainSuccession = 13, Seer = 14, Witch = 15 }
     public enum GameRole : byte { Villager = 1, Wolf = 2, Seer = 3, Witch = 4, LittleGirl = 5 }
     public enum GameCamp : byte { Village = 1, Wolves = 2 }
     public enum GameCommandKind : byte { Start = 1, ToggleVote = 2, ChooseTarget = 3, ChooseTieTarget = 4,

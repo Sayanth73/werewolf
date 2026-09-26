@@ -20,6 +20,9 @@ namespace Werewolf.Game
                     .OrderBy(p => p.SeatIndex).Select(p => new GameSeat(p.Id, p.Name, p.SeatIndex, p.Alive, p.Connected)).ToArray())
                 : Array.AsReadOnly(Array.Empty<GameSeat>());
             var wolfTurn = state.Phase == GamePhase.Wolves && self.Alive && self.Connected && self.Role == GameRole.Wolf;
+            var seerTurn = state.Phase == GamePhase.Seer && self.Alive && self.Connected &&
+                self.Role == GameRole.Seer && state.SeerUsedNight != state.NightNumber &&
+                clock.NowSeconds < state.Deadline;
             var wolfResultAudience = self.Alive && self.Connected && self.Role == GameRole.Wolf &&
                 (state.Phase == GamePhase.NightEndTransition || state.Phase == GamePhase.Dawn ||
                  state.Phase == GamePhase.PreDay ||
@@ -35,7 +38,7 @@ namespace Werewolf.Game
             var day = state.Phase == GamePhase.PreDay || state.Phase == GamePhase.Day ||
                 state.Phase == GamePhase.Result ||
                 dayVote || tie || state.Phase == GamePhase.CaptainSuccession && scenePeriod == ScenePeriod.Day;
-            var visible = day || wolfTurn
+            var visible = day || wolfTurn || seerTurn
                 ? Array.AsReadOnly(state.Participants.Where(p => p.Alive && p.Connected && p.Id != recipient)
                     .OrderBy(p => p.SeatIndex).Select(p => p.Id).ToArray())
                 : Array.AsReadOnly(Array.Empty<Guid>());
@@ -50,24 +53,26 @@ namespace Werewolf.Game
             var ballots = voting == null ? Array.AsReadOnly(Array.Empty<GameBallot>()) :
                 Array.AsReadOnly(voting.Ballots.OrderBy(b => state.Participants.First(p => p.Id == b.Key).SeatIndex)
                     .Select(b => new GameBallot(b.Key, b.Value)).ToArray());
-            var targets = !(wolfTurn || (dayVote && self.Alive && self.Connected) || canTie || canSucceed)
+            var targets = !(wolfTurn || seerTurn || (dayVote && self.Alive && self.Connected) || canTie || canSucceed)
                 ? Array.AsReadOnly(Array.Empty<Guid>()) :
                 Array.AsReadOnly(state.Participants.Where(p => p.Alive && p.Connected &&
-                    (canTie ? state.TieCandidates.Contains(p.Id) : canSucceed || voting.EligibleTargets.Contains(p.Id)))
+                    (seerTurn ? p.Id != recipient : canTie ? state.TieCandidates.Contains(p.Id) :
+                        canSucceed || voting.EligibleTargets.Contains(p.Id)))
                     .OrderBy(p => p.SeatIndex).Select(p => p.Id).ToArray());
             return new GameView(state.SessionId, state.GameId, state.TurnId, sequence,
                 state.PermissionEpoch, state.Phase, state.NightNumber, state.Deadline,
                 clock.NowSeconds, recipient, self.Role, self.Camp,
-                seats, partners, state.Phase != GamePhase.Result && (day || wolfTurn),
-                state.Phase != GamePhase.Result && self.Alive && self.Connected && (day || wolfTurn),
-                !day && !wolfTurn, wolfTurn || (dayVote && self.Alive && self.Connected) || canTie || canSucceed,
+                seats, partners, state.Phase != GamePhase.Result && (day || wolfTurn || seerTurn),
+                state.Phase != GamePhase.Result && self.Alive && self.Connected && (day || wolfTurn || seerTurn),
+                !day && !wolfTurn && !seerTurn, wolfTurn || (dayVote && self.Alive && self.Connected) || canTie || canSucceed,
                 wolfTurn || publicVote || canSucceed, ownVote,
                 wolfResultAudience ? state.WolfResult : (Guid?)null, targets, ballots, visible,
                 state.CaptainId, scenePeriod, state.Outcome,
                 Array.AsReadOnly(state.Participants.Where(p => state.Winner.HasValue && p.Camp == state.Winner.Value)
                     .OrderBy(p => p.SeatIndex).Select(p => p.Id).ToArray()),
                 Array.AsReadOnly(state.Participants.Where(p => state.Phase == GamePhase.Result && p.Alive)
-                    .OrderBy(p => p.SeatIndex).Select(p => p.Id).ToArray()));
+                    .OrderBy(p => p.SeatIndex).Select(p => p.Id).ToArray()),
+                seerTurn, state.SeerResultOwner == recipient ? state.SeerLastResult : null);
         }
 
         // ServerNow is deliberately excluded: private actions must not create an
@@ -81,6 +86,7 @@ namespace Werewolf.Game
                 a.Role == b.Role && a.Camp == b.Camp && a.CanSeeGaze == b.CanSeeGaze &&
                 a.CanSendGaze == b.CanSendGaze && a.IsAsleep == b.IsAsleep &&
                 a.CanVote == b.CanVote && a.CanObserveVote == b.CanObserveVote &&
+                a.CanConsult == b.CanConsult && SameSeerResult(a.SeerLastResult, b.SeerLastResult) &&
                 a.OwnVote == b.OwnVote && a.WolfResult == b.WolfResult && a.CaptainId == b.CaptainId &&
                 a.ScenePeriod == b.ScenePeriod && a.Outcome == b.Outcome &&
                 SameIds(a.WinnerIds, b.WinnerIds) && SameIds(a.SurvivorIds, b.SurvivorIds) &&
@@ -88,6 +94,9 @@ namespace Werewolf.Game
                 SameBallots(a.Ballots, b.Ballots) && SameSeats(a.Seats, b.Seats) &&
                 SameSeats(a.WolfPartners, b.WolfPartners);
         }
+        static bool SameSeerResult(SeerResultView a, SeerResultView b) =>
+            a == null || b == null ? a == b :
+            a.TargetId == b.TargetId && a.Role == b.Role && a.NightNumber == b.NightNumber;
         static bool SameIds(System.Collections.Generic.IReadOnlyList<Guid> a,
             System.Collections.Generic.IReadOnlyList<Guid> b)
         { return a.Count == b.Count && !a.Where((id, i) => id != b[i]).Any(); }

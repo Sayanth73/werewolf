@@ -26,6 +26,7 @@ namespace Werewolf.Game
         public GameState State { get; private set; }
         public static readonly IReadOnlyCollection<GameRole> SupportedRoles =
             Array.AsReadOnly(new[] { GameRole.Villager, GameRole.Wolf });
+        static readonly GamePhase[] NightRoles = { GamePhase.Seer, GamePhase.Wolves, GamePhase.Witch };
         public GameRules(Guid sessionId, Guid hostId, IGameClock clock, IGameRandom random)
         {
             if (sessionId == Guid.Empty || hostId == Guid.Empty) throw new ArgumentException("Missing authority identity");
@@ -94,7 +95,9 @@ namespace Werewolf.Game
                 return Reject(actorFromConnection, command);
             history.HighWater = command.Sequence;
             var result = Reject(actorFromConnection, command);
-            if (State != null && command.SessionId == sessionId && command.GameId == State.GameId &&
+            if (command.Kind == GameCommandKind.ConsultRole)
+                result = ConsultRole(actorFromConnection, command);
+            else if (State != null && command.SessionId == sessionId && command.GameId == State.GameId &&
                 command.TurnId == State.TurnId && clock.NowSeconds < State.Deadline &&
                 State.Participants.Any(p => p.Id == actorFromConnection && p.Alive && p.Connected) &&
                 ((State.Phase == GamePhase.Wolves && command.Kind == GameCommandKind.ToggleVote &&
@@ -137,6 +140,29 @@ namespace Werewolf.Game
             if (history.Order.Count > 256) history.Results.Remove(history.Order.Dequeue());
             return result;
         }
+        CommandResult ConsultRole(Guid actor, GameCommand command)
+        {
+            if (State == null || command.SessionId != sessionId || command.GameId != State.GameId ||
+                command.TurnId != State.TurnId || State.Phase != GamePhase.Seer ||
+                clock.NowSeconds >= State.Deadline)
+                return Reject(actor, command, GameCommandError.TurnClosed);
+            var seer = State.Participants.FirstOrDefault(p => p.Id == actor);
+            if (seer == null || !seer.Alive || !seer.Connected || seer.Role != GameRole.Seer)
+                return Reject(actor, command, GameCommandError.Forbidden);
+            if (State.SeerUsedNight == State.NightNumber)
+                return Reject(actor, command, GameCommandError.ResourceUnavailable);
+            if (!command.TargetId.HasValue || command.TargetId.Value == actor ||
+                !IsLiving(command.TargetId.Value))
+                return Reject(actor, command, GameCommandError.InvalidTarget);
+            var target = State.Participants.First(p => p.Id == command.TargetId.Value);
+            State.SeerUsedNight = State.NightNumber;
+            State.SeerResultOwner = actor;
+            State.SeerLastResult = new SeerResultView(target.Id, target.Role, State.NightNumber);
+            State.Revision++;
+            CloseNightRole(clock.NowSeconds);
+            return new CommandResult(command.CommandId, GameCommandStatus.Accepted,
+                Project(actor).Revision);
+        }
         public void Tick() => Tick(null);
         void Tick(double? resumedExpiredTurnAt)
         {
@@ -150,12 +176,19 @@ namespace Werewolf.Game
                 {
                     case GamePhase.FirstNight:
                     case GamePhase.NightAnnouncement:
-                        Enter(GamePhase.RoleTransition, endedAt + 3); break;
+                        EnterNextNightRole(endedAt); break;
                     case GamePhase.RoleTransition:
-                        Enter(GamePhase.Wolves, endedAt + 30);
-                        State.Voting = new GameVoting(GameVoteKind.Wolves,
-                            State.Participants.Where(p => p.Alive && p.Connected && p.Role == GameRole.Wolf).Select(p => p.Id),
-                            State.Participants.Where(p => p.Alive && p.Connected).Select(p => p.Id), State.Deadline);
+                        if (!RolePresent(State.PendingRole)) { EnterNextNightRole(endedAt); break; }
+                        Enter(State.PendingRole, endedAt + (State.PendingRole == GamePhase.Seer ? 15 : 30));
+                        State.PendingRole = 0;
+                        if (State.Phase == GamePhase.Wolves)
+                            State.Voting = new GameVoting(GameVoteKind.Wolves,
+                                State.Participants.Where(p => p.Alive && p.Connected && p.Role == GameRole.Wolf).Select(p => p.Id),
+                                State.Participants.Where(p => p.Alive && p.Connected).Select(p => p.Id), State.Deadline);
+                        break;
+                    case GamePhase.Seer:
+                    case GamePhase.Witch:
+                        CloseNightRole(endedAt);
                         break;
                     case GamePhase.Wolves:
                         var target = State.Voting.Resolve(random, id =>
@@ -164,7 +197,7 @@ namespace Werewolf.Game
                         if (target.HasValue) State.PendingDeaths.Add(new GamePendingDeath
                         { TargetId = target.Value, NightNumber = State.NightNumber, Reason = "Wolves" });
                         State.Voting = null;
-                        Enter(GamePhase.NightEndTransition, endedAt + 3);
+                        CloseNightRole(endedAt);
                         break;
                     case GamePhase.NightEndTransition:
                         Enter(GamePhase.Dawn, endedAt);
@@ -212,6 +245,25 @@ namespace Werewolf.Game
         { PermissionChanging?.Invoke(State.PermissionEpoch + 1);
           State.Phase = phase; State.Deadline = deadline; State.Revision++; State.PermissionEpoch++;
           permissionEpochCounter = Math.Max(permissionEpochCounter, State.PermissionEpoch); }
+        bool RolePresent(GamePhase phase) => phase == GamePhase.Seer
+            ? State.Participants.Any(p => p.Alive && p.Connected && p.Role == GameRole.Seer)
+            : phase == GamePhase.Wolves
+                ? State.Participants.Any(p => p.Alive && p.Connected && p.Role == GameRole.Wolf)
+                : phase == GamePhase.Witch && State.Participants.Any(p => p.Alive && p.Connected && p.Role == GameRole.Witch);
+        void EnterNextNightRole(double startedAt)
+        {
+            while (State.NightRoleIndex < NightRoles.Length && !RolePresent(NightRoles[State.NightRoleIndex]))
+                State.NightRoleIndex++;
+            if (State.NightRoleIndex == NightRoles.Length)
+            { State.PendingRole = 0; Enter(GamePhase.NightEndTransition, startedAt + 3); return; }
+            State.PendingRole = NightRoles[State.NightRoleIndex++];
+            Enter(GamePhase.RoleTransition, startedAt + 3);
+        }
+        void CloseNightRole(double endedAt)
+        {
+            State.Voting = null;
+            EnterNextNightRole(endedAt);
+        }
         Guid[] Living() => State.Participants.Where(p => p.Alive && p.Connected)
             .OrderBy(p => p.SeatIndex).Select(p => p.Id).ToArray();
         bool IsLiving(Guid id) => State.Participants.Any(p => p.Id == id && p.Alive && p.Connected);
@@ -245,6 +297,7 @@ namespace Werewolf.Game
         void BeginNextNight(double startedAt)
         {
             State.NightNumber++; State.TurnId++; State.WolfResult = null;
+            State.NightRoleIndex = 0; State.PendingRole = 0;
             Enter(GamePhase.NightAnnouncement, startedAt + 5);
         }
         void ResolveDawn()
@@ -284,11 +337,16 @@ namespace Werewolf.Game
             State.Continuation = null; State.TurnId++;
             if (continuation.Kind == ContinuationKind.InterruptedTurn)
             {
+                State.PendingRole = continuation.PendingRole;
                 Enter(continuation.InterruptedPhase, continuation.OriginalDeadline);
                 State.Voting = continuation.Ballots;
                 if (State.Voting != null && State.Voting.Deadline < State.Deadline)
                     State.Deadline = State.Voting.Deadline;
-                if (clock.NowSeconds >= State.Deadline) Tick(clock.NowSeconds);
+                if (State.Phase == GamePhase.RoleTransition && !RolePresent(State.PendingRole))
+                    EnterNextNightRole(clock.NowSeconds);
+                else if (State.Phase == GamePhase.Seer && !RolePresent(GamePhase.Seer))
+                    CloseNightRole(clock.NowSeconds);
+                else if (clock.NowSeconds >= State.Deadline) Tick(clock.NowSeconds);
             }
             else if (continuation.NextPhase == NextPhase.PreDay)
                 Enter(GamePhase.PreDay, clock.NowSeconds + 2);
@@ -343,10 +401,13 @@ namespace Werewolf.Game
                 OpenSuccession(new PendingContinuation { Kind = ContinuationKind.InterruptedTurn,
                     ScenePeriod = IsNight(State.Phase) ? ScenePeriod.Night : ScenePeriod.Day,
                     InterruptedPhase = State.Phase, OriginalDeadline = interruptedDeadline,
-                    Ballots = State.Voting, OldCaptainId = participant });
+                    Ballots = State.Voting, OldCaptainId = participant, PendingRole = State.PendingRole });
+            else if (State.Phase == GamePhase.Seer && !RolePresent(GamePhase.Seer))
+                CloseNightRole(clock.NowSeconds);
         }
         static bool IsNight(GamePhase phase) => phase == GamePhase.FirstNight || phase == GamePhase.NightAnnouncement ||
-            phase == GamePhase.RoleTransition || phase == GamePhase.Wolves || phase == GamePhase.NightEndTransition;
+            phase == GamePhase.RoleTransition || phase == GamePhase.Seer || phase == GamePhase.Wolves ||
+            phase == GamePhase.Witch || phase == GamePhase.NightEndTransition;
 
         public bool ReturnToLobby(Guid actor, GameCommand command)
         {
@@ -373,8 +434,8 @@ namespace Werewolf.Game
             return candidate;
         }
         long ViewSequence(Guid actor) => projections.TryGetValue(actor, out var view) ? view.Revision : 0;
-        CommandResult Reject(Guid actor, GameCommand command)
-            => new CommandResult(command?.CommandId ?? Guid.Empty, GameCommandStatus.Rejected, ViewSequence(actor));
+        CommandResult Reject(Guid actor, GameCommand command, GameCommandError error = GameCommandError.None)
+            => new CommandResult(command?.CommandId ?? Guid.Empty, GameCommandStatus.Rejected, ViewSequence(actor), error);
         static bool Same(GameCommand a, GameCommand b) => a.SessionId == b.SessionId && a.GameId == b.GameId &&
             a.TurnId == b.TurnId && a.CommandId == b.CommandId && a.Sequence == b.Sequence &&
             a.Kind == b.Kind && a.TargetId == b.TargetId;

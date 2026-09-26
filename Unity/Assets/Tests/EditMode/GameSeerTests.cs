@@ -30,6 +30,8 @@ namespace Werewolf.Game.Tests
             seer.GetType().GetField("Role").SetValue(seer, GameRole.Seer);
             typeof(GameState).GetProperty("Phase").SetValue(state, GamePhase.Seer);
             typeof(GameState).GetProperty("Deadline").SetValue(state, 115d);
+            typeof(GameState).GetProperty("NightRoleIndex", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(state, 1);
             typeof(GameState).GetProperty("Revision", BindingFlags.Instance | BindingFlags.NonPublic)
                 .SetValue(state, 2L);
             return (rules, clock, roster, session);
