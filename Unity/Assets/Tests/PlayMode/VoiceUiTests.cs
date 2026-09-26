@@ -14,6 +14,37 @@ namespace Werewolf.Multiplayer.Tests
 {
     public sealed class VoiceUiTests
     {
+        [Test]
+        public void SharedTypographyUsesInstalledSystemFontAndLogicalTextRoles()
+        {
+            var installed = Font.GetOSInstalledFontNames();
+            if (Application.platform == RuntimePlatform.OSXEditor || Application.platform == RuntimePlatform.OSXPlayer)
+                Assert.That(UiStyle.FontFamily, Is.Not.EqualTo("LegacyRuntime.ttf"),
+                    "A macOS Player with installed system fonts should not render every screen in Unity's legacy font");
+            Assert.That(Array.Exists(installed, name =>
+                string.Equals(name, UiStyle.FontFamily, StringComparison.OrdinalIgnoreCase)), Is.True);
+            var owner = new GameObject("typography-check");
+            try
+            {
+                var title = owner.AddComponent<Text>();
+                var body = new GameObject("body", typeof(Text)).GetComponent<Text>();
+                body.transform.SetParent(owner.transform, false);
+                var caption = new GameObject("caption", typeof(Text)).GetComponent<Text>();
+                caption.transform.SetParent(owner.transform, false);
+                UiStyle.Text(title, 28, role: UiTextRole.Title);
+                UiStyle.Text(body, 16, role: UiTextRole.Body);
+                UiStyle.Text(caption, 14, role: UiTextRole.Caption);
+                Assert.That(title.font, Is.SameAs(body.font));
+                Assert.That(title.lineSpacing, Is.LessThan(body.lineSpacing));
+                Assert.That(body.lineSpacing, Is.LessThan(caption.lineSpacing));
+                Assert.That(title.fontStyle, Is.EqualTo(FontStyle.Bold));
+                UiStyle.Font.RequestCharactersInTexture("éèàùçœ’", 16);
+                foreach (var glyph in "éèàùçœ’")
+                    Assert.That(UiStyle.Font.HasCharacter(glyph), Is.True, "Missing French glyph: " + glyph);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(owner); }
+        }
+
         sealed class Permission : IVoicePermission
         {
             public VoicePermissionStatus Status = VoicePermissionStatus.Authorized;

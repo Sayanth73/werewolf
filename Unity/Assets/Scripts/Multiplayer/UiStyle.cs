@@ -3,6 +3,7 @@ using UnityEngine.UI;
 
 namespace Werewolf.Multiplayer
 {
+    public enum UiTextRole { Caption, Body, Section, Title }
     // Shared UGUI presentation: restrained materials and interruptible motion.
     // No role or permission information belongs in this helper.
     public static class UiStyle
@@ -14,6 +15,7 @@ namespace Werewolf.Multiplayer
         public static readonly Color Muted = Hex("CBD3D0");
         public static readonly Color Error = Hex("E48777");
         static Font font;
+        public static string FontFamily => "LegacyRuntime.ttf";
         static Sprite rounded;
         public static Font Font => font != null ? font :
             (font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
@@ -65,7 +67,8 @@ namespace Werewolf.Multiplayer
         }
 
         public static void Text(Text text, int size, bool bold = false,
-            TextAnchor align = TextAnchor.MiddleLeft, Color? color = null)
+            TextAnchor align = TextAnchor.MiddleLeft, Color? color = null,
+            UiTextRole role = UiTextRole.Body)
         {
             text.font = Font; text.fontSize = size;
             text.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;
