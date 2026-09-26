@@ -13,6 +13,7 @@ namespace Werewolf.Multiplayer
         readonly Dictionary<ChatChannel, string> drafts = new Dictionary<ChatChannel, string>();
         Guid pending;
         ChatChannel pendingChannel;
+        string pendingText;
         ChatChannel selected = ChatChannel.Common;
         public string Feedback { get; private set; } = "";
         public bool IsPending => pending != Guid.Empty;
@@ -47,6 +48,7 @@ namespace Werewolf.Multiplayer
             Feedback = "Envoi en cours…";
             pending = Guid.NewGuid();
             pendingChannel = selected;
+            pendingText = Draft;
             var marker = pending;
             if (!session.TrySendChat(selected, Draft, out var commandId))
             {
@@ -64,7 +66,9 @@ namespace Werewolf.Multiplayer
             switch (ack.Status)
             {
                 case ChatStatus.Accepted:
-                    drafts[pendingChannel] = ""; Feedback = "Message envoyé."; break;
+                    if (drafts.TryGetValue(pendingChannel, out var current) && current == pendingText)
+                        drafts[pendingChannel] = "";
+                    Feedback = "Message envoyé."; break;
                 case ChatStatus.RateLimited:
                     Feedback = "Trop de messages. Attendez quelques secondes avant un nouvel envoi."; break;
                 case ChatStatus.TooLong:
@@ -72,6 +76,7 @@ namespace Werewolf.Multiplayer
                 default:
                     Feedback = "Envoi refusé : ce canal n'est plus disponible en écriture."; break;
             }
+            pendingText = null;
             changed?.Invoke();
         }
         void OnChanged()

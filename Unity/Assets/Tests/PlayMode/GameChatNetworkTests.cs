@@ -194,6 +194,42 @@ namespace Werewolf.Game.Tests
                 Assert.That(village.LocalChatEntries.Any(e => e.Text == secret), Is.False);
                 Assert.That(SentFrames(villagePeer), Is.EqualTo(before),
                     "A secret chat must not emit any TLS frame or activity marker to the villager");
+                var wolfWriter = Writer(PeerFor(host, wolf.LocalPlayerId));
+                wolfWriter.Wait();
+                try
+                {
+                    Assert.That(wolf.TrySendChat(ChatChannel.Wolves, "Secret retenu", out _), Is.True);
+                    var chat = Authority(host);
+                    until = DateTime.UtcNow.AddSeconds(2);
+                    while (chat.GetChannel(ChatChannel.Wolves,
+                        new ChatPermissions(ChatChannel.Wolves, ChatChannel.Wolves)).Count < 2 &&
+                        DateTime.UtcNow < until)
+                    { host.Pump(); wolf.Pump(); yield return null; }
+                    Assert.That(chat.GetChannel(ChatChannel.Wolves,
+                        new ChatPermissions(ChatChannel.Wolves, ChatChannel.Wolves)).Count, Is.EqualTo(2));
+                    var rules = (GameRules)typeof(LobbySession).GetField("gameRules",
+                        BindingFlags.Instance | BindingFlags.NonPublic).GetValue(host);
+                    var state = rules.State;
+                    var epochProperty = typeof(GameState).GetProperty("PermissionEpoch",
+                        BindingFlags.Instance | BindingFlags.NonPublic);
+                    var revisionProperty = typeof(GameState).GetProperty("Revision",
+                        BindingFlags.Instance | BindingFlags.NonPublic);
+                    var epoch = (long)epochProperty.GetValue(state);
+                    typeof(LobbySession).GetMethod("RevokeChatBeforeTransition",
+                        BindingFlags.Instance | BindingFlags.NonPublic).Invoke(host, new object[] { epoch + 1 });
+                    typeof(GameState).GetProperty("Phase").SetValue(state, GamePhase.NightEndTransition);
+                    epochProperty.SetValue(state, epoch + 1);
+                    revisionProperty.SetValue(state, (long)revisionProperty.GetValue(state) + 1);
+                    typeof(LobbySession).GetMethod("BroadcastGameViews",
+                        BindingFlags.Instance | BindingFlags.NonPublic).Invoke(host, null);
+                }
+                finally { wolfWriter.Release(); }
+                until = DateTime.UtcNow.AddSeconds(10);
+                while (wolf.LocalChatPermissions.CanRead(ChatChannel.Wolves) && DateTime.UtcNow < until)
+                { host.Pump(); foreach (var guest in guests) guest.Pump(); yield return null; }
+                Assert.That(wolf.LocalChatPermissions.CanRead(ChatChannel.Wolves), Is.False);
+                Assert.That(wolf.LocalChatEntries.Any(e => e.Channel == ChatChannel.Wolves), Is.False);
+                Assert.That(wolf.State, Is.EqualTo(LobbyState.Joined));
             }
             finally { foreach (var guest in guests) guest.Dispose(); host.Dispose(); }
         }
@@ -254,6 +290,36 @@ namespace Werewolf.Game.Tests
                 Assert.That(dead.LocalChatEntries.Any(e => e.Text == secret), Is.True);
                 Assert.That(living.LocalChatEntries.Any(e => e.Text == secret), Is.False);
                 Assert.That(SentFrames(livingPeer), Is.EqualTo(before));
+                typeof(LobbySession).GetMethod("RevokeChatBeforeTransition",
+                    BindingFlags.Instance | BindingFlags.NonPublic).Invoke(host, new object[] { epoch + 2 });
+                typeof(GameState).GetProperty("Phase").SetValue(state, GamePhase.Day);
+                revisionProperty.SetValue(state, (long)revisionProperty.GetValue(state) + 1);
+                epochProperty.SetValue(state, epoch + 2);
+                typeof(LobbySession).GetMethod("BroadcastGameViews",
+                    BindingFlags.Instance | BindingFlags.NonPublic).Invoke(host, null);
+                until = DateTime.UtcNow.AddSeconds(10);
+                while (!living.LocalChatPermissions.CanWrite(ChatChannel.Common) && DateTime.UtcNow < until)
+                { host.Pump(); foreach (var guest in guests) guest.Pump(); yield return null; }
+                Assert.That(living.TrySendChat(ChatChannel.Common, "Commun A", out _), Is.True);
+                until = DateTime.UtcNow.AddSeconds(2);
+                while (!living.LocalChatEntries.Any(e => e.Text == "Commun A") && DateTime.UtcNow < until)
+                { host.Pump(); foreach (var guest in guests) guest.Pump(); yield return null; }
+                var beforeDead = SentFrames(livingPeer);
+                Assert.That(dead.TrySendChat(ChatChannel.Dead, "Entre morts un", out _), Is.True);
+                Assert.That(dead.TrySendChat(ChatChannel.Dead, "Entre morts deux", out _), Is.True);
+                until = DateTime.UtcNow.AddSeconds(2);
+                while (Authority(host).GetChannel(ChatChannel.Dead,
+                    new ChatPermissions(ChatChannel.Dead, ChatChannel.Dead)).Count < 3 && DateTime.UtcNow < until)
+                { host.Pump(); foreach (var guest in guests) guest.Pump(); yield return null; }
+                Assert.That(SentFrames(livingPeer), Is.EqualTo(beforeDead),
+                    "Dead chat must not alter a living recipient's TLS metadata or frame count");
+                Assert.That(living.TrySendChat(ChatChannel.Common, "Commun B", out _), Is.True);
+                until = DateTime.UtcNow.AddSeconds(2);
+                while (!living.LocalChatEntries.Any(e => e.Text == "Commun B") && DateTime.UtcNow < until)
+                { host.Pump(); foreach (var guest in guests) guest.Pump(); yield return null; }
+                var publicEntries = living.LocalChatEntries.Where(e => e.Channel == ChatChannel.Common).ToArray();
+                Assert.That(publicEntries.Select(e => e.Text), Is.EqualTo(new[] { "Commun A", "Commun B" }));
+                Assert.That(publicEntries.Select(e => e.MessageId), Is.EqualTo(new long[] { 1, 2 }));
                 var deadWriter = Writer(PeerFor(host, dead.LocalPlayerId));
                 deadWriter.Wait();
                 try
@@ -261,17 +327,17 @@ namespace Werewolf.Game.Tests
                     Assert.That(dead.TrySendChat(ChatChannel.Dead, "Retenu derrière le writer", out _), Is.True);
                     until = DateTime.UtcNow.AddSeconds(2);
                     while (Authority(host).GetChannel(ChatChannel.Dead,
-                        new ChatPermissions(ChatChannel.Dead, ChatChannel.Dead)).Count < 2 && DateTime.UtcNow < until)
+                        new ChatPermissions(ChatChannel.Dead, ChatChannel.Dead)).Count < 4 && DateTime.UtcNow < until)
                     { host.Pump(); dead.Pump(); yield return null; }
                     Assert.That(Authority(host).GetChannel(ChatChannel.Dead,
-                        new ChatPermissions(ChatChannel.Dead, ChatChannel.Dead)).Count, Is.EqualTo(2));
+                        new ChatPermissions(ChatChannel.Dead, ChatChannel.Dead)).Count, Is.EqualTo(4));
                     typeof(LobbySession).GetMethod("RevokeChatBeforeTransition",
-                        BindingFlags.Instance | BindingFlags.NonPublic).Invoke(host, new object[] { epoch + 2 });
+                        BindingFlags.Instance | BindingFlags.NonPublic).Invoke(host, new object[] { epoch + 3 });
                     foreach (var player in players)
                         if ((Guid)player.GetType().GetField("Id").GetValue(player) == dead.LocalPlayerId)
                             player.GetType().GetField("Alive").SetValue(player, true);
                     revisionProperty.SetValue(state, (long)revisionProperty.GetValue(state) + 1);
-                    epochProperty.SetValue(state, epoch + 2);
+                    epochProperty.SetValue(state, epoch + 3);
                     typeof(LobbySession).GetMethod("BroadcastGameViews",
                         BindingFlags.Instance | BindingFlags.NonPublic).Invoke(host, null);
                 }
@@ -307,6 +373,7 @@ namespace Werewolf.Game.Tests
                         Assert.That(panel.Send(), Is.True);
                         Assert.That(panel.IsPending, Is.True);
                         Assert.That(panel.Entries.Count, Is.EqualTo(i), "No optimistic append before host ack");
+                        if (i == 0) panel.SetDraft("Brouillon suivant");
                         until = DateTime.UtcNow.AddSeconds(10);
                         while (panel.IsPending && DateTime.UtcNow < until)
                         { host.Pump(); guest.Pump(); yield return null; }
@@ -315,7 +382,8 @@ namespace Werewolf.Game.Tests
                         {
                             while (panel.Entries.Count < i + 1 && DateTime.UtcNow < until)
                             { host.Pump(); guest.Pump(); yield return null; }
-                            Assert.That(panel.Draft, Is.Empty);
+                            Assert.That(panel.Draft, i == 0 ? Is.EqualTo("Brouillon suivant") : Is.Empty,
+                                "An acknowledgement must not erase edits made while it was pending");
                         }
                         else
                         {
@@ -356,6 +424,56 @@ namespace Werewolf.Game.Tests
             Assert.That(menu.GetComponentsInChildren<Text>().Any(t => t.text.Contains("Bienvenue autour du feu")), Is.True);
             Assert.That(host.LocalChatEntries.Last().Text, Is.EqualTo("Bienvenue autour du feu"));
             host.Dispose();
+        }
+        [UnityTest]
+        public IEnumerator ResultToLobbyDropsHeldOldChatAndAcceptsFreshCommon()
+        {
+            var host = new LobbySession();
+            var opening = host.HostAsync(new HostOptions { Nickname = "Hote", BindPort = 0,
+                AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
+            while (!opening.IsCompleted) yield return null;
+            if (opening.IsFaulted) throw opening.Exception;
+            var guests = new List<LobbySession>();
+            System.Threading.SemaphoreSlim held = null;
+            try
+            {
+                for (var i = 0; i < 5; i++)
+                {
+                    var guest = new LobbySession(); guests.Add(guest);
+                    yield return WaitJoined(host, guest, host.HostInvitation, "Invite" + i);
+                }
+                Assert.That(host.TryStartGame(Guid.NewGuid()), Is.True);
+                var until = DateTime.UtcNow.AddSeconds(10);
+                while (guests.Any(g => g.LocalGameView == null) && DateTime.UtcNow < until)
+                { host.Pump(); foreach (var guest in guests) guest.Pump(); yield return null; }
+                var observer = guests.First(g => g.LocalGameView.Camp == host.LocalGameView.Camp);
+                foreach (var loser in guests.Where(g => g.LocalGameView.Camp != host.LocalGameView.Camp).ToArray())
+                {
+                    var leaving = loser.LeaveAsync();
+                    while (!leaving.IsCompleted) { host.Pump(); yield return null; }
+                }
+                until = DateTime.UtcNow.AddSeconds(10);
+                while (observer.LocalGameView?.Phase != GamePhase.Result && DateTime.UtcNow < until)
+                { host.Pump(); observer.Pump(); yield return null; }
+                Assert.That(observer.LocalGameView?.Phase, Is.EqualTo(GamePhase.Result));
+                held = Writer(PeerFor(host, observer.LocalPlayerId)); held.Wait();
+                Assert.That(host.TrySendChat(ChatChannel.Common, "Ancien en attente", out _), Is.True);
+                Assert.That(host.TryReturnToLobby(), Is.True);
+                held.Release(); held = null;
+                until = DateTime.UtcNow.AddSeconds(10);
+                while (observer.LocalGameView != null && DateTime.UtcNow < until)
+                { host.Pump(); observer.Pump(); yield return null; }
+                Assert.That(observer.LocalGameView, Is.Null);
+                Assert.That(observer.LocalChatEntries, Is.Empty);
+                Assert.That(observer.State, Is.EqualTo(LobbyState.Joined));
+                Assert.That(host.TrySendChat(ChatChannel.Common, "Nouveau salon", out _), Is.True);
+                until = DateTime.UtcNow.AddSeconds(10);
+                while (observer.LocalChatEntries.Count == 0 && DateTime.UtcNow < until)
+                { host.Pump(); observer.Pump(); yield return null; }
+                Assert.That(observer.LocalChatEntries.Select(e => e.Text),
+                    Is.EquivalentTo(new[] { "Nouveau salon" }));
+            }
+            finally { held?.Release(); foreach (var guest in guests) guest.Dispose(); host.Dispose(); }
         }
     }
 }
