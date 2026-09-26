@@ -46,7 +46,7 @@ namespace Werewolf.Game.Tests
             clock.NowSeconds = 328; rules.Tick();
             clock.NowSeconds = 508; rules.Tick();
             Assert.That(rules.State.NightNumber, Is.EqualTo(2));
-            Assert.That(rules.State.TurnId, Is.EqualTo(turn + 1));
+            Assert.That(rules.State.TurnId, Is.EqualTo(turn + 3));
             Assert.That(rules.State.Deadline, Is.EqualTo(513));
         }
 

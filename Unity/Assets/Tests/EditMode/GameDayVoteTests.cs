@@ -37,6 +37,7 @@ namespace Werewolf.Game.Tests
             var f = new Fixture();
             Assert.That(f.Rules.State.Phase, Is.EqualTo((GamePhase)9));
             Assert.That(f.Rules.State.Deadline, Is.EqualTo(328));
+            var electionTurn = f.Rules.State.TurnId;
             foreach (var p in f.Players)
             {
                 var view = f.Rules.Project(p.PlayerId);
@@ -56,6 +57,10 @@ namespace Werewolf.Game.Tests
             f.Rules.Tick();
             Assert.That(f.Rules.State.CaptainId, Is.EqualTo(f.Players[0].PlayerId));
             Assert.That(f.Rules.State.Phase, Is.EqualTo((GamePhase)10));
+            Assert.That(f.Rules.Apply(f.Players[0].PlayerId,
+                new GameCommand(f.Session, f.Rules.State.GameId, electionTurn, Guid.NewGuid(),
+                    100, GameCommandKind.ChooseTarget, f.Players[1].PlayerId)).Status,
+                Is.EqualTo(GameCommandStatus.Rejected), "An election command must not become a village ballot");
         }
 
         [Test]

@@ -167,6 +167,7 @@ namespace Werewolf.Game
                         {
                             State.TieCandidates.Clear();
                             foreach (var id in top) State.TieCandidates.Add(id);
+                            State.TurnId++;
                             Enter(GamePhase.CaptainTieBreak, endedAt + 30);
                         }
                         else ResolveVillageDeath(top.Length == 1 ? (Guid?)top[0] : null, endedAt);
@@ -189,6 +190,7 @@ namespace Werewolf.Game
         void StartPublicVote(GamePhase phase, GameVoteKind kind, double startedAt)
         {
             var living = Living();
+            State.TurnId++;
             Enter(phase, startedAt + 180);
             State.Voting = new GameVoting(kind, living, living, State.Deadline);
         }
