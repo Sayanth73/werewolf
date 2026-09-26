@@ -703,16 +703,11 @@ namespace Werewolf.Multiplayer
             BuildNavigationSurface();
             var previous = currentContent;
             currentContent = stickyNavigation.transform;
-            Button("Scène", () => Show(Screen.Vue), screen == Screen.Vue)
-                .GetComponent<LayoutElement>().flexibleWidth = 1;
-            Button("Menu", () => Show(Screen.Partie), screen == Screen.Partie)
-                .GetComponent<LayoutElement>().flexibleWidth = 1;
-            Button("Chat", OpenDiscussion, screen == Screen.Discussion)
-                .GetComponent<LayoutElement>().flexibleWidth = 1;
-            Button("Carte", () => Show(Screen.Carte), screen == Screen.Carte)
-                .GetComponent<LayoutElement>().flexibleWidth = 1;
-            Button("Réglages", ShowAccessibility)
-                .GetComponent<LayoutElement>().flexibleWidth = 1;
+            NavigationButton("Scène", () => Show(Screen.Vue), screen == Screen.Vue);
+            NavigationButton("Menu", () => Show(Screen.Partie), screen == Screen.Partie);
+            NavigationButton("Chat", OpenDiscussion, screen == Screen.Discussion);
+            NavigationButton("Carte", () => Show(Screen.Carte), screen == Screen.Carte);
+            NavigationButton("Réglages", ShowAccessibility);
             currentContent = previous;
         }
         void BuildDiscussionNavigation()
@@ -720,11 +715,18 @@ namespace Werewolf.Multiplayer
             BuildNavigationSurface();
             var previous = currentContent;
             currentContent = stickyNavigation.transform;
-            Button("Salon", () => Show(Screen.Salon), true)
-                .GetComponent<LayoutElement>().flexibleWidth = 1;
-            Button("Réglages", ShowAccessibility)
-                .GetComponent<LayoutElement>().flexibleWidth = 1;
+            NavigationButton("Salon", () => Show(Screen.Salon), true);
+            NavigationButton("Réglages", ShowAccessibility);
             currentContent = previous;
+        }
+        void NavigationButton(string caption, Action action, bool primary = false)
+        {
+            var button = Button(caption, action, primary);
+            var element = button.GetComponent<LayoutElement>();
+            var text = button.GetComponentInChildren<Text>();
+            element.minWidth = Mathf.Ceil(text.preferredWidth + 24);
+            element.preferredWidth = element.minWidth;
+            element.flexibleWidth = 1;
         }
         void BuildNavigationSurface()
         {
