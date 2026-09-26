@@ -202,10 +202,12 @@ namespace Werewolf.Game.Tests
             var wolves = f.players.Where(p => f.rules.Project(p.PlayerId).Role == GameRole.Wolf).ToArray();
             var village = f.players.Where(p => f.rules.Project(p.PlayerId).Role == GameRole.Villager).ToArray();
             var captain = wolves[0].PlayerId;
-            Choose(f, f.players[0].PlayerId, captain, 2);
+            Assert.That(Choose(f, captain, captain, 2).Status, Is.EqualTo(GameCommandStatus.Accepted));
             f.clock.NowSeconds = 328; f.rules.Tick();
-            Choose(f, village[0].PlayerId, wolves[1].PlayerId, 2);
-            Choose(f, village[1].PlayerId, village[2].PlayerId, 2);
+            Assert.That(Choose(f, village[0].PlayerId, wolves[1].PlayerId, 2).Status,
+                Is.EqualTo(GameCommandStatus.Accepted));
+            Assert.That(Choose(f, village[1].PlayerId, village[2].PlayerId, 2).Status,
+                Is.EqualTo(GameCommandStatus.Accepted));
             f.clock.NowSeconds = 508; f.rules.Tick();
             Assert.That(f.rules.State.Phase, Is.EqualTo(GamePhase.CaptainTieBreak));
             f.rules.Disconnect(village[2].PlayerId);
