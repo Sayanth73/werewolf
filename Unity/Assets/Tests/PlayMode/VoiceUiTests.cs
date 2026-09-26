@@ -72,6 +72,35 @@ namespace Werewolf.Multiplayer.Tests
             finally { controller.Stop(); host.Dispose(); }
         }
         [UnityTest]
+        public IEnumerator SpeakingIndicatorRequiresConsumedAudibleSamplesAndResetsWithEpoch()
+        {
+            var owner = new GameObject("voice-indicator-test");
+            var playback = owner.AddComponent<VoicePlayback>();
+            var author = Guid.NewGuid();
+            var fill = typeof(VoicePlayback).GetMethod("FillAudio", BindingFlags.NonPublic | BindingFlags.Instance);
+            var pcm = Enumerable.Repeat((short)14000, VoiceCodec.SamplesPerBlock).ToArray();
+            try
+            {
+                playback.Initialize(Guid.NewGuid()); playback.Reset(5);
+                for (uint sequence = 1; sequence <= 3; sequence++) playback.Enqueue(author, 5, sequence, pcm);
+                Assert.That(playback.HeardRecently(author), Is.False);
+                playback.SetVolume(0);
+                fill.Invoke(playback, new object[] { new float[VoiceCodec.SamplesPerBlock] });
+                Assert.That(playback.HeardRecently(author), Is.False);
+                playback.Reset(6);
+                Assert.That(playback.HeardRecently(author), Is.False);
+                playback.SetVolume(1);
+                for (uint sequence = 1; sequence <= 3; sequence++) playback.Enqueue(author, 6, sequence, pcm);
+                fill.Invoke(playback, new object[] { new float[VoiceCodec.SamplesPerBlock] });
+                Assert.That(playback.HeardRecently(author), Is.True);
+                playback.Reset(7);
+                Assert.That(playback.HeardRecently(author), Is.False);
+            }
+            finally { playback.Stop(); UnityEngine.Object.Destroy(owner); }
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator AudioPanelSelectsDeviceAndVolumeWithoutCaptureUntilGesture()
         {
             SceneManager.LoadScene("Campfire"); yield return null;
