@@ -187,6 +187,7 @@ namespace Werewolf.Multiplayer
                     seats.Select(s => s.SeatIndex).Distinct().Count() != count ||
                     seats.Any(s => s.SeatIndex >= count) ||
                     !seats.Any(s => s.PlayerId == self) ||
+                    (phase == GamePhase.Result && seats.Any(s => !s.RevealedRole.HasValue)) ||
                     partners.Any(p => p.PlayerId == self || !seats.Any(s => s.PlayerId == p.PlayerId && s.SeatIndex == p.SeatIndex)) ||
                     (! (observe == 1) && (targetCount != 0 || ballotCount != 0 || own.HasValue)) ||
                     (canVote == 1 && observe != 1) || (asleep == 1 && (see || send || visibleCount != 0)) ||

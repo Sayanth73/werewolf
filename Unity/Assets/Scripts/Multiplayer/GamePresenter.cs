@@ -78,9 +78,7 @@ namespace Werewolf.Multiplayer
             if (current == null || status == null) return;
             if (veilImage != null)
             {
-                var night = current.Phase == GamePhase.FirstNight || current.Phase == GamePhase.NightAnnouncement ||
-                current.Phase == GamePhase.RoleTransition || current.Phase == GamePhase.Wolves ||
-                    current.Phase == GamePhase.NightEndTransition;
+                var night = current.ScenePeriod == ScenePeriod.Night;
                 var target = night ? .76f : 0;
                 var duration = preferences != null && preferences.ReduceMotion ? .08f : .16f;
                 var color = veilImage.color;
@@ -100,9 +98,10 @@ namespace Werewolf.Multiplayer
                 current.Phase == GamePhase.CaptainElection ? "Élection du Capitaine" :
                 current.Phase == GamePhase.VillageVote ? "Vote du village" :
                 current.Phase == GamePhase.CaptainTieBreak ? "Départage du Capitaine" :
+                current.Phase == GamePhase.CaptainSuccession ? "Succession du Capitaine" :
                 current.Phase == GamePhase.Day ? "Jour" : "Résultat";
             var personal = current.IsAsleep ? "Vous dormez" : "Éveillé";
-            var label = phase + "  ·  Temps restant : " + (indefinite ? "--:--" :
+            var label = indefinite ? phase : phase + "  ·  Temps restant : " + (
                 (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00")) + "  ·  " + personal;
             if (label == lastText) return;
             status.text = label; lastText = label;

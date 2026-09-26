@@ -93,6 +93,30 @@ namespace Werewolf.Game.Tests
         }
 
         [Test]
+        public void NightSuccessionSuspendsWolvesAndResumesAtOriginalDeadline()
+        {
+            var f = Start(); f.clock.NowSeconds = 148; f.rules.Tick();
+            var captain = f.players[0].PlayerId;
+            Choose(f, captain, captain, 2);
+            f.clock.NowSeconds = 328; f.rules.Tick();
+            f.clock.NowSeconds = 516; f.rules.Tick();
+            Assert.That(f.rules.State.Phase, Is.EqualTo(GamePhase.Wolves));
+            var originalDeadline = f.rules.State.Deadline;
+            f.clock.NowSeconds = 520; f.rules.Disconnect(captain);
+            var observer = f.players[1].PlayerId;
+            var paused = f.rules.Project(observer);
+            Assert.That(paused.Phase, Is.EqualTo(GamePhase.CaptainSuccession));
+            Assert.That(paused.ScenePeriod, Is.EqualTo(ScenePeriod.Night));
+            Assert.That(paused.IsAsleep, Is.True);
+            Assert.That(paused.CanSeeGaze, Is.False);
+            Assert.That(paused.EligibleTargets, Is.Empty);
+            f.clock.NowSeconds = 550; f.rules.Tick();
+            Assert.That(f.rules.State.Phase, Is.EqualTo(GamePhase.NightEndTransition));
+            Assert.That(f.rules.State.Deadline, Is.EqualTo(553));
+            Assert.That(originalDeadline, Is.EqualTo(546));
+        }
+
+        [Test]
         public void DeadConnectedCaptainCanChooseOnlySuccessorAndNeverRegainsGaze()
         {
             var f = Start(); f.clock.NowSeconds = 148; f.rules.Tick();

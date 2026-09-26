@@ -70,6 +70,7 @@ namespace Werewolf.Multiplayer
         public event Action<GazeSample> GazeReceived;
         public LobbyState State { get; private set; } = LobbyState.Idle;
         public LobbyError Error { get; private set; } = LobbyError.None;
+        public bool WasGameInterrupted { get; private set; }
         public Guid LocalPlayerId { get; private set; }
         public Guid SessionId => lobbyId;
         public GameView LocalGameView { get; private set; }
@@ -181,9 +182,10 @@ namespace Werewolf.Multiplayer
                 sentGameSequences[member.Id] = view.Revision;
                 latestGameSequences[member.Id] = view.Revision;
                 var expected = Volatile.Read(ref gazeEpoch);
-                var expectedLifecycle = gameLifecycle;
+                var expectedLifecycle = Volatile.Read(ref gameLifecycle);
                 _ = SendSafe(member, FrameType.GameView, GameWire.WriteView(view),
-                    () => expectedLifecycle == gameLifecycle && expected == Volatile.Read(ref gazeEpoch) &&
+                    () => expectedLifecycle == Volatile.Read(ref gameLifecycle) &&
+                        expected == Volatile.Read(ref gazeEpoch) &&
                         latestGameSequences.TryGetValue(member.Id, out var latest) && latest == view.Revision);
             }
         }
@@ -668,7 +670,12 @@ namespace Werewolf.Multiplayer
             var list = members.Select((m, i) => new PlayerPresence(m.Id, m.Name, i)).ToArray();
             PublicSnapshot = new LobbySnapshot(revision, members[0].Id, Array.AsReadOnly(list));
         }
-        private void Fail(LobbyError error) { State = LobbyState.Failed; Error = error; }
+        private void Fail(LobbyError error)
+        {
+            State = LobbyState.Failed; Error = error;
+            if (error == LobbyError.HostClosed && LocalGameView != null)
+            { WasGameInterrupted = true; ResetGameView(); }
+        }
         private void CloseCore()
         {
             generation++; lifetime?.Cancel(); listener?.Stop(); listener = null;
@@ -684,6 +691,7 @@ namespace Werewolf.Multiplayer
             if (LocalGameView != null) { LocalGameView = null; GameViewChanged?.Invoke(null); }
             LastGameResult = null; localCommandSequence = 0; gazeEpoch = 0;
             lastStartCommand = null;
+            WasGameInterrupted = false;
             Interlocked.Increment(ref gameLifecycle); retiredGameIds.Clear();
             lifetime?.Dispose(); lifetime = null;
             isHost = false; secret = null; HostInvitation = null; CertificateBackend = null; PublicSnapshot = null;

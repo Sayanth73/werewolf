@@ -35,7 +35,7 @@ namespace Werewolf.Game
             var day = state.Phase == GamePhase.PreDay || state.Phase == GamePhase.Day ||
                 state.Phase == GamePhase.Result ||
                 dayVote || tie || state.Phase == GamePhase.CaptainSuccession && scenePeriod == ScenePeriod.Day;
-            var visible = (day || wolfTurn) && state.Phase != GamePhase.Result
+            var visible = day || wolfTurn
                 ? Array.AsReadOnly(state.Participants.Where(p => p.Alive && p.Connected && p.Id != recipient)
                     .OrderBy(p => p.SeatIndex).Select(p => p.Id).ToArray())
                 : Array.AsReadOnly(Array.Empty<Guid>());
@@ -58,7 +58,8 @@ namespace Werewolf.Game
             return new GameView(state.SessionId, state.GameId, state.TurnId, sequence,
                 state.PermissionEpoch, state.Phase, state.NightNumber, state.Deadline,
                 clock.NowSeconds, recipient, self.Role, self.Camp,
-                seats, partners, day || wolfTurn, self.Alive && self.Connected && (day || wolfTurn),
+                seats, partners, state.Phase != GamePhase.Result && (day || wolfTurn),
+                state.Phase != GamePhase.Result && self.Alive && self.Connected && (day || wolfTurn),
                 !day && !wolfTurn, wolfTurn || (dayVote && self.Alive && self.Connected) || canTie || canSucceed,
                 wolfTurn || publicVote || canSucceed, ownVote,
                 wolfResultAudience ? state.WolfResult : (Guid?)null, targets, ballots, visible,
