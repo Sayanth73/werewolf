@@ -106,7 +106,7 @@ Le brief `docs/art/VILLAGE-BRIEF.md` reprend les choix approuvés : place centra
 
 ### Blockers/Concerns
 
-- Réexamen de reprise04-02 : le codec `GameWire` borne encore les partenaires loups à2 alors que la composition Custom04-01 peut contenir davantage de loups. Constat statique complémentaire à la revue historique, à reproduire et corriger par testTLS après03-07 et avant04-02. Ne pas présenter les compositions à forte meute comme vérifiées tant que ce correctif n'est pas livré.
+- Réexamen de reprise04-02 : la borne réseau trop basse des partenaires loups est corrigée dans `fab5622`. RED métier141931, puis GameStartTests18/18 (142130), compositionTLS4/4 (142141), doublon cohérent rejeté1/1 (142249). Lancement6=5Loups+1Villageois éprouvé par TLS, composition12=11Loups+1Villageois éprouvée par codec/projection. Voir addendum04-COMPOSITION-REVIEW et04-01-SUMMARY ; revue root du diff effectuée. Les builds antérieurs au correctif n'en bénéficient pas.
 
 - Plans 01-01 à 01-03 : builds Mac et premier paquet Windows, personnage assis et cinq clips Generic, roundtrip Blender, cercle exact de 6 à 12, position optique stable, corps local et regard externe borné vérifiés par tests et captures. Les sources originales sont conservées.
 - Contrôle UI natif Mac : F1 ouvre les réglages, Tab/Entrée sélectionnent 12 places, Échap ferme sans déplacement visible, Échap ouvre Pause et Entrée reprend. Essai souris natif interrompu par indisponibilité de fenêtre ; ne pas le présenter comme réussi. Recette souris/pavé tactile physiques, essai Windows réel, performance finale et avis artistique restent à recueillir.
@@ -129,4 +129,4 @@ Aucun jalon antérieur clôturé. Les autres rôles, les ressources artistiques 
 Last session: 2026-09-26T12:22:47.843834+00:00
 Stopped at: Reprise explicite, finition 04-01 et préparation du correctif de vote 3D
 Resume file: none (handoff consommé à la reprise)
-Next action: Terminer la refonte et la preuve finale03-07, corriger la borne réseau des partenaires loups04-01, puis reprendre04-02…07 et la phase5. Les validations historiques de phase3 ne prouvent pas encore l'interface finale.
+Next action: Terminer la refonte et la preuve finale03-07 en incluant le correctif codec04-01 déjà testé, puis reprendre04-02…07 et la phase5. Les validations historiques de phase3 ne prouvent pas encore l'interface finale.
