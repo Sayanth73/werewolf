@@ -1501,6 +1501,7 @@ namespace Werewolf.Multiplayer
             File.WriteAllText(invitationPath + ".murmurs-vote-private", "ready");
             await Wait(() => File.Exists(invitationPath + ".murmurs-ended") &&
                 session.LocalGameView?.Phase != GamePhase.Wolves &&
+                session.LocalChatPermissions.CanRead(ChatChannel.Common) &&
                 !session.LocalChatPermissions.CanRead(ChatChannel.Murmurs) &&
                 session.LocalMurmurs.Count == 0, 15);
             report.stage = "murmurs-revoked";
