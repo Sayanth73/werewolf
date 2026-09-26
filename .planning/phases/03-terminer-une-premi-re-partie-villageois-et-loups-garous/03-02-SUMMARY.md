@@ -25,7 +25,7 @@ key-decisions:
 requirements: [GAME-02, GAME-03, GAME-04, ROLE-01, ROLE-02, VOTE-01, SECRET-01, SECRET-03]
 requirements-completed: []
 requirements-partial: [GAME-02, GAME-03, GAME-04, ROLE-01, ROLE-02, VOTE-01, SECRET-01, SECRET-03]
-duration: 20min
+duration: 25min
 completed: 2026-09-26
 ---
 
@@ -50,8 +50,9 @@ completed: 2026-09-26
 | 2 — autorité, scrutin, projection et transport | `2cd97cd` | EditMode GameNight 5/5 `20260926T071256Z-fa1c4f4e`, GameProjection 2/2 `20260926T071344Z-8eeda8c5`, PlayMode GameNightNetwork 2/2 `20260926T071422Z-64963f0c` |
 | 3 — panneau, scène, révocation et cas de revue | `db27d4e` | PlayMode GameNightNetwork 2/2 `20260926T071959Z-2f4b84cd`, GameStartNetwork 8/8 `20260926T072024Z-29ee0855`, LobbyMenu 10/10 `20260926T072040Z-365a2dd9`, NetworkGaze 5/5 `20260926T071535Z-e63e4515` |
 | 3 — ouverture au réveil | `8434c43` | PlayMode GameNightNetwork 2/2 `20260926T072209Z-185ef217` ; EditMode GameNight final 9/9 `20260926T072120Z-6d42e7e0` |
+| 3 — contrôle de scène et ancrage | `60c312f` | PlayMode GameNightNetwork 2/2 `20260926T072636Z-ec7e7013` : corps distants masqués au sommeil puis visibles au réveil du loup, siège caméra inchangé |
 
-Le test TLS utilise six sessions réelles et une horloge de test injectée uniquement dans l'autorité. Il voit le vote et son accusé, constate l'absence de changement d'octets chez un villageois, puis la mort et le rôle publics à l'aube. Un writer volontairement retenu pendant le passage à l'aube abandonne le regard ancien sans déconnecter son pair. Le test UGUI ouvre le vrai menu, sélectionne puis annule, vérifie six cibles dont soi et un allié, le sommeil reçu et le texte à 150 %.
+Le test TLS utilise six sessions réelles et une horloge de test injectée uniquement dans l'autorité. Il voit le vote et son accusé, constate l'absence de changement d'octets chez un villageois, puis la mort et le rôle publics à l'aube. Un writer volontairement retenu pendant le passage à l'aube abandonne le regard ancien sans déconnecter son pair. Le test UGUI ouvre le vrai menu, sélectionne puis annule, vérifie six cibles dont soi et un allié, le sommeil reçu, le texte à 150 %, le masque réel des corps et l'ancrage stable du siège.
 
 ## Écarts et corrections
 
@@ -76,4 +77,4 @@ La transition instantanée `Dawn` est résolue avant toute vue suivante ; `PreDa
 
 ## Self-Check: PASSED
 
-Les quatre fichiers C# créés, leurs `.meta`, les quatre commits de production/test ci-dessus et les XML cités existent. Les suites ciblées ont exécuté plus de zéro test sans erreur C#. `git diff --check` est vert ; aucune instance Unity batch de ce plan ne reste active. Aucun asset artistique, GLB ou outil Blender préexistant n'a été modifié par ce plan.
+Les quatre fichiers C# créés, leurs `.meta`, les cinq commits de production/test ci-dessus et les XML cités existent. Les suites ciblées ont exécuté plus de zéro test sans erreur C#. `git diff --check` est vert ; aucune instance Unity batch de ce plan ne reste active. Aucun asset artistique, GLB ou outil Blender préexistant n'a été modifié par ce plan.
