@@ -557,7 +557,7 @@ namespace Werewolf.Multiplayer
                 Button("Copier l'invitation", CopyInvitation, true);
                 Label("Partagez-la seulement avec vos invités.", 14, Muted, 40);
             }
-            var launch = Button("Lancer la partie", () => { }); launch.interactable = false;
+            Button("Lancer la partie", () => { }, unavailable: true);
             Label("La partie sera disponible dans la prochaine étape.", 14, Muted, 42);
         }
         public static string InvitationPreview(string code)
@@ -599,16 +599,20 @@ namespace Werewolf.Multiplayer
             item.GetComponent<LayoutElement>().preferredHeight = Mathf.Max(height * preferences.TextScale, needed + 16);
             return text;
         }
-        Button Button(string caption, Action action, bool primary = false, bool destructive = false)
+        Button Button(string caption, Action action, bool primary = false, bool destructive = false,
+            bool unavailable = false)
         {
             var item = new GameObject(caption, typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
             item.transform.SetParent(currentContent, false);
             item.GetComponent<LayoutElement>().preferredHeight = (primary ? 52 : 48) * preferences.TextScale;
             var image = item.GetComponent<Image>(); image.color = destructive ? ErrorColor : primary ? Amber : Slate;
             var button = item.GetComponent<Button>(); button.onClick.AddListener(() => action());
+            button.interactable = !unavailable;
             var colors = button.colors; colors.normalColor = Color.white;
-            colors.highlightedColor = new Color(.85f, .85f, .85f); colors.pressedColor = new Color(.65f, .65f, .65f);
-            colors.selectedColor = new Color(1, .9f, .72f); button.colors = colors;
+            colors.highlightedColor = destructive ? new Color(.95f, .95f, .95f) : new Color(.85f, .85f, .85f);
+            colors.pressedColor = destructive ? new Color(.85f, .85f, .85f) : new Color(.65f, .65f, .65f);
+            colors.selectedColor = destructive ? new Color(.9f, .9f, .9f) : new Color(1, .9f, .72f);
+            colors.disabledColor = Color.white; button.colors = colors;
             var outline = item.AddComponent<Outline>(); outline.effectColor = Amber;
             outline.effectDistance = preferences.HighContrast ? new Vector2(3, -3) : new Vector2(2, -2);
             outline.effectColor = primary ? Ivory : Amber;
@@ -619,9 +623,11 @@ namespace Werewolf.Multiplayer
             rt.offsetMin = new Vector2(12, 0); rt.offsetMax = new Vector2(-12, 0);
             var label = captionText.GetComponent<Text>(); label.font = font; label.text = caption;
             label.fontSize = Mathf.RoundToInt(16 * preferences.TextScale); label.fontStyle = FontStyle.Bold;
-            label.color = primary ? Charcoal : Ivory; label.alignment = TextAnchor.MiddleLeft; label.supportRichText = false;
+            label.color = destructive ? Charcoal : unavailable ? Muted : primary ? Charcoal : Ivory;
+            label.alignment = TextAnchor.MiddleLeft; label.supportRichText = false;
             label.lineSpacing = 1.5f;
-            focusOrder.Add(button); if (initialFocus == null) initialFocus = button;
+            if (button.IsInteractable())
+            { focusOrder.Add(button); if (initialFocus == null) initialFocus = button; }
             return button;
         }
         InputField Input(string caption, string value, Action<string> changed, int limit, bool secret = false)

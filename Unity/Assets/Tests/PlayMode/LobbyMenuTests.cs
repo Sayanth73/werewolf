@@ -212,6 +212,14 @@ namespace Werewolf.Multiplayer.Tests
                 Assert.AreEqual("Salon", menu.ScreenName,
                     "Retry ended in " + menu.ScreenName + " / " + bootstrap.Session.State + " / " + bootstrap.Session.Error);
                 Assert.AreEqual(2, host.PublicSnapshot.Players.Count);
+                Assert.AreEqual("Quitter le salon", EventSystem.current.currentSelectedGameObject.name,
+                    "The guest's initial focus must be an available action");
+                for (var i = 0; i < 6; i++)
+                {
+                    menu.SendMessage("MoveFocus", 1);
+                    Assert.AreNotEqual("Lancer la partie", EventSystem.current.currentSelectedGameObject.name,
+                        "Unavailable launch must stay outside keyboard navigation");
+                }
             }
         }
 
