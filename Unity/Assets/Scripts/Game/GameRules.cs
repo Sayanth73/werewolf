@@ -97,6 +97,10 @@ namespace Werewolf.Game
             var result = Reject(actorFromConnection, command);
             if (command.Kind == GameCommandKind.ConsultRole)
                 result = ConsultRole(actorFromConnection, command);
+            else if (command.Kind == GameCommandKind.HealWolfVictim ||
+                command.Kind == GameCommandKind.PoisonTarget ||
+                command.Kind == GameCommandKind.PassWitch)
+                result = UseWitch(actorFromConnection, command);
             else if (State != null && command.SessionId == sessionId && command.GameId == State.GameId &&
                 command.TurnId == State.TurnId && clock.NowSeconds < State.Deadline &&
                 State.Participants.Any(p => p.Id == actorFromConnection && p.Alive && p.Connected) &&
@@ -162,6 +166,53 @@ namespace Werewolf.Game
             CloseNightRole(clock.NowSeconds);
             return new CommandResult(command.CommandId, GameCommandStatus.Accepted,
                 Project(actor).Revision);
+        }
+        CommandResult UseWitch(Guid actor, GameCommand command)
+        {
+            if (State == null || command.SessionId != sessionId || command.GameId != State.GameId ||
+                command.TurnId != State.TurnId || State.Phase != GamePhase.Witch ||
+                clock.NowSeconds >= State.Deadline)
+                return Reject(actor, command, GameCommandError.TurnClosed);
+            var witch = State.Participants.FirstOrDefault(p => p.Id == actor);
+            if (witch == null || !witch.Alive || !witch.Connected || witch.Role != GameRole.Witch)
+                return Reject(actor, command, GameCommandError.Forbidden);
+            if (State.WitchUsedNight == State.NightNumber)
+                return Reject(actor, command, GameCommandError.ResourceUnavailable);
+            if (command.Kind == GameCommandKind.PassWitch)
+            {
+                if (command.TargetId.HasValue)
+                    return Reject(actor, command, GameCommandError.InvalidTarget);
+            }
+            else if (command.Kind == GameCommandKind.HealWolfVictim)
+            {
+                if (State.WitchLifeUsed)
+                    return Reject(actor, command, GameCommandError.ResourceUnavailable);
+                if (!command.TargetId.HasValue || !IsLiving(command.TargetId.Value))
+                    return Reject(actor, command, GameCommandError.InvalidTarget);
+                var attack = State.PendingDeaths.FirstOrDefault(d => d.NightNumber == State.NightNumber &&
+                    d.Reason == "Wolves" && d.TargetId == command.TargetId.Value);
+                if (attack == null)
+                    return Reject(actor, command, GameCommandError.InvalidTarget);
+                State.PendingDeaths.Remove(attack);
+                State.WitchLifeUsed = true;
+            }
+            else
+            {
+                if (State.WitchDeathUsed)
+                    return Reject(actor, command, GameCommandError.ResourceUnavailable);
+                if (!command.TargetId.HasValue || !IsLiving(command.TargetId.Value))
+                    return Reject(actor, command, GameCommandError.InvalidTarget);
+                if (State.PendingDeaths.Any(d => d.NightNumber == State.NightNumber &&
+                    d.TargetId == command.TargetId.Value))
+                    return Reject(actor, command, GameCommandError.AlreadyCondemned);
+                State.PendingDeaths.Add(new GamePendingDeath { TargetId = command.TargetId.Value,
+                    NightNumber = State.NightNumber, Reason = "Witch" });
+                State.WitchDeathUsed = true;
+            }
+            State.WitchUsedNight = State.NightNumber;
+            State.Revision++;
+            CloseNightRole(clock.NowSeconds);
+            return new CommandResult(command.CommandId, GameCommandStatus.Accepted, Project(actor).Revision);
         }
         public void Tick() => Tick(null);
         void Tick(double? resumedExpiredTurnAt)
@@ -344,7 +395,8 @@ namespace Werewolf.Game
                     State.Deadline = State.Voting.Deadline;
                 if (State.Phase == GamePhase.RoleTransition && !RolePresent(State.PendingRole))
                     EnterNextNightRole(clock.NowSeconds);
-                else if (State.Phase == GamePhase.Seer && !RolePresent(GamePhase.Seer))
+                else if ((State.Phase == GamePhase.Seer || State.Phase == GamePhase.Witch) &&
+                    !RolePresent(State.Phase))
                     CloseNightRole(clock.NowSeconds);
                 else if (clock.NowSeconds >= State.Deadline) Tick(clock.NowSeconds);
             }
@@ -402,7 +454,8 @@ namespace Werewolf.Game
                     ScenePeriod = IsNight(State.Phase) ? ScenePeriod.Night : ScenePeriod.Day,
                     InterruptedPhase = State.Phase, OriginalDeadline = interruptedDeadline,
                     Ballots = State.Voting, OldCaptainId = participant, PendingRole = State.PendingRole });
-            else if (State.Phase == GamePhase.Seer && !RolePresent(GamePhase.Seer))
+            else if ((State.Phase == GamePhase.Seer || State.Phase == GamePhase.Witch) &&
+                !RolePresent(State.Phase))
                 CloseNightRole(clock.NowSeconds);
         }
         static bool IsNight(GamePhase phase) => phase == GamePhase.FirstNight || phase == GamePhase.NightAnnouncement ||

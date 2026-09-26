@@ -343,6 +343,33 @@ namespace Werewolf.Multiplayer
             return TryGameCommand(new GameCommand(lobbyId, view.GameId, view.TurnId,
                 commandId, ++localCommandSequence, GameCommandKind.ConsultRole, target));
         }
+        public bool TryUseWitch(GameCommandKind kind, Guid? target, out Guid commandId)
+        {
+            commandId = Guid.Empty;
+            var view = LocalGameView;
+            var witch = view?.Witch;
+            if (witch?.CanAct != true) return false;
+            if (kind == GameCommandKind.PassWitch)
+            {
+                if (target.HasValue) return false;
+            }
+            else
+            {
+                if (!target.HasValue || !view.EligibleTargets.Contains(target.Value)) return false;
+                if (kind == GameCommandKind.HealWolfVictim)
+                {
+                    if (!witch.LifeAvailable || witch.WolfVictimId != target) return false;
+                }
+                else if (kind == GameCommandKind.PoisonTarget)
+                {
+                    if (!witch.DeathAvailable || witch.WolfVictimId == target) return false;
+                }
+                else return false;
+            }
+            commandId = Guid.NewGuid();
+            return TryGameCommand(new GameCommand(lobbyId, view.GameId, view.TurnId,
+                commandId, ++localCommandSequence, kind, target));
+        }
         public bool TryStartGame(Guid commandId)
         {
             if (!isHost || State != LobbyState.Joined || gameRules == null || commandId == Guid.Empty) return false;

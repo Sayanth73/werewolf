@@ -276,13 +276,14 @@ namespace Werewolf.Game.Tests
             Assert.That(() => GameWire.WriteView(WithSeerResult(before, current)),
                 Throws.TypeOf<System.IO.InvalidDataException>());
             var openWire = GameWire.WriteView(before);
-            Assert.That(openWire[openWire.Length - 3], Is.EqualTo(1), "Open consultation flag");
-            Assert.That(openWire[openWire.Length - 2], Is.EqualTo(0), "No result flag");
-            var forgedCurrent = openWire.Take(openWire.Length - 2)
+            // Seer-only tail: consultation flag, result flag, upcoming role, absent Witch flag.
+            Assert.That(openWire[openWire.Length - 4], Is.EqualTo(1), "Open consultation flag");
+            Assert.That(openWire[openWire.Length - 3], Is.EqualTo(0), "No result flag");
+            var forgedCurrent = openWire.Take(openWire.Length - 3)
                 .Concat(new byte[] { 1 }).Concat(target.ToByteArray())
-                .Concat(new[] { (byte)current.Role, (byte)current.NightNumber, (byte)0 }).ToArray();
+                .Concat(new[] { (byte)current.Role, (byte)current.NightNumber, (byte)0, (byte)0 }).ToArray();
             Assert.That(() => GameWire.ReadView(forgedCurrent),
-                Throws.TypeOf<System.IO.InvalidDataException>());
+                Throws.TypeOf<System.IO.InvalidDataException>().With.Message.EqualTo("Invalid consultation"));
 
             Assert.That(f.rules.Apply(seer, Consult(f, target)).Status,
                 Is.EqualTo(GameCommandStatus.Accepted));
@@ -292,7 +293,10 @@ namespace Werewolf.Game.Tests
             Assert.That(() => GameWire.WriteView(WithSeerResult(personal, foreign)),
                 Throws.TypeOf<System.IO.InvalidDataException>());
             var wire = GameWire.WriteView(personal);
-            Array.Copy(foreign.TargetId.ToByteArray(), 0, wire, wire.Length - 19, 16);
+            var targetOffset = wire.Length - 20; // Guid, role, night, upcoming role, absent Witch flag.
+            Assert.That(wire.Skip(targetOffset).Take(16).SequenceEqual(target.ToByteArray()), Is.True,
+                "The malformed packet must alter only the result target field");
+            Array.Copy(foreign.TargetId.ToByteArray(), 0, wire, targetOffset, 16);
             Assert.That(() => GameWire.ReadView(wire), Throws.TypeOf<System.IO.InvalidDataException>());
         }
     }

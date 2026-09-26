@@ -88,7 +88,7 @@ namespace Werewolf.Multiplayer
         { Id(writer, seat.PlayerId); writer.Write((byte)seat.SeatIndex);
           writer.Write(seat.Alive); writer.Write(seat.Connected);
           writer.Write((byte)(seat.RevealedRole.HasValue ? seat.RevealedRole.Value : 0));
-          writer.Write((byte)(seat.DeathReason == "Witch" ? 4 :
+          writer.Write((byte)(seat.DeathReason == "Night" ? 4 :
               seat.DeathReason == "Disconnected" ? 3 : seat.DeathReason == "Village" ? 2 :
               seat.DeathReason == "Wolves" ? 1 : 0)); Name(writer, seat.Name); }
         static GameSeat Seat(BinaryReader reader, bool terminal = false)
@@ -103,7 +103,7 @@ namespace Werewolf.Multiplayer
             if (id == Guid.Empty || index >= 12) throw new InvalidDataException("Invalid seat");
             return new GameSeat(id, name, index, aliveByte == 1, connectedByte == 1,
                 revealed == 0 ? (GameRole?)null : (GameRole)revealed,
-                death == 4 ? "Witch" : death == 3 ? "Disconnected" :
+                death == 4 ? "Night" : death == 3 ? "Disconnected" :
                 death == 2 ? "Village" : death == 1 ? "Wolves" : null);
         }
         public static byte[] WriteView(GameView view)
