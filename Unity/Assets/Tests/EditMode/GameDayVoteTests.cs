@@ -184,6 +184,11 @@ namespace Werewolf.Game.Tests
             f.Apply(2, GameCommandKind.ChooseTarget, f.Players[3].PlayerId);
             f.Clock.NowSeconds = 508; f.Rules.Tick();
             f.Rules.Disconnect(f.Players[3].PlayerId);
+            Assert.That(f.Rules.State.Deadline, Is.EqualTo(538));
+            f.Clock.NowSeconds = 537; f.Rules.Tick();
+            Assert.That(f.Rules.State.Phase, Is.EqualTo(GamePhase.CaptainTieBreak));
+            Assert.That(f.Rules.Project(f.Players[0].PlayerId).Seats.First(s => s.PlayerId == f.Players[1].PlayerId).Alive,
+                Is.True);
             Assert.That(f.Rules.Project(f.Players[0].PlayerId).EligibleTargets,
                 Is.EquivalentTo(new[] { f.Players[1].PlayerId }));
             Assert.That(f.Apply(0, GameCommandKind.ChooseTieTarget, f.Players[3].PlayerId).Status,
