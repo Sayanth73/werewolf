@@ -17,10 +17,12 @@ namespace Werewolf.Multiplayer
         LobbySession session;
         LobbyMenu menu;
         LobbyScenePresenter presenter;
+        GamePresenter gamePresenter;
         GameObject ownedEvents;
         bool started;
         public LobbySession Session => session;
         public LobbyMenu Menu => menu;
+        public GamePresenter GamePresenter => gamePresenter;
         public void Configure(PreviewControls controls, SeatedView view, SeatRing ring)
         { preview = controls; seatedView = view; seatRing = ring; }
 
@@ -66,6 +68,8 @@ namespace Werewolf.Multiplayer
             menu = owner.AddComponent<LobbyMenu>();
             menu.Initialize(this, seatedView, new LobbyUiPreferences(
                 Environment.GetCommandLineArgs().Contains("--qa-multiplayer")));
+            gamePresenter = gameObject.AddComponent<GamePresenter>();
+            gamePresenter.Initialize(session, menu.Preferences);
         }
         void Update() { session?.Pump(); }
         async void OnDestroy() { await Shutdown(); }

@@ -47,6 +47,24 @@ namespace Werewolf.Game.Tests
         }
 
         [Test]
+        public void InvalidRosterAndUnavailableRoleCommandAreRejected()
+        {
+            var roster = Roster(6); var session = Guid.NewGuid();
+            var rules = new GameRules(session, roster[0].PlayerId, new Clock(), new Random());
+            roster[5] = new PlayerPresence(roster[1].PlayerId, "Doublon", 5);
+            Assert.That(rules.TryStart(roster[0].PlayerId, roster,
+                new GameCommand(session, Guid.Empty, 0, Guid.NewGuid(), 1, GameCommandKind.Start)).Status,
+                Is.EqualTo(GameCommandStatus.Rejected));
+            roster[5] = new PlayerPresence(Guid.NewGuid(), "Reprise", 5);
+            Assert.That(rules.TryStart(roster[0].PlayerId, roster,
+                new GameCommand(session, Guid.Empty, 0, Guid.NewGuid(), 2, (GameCommandKind)255)).Status,
+                Is.EqualTo(GameCommandStatus.Rejected));
+            Assert.That(() => GameWire.WriteCommand(new GameCommand(session, Guid.Empty, 0,
+                Guid.NewGuid(), 3, (GameCommandKind)255)), Throws.TypeOf<InvalidDataException>());
+            Assert.That(rules.State, Is.Null);
+        }
+
+        [Test]
         public void GuestAndRepeatedStartCannotRedistribute()
         {
             var roster = Roster(6); var session = Guid.NewGuid(); var id = Guid.NewGuid();

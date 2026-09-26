@@ -2,11 +2,17 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine.TestTools;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+using UnityEngine.EventSystems;
 using Werewolf.Multiplayer;
+using Werewolf.Phase01;
 
 namespace Werewolf.Game.Tests
 {
@@ -40,6 +46,14 @@ namespace Werewolf.Game.Tests
                     }
                     Assert.That(host.PublicSnapshot.Players.Count, Is.EqualTo(count));
                     Assert.That(guests[0].TryStartGame(Guid.NewGuid()), Is.False);
+                    var forged = new GameCommand(host.SessionId, Guid.Empty, 0, Guid.NewGuid(), 1, GameCommandKind.Start);
+                    Assert.That(guests[0].TryGameCommand(forged), Is.True, "Guest may send a command, never gain authority");
+                    var forgedDeadline = DateTime.UtcNow.AddSeconds(10);
+                    while (guests[0].LastGameResult == null && DateTime.UtcNow < forgedDeadline)
+                    { host.Pump(); guests[0].Pump(); yield return null; }
+                    Assert.That(guests[0].LastGameResult, Is.Not.Null);
+                    Assert.That(guests[0].LastGameResult.Status, Is.EqualTo(GameCommandStatus.Rejected));
+                    Assert.That(host.LocalGameView, Is.Null);
                     var startId = Guid.NewGuid();
                     Assert.That(host.TryStartGame(startId), Is.True, "Host should launch through public API");
                     Assert.That(host.TryStartGame(startId), Is.True, "Same command must be idempotent");
@@ -55,6 +69,18 @@ namespace Werewolf.Game.Tests
                         (host.LocalGameView.Role == GameRole.Wolf ? 1 : 0), Is.EqualTo(count <= 8 ? 2 : 3));
                     Assert.That(views.Where(v => v.Role == GameRole.Villager).All(v => v.WolfPartners.Count == 0), Is.True);
                     Assert.That(guests.All(g => g.LocalGameView.GameId == host.LocalGameView.GameId), Is.True);
+                    var beforeBytes = GameWire.WriteView(guests[0].LocalGameView);
+                    var guestViewEvents = 0;
+                    guests[0].GameViewChanged += _ => guestViewEvents++;
+                    var rules = typeof(LobbySession).GetField("gameRules", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(host);
+                    rules.GetType().GetMethod("AdvancePrivateRevision", BindingFlags.Instance | BindingFlags.NonPublic)
+                        .Invoke(rules, null);
+                    typeof(LobbySession).GetMethod("BroadcastGameViews", BindingFlags.Instance | BindingFlags.NonPublic)
+                        .Invoke(host, null);
+                    for (var i = 0; i < 10; i++) { host.Pump(); foreach (var guest in guests) guest.Pump(); yield return null; }
+                    Assert.That(guestViewEvents, Is.EqualTo(0), "Private revision must not emit a third-party view");
+                    Assert.That(GameWire.WriteView(guests[0].LocalGameView), Is.EqualTo(beforeBytes));
+                    Assert.That(guests[0].LocalGameView.Revision, Is.EqualTo(views[0].Revision));
                     using (var late = new LobbySession())
                     {
                         var joining = late.JoinAsync(host.HostInvitation, "Tardif", CancellationToken.None);
@@ -67,6 +93,136 @@ namespace Werewolf.Game.Tests
                     }
                 }
                 finally { foreach (var guest in guests) guest.Dispose(); }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator QueuedGazeIsDroppedAtWriterAfterNightStarts()
+        {
+            using (var host = new LobbySession())
+            {
+                var opening = host.HostAsync(new HostOptions { Nickname = "Hote", BindPort = 0,
+                    AdvertisedEndpoint = "127.0.0.1" }, CancellationToken.None);
+                while (!opening.IsCompleted) yield return null;
+                if (opening.IsFaulted) throw opening.Exception;
+                var guests = new List<LobbySession>();
+                try
+                {
+                    for (var i = 0; i < 5; i++)
+                    {
+                        var guest = new LobbySession(); guests.Add(guest);
+                        var joining = guest.JoinAsync(host.HostInvitation, "Invité" + i, CancellationToken.None);
+                        var deadline = DateTime.UtcNow.AddSeconds(10);
+                        while (!joining.IsCompleted && DateTime.UtcNow < deadline) { host.Pump(); yield return null; }
+                        Assert.That(joining.IsCompleted, Is.True);
+                        Assert.That(guest.State, Is.EqualTo(LobbyState.Joined));
+                    }
+                    var memberList = (System.Collections.IEnumerable)typeof(LobbySession)
+                        .GetField("members", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(host);
+                    TlsPeer targetPeer = null;
+                    foreach (var member in memberList)
+                        if ((Guid)member.GetType().GetField("Id").GetValue(member) == guests[1].LocalPlayerId)
+                            targetPeer = (TlsPeer)member.GetType().GetField("Peer").GetValue(member);
+                    Assert.That(targetPeer, Is.Not.Null);
+                    var writer = (SemaphoreSlim)typeof(TlsPeer)
+                        .GetField("writer", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(targetPeer);
+                    var hostSawGaze = 0; var targetSawGaze = 0;
+                    writer.Wait();
+                    try
+                    {
+                        host.GazeReceived += _ => hostSawGaze++;
+                        guests[1].GazeReceived += _ => targetSawGaze++;
+                        Assert.That(guests[0].TrySendGaze(35, 0), Is.True);
+                        var deadline = DateTime.UtcNow.AddSeconds(10);
+                        while (hostSawGaze == 0 && DateTime.UtcNow < deadline)
+                        { host.Pump(); yield return null; }
+                        Assert.That(hostSawGaze, Is.EqualTo(1), "Gaze must enter the held writer queue");
+                        Assert.That(host.TryStartGame(Guid.NewGuid()), Is.True);
+                    }
+                    finally { writer.Release(); }
+                    var until = DateTime.UtcNow.AddSeconds(10);
+                    while (guests[1].LocalGameView == null && DateTime.UtcNow < until)
+                    { host.Pump(); foreach (var guest in guests) guest.Pump(); yield return null; }
+                    Assert.That(guests[1].LocalGameView, Is.Not.Null, "No frame sequence hole after dropping gaze");
+                    Assert.That(guests[1].LocalGameView.CanSeeGaze, Is.False);
+                    Assert.That(guests[1].State, Is.EqualTo(LobbyState.Joined));
+                    var stale = targetPeer.SendAsync(FrameType.GazeView,
+                        LobbyProtocol.GazeView(guests[0].LocalPlayerId, 999, 35, 0), CancellationToken.None);
+                    while (!stale.IsCompleted) yield return null;
+                    if (stale.IsFaulted) throw stale.Exception;
+                    for (var i = 0; i < 30; i++) { guests[1].Pump(); yield return null; }
+                    Assert.That(guests[1].State, Is.EqualTo(LobbyState.Joined));
+                    Assert.That(guests[1].LocalGameView.CanSeeGaze, Is.False);
+                    Assert.That(targetSawGaze, Is.EqualTo(0), "Old-epoch gaze must not reach sleeping recipient");
+                }
+                finally { foreach (var guest in guests) guest.Dispose(); }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator RealMenuButtonOpensPrivateCardAndFreezesSceneSeats()
+        {
+            yield return SceneManager.LoadSceneAsync("Campfire"); yield return null;
+            var bootstrap = UnityEngine.Object.FindFirstObjectByType<MultiplayerBootstrap>();
+            bootstrap.StartMultiplayer(); yield return null;
+            var menu = bootstrap.Menu;
+            Assert.That(menu.TryOpenCreate(), Is.True);
+            menu.SetNickname("Hote"); menu.SetAddress("127.0.0.1");
+            var reserved = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+            reserved.Start(); var port = ((System.Net.IPEndPoint)reserved.LocalEndpoint).Port; reserved.Stop();
+            menu.SetPort(port.ToString()); Assert.That(menu.BeginHost(), Is.True);
+            var deadline = DateTime.UtcNow.AddSeconds(15);
+            while (menu.ScreenName != "Salon" && DateTime.UtcNow < deadline) yield return null;
+            Assert.That(menu.ScreenName, Is.EqualTo("Salon"));
+            var guests = new List<LobbySession>();
+            try
+            {
+                for (var i = 0; i < 5; i++)
+                {
+                    var guest = new LobbySession(); guests.Add(guest);
+                    var joining = guest.JoinAsync(bootstrap.Session.HostInvitation, "Invité" + i, CancellationToken.None);
+                    deadline = DateTime.UtcNow.AddSeconds(10);
+                    while (!joining.IsCompleted && DateTime.UtcNow < deadline) yield return null;
+                    Assert.That(joining.IsCompleted, Is.True);
+                    if (joining.IsFaulted) throw joining.Exception;
+                }
+                deadline = DateTime.UtcNow.AddSeconds(10);
+                while (menu.VisiblePlayerCount != 6 && DateTime.UtcNow < deadline) yield return null;
+                Assert.That(menu.VisiblePlayerCount, Is.EqualTo(6));
+                var button = Array.Find(menu.GetComponentsInChildren<Button>(), b => b.gameObject.name == "Lancer la partie");
+                Assert.That(button, Is.Not.Null); Assert.That(button.interactable, Is.True);
+                button.onClick.Invoke();
+                deadline = DateTime.UtcNow.AddSeconds(10);
+                while (menu.ScreenName != "Carte" && DateTime.UtcNow < deadline) yield return null;
+                Assert.That(menu.ScreenName, Is.EqualTo("Carte"));
+                Assert.That(bootstrap.Session.LocalGameView, Is.Not.Null);
+                Assert.That(bootstrap.GamePresenter.Current, Is.SameAs(bootstrap.Session.LocalGameView));
+                var roleText = Array.Find(menu.GetComponentsInChildren<Text>(), t => t.text.StartsWith("Votre rôle :"));
+                Assert.That(roleText, Is.Not.Null);
+                var game = bootstrap.Session.LocalGameView;
+                Assert.That(roleText.text.Contains(game.Role == GameRole.Wolf ? "Loup-Garou" : "Villageois"), Is.True);
+                menu.Preferences.SetTextScale(1.25f);
+                yield return null;
+                roleText = Array.Find(menu.GetComponentsInChildren<Text>(), t => t.text.StartsWith("Votre rôle :"));
+                Assert.That(roleText.fontSize, Is.EqualTo(25));
+                var ring = UnityEngine.Object.FindFirstObjectByType<SeatRing>();
+                deadline = DateTime.UtcNow.AddSeconds(10);
+                while ((ring.LocalSeat == null || ring.LocalSeat.Id != game.Seats.First(s => s.PlayerId == game.SelfId).SeatIndex) &&
+                    DateTime.UtcNow < deadline) yield return null;
+                Assert.That(ring.LocalSeat.Id, Is.EqualTo(game.Seats.First(s => s.PlayerId == game.SelfId).SeatIndex));
+                Assert.That(ring.Seats.Where(s => s.PlayerId != game.SelfId.ToString("N"))
+                    .All(s => !s.Avatar.activeSelf), Is.True);
+                Assert.That(UnityEngine.Object.FindObjectsByType<EventSystem>(FindObjectsSortMode.None).Length, Is.EqualTo(1));
+                Array.Find(menu.GetComponentsInChildren<Button>(), b => b.gameObject.name == "Fermer la carte").onClick.Invoke();
+                Assert.That(menu.ScreenName, Is.EqualTo("Vue"));
+                menu.SendMessage("Escape");
+                Assert.That(menu.ScreenName, Is.EqualTo("Partie"));
+            }
+            finally
+            {
+                menu.Preferences.SetTextScale(1f);
+                foreach (var guest in guests) guest.Dispose();
+                bootstrap.Session.Dispose();
             }
         }
     }

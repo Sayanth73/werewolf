@@ -69,8 +69,30 @@ namespace Werewolf.Game
             return result;
         }
 
-        public CommandResult Apply(Guid actorFromConnection, GameCommand command) => Reject(actorFromConnection, command);
+        public CommandResult Apply(Guid actorFromConnection, GameCommand command)
+        {
+            if (command == null) return Reject(actorFromConnection, null);
+            if (!histories.TryGetValue(actorFromConnection, out var history))
+                histories[actorFromConnection] = history = new History();
+            if (history.Results.TryGetValue(command.CommandId, out var old))
+                return Same(old.command, command) ? old.result : Reject(actorFromConnection, command);
+            if (command.CommandId == Guid.Empty || command.Sequence <= history.HighWater)
+                return Reject(actorFromConnection, command);
+            history.HighWater = command.Sequence;
+            // 03-02 adds phase actions here. The shared replay gate is in place now.
+            var result = Reject(actorFromConnection, command);
+            if (State == null || command.SessionId != sessionId || command.GameId != State.GameId ||
+                command.TurnId != State.TurnId || !State.Participants.Any(p => p.Id == actorFromConnection))
+                result = Reject(actorFromConnection, command);
+            history.Results[command.CommandId] = (command, result); history.Order.Enqueue(command.CommandId);
+            if (history.Order.Count > 256) history.Results.Remove(history.Order.Dequeue());
+            return result;
+        }
         public void Tick() { } // 03-02 owns first-night transitions.
+        internal void AdvancePrivateRevision()
+        {
+            if (State != null) State.Revision++;
+        }
         public void Disconnect(Guid participant)
         {
             var player = State?.Participants.FirstOrDefault(p => p.Id == participant);

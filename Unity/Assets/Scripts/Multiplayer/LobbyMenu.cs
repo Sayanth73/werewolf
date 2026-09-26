@@ -9,12 +9,13 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using Werewolf.Phase01;
+using Werewolf.Game;
 
 namespace Werewolf.Multiplayer
 {
     public sealed class LobbyMenu : MonoBehaviour
     {
-        enum Screen { Accueil, Création, Rejoindre, Attente, Salon, Confirmation, Perte, Accessibilité, Vue }
+        enum Screen { Accueil, Création, Rejoindre, Attente, Salon, Confirmation, Perte, Accessibilité, Vue, Carte, Partie, ConfirmationPartie }
         static readonly Color Charcoal = Hex("171B1E"), Slate = Hex("293136"), Amber = Hex("E4AD59");
         static readonly Color Ivory = Hex("F6F0E4"), Muted = Hex("CBD3D0"), ErrorColor = Hex("E48777");
         MultiplayerBootstrap bootstrap;
@@ -39,6 +40,8 @@ namespace Werewolf.Multiplayer
         Text connectionStatus;
         float copyFeedbackUntil;
         bool retryConnection;
+        bool launching;
+        Guid shownGameId;
         UiState accessibilityReturn;
         float targetAlpha = 1;
         sealed class UiState
@@ -58,6 +61,7 @@ namespace Werewolf.Multiplayer
         {
             bootstrap = owner; view = seated; preferences = local;
             preferences.Changed += Refresh;
+            if (Session != null) Session.GameViewChanged += OnGameView;
             font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             address = DetectLan(out noLan);
             BuildRoot(); Show(Screen.Accueil);
@@ -155,6 +159,10 @@ namespace Werewolf.Multiplayer
         }
         void Update()
         {
+            if (Session != null && Session.State == LobbyState.Failed && Session.LocalGameView != null &&
+                (screen == Screen.Partie || screen == Screen.Carte || screen == Screen.Vue))
+            { status = "La partie est interrompue : l'hôte s'est déconnecté. Aucun résultat n'a été attribué.";
+              Show(Screen.Perte); }
             if (screen == Screen.Salon && Session != null)
             {
                 if (Session.State == LobbyState.Failed)
@@ -214,11 +222,34 @@ namespace Werewolf.Multiplayer
         void Escape()
         {
             if (screen == Screen.Attente) { CancelPending(); return; }
+            if (screen == Screen.Carte || screen == Screen.Partie) { Show(Screen.Vue); return; }
+            if (screen == Screen.ConfirmationPartie) { Show(Screen.Partie); return; }
             if (screen == Screen.Confirmation) { Show(Screen.Salon); return; }
             if (screen == Screen.Accessibilité) { ReturnFromAccessibility(); return; }
             if (screen == Screen.Création || screen == Screen.Rejoindre || screen == Screen.Perte) { Show(Screen.Accueil); return; }
             if (screen == Screen.Salon) { Show(Screen.Vue); return; }
-            if (screen == Screen.Vue) Show(Screen.Salon);
+            if (screen == Screen.Vue) Show(Session?.LocalGameView == null ? Screen.Salon : Screen.Partie);
+        }
+        void OnGameView(GameView received)
+        {
+            if (received == null) { shownGameId = Guid.Empty; launching = false; return; }
+            launching = false;
+            if (shownGameId != received.GameId)
+            { shownGameId = received.GameId; Show(Screen.Carte); }
+            else if (screen == Screen.Carte || screen == Screen.Partie) Refresh();
+        }
+        public bool TryLaunchGame()
+        {
+            if (screen != Screen.Salon || launching || Session?.HostInvitation == null) return false;
+            var count = Session.PublicSnapshot?.Players.Count ?? 0;
+            if (count < 6 || count > 12)
+            { fieldError = "Il faut 6 à 12 joueurs connectés et une composition valide pour lancer la partie.";
+              Refresh(); return false; }
+            launching = true; fieldError = ""; Refresh();
+            if (Session.TryStartGame(Guid.NewGuid())) return true;
+            launching = false;
+            fieldError = "La partie n'a pas démarré. Vérifiez les joueurs connectés et réessayez.";
+            Refresh(); return false;
         }
         public bool TryOpenCreate() { if (screen != Screen.Accueil) return false; fieldError = ""; Show(Screen.Création); return true; }
         public bool TryOpenJoin() { if (screen != Screen.Accueil) return false; fieldError = ""; retryConnection = false; Show(Screen.Rejoindre); return true; }
@@ -299,9 +330,11 @@ namespace Werewolf.Multiplayer
         }
         public async void LeaveLobby()
         {
-            if (screen != Screen.Salon && screen != Screen.Confirmation) return;
+            if (screen == Screen.Partie || screen == Screen.Carte)
+            { Show(Screen.ConfirmationPartie); return; }
+            if (screen != Screen.Salon && screen != Screen.Confirmation && screen != Screen.ConfirmationPartie) return;
             if (Session?.HostInvitation != null && screen != Screen.Confirmation)
-            { Show(Screen.Confirmation); return; }
+            { if (screen != Screen.ConfirmationPartie) { Show(Screen.Confirmation); return; } }
             operation++; operationToken?.Cancel(); stopping = true;
             await Session.LeaveAsync(); stopping = false; status = ""; Show(Screen.Accueil);
         }
@@ -383,6 +416,8 @@ namespace Werewolf.Multiplayer
                 screen == Screen.Création ? "Créer un salon" : screen == Screen.Rejoindre ? "Rejoindre un salon" :
                 screen == Screen.Attente ? (pendingHost ? "Ouverture du salon…" : "Connexion à l'hôte…") :
                 screen == Screen.Salon || screen == Screen.Confirmation ? "Salon privé" :
+                screen == Screen.Carte ? "Votre carte" :
+                screen == Screen.Partie || screen == Screen.ConfirmationPartie ? "Première nuit" :
                 screen == Screen.Accessibilité ? "Accessibilité" : "Salon terminé";
             Label(title, 28, Ivory, 50, true);
             switch (screen)
@@ -423,6 +458,13 @@ namespace Werewolf.Multiplayer
                     Button(pendingHost ? "Annuler l’ouverture" : "Annuler la connexion", CancelPending, true);
                     break;
                 case Screen.Salon: BuildSalon(); break;
+                case Screen.Carte: BuildCard(); break;
+                case Screen.Partie: BuildGameMenu(); break;
+                case Screen.ConfirmationPartie:
+                    Label("Quitter la partie ? Votre personnage sera éliminé et vous ne pourrez pas la rejoindre de nouveau.", 20, Ivory, 110);
+                    Button("Rester dans la partie", () => Show(Screen.Partie), true);
+                    Button("Quitter la partie", LeaveLobby, false, true);
+                    break;
                 case Screen.Confirmation:
                     Label("Fermer le salon ? Tous les invités seront déconnectés.", 20, Ivory, 75);
                     Button("Garder le salon ouvert", () => Show(Screen.Salon), true);
@@ -550,15 +592,46 @@ namespace Werewolf.Multiplayer
         }
         void BuildInvitationAndLaunch()
         {
+            var count = Session?.PublicSnapshot?.Players.Count ?? 0;
+            var wolves = count <= 8 ? 2 : 3;
+            Label(count + "/12 joueurs présents", 16, Ivory, 36, true);
+            if (count >= 6)
+                Label("Composition : " + (count - wolves) + " Villageois · " + wolves + " Loups-Garous", 16, Muted, 48);
+            else Label("Composition disponible dès 6 joueurs", 16, Muted, 42);
             if (Session.HostInvitation != null)
             {
                 Label("Invitation", 20, Ivory, 40, true);
                 invitationValue = Label(redacted ? "[invitation masquée]" : InvitationPreview(Session.HostInvitation), 14, Muted, 75);
                 Button("Copier l'invitation", CopyInvitation, true);
                 Label("Partagez-la seulement avec vos invités.", 14, Muted, 40);
+                Button(launching ? "Lancement en cours…" : "Lancer la partie", () => TryLaunchGame(),
+                    true, unavailable: launching || count < 6 || count > 12);
             }
-            Button("Lancer la partie", () => { }, unavailable: true);
-            Label("La partie sera disponible dans la prochaine étape.", 14, Muted, 42);
+            else Label("En attente du lancement par l'hôte", 16, Muted, 52);
+            ErrorLabel();
+        }
+        void BuildCard()
+        {
+            var game = Session?.LocalGameView;
+            if (game == null) { Label("Carte en attente…", 16, Muted, 50); return; }
+            Label("Votre rôle : " + (game.Role == GameRole.Wolf ? "Loup-Garou" : "Villageois"), 20, Ivory, 65, true, Slate);
+            Label("Votre camp : " + (game.Camp == GameCamp.Wolves ? "Loups-Garous" : "Village"), 16, Ivory, 55);
+            if (game.Role == GameRole.Wolf)
+                Label("Autres loups : " + string.Join(", ", game.WolfPartners.Select(p => p.Name)), 16, Ivory, 65);
+            Label("Votre place : " + (game.Seats.First(p => p.PlayerId == game.SelfId).SeatIndex + 1), 16, Muted, 44);
+            Button("Fermer la carte", () => Show(Screen.Vue), true);
+            Button("Menu de la partie", () => Show(Screen.Partie));
+        }
+        void BuildGameMenu()
+        {
+            var game = Session?.LocalGameView;
+            if (game == null) return;
+            Label(game.Phase == GamePhase.FirstNight ? "Première nuit" : game.Phase.ToString(), 20, Ivory, 50, true);
+            Label(game.CanSeeGaze ? "Vous êtes éveillé." : "Vous dormez. Le tour continue.", 16, Muted, 55);
+            Button("Voir autour du feu", () => Show(Screen.Vue), true);
+            Button("Voir ma carte", () => Show(Screen.Carte));
+            Button("Accessibilité", ShowAccessibility);
+            Button("Quitter la partie", LeaveLobby, false, true);
         }
         public static string InvitationPreview(string code)
         { return string.IsNullOrEmpty(code) ? "" : "Code prêt à copier (" + code.Length + " caractères)"; }
@@ -656,6 +729,7 @@ namespace Werewolf.Multiplayer
         }
         public void Stop()
         {
+            if (Session != null) Session.GameViewChanged -= OnGameView;
             if (preferences != null) preferences.Changed -= Refresh;
             operation++; operationToken?.Cancel();
             if (canvasObject != null) Destroy(canvasObject);

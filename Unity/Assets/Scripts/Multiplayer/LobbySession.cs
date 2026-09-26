@@ -41,6 +41,7 @@ namespace Werewolf.Multiplayer
         private readonly ConcurrentQueue<Action> criticalEvents = new ConcurrentQueue<Action>();
         private readonly Dictionary<Guid, int> receivedGazeSequences = new Dictionary<Guid, int>();
         private readonly Dictionary<Guid, long> sentGameSequences = new Dictionary<Guid, long>();
+        private readonly ConcurrentDictionary<Guid, long> latestGameSequences = new ConcurrentDictionary<Guid, long>();
         private CancellationTokenSource lifetime;
         private TcpListener listener;
         private SessionCertificate certificate;
@@ -96,9 +97,10 @@ namespace Werewolf.Multiplayer
         private void BroadcastGameViews()
         {
             if (gameRules?.State == null) return;
-            Interlocked.Increment(ref gazeEpoch);
-            lock (gazeGate) pendingGaze = null;
             var own = gameRules.Project(LocalPlayerId);
+            if (own != null && own.PermissionEpoch != Volatile.Read(ref gazeEpoch))
+            { Volatile.Write(ref gazeEpoch, checked((int)own.PermissionEpoch));
+              lock (gazeGate) pendingGaze = null; }
             if (own != null && (LocalGameView == null || own.Revision > LocalGameView.Revision))
             { LocalGameView = own; GameViewChanged?.Invoke(own); }
             foreach (var member in members.Where(m => m.Peer != null))
@@ -107,9 +109,11 @@ namespace Werewolf.Multiplayer
                 if (view == null || sentGameSequences.TryGetValue(member.Id, out var seen) && seen >= view.Revision)
                     continue;
                 sentGameSequences[member.Id] = view.Revision;
+                latestGameSequences[member.Id] = view.Revision;
                 var expected = Volatile.Read(ref gazeEpoch);
                 _ = SendSafe(member, FrameType.GameView, GameWire.WriteView(view),
-                    () => expected == Volatile.Read(ref gazeEpoch));
+                    () => expected == Volatile.Read(ref gazeEpoch) &&
+                        latestGameSequences.TryGetValue(member.Id, out var latest) && latest == view.Revision);
             }
         }
         public LobbySnapshot PublicSnapshot { get; private set; }
@@ -418,6 +422,7 @@ namespace Werewolf.Multiplayer
             if (!members.Remove(member)) return;
             gameRules?.Disconnect(member.Id);
             receivedGazeSequences.Remove(member.Id);
+            latestGameSequences.TryRemove(member.Id, out _);
             Interlocked.Decrement(ref sockets);
             if (gameRules?.State != null) { BroadcastGameViews(); return; } // Seats remain frozen.
             revision++; RebuildSnapshot();
@@ -470,9 +475,10 @@ namespace Werewolf.Multiplayer
                                 view.PermissionEpoch < LocalGameView.PermissionEpoch ||
                                 view.Revision <= LocalGameView.Revision))) return;
                             LocalGameView = view;
-                            Interlocked.Increment(ref gazeEpoch);
-                            lock (gazeGate) pendingGaze = null;
-                            receivedGazeSequences.Clear();
+                            if (view.PermissionEpoch != Volatile.Read(ref gazeEpoch))
+                            { Volatile.Write(ref gazeEpoch, checked((int)view.PermissionEpoch));
+                              lock (gazeGate) pendingGaze = null;
+                              receivedGazeSequences.Clear(); }
                             GameViewChanged?.Invoke(view);
                         }, frame.Payload.Length)) throw new InvalidDataException("Queue full");
                     }
@@ -566,7 +572,8 @@ namespace Werewolf.Multiplayer
                 pendingPeers.Clear(); authFailures.Clear();
             }
             certificate?.Dispose(); certificate = null;
-            gameRandom?.Dispose(); gameRandom = null; gameRules = null; LocalGameView = null;
+            gameRandom?.Dispose(); gameRandom = null; gameRules = null;
+            if (LocalGameView != null) { LocalGameView = null; GameViewChanged?.Invoke(null); }
             LastGameResult = null; localCommandSequence = 0; gazeEpoch = 0;
             lastStartCommand = null;
             lifetime?.Dispose(); lifetime = null;
@@ -574,6 +581,7 @@ namespace Werewolf.Multiplayer
             LocalPlayerId = Guid.Empty; revision = 0; sockets = 0;
             localGazeSequence = 0; lastGazeSent = DateTime.MinValue; receivedGazeSequences.Clear();
             sentGameSequences.Clear();
+            latestGameSequences.Clear();
             lock (gazeGate) { pendingGaze = null; gazeWriterActive = false; }
             lock (eventGate)
             {
