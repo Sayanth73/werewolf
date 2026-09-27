@@ -782,23 +782,24 @@ def compose_village():
                 s.box(RNG.choice(STONE),(-length/2+(j+.5)*.6,0,.12+row*.23),(.57,.46,.21))
         for j in range(int(length/.45)):
             s.box(STONE[1],(-length/2+(j+.5)*.45,0,.97),(.43,.58,.12))
-    # Distant ridge and wooded horizon close the empty gaps. Broad low hills, no billboards.
-    for i in range(18):
-        a=i*math.tau/18;r=72+RNG.uniform(-4,9)
-        s=Site('Horizon',math.cos(a)*r,math.sin(a)*r)
-        s.rounded(HILLS[i%3],(0,0,-2),(18+RNG.random()*6,19+RNG.random()*8,7+RNG.random()*4),2)
+    # A second bend/courtyard at each exit gives the alleys a believable end.
+    # New fronts lie beyond the reserved three walk-through ribbons.
+    terrace('Fond de rue nord',.8,42,0,6.8,5.5,5.8,2)
+    terrace('Retour de rue nord',6,35,0,6,5.5,6.6,0)
+    terrace('Fond de rue du marché',42,1.2,-90,6.6,5.5,5.1,3)
+    terrace('Retour des artisans',-34.5,-35,135,7,5.5,5.9,1)
+    from village_backdrop import add_backdrop
+    backdrop=add_backdrop(SimpleNamespace(**globals()))
     # Explicit candidate layout + clearance rejection: no leaf volume intersects any roof.
     candidates=[(-9,9),(-8,-8),(8,8),(-20,-8),(-22,19),(20,19),(20,-19),(-20,-23),
                 (-8,24),(16,27),(31,17),(-31,5),(3,-28),(-30,-15),(32,-17)]
     for x,y in candidates:tree(x,y,.95 if abs(x)<12 and abs(y)<12 else 1.1)
-    for i in range(32):
-        a=i*math.tau/32;r=42+RNG.uniform(0,8);tree(math.cos(a)*r,math.sin(a)*r,RNG.uniform(.7,1.05))
     assert TREE_AUDIT and all(t['buildingClearance']>=.45 for t in TREE_AUDIT)
     # The existing camera/circle occupies radius <= 4m; authored scenery stays beyond 6m.
     assert all(distance_to_footprint(0,0,o)>6 for o in OCCUPIED), 'Scenery intrudes on protected seat circle'
     return dict(parcels=PARCELS,density=audit_dense_layout(),landmarks=['auberge','forge','boulangerie','drapier','grange','marché','puits'],
                 footprints=OCCUPIED,trees=TREE_AUDIT,minimumTreeClearance=min(t['buildingClearance'] for t in TREE_AUDIT),
-                protectedCircleRadius=6,minimumBuildingRadius=min(distance_to_footprint(0,0,o) for o in OCCUPIED))
+                protectedCircleRadius=6,minimumBuildingRadius=min(distance_to_footprint(0,0,o) for o in OCCUPIED),backdrop=backdrop)
 
 
 def export(asset):

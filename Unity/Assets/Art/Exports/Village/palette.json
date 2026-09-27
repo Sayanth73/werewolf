@@ -479,6 +479,54 @@
       "metallic": 0,
       "emissionColor": "#627747",
       "emissionStrength": 0
+    },
+    {
+      "name": "Backdrop_Field",
+      "baseColor": "#65725B",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#65725B",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Backdrop_Ridge",
+      "baseColor": "#7D9085",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#7D9085",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Backdrop_Far",
+      "baseColor": "#94A6A3",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#94A6A3",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Backdrop_Woodland_0",
+      "baseColor": "#4C6350",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#4C6350",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Backdrop_Woodland_1",
+      "baseColor": "#60765B",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#60765B",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Backdrop_Woodland_2",
+      "baseColor": "#72846A",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#72846A",
+      "emissionStrength": 0
     }
   ]
 }

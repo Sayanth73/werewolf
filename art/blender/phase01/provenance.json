@@ -53,9 +53,9 @@
     "ground": {
       "asset": "ground",
       "blend": "art/blender/phase01/village-ground.blend",
-      "blendSha256": "0fa92d42bdb308cab22614e8caae365c03f4eb4fadf559aa2c01756f589c329f",
+      "blendSha256": "72c7f77dce4a958af669a148fe90beef01dc62bf0bfa0d183a125e8bce7bc377",
       "fbx": "Unity/Assets/Art/Exports/Village/ground.fbx",
-      "fbxSha256": "eaa2ba4c6737b354ac808af78030452354536782164f9b3f691f43d9f00d61dd",
+      "fbxSha256": "9366441dfa729f829f35e0da57477bd83fa2158d0718a2677a159439982c6e93",
       "triangles": 487958,
       "origin": "Original local Blender generator; no downloaded asset or texture",
       "generator": "tools/blender/build_village.py",
@@ -71,12 +71,29 @@
     "buildings": {
       "asset": "buildings",
       "blend": "art/blender/phase01/village-buildings.blend",
-      "blendSha256": "51987d3cc7555dc3cc6a46f2c4be69e128715a13eb6f425946e1936895b45018",
+      "blendSha256": "c7ba9357157e8f34ce673381d989d6df180fc142c856731dd351e3fab487003b",
       "fbx": "Unity/Assets/Art/Exports/Village/buildings.fbx",
-      "fbxSha256": "97fe7ac5fd95ccbe95d2be2e8cb4ff9ade3ead2e483d18d2370e65d390bdc023",
-      "triangles": 437724,
+      "fbxSha256": "47b4efaba83072bd7cbb59616de93f84632df4e40fdc2decf3499894030adb1c",
+      "triangles": 461758,
       "origin": "Original local Blender generator; no downloaded asset or texture",
-      "generator": "tools/blender/build_village.py"
+      "generator": "tools/blender/build_village.py",
+      "designVersion": "v14",
+      "backdropGenerator": "tools/blender/village_backdrop.py",
+      "backdropGeneratorSha256": "4d3186f12cf6d7c3c1175395d2c060aaf4abf9156b532887ec8bf19f8d076664",
+      "backdrop": {
+        "version": "v14",
+        "terrainLayers": 3,
+        "woodlandCrowns": 81,
+        "maximumRadiusMetres": 174,
+        "originalGeometry": true
+      }
+    },
+    "sky": {
+      "designVersion": "v16",
+      "shader": "Unity/Assets/Art/Shaders/VillageSky.shader",
+      "shaderSha256": "d445b5633ca5e89984df8e43fe436c1d08cfac4d18ebf9819dd4bcdeb0d7e7ef",
+      "origin": "Original analytic cloud volumes; no downloaded texture",
+      "lighting": "Public day/night palette only; private visibility unchanged"
     }
   }
 }

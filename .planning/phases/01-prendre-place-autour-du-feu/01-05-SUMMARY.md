@@ -28,3 +28,8 @@ Le décor et le feu conservent un rendu de prototype ; les polissages artistique
 ## Itération après retour du créateur — 27 septembre
 
 Le créateur a rejeté la répétition des maisons, le ciel vide et les arbres traversant les bâtiments. Nouvelle implantation de lieux distincts, traces de vie sans PNJ, ciel nuageux et enveloppes de plantation vérifiées. Voir `docs/art/VILLAGE-ITERATION-2026-09-27.md` et `docs/DEMO-VILLAGE.md` pour les sources, contrôles et paquets remplaçants. Référence plugin04 §§1–2,5 : cercle, ciblage et permissions conservés ; Apple Design §§3,14–17 : repères lisibles, transitions et UI système inchangées, captures réelles 100/150 %. Mac `20260927T083441Z-f05df062`, Windows `20260927T083551Z-ccf9f4b0` ; 48 captures et quatre transitions dans `artifacts/art/village-preview-v4/`. Avis esthétique et 01-06 restent ouverts.
+
+
+## Ciel et arrière-fond — v14 à v16, 27 septembre
+
+Après retour du créateur, quatre façades prolongent les rues et trois couches de relief boisé remplacent les formes isolées au loin. Trois passes du ciel capturées ; finale v16 avec volumes unifiés et palette mesurée. Sources Blender originales conservées, audit des trois ruelles et du plan lointain passé. Paquets Mac/Windows `20260927T133354Z-cbb512d1`, source `aab0082a` commune ; captures `village-preview-v16`. Root a inspecté jour/nuit/aube et UI100/150. Référence plugin04 §§1–2,5 : ciel public indépendant des masques privés, places/clic conservés ; diff et transitions contrôlés. Apple Design §§14,16–17 appliqués à la retenue et à la vérification en contexte. Les nuages restent simples ; avis artistique et01-06/05-08 ouverts. Voir `docs/DEMO-VILLAGE.md` pour preuves, tests et limites.

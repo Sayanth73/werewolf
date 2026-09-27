@@ -345,7 +345,7 @@ Light:
   m_CorrespondingSourceObject: {fileID: 2253945831462341862, guid: ef7b04ceb94d846c4b863b4c5ab1a350, type: 3}
   m_PrefabInstance: {fileID: 1253872919}
   m_PrefabAsset: {fileID: 0}
---- !u!1001 &1333065640
+--- !u!1001 &1395166233
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -446,8 +446,8 @@ MonoBehaviour:
     AmbientColor: {r: 0.29, g: 0.32, b: 0.37, a: 1}
     FogColor: {r: 0.46, g: 0.55, b: 0.65, a: 1}
     FogDensity: 0.008
-    SkyTop: {r: 0.27, g: 0.49, b: 0.73, a: 1}
-    SkyHorizon: {r: 0.68, g: 0.8, b: 0.9, a: 1}
+    SkyTop: {r: 0.37, g: 0.54, b: 0.68, a: 1}
+    SkyHorizon: {r: 0.64, g: 0.73, b: 0.78, a: 1}
     SkyGround: {r: 0.34, g: 0.38, b: 0.43, a: 1}
     SkySun: {r: 1, g: 0.91, b: 0.7, a: 1}
     SkySunVisibility: 1
@@ -856,4 +856,4 @@ SceneRoots:
   - {fileID: 1564095753}
   - {fileID: 1990693077}
   - {fileID: 1410563657}
-  - {fileID: 1333065640}
+  - {fileID: 1395166233}

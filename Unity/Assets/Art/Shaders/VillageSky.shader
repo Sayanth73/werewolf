@@ -2,8 +2,8 @@ Shader "Werewolf/VillageSky"
 {
     Properties
     {
-        _TopColor ("Sky crown", Color) = (0.27, 0.49, 0.73, 1)
-        _HorizonColor ("Horizon", Color) = (0.89, 0.65, 0.44, 1)
+        _TopColor ("Sky crown", Color) = (0.37, 0.54, 0.68, 1)
+        _HorizonColor ("Horizon", Color) = (0.64, 0.73, 0.78, 1)
         _GroundColor ("Lower horizon", Color) = (0.34, 0.38, 0.43, 1)
         _SunColor ("Sun", Color) = (1, 0.91, 0.70, 1)
         _SunDirection ("Sun direction", Vector) = (0, 0.8, 0.6, 0)
@@ -37,13 +37,6 @@ Shader "Werewolf/VillageSky"
             }
 
             // Small, fixed world-space fields: no texture, time input or animated grain.
-            float hash21(float2 samplePosition)
-            {
-                float3 value = frac(float3(samplePosition.xyx) * 0.1031);
-                value += dot(value, value.yzx + 33.33);
-                return frac((value.x + value.y) * value.z);
-            }
-
             float hash31(float3 samplePosition)
             {
                 float3 value = frac(samplePosition * 0.1031);
@@ -51,15 +44,30 @@ Shader "Werewolf/VillageSky"
                 return frac((value.x + value.y) * value.z);
             }
 
-            float valueNoise(float2 samplePosition)
+            float softMinimum(float a, float b)
             {
-                float2 cell = floor(samplePosition);
-                float2 fraction = frac(samplePosition);
-                fraction = fraction * fraction * (3.0 - 2.0 * fraction);
-                float lower = lerp(hash21(cell), hash21(cell + float2(1, 0)), fraction.x);
-                float upper = lerp(hash21(cell + float2(0, 1)),
-                    hash21(cell + float2(1, 1)), fraction.x);
-                return lerp(lower, upper, fraction.y);
+                float h = saturate(0.5 + 0.5 * (b - a) / 0.28);
+                return lerp(b, a, h) - 0.28 * h * (1.0 - h);
+            }
+
+            // Joined volumes share one underside and continuous shading: no flat
+            // cloud icons or bright overlapping discs. All shapes stay world-fixed.
+            float2 cloudBank(float2 skyAngles, float2 center, float2 size, float variant)
+            {
+                float longitude = skyAngles.x - center.x;
+                longitude = atan2(sin(longitude), cos(longitude));
+                float2 p = float2(longitude, skyAngles.y - center.y) / size;
+                p.y += 0.08 * sin(p.x * 2.2 + variant);
+                float shape = length((p - float2(-0.61, -0.12)) / float2(0.68, 0.50));
+                shape = softMinimum(shape, length((p - float2(0.48, -0.06)) / float2(0.76, 0.61)));
+                shape = softMinimum(shape, length((p - float2(-0.18 + 0.20 * sin(variant), 0.13)) /
+                    float2(0.62, 0.72 + 0.10 * cos(variant))));
+                shape = softMinimum(shape, length((p - float2(0.91, -0.16)) / float2(0.38, 0.30)));
+                shape += 0.016 * sin(p.x * 16.0 + variant) * sin(p.y * 13.0);
+                float alpha = 1.0 - smoothstep(0.89, 1.06, shape);
+                float volume = sqrt(saturate(1.0 - shape * shape));
+                float light = saturate(0.36 + 0.40 * p.y - 0.06 * p.x + 0.30 * volume);
+                return float2(alpha, alpha * light);
             }
 
             float4 frag(v2f input) : SV_Target
@@ -75,32 +83,29 @@ Shader "Werewolf/VillageSky"
 
                 float sunAlignment = saturate(dot(direction, sunDirection));
                 float horizonHaze = exp2(-9.0 * abs(direction.y));
-                sky += _SunColor.rgb * pow(sunAlignment, 8.0) * horizonHaze * sunlight * 0.13;
+                sky += _SunColor.rgb * pow(sunAlignment, 8.0) * horizonHaze * sunlight * 0.07;
                 float sunDisc = smoothstep(0.9983, 0.9996, sunAlignment);
-                float sunHalo = pow(sunAlignment, 48.0) * 0.16;
+                float sunHalo = pow(sunAlignment, 48.0) * 0.10;
                 sky += _SunColor.rgb * (sunDisc + sunHalo) * sunlight;
 
-                // Four fixed scales form readable masses with torn edges and open blue gaps.
-                float2 cloudUv = direction.xz / max(direction.y + 0.28, 0.20) * 2.15;
-                float broad = valueNoise(cloudUv * 0.92 + float2(1.9, 4.1));
-                float middle = valueNoise(cloudUv * 2.14 + float2(8.3, -2.7));
-                float detail = valueNoise(cloudUv * 4.62 + float2(-4.5, 6.2));
-                float wisps = valueNoise(cloudUv * 8.73 + float2(5.1, -3.4));
-                float field = broad * 0.55 + middle * 0.27 + detail * 0.13 + wisps * 0.05;
-                float cloudEdge = smoothstep(0.43, 0.57, field);
-                float cloudCore = smoothstep(0.52, 0.64, field);
-                float altitudeMask = smoothstep(0.01, 0.13, direction.y);
-                float cloud = cloudEdge * altitudeMask;
-                float facingSun = saturate(dot(direction, sunDirection) * 0.5 + 0.5);
-                float overheadLight = smoothstep(0.06, 0.52, direction.y);
-                float cloudLight = saturate(0.35 + facingSun * 0.34 +
-                    overheadLight * 0.23 + (detail - 0.5) * 0.12);
-                float3 dayCloud = lerp(float3(0.55, 0.62, 0.70),
-                    float3(1.02, 1.03, 1.02), cloudLight);
-                dayCloud += _SunColor.rgb * pow(sunAlignment, 5.0) * 0.06;
-                float3 nightCloud = sky * 0.57 + float3(0.019, 0.026, 0.043);
+                // Unequal, elongated banks leave the roofline and most of the sky clear.
+                float2 skyAngles = float2(atan2(direction.x, direction.z), asin(direction.y));
+                float2 cloudField = cloudBank(skyAngles, float2(-2.61, 0.42), float2(0.20, 0.105), 0.3);
+                float2 bank = cloudBank(skyAngles, float2(-1.37, 0.57), float2(0.14, 0.087), 1.9);
+                cloudField = bank + cloudField * (1.0 - bank.x);
+                bank = cloudBank(skyAngles, float2(-0.18, 0.39), float2(0.23, 0.095), 3.2);
+                cloudField = bank + cloudField * (1.0 - bank.x);
+                bank = cloudBank(skyAngles, float2(1.18, 0.53), float2(0.17, 0.108), 4.6);
+                cloudField = bank + cloudField * (1.0 - bank.x);
+                bank = cloudBank(skyAngles, float2(2.48, 0.37), float2(0.21, 0.078), 5.4);
+                cloudField = bank + cloudField * (1.0 - bank.x);
+                float cloud = cloudField.x * smoothstep(0.10, 0.22, direction.y);
+                float volumeLight = cloudField.y / max(0.001, cloudField.x);
+                float3 dayCloud = lerp(float3(0.37, 0.46, 0.54),
+                    float3(0.79, 0.80, 0.77), volumeLight);
+                float3 nightCloud = sky * 0.68 + float3(0.015, 0.021, 0.034);
                 sky = lerp(sky, lerp(nightCloud, dayCloud, daylight),
-                    cloud * lerp(0.46, 0.82 + 0.16 * cloudCore, daylight));
+                    cloud * lerp(0.36, 0.86, daylight));
 
                 // Sparse fixed stars and a muted moon appear only as daylight recedes.
                 float night = (1.0 - sunlight) * (1.0 - sunlight) *

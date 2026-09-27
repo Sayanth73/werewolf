@@ -34,7 +34,7 @@ namespace Werewolf.Phase01
             FireIntensity = .65f, FireColor = new Color(1f, .47f, .23f),
             AmbientColor = new Color(.29f, .32f, .37f),
             FogColor = new Color(.46f, .55f, .65f), FogDensity = .008f,
-            SkyTop = new Color(.27f, .49f, .73f), SkyHorizon = new Color(.68f, .80f, .90f),
+            SkyTop = new Color(.37f, .54f, .68f), SkyHorizon = new Color(.64f, .73f, .78f),
             SkyGround = new Color(.34f, .38f, .43f), SkySun = new Color(1f, .91f, .70f),
             SkySunVisibility = 1f, SkyExposure = 1f
         };

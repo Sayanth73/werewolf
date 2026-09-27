@@ -1,24 +1,26 @@
-# Village médiéval — pavage usé, terre et relief doux
+# Village médiéval — ciel stylisé et continuité des ruelles
 
 27 septembre 2026, nouvelle itération après le retour « ajoute de l'humain ». Les maisons restent serrées, mais leurs façades suivent maintenant des angles et des retraits différents ; les parcelles ont des profondeurs variables et partagent toujours leurs murs. Les trois ruelles et les commerces distincts sont conservés. La composition générale demeure quadrangulaire ; les écarts sont volontairement à l'échelle des propriétés.
 
-Le sol v7 a été refusé car sa pose semblait encore trop parfaite. V8/v9 ont remplacé les rangées par des pierres polygonales ajustées ; v10 a ajouté un relief doux. Après le retour du créateur jugeant ces effets imperceptibles en v11, la version courante v13 ouvre de vrais passages de terre, ajoute des touffes en volume et accentue les bosses et creux hors du cercle. Elle comporte 6 271 pièces de pierre, 465 emplacements dégarnis et 62 touffes. La terre utilise une matière procédurale originale. La géométrie est originale et aléatoire, avec une graine et une version de générateur conservées. Le rendu reste stylisé et l'avis esthétique du créateur est attendu.
+Le sol v7 a été refusé car sa pose semblait encore trop parfaite. V8/v9 ont remplacé les rangées par des pierres polygonales ajustées ; v10 a ajouté un relief doux. Après le retour du créateur jugeant ces effets imperceptibles en v11, la passe de sol v13 ouvre de vrais passages de terre, ajoute des touffes en volume et accentue les bosses et creux hors du cercle. Elle comporte 6 271 pièces de pierre, 465 emplacements dégarnis et 62 touffes. La terre utilise une matière procédurale originale. La géométrie est originale et aléatoire, avec une graine et une version de générateur conservées. Le rendu reste stylisé et l'avis esthétique du créateur est attendu.
 
 Auberge, forge, boulangerie, drapier, grange, étals, puits et traces de vie sont conservés. Les arbres sont surtout derrière les maisons. Les personnages et les mécaniques restent identiques. Les références servent à la densité et à l'organisation uniquement ; elles ne sont pas embarquées comme textures ou assets dans le jeu.
 
 Direction et retours du créateur : `docs/art/VILLAGE-ITERATION-2026-09-27.md` et `docs/art/VILLAGE-BRIEF.md`. Le rendu reste une itération artistique à juger par le créateur ; matériaux et feu restent à polir.
 
+La nouvelle passe ciel/fond conserve ce sol. Quatre façades supplémentaires prolongent les ruelles ; trois couches de collines continues et des massifs boisés remplacent les formes isolées au loin. Le ciel utilise des nuages originaux composés et ombrés, dans une palette plus mesurée.
+
 ## Ouvrir
 
 - Aperçu local : `artifacts/release/village-preview/Ouvrir-le-village.command` (double-clic depuis le Finder). Il ouvre le Player ci-dessous avec `--qa-preview`.
-- Jeu Mac avec salons habituels : `artifacts/builds/20260927T131622Z-c4b8ab99/macos/WerewolfPhase01.app`.
-- Windows x64 : dossier complet `artifacts/builds/20260927T131712Z-316b7881/windows/`. Build contrôlé ; exécution physique sur Windows non réalisée ici.
+- Jeu Mac avec salons habituels : `artifacts/builds/20260927T133354Z-cbb512d1/macos/WerewolfPhase01.app`.
+- Windows x64 : dossier complet `artifacts/builds/20260927T133354Z-cbb512d1/windows/`. Build contrôlé ; exécution physique sur Windows non réalisée ici.
 
 Dans l'aperçu : souris pour regarder, F1 pour les réglages, 6–12 places, Jour/Nuit, durée 2/5/10 secondes (5 par défaut), Tab/Shift-Tab pour naviguer, Entrée pour activer, Échap pour fermer/reprendre. Le changement de sens de lumière repart de l'état visible. En partie, la période publique du jeu commande directement l'éclairage ; F1 de prévisualisation est désactivé.
 
 ## Voir
 
-Captures réelles du Player, aucune image de concept substituée : `artifacts/art/village-preview-v13/`.
+Captures réelles du Player, aucune image de concept substituée : `artifacts/art/village-preview-v16/`.
 
 - `macos-6-jour-feu.png`, `macos-6-nuit-feu.png` : même axe jour/nuit.
 - `macos-6-jour-auberge.png` : porche, balcon, enseigne et façades.
@@ -103,4 +105,22 @@ Le créateur trouve v11 en progrès, mais ne perçoit ni herbe, ni vraie terre, 
 
 Référence fonctionnelle : `docs/REFERENCE-LOUPGAROU.md` puis `docs/reference-plugin/04-visibilite-chats-et-interactions.md` §§1–2,5. Conserver positions fixes, rotation, visibilité privée et visée/clic ; contrôles du périmètre et des places ci-dessus. Les captures seules ne testent pas la confidentialité. Apple Design §§16–17 : inspection réelle, avatars prioritaires et correction après rendu ; styles système100/150 conservés.
 
-Paquets finaux : Mac `20260927T131622Z-c4b8ab99`, Windows `20260927T131712Z-316b7881`, SHA source commun `008848d0467bb7aa2f6e6ffc9e94cc87506e1211b34fea3a9db4343dd18d01d6`. Archives Mac `69e222655baa9b9d3b5dfca49c543207d7e1519c753f1f28b686c4b4c91a6eb9`, Windows `f1615ac2eebebc37ebef438ebf9de7074451ba997de4c0b31fc160fdd6cfc0f0`. Windows construit et vérifié comme paquet, sans essai sur PC. Le lanceur local pointe sur v13. Performance finale, avis esthétique,01-06 et05-08 restent ouverts.
+Paquets finaux : Mac `20260927T131622Z-c4b8ab99`, Windows `20260927T131712Z-316b7881`, SHA source commun `008848d0467bb7aa2f6e6ffc9e94cc87506e1211b34fea3a9db4343dd18d01d6`. Archives Mac `69e222655baa9b9d3b5dfca49c543207d7e1519c753f1f28b686c4b4c91a6eb9`, Windows `f1615ac2eebebc37ebef438ebf9de7074451ba997de4c0b31fc160fdd6cfc0f0`. Windows construit et vérifié comme paquet, sans essai sur PC. Le lanceur local pointait sur v13 à cette étape. Performance finale, avis esthétique,01-06 et05-08 restent ouverts.
+
+
+## V14–V16 — ciel et fonds de ruelle
+
+Nouvelle demande du créateur après v13 : ciel incompatible avec la DA et arrière-fond peu crédible. Quatre façades prolongent maintenant les axes de rue. Trois reliefs continus, aux valeurs progressivement éclaircies, et 81 couronnes boisées remplacent les anciennes collines sphériques et la couronne d'arbres isolés. Le sol et les premiers îlots conservent leur génération précédente. Sources Blender conservées et hashées dans `art/blender/phase01/provenance.json` ; archive préalable `artifacts/art/village-sources-v13/`.
+
+Trois passes du ciel ont été capturées : v14 trop plat, v15 effet de disques empilés, v16 volumes réunis avec ombrage continu et silhouettes inégales. Nuages et étoiles restent fixes dans le monde ; seule la lumière publique change progressivement. Les nuages restent volontairement simples et leur appréciation artistique est ouverte.
+
+Contrôles :
+
+- Source Blender rouverte : six maillages de fond, sommets finis, relief le plus lointain à174m compatible avec le plan lointain180m et les sièges. Rapport `artifacts/art/village-backdrop-audit-v14.json`.
+- Trois ruelles réservées conservées à2,4/2,4/2m ; marge minimale arbres/bâtiments1,098m. `artifacts/art/village-layout-audit-v14.json`. Bâtiments/fond461758triangles, sol487958 ; aucune mesure de performance finale revendiquée.
+- 48 vues assises6/12, vue d'ensemble QA, deux panneaux100/150 et quatre transitions dans `artifacts/art/village-preview-v16/`. Root a inspecté ruelle/opposé de jour, ruelle à l'aube, feu de nuit12 et les deux panneaux. Les fins de rue ont désormais une façade lisible ; les collines restent discrètes et majoritairement masquées par les toits depuis les sièges. Pas de débordement de texte observé.
+- `LightingTransitionTests` EditMode4/4 : `artifacts/tests/20260927T133446Z-e4c1122a/results.xml`. Filtre `Lighting` PlayMode2/2 (application du ciel et commandes d’aperçu) : `artifacts/tests/20260927T133643Z-108d2200/results.xml`.
+
+Référence : `docs/REFERENCE-LOUPGAROU.md` puis chapitre04 §§1–2,5. Préserver visibilité privée indépendante du ciel, places fixes et visée/clic. Diff vérifié : ajout de décor et palette publique uniquement, aucun contrôleur de ciblage/rôle/réseau modifié. Les captures ne valent pas un nouvel essai de confidentialité. Apple Design §§14,16–17 : pas de déplacement imposé du ciel, contraste subordonné aux avatars, transitions conservées, contrôle réel100/150. Les fonds sont un décor pour la vue assise, pas une nouvelle zone de déplacement.
+
+Livraison Mac/Windows : `artifacts/builds/20260927T133354Z-cbb512d1/`, source commune `aab0082a77967048f3eb363eaf7c7836621a950e00d87f42e7fb2fbe9f465b04`. Archives Mac `d601f84b3af445718239f81d4d83624d3cfd17f482e2d517f9ab4066e5f93418`, Windows `d08c56f67056052b85be786424a4c1f98371d0ecfa963374e0c5daaaeb8f0d34`. Le lanceur local pointe sur cette version. Windows compilé et paquet contrôlé, sans essai physique. Avis esthétique,01-06 et05-08 restent ouverts.
