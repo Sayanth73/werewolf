@@ -89,13 +89,13 @@
       }
     },
     "sky": {
-      "designVersion": "v17",
+      "designVersion": "v18",
       "origin": "Four original fused Blender cloud groups, normal/coverage atlas; no downloaded texture",
       "lighting": "Existing public day/night state; private visibility unchanged",
       "files": [
         {
           "path": "Unity/Assets/Art/Shaders/VillageSky.shader",
-          "sha256": "ceae45c0af85330ab663d7c21744e921b5b8345837a4b0414cc5f0d081e47acd"
+          "sha256": "516dd787a03e9324d50093604b79e3f8b36b9b6b6c599f4653f7f07e6a0083e8"
         },
         {
           "path": "Unity/Assets/Art/Textures/Clouds/cloud-normals.png",
@@ -109,7 +109,8 @@
           "path": "art/blender/phase01/clouds-v17/cloud-groups.blend",
           "sha256": "5de737938334d56f719bba81a25b126bb7b4a33816f2c1c79c0c983e6b9bb199"
         }
-      ]
+      ],
+      "motion": "Continuous cloud-only angular drift, 0.0028 rad/s multiplied by 0.58–1.12 per bank; no phase reset"
     }
   }
 }

@@ -13,14 +13,14 @@ La nouvelle passe ciel/fond conserve ce sol. Quatre façades supplémentaires pr
 ## Ouvrir
 
 - Aperçu local : `artifacts/release/village-preview/Ouvrir-le-village.command` (double-clic depuis le Finder). Il ouvre le Player ci-dessous avec `--qa-preview`.
-- Jeu Mac avec salons habituels : `artifacts/builds/20260927T140655Z-7acb4b8e/macos/WerewolfPhase01.app`.
-- Windows x64 : dossier complet `artifacts/builds/20260927T140655Z-7acb4b8e/windows/`. Build contrôlé ; exécution physique sur Windows non réalisée ici.
+- Jeu Mac avec salons habituels : `artifacts/builds/20260927T144625Z-663bf920/macos/WerewolfPhase01.app`.
+- Windows x64 : dossier complet `artifacts/builds/20260927T144625Z-663bf920/windows/`. Build contrôlé ; exécution physique sur Windows non réalisée ici.
 
 Dans l'aperçu : souris pour regarder, F1 pour les réglages, 6–12 places, Jour/Nuit, durée 2/5/10 secondes (5 par défaut), Tab/Shift-Tab pour naviguer, Entrée pour activer, Échap pour fermer/reprendre. Le changement de sens de lumière repart de l'état visible. En partie, la période publique du jeu commande directement l'éclairage ; F1 de prévisualisation est désactivé.
 
 ## Voir
 
-Captures réelles du Player, aucune image de concept substituée : `artifacts/art/village-preview-v17/`.
+Captures réelles du Player, aucune image de concept substituée : `artifacts/art/village-preview-v18/`.
 
 - `macos-6-jour-feu.png`, `macos-6-nuit-feu.png` : même axe jour/nuit.
 - `macos-6-jour-auberge.png` : porche, balcon, enseigne et façades.
@@ -137,3 +137,14 @@ La palette du ciel, le village, le sol et les contrôleurs de jeu restent ceux d
 - Builds Mac/Windows `20260927T140655Z-7acb4b8e`, empreinte source commune vérifiée `a10de48581df9fdc88474f407fe954823cdbd8b1cdbac497162884a4bd130c86`.
 - 51 captures et quatre séquences dans `artifacts/art/village-preview-v17/`. Inspection directe des axes feu/ruelle/opposé de jour, feu de nuit, aube et réglages 100/150 %. Le relief des nuages est visible et leur couleur s'assombrit la nuit ; les formes restent sculpturales et statiques. Pas d'approbation esthétique présumée, ni de nouveau budget de performance mesuré.
 - Windows compilé et empaqueté, sans exécution physique ici. 01-06, 05-08 et recette humaine restent ouverts.
+
+
+## V18 — nuages en mouvement
+
+Dérive continue des six groupes, vitesses 0,093 à 0,180 degré/seconde. Formes et palette v17 conservées, soleil et étoiles indépendants. Aucun redémarrage à chaque changement jour/nuit. Référence plugin04 §§1–2,5 : ciel public sans changement de visibilité privée, sièges ni ciblage ; diff limité au shader et à la sonde QA.
+
+Captures réelles `artifacts/art/village-preview-v18/cloud-Day.mp4` et `cloud-Night.mp4` : 121 images à 10 Hz, horodatages de 0 à 12,008/12,009 secondes, intervalle maximal 109 ms ; vidéos à vitesse réelle. Comparaison des images 0 et 120 : dérive visible sur les toits fixes ; lune immobile. Première prise interrompue, seconde complète. Shader compilé Mac/Windows ; aucun nouveau test de règles nécessaire pour cette modification artistique. Source du Player capturé : `a2a8727f41aeccd1a9e5a27f882ec46c4c388b31fa3ebecc7a52d272e57fa3c5`, build `20260927T144125Z-fc7b0343`. Pas d'essai Windows physique ni d'approbation artistique présumée.
+
+**Clarification du créateur : Apple Design s'applique aux interfaces et écritures uniquement. Il ne guide ni ce ciel ni le game design ou la DA 3D.** Règle corrigée dans `AGENTS.md` ; les anciennes mentions historiques trop larges sont remplacées par cette consigne. 01-06/05-08 restent ouverts.
+
+Paquets finaux Mac/Windows `20260927T144625Z-663bf920`, source `d58c8bbf70720ac65d9f7208c85b9c86adda9c67e4c3e674c98b3c6ca01eb64a` vérifiée. Seul delta après capture : `Application.runInBackground = true` dans la sonde QA pour fiabiliser les futures captures. Shader identique à la version capturée.

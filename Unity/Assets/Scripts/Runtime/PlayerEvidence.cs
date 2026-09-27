@@ -32,6 +32,8 @@ namespace Werewolf.Phase01
         {
             var args = Environment.GetCommandLineArgs();
             if (!args.Contains("--qa-evidence")) yield break;
+            // Evidence must keep rendering when desktop focus returns to the task.
+            Application.runInBackground = true;
             yield return null;
             var ring = FindFirstObjectByType<SeatRing>();
             var view = FindFirstObjectByType<SeatedView>();
@@ -147,6 +149,29 @@ namespace Werewolf.Phase01
                         ScreenCapture.CaptureScreenshot(Path.Combine(directory, $"{name}-{number}-{frame:D3}.png"));
                         yield return null;
                     }
+                }
+            }
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "--qa-cloud-motion") >= 0)
+            {
+                ring.Configure(6);
+                view.SetOrientation(0, -7);
+                foreach (var moment in new[] { LightMoment.Day, LightMoment.Night })
+                {
+                    lighting.TransitionTo(moment, 0);
+                    var started = Time.realtimeSinceStartup;
+                    var times = new System.Text.StringBuilder("frame,elapsedSeconds\n");
+                    for (var frame = 0; frame <= 120; frame++)
+                    {
+                        while (Time.realtimeSinceStartup < started + frame * .1f)
+                            yield return null;
+                        yield return new WaitForEndOfFrame();
+                        times.AppendLine(frame + "," + (Time.realtimeSinceStartup - started)
+                            .ToString("F4", System.Globalization.CultureInfo.InvariantCulture));
+                        ScreenCapture.CaptureScreenshot(Path.Combine(directory,
+                            $"cloud-{moment}-{frame:D3}.png"));
+                        yield return null;
+                    }
+                    File.WriteAllText(Path.Combine(directory, $"cloud-{moment}-times.csv"), times.ToString());
                 }
             }
             lighting.TransitionTo(LightMoment.Day, 0);

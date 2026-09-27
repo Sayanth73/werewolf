@@ -9,6 +9,7 @@ Shader "Werewolf/VillageSky"
         _SunDirection ("Sun direction", Vector) = (0, 0.8, 0.6, 0)
         _SunVisibility ("Sun visibility", Range(0, 1)) = 1
         _Exposure ("Exposure", Range(0, 4)) = 1
+        _CloudDriftSpeed ("Cloud drift (radians per second)", Range(0, 0.01)) = 0.0028
         [NoScaleOffset] _CloudNormals ("Original Blender cloud atlas (normal XYZ, coverage A)", 2D) = "black" {}
     }
     SubShader
@@ -24,7 +25,7 @@ Shader "Werewolf/VillageSky"
 
             float4 _TopColor, _HorizonColor, _GroundColor, _SunColor;
             float4 _SunDirection;
-            float _SunVisibility, _Exposure;
+            float _SunVisibility, _Exposure, _CloudDriftSpeed;
             sampler2D _CloudNormals;
 
             struct appdata { float4 vertex : POSITION; };
@@ -105,16 +106,18 @@ Shader "Werewolf/VillageSky"
                 sky += _SunColor.rgb * (sunDisc + sunHalo) * sunlight;
 
                 // Composed banks: unequal silhouettes, gaps, and smaller fragments
-                // near the horizon. No repeated analytic blob, no looping movement.
+                // near the horizon. Continuous wind affects only the banks, never the stars
+                // or public day/night state. Wrapped longitude has no reset at the seam.
+                float drift = _Time.y * _CloudDriftSpeed;
                 float2 skyAngles = float2(atan2(direction.x, direction.z), asin(direction.y));
                 float3 baseSky = sky;
                 float cloud = 0.0;
-                compositeCloud(sky, cloud, cloudBank(skyAngles, float2(-2.62, 0.42), float2(0.58, 0.32), float2(0, 0), 1, sunDirection, daylight, baseSky));
-                compositeCloud(sky, cloud, cloudBank(skyAngles, float2(-1.42, 0.24), float2(0.44, 0.18), float2(1, 1), -1, sunDirection, daylight, baseSky));
-                compositeCloud(sky, cloud, cloudBank(skyAngles, float2(-0.28, 0.43), float2(0.48, 0.30), float2(0, 1), 1, sunDirection, daylight, baseSky));
-                compositeCloud(sky, cloud, cloudBank(skyAngles, float2(0.73, 0.24), float2(0.34, 0.16), float2(0, 1), 1, sunDirection, daylight, baseSky));
-                compositeCloud(sky, cloud, cloudBank(skyAngles, float2(1.43, 0.54), float2(0.43, 0.26), float2(1, 0), -1, sunDirection, daylight, baseSky));
-                compositeCloud(sky, cloud, cloudBank(skyAngles, float2(2.64, 0.31), float2(0.67, 0.23), float2(1, 1), 1, sunDirection, daylight, baseSky));
+                compositeCloud(sky, cloud, cloudBank(skyAngles, float2(-2.62 + drift * 0.91, 0.42), float2(0.58, 0.32), float2(0, 0), 1, sunDirection, daylight, baseSky));
+                compositeCloud(sky, cloud, cloudBank(skyAngles, float2(-1.42 + drift * 0.65, 0.24), float2(0.44, 0.18), float2(1, 1), -1, sunDirection, daylight, baseSky));
+                compositeCloud(sky, cloud, cloudBank(skyAngles, float2(-0.28 + drift * 1.0, 0.43), float2(0.48, 0.30), float2(0, 1), 1, sunDirection, daylight, baseSky));
+                compositeCloud(sky, cloud, cloudBank(skyAngles, float2(0.73 + drift * 0.72, 0.24), float2(0.34, 0.16), float2(0, 1), 1, sunDirection, daylight, baseSky));
+                compositeCloud(sky, cloud, cloudBank(skyAngles, float2(1.43 + drift * 1.12, 0.54), float2(0.43, 0.26), float2(1, 0), -1, sunDirection, daylight, baseSky));
+                compositeCloud(sky, cloud, cloudBank(skyAngles, float2(2.64 + drift * 0.58, 0.31), float2(0.67, 0.23), float2(1, 1), 1, sunDirection, daylight, baseSky));
 
                 // Sparse fixed stars and a muted moon appear only as daylight recedes.
                 float night = (1.0 - sunlight) * (1.0 - sunlight) *

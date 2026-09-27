@@ -106,3 +106,10 @@ Référence fonctionnelle : `docs/REFERENCE-LOUPGAROU.md` puis `docs/reference-p
 ## Nuages v17 — 27 septembre
 
 Quatre formes originales Blender exportées en atlas normales/couverture, intégrées au ciel public. Après correction des trous puis des volumes trop détachés, vrais Players jour/nuit/aube et UI100/150 inspectés. Mac/Windows `20260927T140655Z-7acb4b8e`, source `a10de485`, atlas audité ; 4/4 EditMode puis 2/2 PlayMode lumière verts (détails des révisions dans `docs/DEMO-VILLAGE.md`). Référence plugin04 §§1–2,5 : permissions privées, sièges et ciblage conservés, vérification par diff et tests lumineux. Apple Design §§14,16–17 : retenue, hiérarchie, contrôle dans le Player. Formes statiques encore sculpturales ; avis artistique et essais humains ouverts. Aucun changement du village/sol ni migration HDRP/ray tracing. 01-06/05-08 restent ouverts.
+
+
+## V18 — vent dans les nuages
+
+Le créateur juge les nuages v17 fixes et artificiels. Correction : dérive angulaire continue de 0,093 à 0,180 degré par seconde selon les groupes, dans une même direction ; aucun déplacement du soleil ou des étoiles par ce vent. Le temps du shader continue pendant les changements de lumière, sans recommencer l'animation à chaque phase. Les sculptures restent celles de v17, sans déformation interne ajoutée.
+
+Référence `docs/REFERENCE-LOUPGAROU.md` → `docs/reference-plugin/04-visibilite-chats-et-interactions.md` §§1–2,5 : animation purement publique, sans changement de sièges, visée/clic ou permissions privées. Adaptation artistique Unity demandée par le créateur. Clarification du créateur : Apple Design ne concerne que les interfaces et la typographie, et ne guide pas ce mouvement du ciel. Le vent relève de la DA du jeu, vérifiée en vidéo. Le contrôle QA ajoute une prise jour/nuit de 12 secondes avec horodatages réels.

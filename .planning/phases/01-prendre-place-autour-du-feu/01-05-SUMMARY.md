@@ -38,3 +38,8 @@ Après retour du créateur, quatre façades prolongent les rues et trois couches
 ## Nuages v17 — 27 septembre
 
 Quatre formes originales Blender exportées en atlas normales/couverture, intégrées au ciel public. Après correction des trous puis des volumes trop détachés, vrais Players jour/nuit/aube et UI100/150 inspectés. Mac/Windows `20260927T140655Z-7acb4b8e`, source `a10de485`, atlas audité ; 4/4 EditMode puis 2/2 PlayMode lumière verts (détails des révisions dans `docs/DEMO-VILLAGE.md`). Référence plugin04 §§1–2,5 : permissions privées, sièges et ciblage conservés, vérification par diff et tests lumineux. Apple Design §§14,16–17 : retenue, hiérarchie, contrôle dans le Player. Formes statiques encore sculpturales ; avis artistique et essais humains ouverts. Aucun changement du village/sol ni migration HDRP/ray tracing. 01-06/05-08 restent ouverts.
+
+
+## V18 — nuages mobiles et clarification Apple Design
+
+Nuages animés par dérive continue, groupes de vitesses différentes ; captures jour/nuit à vitesse réelle dans `artifacts/art/village-preview-v18/` (12 secondes, 121 images chacune). Comparaison des extrémités : mouvement visible, toits et lune fixes. Référence plugin04 §§1–2,5 préservée par le périmètre shader/QA, sans modification des permissions ni du ciblage. Voir `docs/DEMO-VILLAGE.md` pour les builds et limites. Le créateur précise qu'Apple Design concerne uniquement les interfaces/écritures, jamais le game design ou la DA 3D ; `AGENTS.md` corrigé pour tous les agents. 01-06/05-08 et avis esthétique restent ouverts.
