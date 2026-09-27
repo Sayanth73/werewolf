@@ -105,6 +105,7 @@ namespace Werewolf.Multiplayer
         readonly List<LobbySession> qaSessions = new List<LobbySession>();
         Clock clock;
         string captureDirectory;
+        string captureSubstage;
         int captureCount;
         volatile bool guestSawCanary;
         readonly Dictionary<Guid, List<byte[]>> qaRaw = new Dictionary<Guid, List<byte[]>>();
@@ -197,7 +198,9 @@ namespace Werewolf.Multiplayer
             catch (Exception ex)
             {
                 // Do not include user values, invitation, role or chat text in logs.
-                report.error = ex.GetType().Name + ":" + report.stage;
+                report.error = ex.GetType().Name + ":" + report.stage +
+                    (report.stage.StartsWith("five-capture-", StringComparison.Ordinal) ?
+                        ":" + captureSubstage : "");
             }
             finally
             {
@@ -545,17 +548,22 @@ namespace Werewolf.Multiplayer
                 CompositionMode.Custom))) throw new InvalidOperationException("Witch composition unavailable");
             if (murmurs && !session.TrySetComposition(new GameComposition(3, 2, 0, 0, 1,
                 CompositionMode.Custom))) throw new InvalidOperationException("Little Girl composition unavailable");
+            if (five) report.stage = "five-set-composition";
             if (five && !session.TrySetComposition(GameComposition.Preset(count,
                 CompositionMode.FiveRoles))) throw new InvalidOperationException("Five-role composition unavailable");
             if (five)
             {
+                report.stage = "five-wait-composition";
                 await Wait(() => session.PublicSnapshot?.Composition?.Mode ==
                     CompositionMode.FiveRoles, 5);
+                report.stage = "five-capture-100";
                 await CaptureFiveComposition(menu, "100");
                 menu.Preferences.SetTextScale(1.5f);
+                report.stage = "five-capture-150";
                 await CaptureFiveComposition(menu, "150");
                 menu.Preferences.SetTextScale(1f);
             }
+            report.stage = "normal-start-command";
             if (!session.TryStartGame(Guid.NewGuid())) throw new InvalidOperationException("Normal start failed");
             var originalId = session.LocalGameView.GameId;
             report.gameIdSha256 = HashId(originalId);
@@ -2243,6 +2251,7 @@ namespace Werewolf.Multiplayer
 
         async Task FrameFiveComposition(LobbyMenu menu, string name)
         {
+            captureSubstage = "screen-redaction";
             if (menu.ScreenName != "Salon" || !HasVisibleText(menu, "Composition") ||
                 !HasVisibleText(menu, "[invitation masquée]"))
                 throw new InvalidOperationException("Five-role composition or invitation redaction absent");
@@ -2253,6 +2262,7 @@ namespace Werewolf.Multiplayer
             var heading = menu.GetComponentsInChildren<UnityEngine.UI.Text>()
                 .FirstOrDefault(t => t.text == "Composition");
             var scroll = heading?.GetComponentInParent<UnityEngine.UI.ScrollRect>();
+            captureSubstage = "scroll";
             if (scroll?.content == null || scroll.viewport == null)
                 throw new InvalidOperationException("Composition scroll unavailable");
             var suffix = name.Substring("five-composition-".Length);
@@ -2268,6 +2278,7 @@ namespace Werewolf.Multiplayer
             var target = role == null ? heading.GetComponent<RectTransform>() :
                 menu.GetComponentsInChildren<RectTransform>()
                     .FirstOrDefault(r => r.gameObject.name == "Nombre de " + role);
+            captureSubstage = "counter";
             if (target == null || !target.IsChildOf(scroll.content))
                 throw new InvalidOperationException("Composition counter unavailable");
             for (var attempt = 0; attempt < 3; attempt++)
@@ -2278,8 +2289,7 @@ namespace Werewolf.Multiplayer
                 var range = scroll.content.rect.height - viewport.height;
                 if (range > 0)
                 {
-                    var desired = role == null ? viewport.yMax - 12 - bounds.max.y :
-                        viewport.center.y - bounds.center.y;
+                    var desired = viewport.center.y - bounds.center.y;
                     scroll.StopMovement();
                     scroll.verticalNormalizedPosition = Mathf.Clamp01(
                         scroll.verticalNormalizedPosition - desired / range);
@@ -2287,19 +2297,29 @@ namespace Werewolf.Multiplayer
                 await Task.Delay(40);
             }
             Canvas.ForceUpdateCanvases();
-            bool Visible(RectTransform rect)
+            captureSubstage = "visibility";
+            bool Visible(RectTransform rect, float horizontalMargin = 1)
             {
                 var b = RectTransformUtility.CalculateRelativeRectTransformBounds(scroll.viewport, rect);
                 var v = scroll.viewport.rect;
-                return b.min.x >= v.xMin - 1 && b.max.x <= v.xMax + 1 &&
+                return b.min.x >= v.xMin - horizontalMargin &&
+                    b.max.x <= v.xMax + horizontalMargin &&
                     b.min.y >= v.yMin + 2 && b.max.y <= v.yMax - 2;
             }
-            if (!Visible(target)) throw new InvalidOperationException("Composition target outside viewport");
+            // Only the row background may extend beneath the scrollbar. Text
+            // and actionable steppers must still fit inside the viewport.
+            if (!Visible(target, role == null ? 1 : 14))
+                throw new InvalidOperationException("Composition target outside viewport");
             if (role != null)
             {
+                captureSubstage = "stepper";
                 var buttons = target.GetComponentsInChildren<UnityEngine.UI.Button>();
                 if (buttons.Length != 2 || buttons.Any(b => !Visible(b.GetComponent<RectTransform>())))
                     throw new InvalidOperationException("Composition stepper outside viewport");
+                captureSubstage = "text";
+                if (target.GetComponentsInChildren<UnityEngine.UI.Text>()
+                    .Any(t => !Visible(t.GetComponent<RectTransform>())))
+                    throw new InvalidOperationException("Composition text outside viewport");
             }
         }
 
