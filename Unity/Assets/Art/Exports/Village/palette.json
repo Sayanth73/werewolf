@@ -1,0 +1,260 @@
+{
+  "materials": [
+    {
+      "name": "Stone_00",
+      "baseColor": "#73736C",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#73736C",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Stone_01",
+      "baseColor": "#827C70",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#827C70",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Stone_02",
+      "baseColor": "#686F70",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#686F70",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Stone_03",
+      "baseColor": "#8C8475",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#8C8475",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Stone_04",
+      "baseColor": "#626663",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#626663",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Stone_05",
+      "baseColor": "#93897C",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#93897C",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Plaster_00",
+      "baseColor": "#D5C5A3",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#D5C5A3",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Plaster_01",
+      "baseColor": "#CBBDA0",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#CBBDA0",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Plaster_02",
+      "baseColor": "#B8B5A2",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#B8B5A2",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Plaster_03",
+      "baseColor": "#CEB195",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#CEB195",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Plaster_04",
+      "baseColor": "#BEC5B3",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#BEC5B3",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Slate_00",
+      "baseColor": "#394752",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#394752",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Slate_01",
+      "baseColor": "#43525C",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#43525C",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Slate_02",
+      "baseColor": "#53616A",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#53616A",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Slate_03",
+      "baseColor": "#35414C",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#35414C",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Slate_04",
+      "baseColor": "#5F6B70",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#5F6B70",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Clay_00",
+      "baseColor": "#854E3B",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#854E3B",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Clay_01",
+      "baseColor": "#925842",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#925842",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Clay_02",
+      "baseColor": "#A5684C",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#A5684C",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Timber_Walnut",
+      "baseColor": "#4D3424",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#4D3424",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Timber_Worn",
+      "baseColor": "#705035",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#705035",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Oak_Boards",
+      "baseColor": "#83613F",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#83613F",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Recess_Shadow",
+      "baseColor": "#171D22",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#171D22",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Window_Amber",
+      "baseColor": "#E2AB56",
+      "roughness": 0.55,
+      "metallic": 0,
+      "emissionColor": "#E2AB56",
+      "emissionStrength": 0.32
+    },
+    {
+      "name": "Forged_Iron",
+      "baseColor": "#303536",
+      "roughness": 0.48,
+      "metallic": 0,
+      "emissionColor": "#303536",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Earth",
+      "baseColor": "#45483C",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#45483C",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Moss",
+      "baseColor": "#525C37",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#525C37",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Leaves_00",
+      "baseColor": "#3D5030",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#3D5030",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Leaves_01",
+      "baseColor": "#55623A",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#55623A",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Leaves_02",
+      "baseColor": "#687044",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#687044",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Awning_Olive",
+      "baseColor": "#687351",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#687351",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Awning_Linen",
+      "baseColor": "#D6C5A0",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#D6C5A0",
+      "emissionStrength": 0
+    }
+  ]
+}

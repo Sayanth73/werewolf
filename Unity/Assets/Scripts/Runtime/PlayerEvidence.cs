@@ -25,6 +25,7 @@ namespace Werewolf.Phase01
             public int count;
             public float yaw;
             public float pitch;
+            public string moment;
         }
 
         private IEnumerator Start()
@@ -34,12 +35,20 @@ namespace Werewolf.Phase01
             yield return null;
             var ring = FindFirstObjectByType<SeatRing>();
             var view = FindFirstObjectByType<SeatedView>();
+            var lighting = FindFirstObjectByType<LightingPreview>();
             var count = ParseInt(args, "--qa-count", 6, 12);
             var yaw = ParseFloat(args, "--qa-yaw");
             var pitch = ParseFloat(args, "--qa-pitch");
             if (count.HasValue && ring != null) ring.Configure(count.Value);
             if (view != null && (yaw.HasValue || pitch.HasValue))
                 view.SetOrientation(yaw ?? view.Yaw, pitch ?? view.Pitch);
+            var momentIndex = Array.IndexOf(args, "--qa-moment");
+            if (momentIndex >= 0)
+            {
+                if (momentIndex + 1 < args.Length && Enum.TryParse<LightMoment>(args[momentIndex + 1], true, out var moment) &&
+                    (moment == LightMoment.Day || moment == LightMoment.Night)) lighting?.TransitionTo(moment, 0);
+                else Debug.LogWarning("PHASE01_QA_REJECTED --qa-moment");
+            }
             yield return new WaitForEndOfFrame();
 
             var id = DateTime.UtcNow.ToString("yyyyMMddTHHmmssZ") + "-" + Guid.NewGuid().ToString("N").Substring(0, 8);
@@ -61,10 +70,14 @@ namespace Werewolf.Phase01
                 ,count = ring != null ? ring.Count : 0
                 ,yaw = view != null ? view.Yaw : 0
                 ,pitch = view != null ? view.Pitch : 0
+                ,moment = lighting != null ? lighting.TargetMoment.ToString() : "legacy"
             };
             File.WriteAllText(Path.Combine(directory, "runtime.json"), JsonUtility.ToJson(report, true));
             ScreenCapture.CaptureScreenshot(screenshot);
             Debug.Log("PHASE01_EVIDENCE_DIR=" + directory);
+            if (args.Contains("--qa-village") && args.Contains("--qa-preview") &&
+                view != null && lighting != null && ring != null)
+                yield return CaptureVillage(directory, ring, view, lighting);
             if (args.Contains("--qa-sweep") && view != null)
             {
                 for (var i = 0; i < 37; i++)
@@ -90,6 +103,70 @@ namespace Werewolf.Phase01
                 }
                 Debug.Log("PHASE01_SWEEP_COMPLETE=" + directory);
             }
+        }
+
+        IEnumerator CaptureVillage(string directory, SeatRing ring, SeatedView view, LightingPreview lighting)
+        {
+            // Deterministic public scenery probe. Does not manufacture a game role/view.
+            view.SetMenuOpen(true);
+            lighting.enabled = false;
+            var angles = new[] { 0f, 180f, 270f, 222f, 0f };
+            var axes = new[] { "feu", "oppose", "ruelle", "auberge", "sol" };
+            foreach (var number in new[] { 6, 12 })
+            {
+                ring.Configure(number);
+                foreach (var phase in new[] { "jour", "coucher-milieu", "nuit", "aube-milieu" })
+                {
+                    if (phase == "jour") lighting.TransitionTo(LightMoment.Day, 0);
+                    else if (phase == "nuit") lighting.TransitionTo(LightMoment.Night, 0);
+                    else
+                    {
+                        var dawn = phase == "aube-milieu";
+                        lighting.TransitionTo(dawn ? LightMoment.Night : LightMoment.Day, 0);
+                        lighting.TransitionTo(dawn ? LightMoment.Day : LightMoment.Night, 5);
+                        lighting.Tick(2.5f);
+                    }
+                    for (var i = 0; i < angles.Length; i++)
+                    {
+                        view.SetOrientation(angles[i], axes[i] == "sol" ? 50 : -7);
+                        yield return new WaitForEndOfFrame();
+                        ScreenCapture.CaptureScreenshot(Path.Combine(directory, $"macos-{number}-{phase}-{axes[i]}.png"));
+                        yield return null;
+                    }
+                }
+                view.SetOrientation(30, -10);
+                foreach (var dawn in new[] { false, true })
+                {
+                    lighting.TransitionTo(dawn ? LightMoment.Night : LightMoment.Day, 0);
+                    lighting.TransitionTo(dawn ? LightMoment.Day : LightMoment.Night, 5);
+                    var name = dawn ? "dawn" : "dusk";
+                    for (var frame = 0; frame <= 60; frame++)
+                    {
+                        if (frame > 0) lighting.Tick(5f / 60);
+                        yield return new WaitForEndOfFrame();
+                        ScreenCapture.CaptureScreenshot(Path.Combine(directory, $"{name}-{number}-{frame:D3}.png"));
+                        yield return null;
+                    }
+                }
+            }
+            lighting.TransitionTo(LightMoment.Day, 0);
+            lighting.enabled = true;
+            var controls = FindFirstObjectByType<PreviewControls>();
+            if (controls != null)
+            {
+                foreach (var scale in new[] { 1f, 1.5f })
+                {
+                    controls.SetTextScale(scale);
+                    controls.ShowSettings();
+                    yield return new WaitForEndOfFrame();
+                    ScreenCapture.CaptureScreenshot(Path.Combine(directory, $"settings-{scale * 100:0}.png"));
+                    yield return null;
+                }
+                controls.Resume();
+            }
+            view.SetMenuOpen(false);
+            yield return new WaitForSecondsRealtime(.5f);
+            Debug.Log("PHASE01_VILLAGE_COMPLETE=" + directory);
         }
 
         static int? ParseInt(string[] args, string option, int min, int max)

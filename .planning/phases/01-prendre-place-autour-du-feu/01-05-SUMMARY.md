@@ -1,0 +1,26 @@
+---
+phase: 01-prendre-place-autour-du-feu
+plan: "05"
+subsystem: public-lighting
+status: delivered-locally-human-art-review-open
+requirements-completed: [SCENE-01, ART-02]
+completed: 2026-09-27
+---
+
+# 01-05 — Lumière publique et aperçu local
+
+Contrôleur `LightingPreview` branché au soleil, à l'appoint, au feu, au ciel original et au brouillard. Jour/nuit et transitions de cinq secondes, durées locales 2/5/10, interruption depuis l'état courant, refus des nombres invalides et durée nulle immédiate. MSAA 4×, ombres directionnelles douces et quatre cascades corrigent le premier rendu. Valeurs sérialisées dans le composant de scène plutôt qu'un ScriptableObject supplémentaire.
+
+Adaptation Unity explicitée dans `DECISION-REPRISE-VILLAGE-2026-09-27.md` : les phases 3–5 existent désormais, le changement public `GameView.ScenePeriod` pilote donc le contrôleur. Aucun redémarrage sur mise à jour répétée. Réduction des animations respectée, y compris en cours de transition. Le voile historique n'est qu'un secours si le contrôleur est absent.
+
+Référence : `docs/REFERENCE-LOUPGAROU.md` → chapitre 04 §§1–2,5. L'éclairage ne donne aucun droit de voir, cibler, entendre ou connaître un rôle. Les masques privés restent dans la projection et `LobbyScenePresenter`. Apple Design lu et appliqué à F1 via `UiStyle`, police OS, focus, clavier et agrandissement 100/150 % ; les vrais rendus de ces deux tailles ont été inspectés.
+
+## Vérifications et preuves
+
+4/4 EditMode, 8/8 présentation/périodes, puis 1/1 sièges et 2/2 lumière/aperçu sur la scène finale. Voir `docs/DEMO-VILLAGE.md` pour les chemins exacts et la distinction des révisions. Une tolérance de comparaison de couleur Unity a corrigé un test trop strict ; aucun échec fonctionnel n'est masqué. Revue indépendante : destruction du clone de ciel en édition corrigée et testée. Le protocole n'est pas présenté comme une séquence TDD RED/GREEN stricte.
+
+Mac final `20260927T080137Z-3949ea12`, Windows `20260927T080238Z-c7115479`, même empreinte source `69c4e98e603c2c6e3dbd51d2b3b9fe75ed25cb6730104bd186086694b82ab04d`. 40 captures, quatre vidéos de transition et panneaux 100/150 % dans `artifacts/art/village-preview-v2/`. Ce sont de vrais rendus Player à avance lumineuse déterministe, pas une vidéo d'une partie réseau ni une synthèse d'image.
+
+## Limites
+
+Le décor et le feu conservent un rendu de prototype ; les polissages artistiques, le jugement du créateur, le test physique Windows et le budget de performance restent ouverts. Pas de nouvelle UI de rôle, paupière, permission, achat ni service public. 01-06 et 05-08 restent ouverts ; phase 6 non lancée.

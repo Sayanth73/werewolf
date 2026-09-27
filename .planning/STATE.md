@@ -2,43 +2,52 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: executing
-stopped_at: 05-08 paquets candidats prêts ; derniers essais graphiques attendent le déverrouillage du Mac
+status: verifying
+stopped_at: 01-04/05 livrés localement ; retour artistique du créateur attendu, 01-06 et 05-08 ouverts
 last_updated: "2026-09-27"
-last_activity: 2026-09-27 -- Paquets candidats construits ; essais graphiques en attente
+last_activity: 2026-09-27 -- Village et transitions lumineuses en cours à la demande du créateur
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 31
-  completed_plans: 27
-  percent: 87
+  completed_plans: 29
+  percent: 94
 ---
 
 # Project State
 
-**Statut : autonomie autorisée jusqu’à livraison des phases 2–5. Les phases 2–4 sont livrées localement ; sept plans 05 sont livrés ; les paquets candidats 05-08 sont prêts, mais les derniers essais graphiques attendent le déverrouillage du Mac. Recettes humaines ouvertes ; Apple Design obligatoire.**
+**Statut : village et lumière 01-04/05 livrés localement à la demande du créateur. Retour artistique et recette 01-06 ouverts ; 05-08 reste ouvert. Mac de nouveau utilisable, captures réelles et paquets Mac/Windows disponibles. Apple Design obligatoire.**
 
 ## Project Reference
 
 See: .planning/PROJECT.md (updated 2026-09-26)
 
 **Core value:** Permettre à un groupe d'amis de vivre une partie complète de Loup-Garou, conviviale et riche en déduction, avec des règles fiables et des actions secrètes préservées.
-**Current focus:** Phase 05 — Parler ensemble selon son état dans la partie
+**Current focus:** Reprise visuelle 01-04/01-05 — village médiéval et lumière progressive
 
 ## Current Position
 
-Phase: 05 (Parler ensemble selon son état dans la partie) — EXECUTING
-Plan: 8 of 8
-Status: 05-08 en attente de session graphique déverrouillée
-Last activity: 2026-09-27 -- Compilation et vérification des paquets candidats réussies
+Phase: 01 — reprise visuelle explicitement demandée
+Plan: 01-04/05 livrés ; 01-06 reste ouvert
+Status: Livré localement, retour artistique attendu ; 05-08 demeure ouvert
+Last activity: 2026-09-27 -- Village intégré, captures jour/nuit 6/12 et deux builds contrôlés
 
-Progress: [████████░░] 87% des plans actuellement définis
+Progress: [█████████░] 94% des plans actuellement définis
 
 La phase 2 conserve le statut human_needed et quatre essais dans 02-HUMAN-UAT ; cette attente ne suspend pas les phases 3–5 explicitement autorisées. Unity 6000.3.17f1 avec URP est retenu. Le créateur a confirmé un PC Windows de test ; les premiers Players viseront Windows x64 et macOS Apple silicon. Le transport TCP/TLS direct est livré ; la voix sur ce transport est cadrée pour la phase 5. Le projet Unity et le Player Mac existent depuis 01-01 ; le build Windows est produit mais n’a pas été exécuté sur Windows. Les six exigences et les 17 décisions de phase 1 sont couvertes par les plans contrôlés.
 
+
+## Nouvelle priorité — 27 septembre
+
+Le créateur demande de reprendre le village et les lumières maintenant, en conservant le personnage. Voir `DECISION-REPRISE-VILLAGE-2026-09-27.md`. Le test local de connexion de cinq instances a été montré au créateur, qui indique que cela semble fonctionner ; ce retour ne clôture pas les essais microphone/Windows/Internet de 05-08. Le Mac est de nouveau utilisable : les mentions historiques de verrouillage ci-dessous décrivent la situation antérieure.
+
+## Livraison visuelle 01-04/05
+
+Voir `docs/DEMO-VILLAGE.md` et les deux SUMMARY : village original Blender, personnage conservé, lumière publique raccordée au cycle, F1 local, 40 captures réelles et quatre vidéos, textes 100/150 %. Mac `20260927T080137Z-3949ea12`, Windows `20260927T080238Z-c7115479`. Le décor reste une première version à affiner artistiquement ; aucune approbation du créateur, essai physique Windows, clôture 05-08 ou phase 6 supposé.
+
 ## Performance Metrics
 
-- Plans terminés : **3/6** phase 1, **3/3** phase 2, **7/7** phase 3 (vote direct et refonte UI inclus), **7/7** phase 4 ; aucune phase déclarée entièrement validée humainement.
+- Plans terminés : **5/6** phase 1, **3/3** phase 2, **7/7** phase 3 (vote direct et refonte UI inclus), **7/7** phase 4 ; aucune phase déclarée entièrement validée humainement.
 - Livrables : Player Mac local, pipeline Blender/Unity, cercle 6–12, caméra et menus.
 - Tests et références des builds : `01-01-SUMMARY.md`, `01-02-SUMMARY.md`, `01-03-SUMMARY.md`.
 - Démo et commandes : `docs/DEMO-MAC.md`.

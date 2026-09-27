@@ -29,7 +29,7 @@ def digest(path):
 
 def args():
     p = argparse.ArgumentParser()
-    p.add_argument('--asset', choices=('character', 'circle'))
+    p.add_argument('--asset', choices=('character', 'circle', 'ground', 'buildings'))
     p.add_argument('--output', type=Path)
     p.add_argument('--verify-report', type=Path)
     p.add_argument('--revision', choices=('before', 'after', 'nominal'), default='nominal')
@@ -365,6 +365,29 @@ def circle(output, revision):
     return report
 
 
+def village(output, asset):
+    source = SOURCES / ('village-' + asset + '.blend')
+    bpy.ops.wm.open_mainfile(filepath=str(source), load_ui=False)
+    meshes = [obj for obj in bpy.context.scene.objects if obj.type == 'MESH']
+    if not meshes:
+        raise RuntimeError('Village source has no meshes: ' + str(source))
+    output.mkdir(parents=True, exist_ok=True)
+    target = output / (asset + '.fbx')
+    export_fbx(target, meshes, animation=False)
+    triangles = 0
+    for obj in meshes:
+        obj.data.calc_loop_triangles()
+        triangles += len(obj.data.loop_triangles)
+    report = {'asset': asset, 'blend': str(source.relative_to(ROOT)),
+              'blendSha256': digest(source), 'fbx': str(target.relative_to(ROOT)),
+              'fbxSha256': digest(target), 'triangles': triangles,
+              'origin': 'Original editable village geometry and palette; no external asset pack',
+              'generator': 'tools/blender/build_village.py',
+              'blenderVersion': bpy.app.version_string}
+    save_json(EVIDENCE / (asset + '-export.json'), report)
+    return report
+
+
 def verify(path):
     report = json.loads(path.read_text())
     for key, hash_key in (('blend', 'blendSha256'), ('fbx', 'fbxSha256'),
@@ -412,6 +435,11 @@ def update_provenance():
         'exportScript': 'tools/blender/export_phase01.py',
         'blenderVersion': bpy.app.version_string,
     }
+    data['village'] = {}
+    for asset in ('ground', 'buildings'):
+        report_path = EVIDENCE / (asset + '-export.json')
+        if report_path.is_file():
+            data['village'][asset] = json.loads(report_path.read_text())
     save_json(SOURCES / 'provenance.json', data)
 
 
@@ -422,7 +450,10 @@ def main():
         return
     if not a.asset or not a.output:
         raise SystemExit('--asset and --output are required')
-    report = character(a.output.resolve()) if a.asset == 'character' else circle(a.output.resolve(), a.revision)
+    if a.asset in ('ground', 'buildings'):
+        report = village(a.output.resolve(), a.asset)
+    else:
+        report = character(a.output.resolve()) if a.asset == 'character' else circle(a.output.resolve(), a.revision)
     update_provenance()
     print('PHASE01_EXPORT ' + json.dumps(report, ensure_ascii=False), flush=True)
 

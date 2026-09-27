@@ -11,15 +11,40 @@ namespace Werewolf.Phase01
     {
         [SerializeField] SeatRing ring;
         [SerializeField] SeatedView view;
+        [SerializeField] LightingPreview lighting;
         GameObject canvas, settings, pause;
         Button firstSettings, firstPause;
-        Text countLabel;
+        Text countLabel, momentLabel, durationLabel;
+        float textScale = 1f;
+        float transitionDurationSeconds = 5f;
         public SeatRing Ring => ring;
         public SeatedView View => view;
         public bool SettingsOpen => settings != null && settings.activeSelf;
         public bool PauseOpen => pause != null && pause.activeSelf;
+        public float TextScale => textScale;
+        public float TransitionDurationSeconds => transitionDurationSeconds;
+        public LightMoment SelectedMoment => lighting != null ? lighting.TargetMoment : LightMoment.Day;
 
         public void Configure(SeatRing seatRing, SeatedView seatedView) { ring = seatRing; view = seatedView; }
+        public void Configure(SeatRing seatRing, SeatedView seatedView, LightingPreview lightingPreview)
+        { ring = seatRing; view = seatedView; lighting = lightingPreview; }
+        public void SetTextScale(float scale)
+        {
+            if (float.IsNaN(scale) || float.IsInfinity(scale)) return;
+            var next = Mathf.Clamp(scale, 1f, 1.5f);
+            if (Mathf.Approximately(next, textScale)) return;
+            var wasSettingsOpen = SettingsOpen;
+            var wasPauseOpen = PauseOpen;
+            textScale = next;
+            if (canvas == null) return;
+            canvas.SetActive(false);
+            Destroy(canvas);
+            canvas = null; settings = null; pause = null;
+            firstSettings = null; firstPause = null;
+            BuildUi();
+            if (wasSettingsOpen) ShowSettings();
+            else if (wasPauseOpen) ShowPause();
+        }
         public void ShutdownUi()
         {
             if (canvas != null) Destroy(canvas);
@@ -31,6 +56,7 @@ namespace Werewolf.Phase01
         {
             if (ring == null) ring = FindFirstObjectByType<SeatRing>();
             if (view == null) view = FindFirstObjectByType<SeatedView>();
+            if (lighting == null) lighting = FindFirstObjectByType<LightingPreview>();
             BuildUi();
         }
 
@@ -51,7 +77,9 @@ namespace Werewolf.Phase01
                 var selected = EventSystem.current?.currentSelectedGameObject;
                 var buttons = (SettingsOpen ? settings : pause).GetComponentsInChildren<Button>();
                 var index = System.Array.FindIndex(buttons, b => b.gameObject == selected);
-                if (buttons.Length > 0) EventSystem.current.SetSelectedGameObject(buttons[(index + 1) % buttons.Length].gameObject);
+                var direction = keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed ? -1 : 1;
+                if (buttons.Length > 0) EventSystem.current.SetSelectedGameObject(
+                    buttons[(index + direction + buttons.Length) % buttons.Length].gameObject);
             }
         }
 
@@ -61,11 +89,35 @@ namespace Werewolf.Phase01
             if (countLabel != null) countLabel.text = "Effectif : " + count;
             return true;
         }
+        public bool TrySetDuration(float seconds)
+        {
+            if (seconds != 2f && seconds != 5f && seconds != 10f) return false;
+            transitionDurationSeconds = seconds;
+            RefreshLightingLabels();
+            return true;
+        }
+        public bool TrySetMoment(LightMoment moment)
+        {
+            if (moment != LightMoment.Day && moment != LightMoment.Night) return false;
+            if (lighting == null) lighting = FindFirstObjectByType<LightingPreview>();
+            if (lighting == null) return false;
+            lighting.TransitionTo(moment, transitionDurationSeconds);
+            RefreshLightingLabels();
+            return true;
+        }
+        void RefreshLightingLabels()
+        {
+            if (momentLabel != null)
+                momentLabel.text = "Lumière : " + (SelectedMoment == LightMoment.Day ? "Jour" : "Nuit");
+            if (durationLabel != null)
+                durationLabel.text = "Durée de transition : " + transitionDurationSeconds.ToString("0") + " s";
+        }
 
         public void ShowSettings()
         {
             if (settings == null) BuildUi();
             if (countLabel != null && ring != null) countLabel.text = "Effectif : " + ring.Count;
+            RefreshLightingLabels();
             settings.SetActive(true); pause.SetActive(false);
             view?.SetMenuOpen(true);
             EventSystem.current?.SetSelectedGameObject(firstSettings.gameObject);
@@ -105,19 +157,36 @@ namespace Werewolf.Phase01
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1280, 720);
             settings = Panel("Réglages de test");
-            countLabel = Label(settings.transform, "Effectif : 6", 20, new Vector2(0, 90));
+            var s = textScale;
+            countLabel = Label(settings.transform, "Effectif : 6", 20, new Vector2(0, 138 + 120 * (s - 1)));
             for (var count = 6; count <= 12; count++)
             {
                 var n = count;
-                var button = MakeButton(settings.transform, count.ToString(), new Vector2((count - 9) * 70, 20), () => TrySetCount(n));
+                var button = MakeButton(settings.transform, count.ToString(),
+                    new Vector2((count - 9) * 82, 78 + 74 * (s - 1)), () => TrySetCount(n), 70);
                 if (firstSettings == null) firstSettings = button;
             }
-            MakeButton(settings.transform, "Fermer", new Vector2(0, -75), Resume);
+            momentLabel = Label(settings.transform, "Lumière : Jour", 20,
+                new Vector2(0, 6 + 54 * (s - 1)));
+            MakeButton(settings.transform, "Jour", new Vector2(-116, -50 + 34 * (s - 1)),
+                () => TrySetMoment(LightMoment.Day), 204);
+            MakeButton(settings.transform, "Nuit", new Vector2(116, -50 + 34 * (s - 1)),
+                () => TrySetMoment(LightMoment.Night), 204);
+            durationLabel = Label(settings.transform, "Durée de transition : 5 s", 20,
+                new Vector2(0, -117 - 4 * (s - 1)));
+            MakeButton(settings.transform, "2 s", new Vector2(-152, -173 - 32 * (s - 1)),
+                () => TrySetDuration(2), 122);
+            MakeButton(settings.transform, "5 s", new Vector2(0, -173 - 32 * (s - 1)),
+                () => TrySetDuration(5), 122);
+            MakeButton(settings.transform, "10 s", new Vector2(152, -173 - 32 * (s - 1)),
+                () => TrySetDuration(10), 122);
+            MakeButton(settings.transform, "Fermer", new Vector2(0, -234 - 92 * (s - 1)), Resume, 204);
             pause = Panel("Pause");
             firstPause = MakeButton(pause.transform, "Reprendre", new Vector2(0, 20), Resume);
-            MakeButton(pause.transform, "Quitter", new Vector2(0, -55), Application.Quit);
+            MakeButton(pause.transform, "Quitter", new Vector2(0, -55 - 50 * (s - 1)), Application.Quit);
             settings.SetActive(false);
             pause.SetActive(false);
+            RefreshLightingLabels();
         }
 
         GameObject Panel(string title)
@@ -126,9 +195,12 @@ namespace Werewolf.Phase01
             panel.transform.SetParent(canvas.transform, false);
             var rect = panel.GetComponent<RectTransform>();
             rect.anchorMin = rect.anchorMax = new Vector2(.5f, .5f);
-            rect.sizeDelta = new Vector2(580, 300);
-            panel.GetComponent<Image>().color = new Color(.055f, .065f, .075f, .95f);
-            Label(panel.transform, title, 28, new Vector2(0, 125));
+            var testSettings = title == "Réglages de test";
+            rect.sizeDelta = testSettings ? new Vector2(680, 540 + 280 * (textScale - 1)) :
+                new Vector2(580, 300 + 120 * (textScale - 1));
+            UiStyle.Surface(panel.GetComponent<Image>(), UiStyle.Panel(false), true);
+            Label(panel.transform, title, 28, new Vector2(0,
+                testSettings ? 210 + 100 * (textScale - 1) : 125));
             return panel;
         }
 
@@ -139,23 +211,26 @@ namespace Werewolf.Phase01
             var rect = go.GetComponent<RectTransform>();
             rect.anchorMin = rect.anchorMax = new Vector2(.5f, .5f);
             rect.anchoredPosition = position;
-            rect.sizeDelta = new Vector2(520, 44);
+            var scale = parent.GetComponentInParent<PreviewControls>()?.TextScale ?? 1f;
+            rect.sizeDelta = new Vector2(520, 44 * scale);
             var text = go.GetComponent<Text>();
             text.text = value;
-            UiStyle.Text(text, size, true, TextAnchor.MiddleCenter, Color.white,
+            UiStyle.Text(text, Mathf.RoundToInt(size * scale), true, TextAnchor.MiddleCenter, UiStyle.Ivory,
                 size >= 28 ? UiTextRole.Title : UiTextRole.Section);
             return text;
         }
 
-        static Button MakeButton(Transform parent, string label, Vector2 position, UnityEngine.Events.UnityAction action)
+        static Button MakeButton(Transform parent, string label, Vector2 position,
+            UnityEngine.Events.UnityAction action, float width = 210)
         {
             var go = new GameObject(label, typeof(RectTransform), typeof(Image), typeof(Button));
             go.transform.SetParent(parent, false);
             var rect = go.GetComponent<RectTransform>();
             rect.anchorMin = rect.anchorMax = new Vector2(.5f, .5f);
             rect.anchoredPosition = position;
-            rect.sizeDelta = label.Length > 2 ? new Vector2(210, 52) : new Vector2(60, 52);
-            go.GetComponent<Image>().color = new Color(.16f, .22f, .25f, 1);
+            var scale = parent.GetComponentInParent<PreviewControls>()?.TextScale ?? 1f;
+            rect.sizeDelta = new Vector2(width, 52 * scale);
+            UiStyle.Surface(go.GetComponent<Image>(), UiStyle.Slate);
             var button = go.GetComponent<Button>();
             button.onClick.AddListener(action);
             var outline = go.AddComponent<Outline>();
@@ -164,8 +239,8 @@ namespace Werewolf.Phase01
             outline.enabled = false;
             go.AddComponent<FocusOutline>();
             var colors = button.colors;
-            colors.selectedColor = new Color(.96f, .69f, .28f);
-            colors.highlightedColor = new Color(.75f, .56f, .25f);
+            colors.selectedColor = UiStyle.Amber;
+            colors.highlightedColor = new Color(.85f, .66f, .37f);
             button.colors = colors;
             Label(go.transform, label, 20, Vector2.zero).rectTransform.sizeDelta = rect.sizeDelta;
             return button;

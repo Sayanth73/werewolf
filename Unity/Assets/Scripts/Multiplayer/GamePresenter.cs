@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.UI;
 using Werewolf.Game;
+using Werewolf.Phase01;
 
 namespace Werewolf.Multiplayer
 {
@@ -23,6 +24,8 @@ namespace Werewolf.Multiplayer
         const float VeilDurationSeconds = 3f;
         int lastWidth, lastHeight;
         bool compactHud;
+        LightingPreview worldLighting;
+        ScenePeriod? lastScenePeriod;
         public GameView Current => current;
 
         public void Initialize(LobbySession source, LobbyUiPreferences settings)
@@ -30,6 +33,8 @@ namespace Werewolf.Multiplayer
             if (session != null) session.GameViewChanged -= OnView;
             if (preferences != null) preferences.Changed -= Restyle;
             session = source; preferences = settings;
+            worldLighting = FindFirstObjectByType<LightingPreview>();
+            lastScenePeriod = null;
             menu = GetComponentInChildren<LobbyMenu>(true);
             if (session != null) session.GameViewChanged += OnView;
             if (preferences != null) preferences.Changed += Restyle;
@@ -80,6 +85,8 @@ namespace Werewolf.Multiplayer
         void Restyle()
         {
             if (panel == null) return;
+            if (preferences?.ReduceMotion == true && worldLighting != null && worldLighting.IsTransitioning)
+                worldLighting.TransitionTo(worldLighting.TargetMoment, 0);
             var scale = preferences?.TextScale ?? 1;
             var contrast = preferences?.HighContrast ?? false;
             compactHud = CompactVoteHud(current);
@@ -117,6 +124,13 @@ namespace Werewolf.Multiplayer
         void OnView(GameView view)
         {
             current = view; receivedAt = Time.realtimeSinceStartupAsDouble;
+            // Public day/night only; reference-plugin/04 §§1–2,5.
+            // LobbyScenePresenter continues to enforce per-recipient avatar permissions.
+            var period = view?.ScenePeriod ?? ScenePeriod.Day;
+            if (worldLighting != null && lastScenePeriod != period)
+                worldLighting.SetNight(period == ScenePeriod.Night,
+                    preferences?.ReduceMotion == true ? 0 : 5);
+            lastScenePeriod = period;
             Restyle();
             bar?.SetActive(view != null && (menu == null || menu.ScreenName == "Vue"));
             if (view == null && veilImage != null)
@@ -124,7 +138,7 @@ namespace Werewolf.Multiplayer
               veilFrom = veilTo = 0; veilStartedAt = receivedAt; }
             else if (view != null && veilImage != null)
             {
-                var target = view.ScenePeriod == ScenePeriod.Night ? .76f : 0f;
+                var target = worldLighting == null && view.ScenePeriod == ScenePeriod.Night ? .76f : 0f;
                 if (!Mathf.Approximately(target, veilTo))
                 { veilFrom = veilImage.color.a; veilTo = target; veilStartedAt = receivedAt; }
             }

@@ -2,7 +2,7 @@
 
 **Phase :** 01 — Prendre place autour du feu  
 **Date :** 2026-09-25  
-**Statut :** contrat de phase ; plans 01-01 à 01-03 réalisés, 01-04 à 01-06 non démarrés. Les SUMMARY consignent les preuves et limites. La phase entière reste à vérifier.
+**Statut :** contrat initial de phase ; plans 01-01 à 01-05 livrés localement, 01-06 ouvert. Les SUMMARY consignent les preuves et limites. La phase entière reste à vérifier. Les clauses initiales « aucune dépendance réseau/cycle » ci-dessous sont historiques : la reprise du 27 septembre raccorde la lumière à la période publique du jeu désormais existant, selon `../../DECISION-REPRISE-VILLAGE-2026-09-27.md`.
 
 ## Capacité traversant la pile
 

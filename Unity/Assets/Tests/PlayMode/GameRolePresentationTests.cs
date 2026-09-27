@@ -151,6 +151,8 @@ namespace Werewolf.Game.Tests
         public IEnumerator NightVeilTakesThreeSecondsAndRetargetsFromDisplayedOpacity()
         {
             var (rules, clock, roster) = Start();
+            var world = UnityEngine.Object.FindFirstObjectByType<LightingPreview>();
+            if (world != null) world.gameObject.SetActive(false); // Legacy fallback only.
             var owner = new GameObject("Presentation test");
             var prefs = new LobbyUiPreferences(true);
             prefs.SetReduceMotion(false);
@@ -180,7 +182,52 @@ namespace Werewolf.Game.Tests
                 Assert.That(veil.color.a, Is.EqualTo(0).Within(.001f),
                     "Re-enabling motion must not replay an obsolete segment");
             }
-            finally { UnityEngine.Object.Destroy(owner); prefs.SetReduceMotion(false); }
+            finally
+            {
+                UnityEngine.Object.Destroy(owner); prefs.SetReduceMotion(false);
+                if (world != null) world.gameObject.SetActive(true);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator PublicLightFollowsPeriodWithoutRestartingOrChangingPrivateVisibility()
+        {
+            yield return SceneManager.LoadSceneAsync("Campfire"); yield return null;
+            var world = UnityEngine.Object.FindFirstObjectByType<LightingPreview>();
+            Assert.That(world, Is.Not.Null);
+            world.enabled = false;
+            world.TransitionTo(LightMoment.Day, 0);
+            var (rules, clock, roster) = Start();
+            var owner = new GameObject("Public light binding test");
+            var prefs = new LobbyUiPreferences(true);
+            prefs.SetReduceMotion(false);
+            var presenter = owner.AddComponent<GamePresenter>();
+            try
+            {
+                presenter.Initialize(null, prefs);
+                var projected = rules.Project(roster[0].PlayerId);
+                var permitted = projected.VisiblePlayerIds.ToArray();
+                presenter.SendMessage("OnView", projected);
+                Assert.That(world.TargetMoment, Is.EqualTo(LightMoment.Night));
+                world.Tick(2f);
+                var progress = world.TransitionProgress;
+                presenter.SendMessage("OnView", projected);
+                Assert.That(world.TransitionProgress, Is.EqualTo(progress));
+                var veil = owner.GetComponentsInChildren<Image>(true).Single(x => x.name == "Voile de nuit");
+                Assert.That(veil.color.a, Is.Zero, "No second dark overlay on the real night lighting");
+                CollectionAssert.AreEqual(permitted, rules.Project(roster[0].PlayerId).VisiblePlayerIds);
+                prefs.SetReduceMotion(true);
+                Assert.That(world.IsTransitioning, Is.False);
+                clock.NowSeconds = 197; rules.Tick();
+                presenter.SendMessage("OnView", rules.Project(roster[0].PlayerId));
+                Assert.That(world.TargetMoment, Is.EqualTo(LightMoment.Day));
+                Assert.That(world.IsTransitioning, Is.False);
+            }
+            finally
+            {
+                UnityEngine.Object.Destroy(owner); prefs.SetReduceMotion(false);
+                world.enabled = true;
+            }
         }
 
         [UnityTest]

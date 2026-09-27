@@ -51,11 +51,11 @@ Les 41 exigences de [REQUIREMENTS.md](REQUIREMENTS.md) et leur répartition ci-d
 
 **Étape 4 — après achèvement de l’étape 3**
 
-- [ ] 01-04-PLAN.md — Place pavée, maisons à colombages, auberge et ruelles.
+- [x] 01-04-PLAN.md — Place pavée, maisons à colombages, auberge et ruelles.
 
 **Étape 5 — après achèvement de l’étape 4**
 
-- [ ] 01-05-PLAN.md — Jour/nuit et transitions lumineuses progressives.
+- [x] 01-05-PLAN.md — Jour/nuit et transitions lumineuses progressives.
 
 **Étape 6 — après achèvement de l’étape 5**
 
@@ -218,11 +218,13 @@ Aucune exigence orpheline ou affectée deux fois. La table détaillée se trouve
 
 ## Progress
 
+**Priorité du 27 septembre :** reprise immédiate de 01-04/05 demandée par le créateur ; 05-08 reste ouvert, aucune recette humaine ni phase 6 engagée implicitement. Voir `DECISION-REPRISE-VILLAGE-2026-09-27.md`.
+
 Ordre révisé le 26 septembre 2026 : **socle 01-01…03 → 2 → 3 → 4 → 5 → reprise 01-04…06 → 6**. La tranche 2–5 est autorisée en autonomie ; contextes, plans et vérifications restent obligatoires, avec choix courants délégués à l’agent.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Prendre place autour du feu | 3/6 | Partial — suite différée | - |
+| 1. Prendre place autour du feu | 5/6 | Village/lumière livrés localement ; recette et art à revoir | - |
 | 2. Réunir ses amis dans un salon privé | 3/3 | Livré localement — human_needed | - |
 | 3. Terminer une première partie Villageois et Loups-Garous | 7/7 | Vote direct et refonte UI vérifiés localement ; human_needed | - |
 | 4. Jouer avec les cinq rôles et leurs permissions | 7/7 | Livré et vérifié localement — human_needed | - |
