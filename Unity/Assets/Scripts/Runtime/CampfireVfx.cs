@@ -35,12 +35,13 @@ namespace Werewolf.Phase01
             }
             lighting = FindFirstObjectByType<LightingPreview>();
             if (hearthLight != null) originalIntensity = oldLight != null ? oldLight.intensity : hearthLight.intensity;
-            var flames = Make("Living flames", flameMaterial, new Vector3(0, .43f, 0), 10, .7f, 1.3f, .12f, .23f, .32f, .65f);
-            var flameShape = flames.shape; flameShape.radius = .24f;
+            // Compact campfire: short tongues stay among the logs instead of forming a tall column.
+            var flames = Make("Living flames", flameMaterial, new Vector3(0, .34f, 0), 10, .55f, .95f, .05f, .10f, .26f, .44f);
+            var flameShape = flames.shape; flameShape.radius = .20f;
             var main = flames.main;
             main.startSize3D = true;
-            main.startSizeX = new ParticleSystem.MinMaxCurve(.46f, .65f);
-            main.startSizeY = new ParticleSystem.MinMaxCurve(.85f, 1.25f);
+            main.startSizeX = new ParticleSystem.MinMaxCurve(.30f, .44f);
+            main.startSizeY = new ParticleSystem.MinMaxCurve(.40f, .62f);
             main.startSizeZ = 1;
             main.startColor = new ParticleSystem.MinMaxGradient(new Color(1,.9f,.72f,.95f), Color.white);
             var sheet = flames.textureSheetAnimation;
@@ -53,7 +54,7 @@ namespace Werewolf.Phase01
                 ParticleSystemVertexStream.Position, ParticleSystemVertexStream.Color,
                 ParticleSystemVertexStream.UV, ParticleSystemVertexStream.UV2, ParticleSystemVertexStream.AnimBlend });
             Fade(flames, .0f, 1f, 0f);
-            var noise = flames.noise; noise.enabled = true; noise.strength = .065f; noise.frequency = 1.6f; noise.scrollSpeed = .4f;
+            var noise = flames.noise; noise.enabled = true; noise.strength = .035f; noise.frequency = 1.6f; noise.scrollSpeed = .4f;
 
             var smoke = Make("Thin rising smoke", smokeMaterial, new Vector3(0, .75f, 0), 2.5f, 2, 3.5f, .23f, .38f, .25f, .42f);
             main = smoke.main; main.startColor = new Color(.24f, .23f, .22f, .12f);
