@@ -5,7 +5,7 @@ milestone_name: milestone
 status: verifying
 stopped_at: 01-04/05 livrés localement ; retour artistique du créateur attendu, 01-06 et 05-08 ouverts
 last_updated: "2026-09-27"
-last_activity: 2026-09-27 -- Village et transitions lumineuses en cours à la demande du créateur
+last_activity: 2026-09-27 -- Village et transitions livrés localement, aperçu Mac ouvert
 progress:
   total_phases: 6
   completed_phases: 0
