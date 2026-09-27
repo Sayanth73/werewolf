@@ -7,6 +7,9 @@ namespace Werewolf.Phase01
     public sealed class CampfireVfx : MonoBehaviour
     {
         public Material flameMaterial, smokeMaterial, emberMaterial;
+        public GameObject hearthModel;
+        Light oldLight;
+        bool oldLightEnabled;
         Light hearthLight;
         LightingPreview lighting;
         float originalIntensity;
@@ -14,27 +17,32 @@ namespace Werewolf.Phase01
         void Start()
         {
             if (flameMaterial == null || smokeMaterial == null || emberMaterial == null) return;
-            foreach (var mesh in GetComponentsInChildren<MeshRenderer>())
+            if (hearthModel != null)
             {
-                if (mesh.name.Contains("Fire_Flame")) mesh.enabled = false;
-                if (mesh.name.Contains("Fire_Log"))
-                {
-                    var block = new MaterialPropertyBlock();
-                    block.SetColor("_BaseColor", new Color(.065f, .031f, .019f));
-                    block.SetFloat("_Smoothness", .025f);
-                    mesh.SetPropertyBlock(block);
-                }
+                foreach (var mesh in GetComponentsInChildren<MeshRenderer>()) mesh.enabled = false;
+                Instantiate(hearthModel, transform, false);
             }
-            hearthLight = GetComponent<Light>();
+            oldLight = GetComponent<Light>();
+            if (oldLight != null)
+            {
+                oldLightEnabled = oldLight.enabled;
+                oldLight.enabled = false;
+                var lamp = new GameObject("Flame light");lamp.transform.SetParent(transform,false);
+                lamp.transform.localPosition = new Vector3(0,.65f,0);
+                hearthLight = lamp.AddComponent<Light>();
+                hearthLight.type = LightType.Point;hearthLight.range = oldLight.range;
+                hearthLight.color = oldLight.color;
+            }
             lighting = FindFirstObjectByType<LightingPreview>();
-            if (hearthLight != null) originalIntensity = hearthLight.intensity;
-            var flames = Make("Living flames", flameMaterial, new Vector3(0, .29f, 0), 11, .9f, 1.6f, .13f, .23f, .32f, .65f);
+            if (hearthLight != null) originalIntensity = oldLight != null ? oldLight.intensity : hearthLight.intensity;
+            var flames = Make("Living flames", flameMaterial, new Vector3(0, .43f, 0), 10, .7f, 1.3f, .12f, .23f, .32f, .65f);
+            var flameShape = flames.shape; flameShape.radius = .24f;
             var main = flames.main;
             main.startSize3D = true;
-            main.startSizeX = new ParticleSystem.MinMaxCurve(.32f, .52f);
-            main.startSizeY = new ParticleSystem.MinMaxCurve(.55f, .86f);
+            main.startSizeX = new ParticleSystem.MinMaxCurve(.46f, .65f);
+            main.startSizeY = new ParticleSystem.MinMaxCurve(.85f, 1.25f);
             main.startSizeZ = 1;
-            main.startColor = new Color(1, 1, 1, .75f);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(1,.9f,.72f,.95f), Color.white);
             var sheet = flames.textureSheetAnimation;
             sheet.enabled = true; sheet.numTilesX = 8; sheet.numTilesY = 8;
             sheet.mode = ParticleSystemAnimationMode.Grid;
@@ -44,7 +52,7 @@ namespace Werewolf.Phase01
             renderer.SetActiveVertexStreams(new System.Collections.Generic.List<ParticleSystemVertexStream> {
                 ParticleSystemVertexStream.Position, ParticleSystemVertexStream.Color,
                 ParticleSystemVertexStream.UV, ParticleSystemVertexStream.UV2, ParticleSystemVertexStream.AnimBlend });
-            Fade(flames, .0f, .85f, 0f);
+            Fade(flames, .0f, 1f, 0f);
             var noise = flames.noise; noise.enabled = true; noise.strength = .065f; noise.frequency = 1.6f; noise.scrollSpeed = .4f;
 
             var smoke = Make("Thin rising smoke", smokeMaterial, new Vector3(0, .75f, 0), 2.5f, 2, 3.5f, .23f, .38f, .25f, .42f);
@@ -89,7 +97,7 @@ namespace Werewolf.Phase01
             main.startSpeed = new ParticleSystem.MinMaxCurve(minSpeed, maxSpeed);
             main.startSize = new ParticleSystem.MinMaxCurve(minSize, maxSize);
             var emission = ps.emission; emission.rateOverTime = rate;
-            var shape = ps.shape; shape.shapeType = ParticleSystemShapeType.Cone; shape.angle = 7; shape.radius = .23f;
+            var shape = ps.shape; shape.shapeType = ParticleSystemShapeType.Cone; shape.angle = 7; shape.radius = .17f;
             var render = ps.GetComponent<ParticleSystemRenderer>(); render.sharedMaterial = material;
             render.renderMode = ParticleSystemRenderMode.Billboard; render.sortMode = ParticleSystemSortMode.Distance;
             render.shadowCastingMode = ShadowCastingMode.Off; render.receiveShadows = false;
@@ -110,11 +118,14 @@ namespace Werewolf.Phase01
             var baseline = lighting != null ? lighting.CurrentState.FireIntensity : originalIntensity;
             var t = Time.time;
             var flicker = .9f + .13f * Mathf.PerlinNoise(t * 2.2f, .7f) + .05f * Mathf.PerlinNoise(t * 6.1f, 2.3f);
-            hearthLight.intensity = baseline * flicker;
+            hearthLight.intensity = baseline * flicker * .65f;
+            if (lighting != null) hearthLight.color = lighting.CurrentState.FireColor;
+            hearthLight.transform.localPosition = new Vector3(.035f*Mathf.Sin(t*2.1f),.65f+.03f*Mathf.Sin(t*3.7f),.03f*Mathf.Cos(t*1.7f));
         }
         void OnDisable()
         {
-            if (hearthLight != null) hearthLight.intensity = lighting != null ? lighting.CurrentState.FireIntensity : originalIntensity;
+            if (hearthLight != null) hearthLight.enabled = false;
+            if (oldLight != null) oldLight.enabled = oldLightEnabled;
         }
     }
 }

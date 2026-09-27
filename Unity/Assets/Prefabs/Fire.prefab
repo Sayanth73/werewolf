@@ -114,6 +114,7 @@ MonoBehaviour:
   flameMaterial: {fileID: 2100000, guid: a3ee74d1d823b4e739a74ba26ef41f7c, type: 2}
   smokeMaterial: {fileID: 2100000, guid: 971cce987b9594efb8979683c0f04c5d, type: 2}
   emberMaterial: {fileID: 2100000, guid: 419027650f12a440c9fd27f294195c50, type: 2}
+  hearthModel: {fileID: 8714608594664508756, guid: bc2fffad3f08e45cba482ffcb20b36d4, type: 3}
 --- !u!1001 &2469709802750153713
 PrefabInstance:
   m_ObjectHideFlags: 0

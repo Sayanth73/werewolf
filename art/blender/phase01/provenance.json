@@ -137,5 +137,34 @@
         "sha256": "80a69055b6cbce28e3a84b0062ffec3d1309c2a1be103d71698144a486030404"
       }
     ]
+  },
+  "campfireV20": {
+    "origin": "Original Blender hearth and procedural fissure emission; original v19 atlas with dual animated UV distortion",
+    "files": [
+      {
+        "path": "tools/blender/build_hearth_v20.py",
+        "sha256": "b4686b61786dcb2b0f297176c9ad12aec01ef529e635e0c0ce0356e207244b5d"
+      },
+      {
+        "path": "art/blender/phase01/fire-v20/hearth.blend",
+        "sha256": "15e43f989f7d79c1459b0468ca1a66084143685de71544c804bea327855628e9"
+      },
+      {
+        "path": "Unity/Assets/Art/Exports/Circle/hearth-v20.fbx",
+        "sha256": "ff8c292987bc515ffe836f94601739917519cc7efc1c34c96f0d9e046f5f1b98"
+      },
+      {
+        "path": "Unity/Assets/Art/Shaders/CharredWood.shader",
+        "sha256": "5b358265e098fd40f3a83b15b385fe87ab47daf64edda14493e28c02e7ed322e"
+      },
+      {
+        "path": "Unity/Assets/Art/Shaders/CampfireParticle.shader",
+        "sha256": "30bff14c4a443305a6341ea5c646da93cc924bf613b8b16201296d7b472c7bd1"
+      },
+      {
+        "path": "Unity/Assets/Scripts/Runtime/CampfireVfx.cs",
+        "sha256": "bb0409e00be95a1dbd5c0ebee58f8dc5e2005e1bb95bbe0f26c6c2de44a5782a"
+      }
+    ]
   }
 }
