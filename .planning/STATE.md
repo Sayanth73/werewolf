@@ -5,7 +5,7 @@ milestone_name: milestone
 status: verifying
 stopped_at: 01-04/05 livrés localement ; retour artistique du créateur attendu, 01-06 et 05-08 ouverts
 last_updated: "2026-09-27"
-last_activity: 2026-09-27 -- Relief doux v10 ajouté à la demande du créateur, avis artistique ouvert
+last_activity: 2026-09-27 -- Sol v11 : usure, terre, familles et contrastes appliqués, avis artistique ouvert
 progress:
   total_phases: 6
   completed_phases: 0
@@ -207,3 +207,7 @@ Façades en biais/retrait et profondeurs variables, raccords mitoyens conservés
 ### Sol aléatoire v9 — nouvelle itération demandée
 
 V7 encore trop parfait selon le créateur. Deux passes générées et inspectées dans les Players v8/v9 : pose sans rangées, formes et tailles différentes, pièces scindées, joints, cassures et abrasion par zones. V9 graine2709202611, 6735 pièces de pierre, sources modifiables et versions antérieures conservées. Mac102210Z-4d3210cf / Windows102457Z-c12b389b, source67021f17 commune ; 48 captures finales v9, UI100/150, SeatRing1/1 final102537Z-06d6352f. Audit géométrique de cinq graines et répétition de la graine finale, sans inventer cinq revues visuelles. Revue indépendante sans défaut matériel visible sur quatre vues. Référence plugin04 §§1–2,5 : places fixes, visibilité privée et visée/clic préservées ; Apple Design §§14–17 : hiérarchie, silhouettes, styles système et texte100/150 contrôlés. Voir docs/DEMO-VILLAGE.md pour les limites. L'avis esthétique du créateur, 01-06 et 05-08 restent ouverts.
+
+### V11 — autres conseils de sol appliqués
+
+Le créateur demande aussi l'application des conseils au-delà du relief : trois parcours d'usure, familles anciennes/arrondies/réparation, terre dans les joints, mousse hors passages, palette et chanfreins plus retenus, nuances de matière originales à deux échelles. 6 816 pièces, 504 278 triangles de sol ; relief v10 conservé. Mac111918Z-500a4869 et Windows112148Z-dad2d2ac, source commune690f6046 ; SeatRing1/1, source Blender rouverte, 48 captures et UI100/150 inspectées. Revue indépendante sans défaut géométrique gênant sur trois vues ; relation usure/trajets encore discrète dans ces cadrages. Référence plugin04 §§1–2,5 : sièges, visibilité privée et ciblage conservés, vérifiés par périmètre du diff et test des places. Apple Design §§16–17 : hiérarchie et inspection en situation. Voir `docs/DEMO-VILLAGE.md` pour preuves et limites. Windows non exécuté physiquement, avis esthétique et01-06/05-08 ouverts.

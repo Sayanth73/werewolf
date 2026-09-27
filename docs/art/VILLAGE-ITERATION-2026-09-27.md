@@ -56,3 +56,17 @@ Le créateur trouve le résultat en progrès mais encore trop plat. Il demande s
 Conseils consultés : [Tim Boulton, détails lisibles depuis la caméra choisie](https://80.lv/articles/stylized-environment-production-with-ue4-toolbag), [Vasilina Sirotina, variation des hauteurs et mélange pierre/terre](https://80.lv/articles/creating-cobblestones-and-clover-in-substance-designer), [Adobe, salissure guidée par l'histoire de l'objet](https://experienceleague.adobe.com/en/docs/substance-3d-painter/using/effects/generators/dirt), [Riot, hiérarchie et limitation du bruit visuel](https://www.leagueoflegends.com/en-au/news/dev/clarity-in-league/). Les amplitudes et emplacements choisis pour le village sont notre adaptation, pas une règle des auteurs ni du plugin.
 
 Référence avant implémentation et revue : `docs/REFERENCE-LOUPGAROU.md`, puis `docs/reference-plugin/04-visibilite-chats-et-interactions.md` §§1–2,5. Préserver les places fixes, la rotation, la visibilité privée et la visée/clic directe. Contrôles prévus : géométrie exportée et hauteur des appuis, absence de nouveau collider ou changement de contrôleur, rendus Player aux sièges 6/12 jour/nuit. Apple Design §16–17 : retenue du décor, priorité aux avatars, comparaison dans le contexte réel. Les sources v9 sont conservées dans `artifacts/art/village-sources-v9/`.
+
+## V11 — appliquer les cinq conseils, au-delà du relief
+
+Demande explicite suivante : appliquer également les autres conseils de la recherche. Le relief v10 reste la base. La nouvelle passe associe les conseils aux modifications concrètes et à leur contrôle :
+
+| Conseil recherché | Application dans le village | Contrôle |
+|---|---|---|
+| Donner une cause aux traces (Adobe) | Trois parcours reliant auberge, forge, boulangerie et marché ; joints tassés et pierres arrondies concentrés sur ces parcours ; mousse aux bords moins fréquentés | Comparer les directions forge, auberge et ruelle depuis les sièges |
+| Relier pierre et terre (Epic/Sirotina) | Terre dans l'empreinte des joints de chaque pierre, à hauteur variable selon le passage ; lit suivant le relief | Vérifier contacts et absence de grands aplats recouvrant les pierres |
+| Plusieurs familles de pierres (Boulton) | Anciennes pierres ébréchées, contours arrondis et usés, petites pièces anguleuses dans trois réparations regroupées | Rapport du générateur et détails visibles à la distance normale |
+| Hiérarchie visuelle (Riot/Apple Design §16) | Palette resserrée, biseaux plus doux, nuances procédurales de faible amplitude dans le shader ; suppression des anciens petits aplats géométriques de patine | Vérifier que le sol ne concurrence pas les visages, surtout au feu la nuit |
+| Juger depuis la caméra du jeu (Boulton/Apple Design §17) | Vraies captures Player depuis les bancs, jour/nuit, six et douze personnes ; contrôle UI100/150 | Ne pas confondre le rapport de géométrie et la qualité perçue |
+
+Le shader est original et local, sans achat ni texture téléchargée. Les sources v10 sont conservées dans `artifacts/art/village-sources-v10/`. Référence fonctionnelle permanente : `docs/REFERENCE-LOUPGAROU.md` puis chapitre04 §§1–2,5 ; décor uniquement, mêmes places et contrôleurs, aucune information de rôle ni cible nouvelle. Les matériaux, reliefs et trajets décoratifs sont une adaptation artistique Unity, pas une mécanique du plugin. Preuves et limites de la livraison dans `docs/DEMO-VILLAGE.md`.

@@ -1,8 +1,8 @@
-# Village médiéval — sol irrégulier et relief doux
+# Village médiéval — pavage usé, terre et relief doux
 
 27 septembre 2026, nouvelle itération après le retour « ajoute de l'humain ». Les maisons restent serrées, mais leurs façades suivent maintenant des angles et des retraits différents ; les parcelles ont des profondeurs variables et partagent toujours leurs murs. Les trois ruelles et les commerces distincts sont conservés. La composition générale demeure quadrangulaire ; les écarts sont volontairement à l'échelle des propriétés.
 
-Le sol v7 a été refusé car sa pose semblait encore trop parfaite. Deux nouvelles passes ont été faites : v8 abandonne les rangées au profit de pierres polygonales ajustées, mais ses grandes dalles ont été jugées trop propres par l'agent ; v9 réduit le calibre dominant et ajoute davantage de pièces scindées, d'encoches et d'abrasion localisée. La version courante comporte 6 735 pièces de pierre. La géométrie est originale et aléatoire, avec une graine et une version de générateur conservées. Le rendu reste stylisé et l'avis esthétique du créateur est attendu.
+Le sol v7 a été refusé car sa pose semblait encore trop parfaite. V8/v9 ont remplacé les rangées par des pierres polygonales ajustées ; v10 a ajouté un relief doux. La version courante v11 applique aussi les autres conseils recherchés : familles de pierres anciennes, arrondies et de réparation, usure liée aux passages, terre dans les joints et contrastes plus retenus. Elle comporte 6 816 pièces de pierre. La géométrie est originale et aléatoire, avec une graine et une version de générateur conservées. Le rendu reste stylisé et l'avis esthétique du créateur est attendu.
 
 Auberge, forge, boulangerie, drapier, grange, étals, puits et traces de vie sont conservés. Les arbres sont surtout derrière les maisons. Les personnages et les mécaniques restent identiques. Les références servent à la densité et à l'organisation uniquement ; elles ne sont pas embarquées comme textures ou assets dans le jeu.
 
@@ -11,14 +11,14 @@ Direction et retours du créateur : `docs/art/VILLAGE-ITERATION-2026-09-27.md` e
 ## Ouvrir
 
 - Aperçu local : `artifacts/release/village-preview/Ouvrir-le-village.command` (double-clic depuis le Finder). Il ouvre le Player ci-dessous avec `--qa-preview`.
-- Jeu Mac avec salons habituels : `artifacts/builds/20260927T110017Z-6bfb51a8/macos/WerewolfPhase01.app`.
-- Windows x64 : dossier complet `artifacts/builds/20260927T110138Z-0bc05582/windows/`. Build contrôlé ; exécution physique sur Windows non réalisée ici.
+- Jeu Mac avec salons habituels : `artifacts/builds/20260927T111918Z-500a4869/macos/WerewolfPhase01.app`.
+- Windows x64 : dossier complet `artifacts/builds/20260927T112148Z-dad2d2ac/windows/`. Build contrôlé ; exécution physique sur Windows non réalisée ici.
 
 Dans l'aperçu : souris pour regarder, F1 pour les réglages, 6–12 places, Jour/Nuit, durée 2/5/10 secondes (5 par défaut), Tab/Shift-Tab pour naviguer, Entrée pour activer, Échap pour fermer/reprendre. Le changement de sens de lumière repart de l'état visible. En partie, la période publique du jeu commande directement l'éclairage ; F1 de prévisualisation est désactivé.
 
 ## Voir
 
-Captures réelles du Player, aucune image de concept substituée : `artifacts/art/village-preview-v10/`.
+Captures réelles du Player, aucune image de concept substituée : `artifacts/art/village-preview-v11/`.
 
 - `macos-6-jour-feu.png`, `macos-6-nuit-feu.png` : même axe jour/nuit.
 - `macos-6-jour-auberge.png` : porche, balcon, enseigne et façades.
@@ -45,7 +45,7 @@ La génération est faite dans Blender puis intégrée dans le décor Unity. Ell
 /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/blender/build_village.py -- --ground-seed 2709202611
 ```
 
-Une autre graine produit d'autres tailles, contours, découpes, joints et couleurs. Les zones de passage, l'emplacement des bâtiments et le cercle restent cadrés. Les variantes précédentes et leurs versions du générateur sont conservées dans `artifacts/art/village-sources-v7/`, `village-sources-v8/` et `village-sources-v9/`. Une graine reproduit la géométrie avec la même version du générateur ; changer l'algorithme peut changer le résultat.
+Une autre graine produit d'autres tailles, contours, découpes, joints et couleurs. Les zones de passage, l'emplacement des bâtiments et le cercle restent cadrés. Les variantes précédentes et leurs versions du générateur sont conservées dans `artifacts/art/village-sources-v7/`, `village-sources-v8/`, `village-sources-v9/` et `village-sources-v10/`. Une graine reproduit la géométrie avec la même version du générateur ; changer l'algorithme peut changer le résultat.
 
 ## Vérifications v9 (historique)
 
@@ -74,3 +74,20 @@ Le test existant SeatRingTests passe 1/1 sur la première passe v10 (`artifacts/
 Référence et vérification : `docs/REFERENCE-LOUPGAROU.md` puis chapitre04 §§1–2,5, préserver visibilité privée, places et visée/clic. Apple Design §§16–17 appliqués par des contrastes modérés et une inspection dans la vue assise ; les styles UI restent ceux du projet. Le relief est volontairement léger ; son appréciation artistique reste ouverte.
 
 Livraison finale v10 : Mac `20260927T110017Z-6bfb51a8`, Windows `20260927T110138Z-0bc05582`, source commune `e5e6174980decd70f9990019804983ced5bd935b2e72d164ab2b7048760b1ba3`. 48 vues assises et quatre séquences lumineuses capturées dans le vrai Player Mac ; root a inspecté le sol jour6/nuit12, la forge et les panneaux100/150. Le relief reste discret depuis les sièges ; ce contrôle ne constitue pas une approbation esthétique. Windows construit et paquet vérifié, sans essai physique Windows.
+
+## V11 — appliquer tous les conseils recherchés
+
+À la demande explicite du créateur, cette passe conserve le relief doux v10 et applique les cinq axes documentés dans `docs/art/VILLAGE-ITERATION-2026-09-27.md` : usure liée aux usages, intégration terre/pierre, familles de pierres et réparations, contrastes et détails mesurés, jugement depuis les sièges. Les trois routes d'usure relient l'auberge, le marché et la boulangerie ; elles favorisent les pierres arrondies et les joints comblés. Trois réparations regroupent de petits fragments. La mousse se concentre hors des passages. Ces placements sont une adaptation artistique, pas une règle du plugin.
+
+Le générateur produit 4 890 pierres anciennes, 1 848 arrondies et 78 de réparation, soit 6 816 pièces, avec 1 102 découpes, 6 816 raccords de terre au pied des pierres, 144 touches de mousse et 17 absences comblées. Les chanfreins sont moins hauts et les teintes plus proches ; un shader original `Werewolf/VillagePaving` ajoute des nuances discrètes à deux échelles, sans texture téléchargée. Sol : 504 278 triangles ; bâtiments/objets : 437 724. Ces chiffres décrivent le contenu et ne constituent pas un budget de performance validé.
+
+Vérifications de cette passe :
+
+- Source Blender rouverte : tous les sommets contrôlés sont finis, entre −10,7404 et −1,1391 cm, au-dessus de la terre sous-jacente à −12 cm. Rapports `artifacts/art/village-ground-audit-v11.json` et `village-layout-audit-v11.json`. Les sources v10 sont conservées ; la même graine avec le nouvel algorithme ne produit pas exactement les mêmes pierres.
+- `SeatRingTests` : 1/1 PlayMode, `artifacts/tests/20260927T112213Z-4980f285/results.xml`. Aucun script métier, collider de ciblage, position de siège ou caméra changé. Les campagnes historiques complètes ne sont pas présentées comme rejouées.
+- Vrai Player Mac : 48 vues, quatre transitions, une vue d'ensemble QA et panneaux100/150 dans `artifacts/art/village-preview-v11/`. Root a inspecté sol jour6, forge jour6, sol nuit12 et les deux panneaux ; aucun débordement de texte observé. Le shader est compilé et rendu dans le Player.
+- Revue indépendante comparant trois vues v11 à v10 : aucun défaut géométrique gênant visible ; pierres arrondies, zones terreuses, joints enfouis et contours nocturnes moins insistants observables. Personnage prioritaire dans la vue forge. Le lien précis entre l'usure et les trajets reste difficile à lire sur ces cadrages. Quelques arêtes restent éclairées la nuit ; elles ne sont pas déclarées supprimées.
+
+Référence conservée : `docs/REFERENCE-LOUPGAROU.md` puis `docs/reference-plugin/04-visibilite-chats-et-interactions.md` §§1–2,5, visibilité privée, places fixes et visée/clic. Vérification par périmètre du diff et test des places ; les images seules ne vérifient ni les permissions ni le clic. Apple Design §§16–17 appliqués à la retenue des contrastes et à l'inspection dans le contexte du jeu ; les styles système et textes100/150 existants restent lisibles.
+
+Livraison : Mac `20260927T111918Z-500a4869`, Windows `20260927T112148Z-dad2d2ac`. SHA-256 source commun `690f6046269336138a701c0908c8c8273b19c24948b15b055f0b6bd52e73008e`. Archives Mac `e117d52df73f402703493eba39b858721d3934ab488ba60dfe6cacd115a11649`, Windows `7632db403f13e808dbf8f806b49278ae037ab2285db5137184f17f12acda73b8`. Windows construit et paquet vérifié, sans exécution physique. Le lanceur pointe sur v11. Avis esthétique du créateur, performance finale,01-06 et05-08 toujours ouverts.

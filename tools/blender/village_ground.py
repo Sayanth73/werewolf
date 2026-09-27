@@ -51,11 +51,10 @@ def generate_ground(g, seed=2709202611):
     grout=g.material('Paving_Warm_Joint','817969')
     dust=g.material('Paving_Compacted_Infill','867C68')
     # Quiet warm grey, with district-scale variation rather than a checkerboard.
-    colors=['918B7E','999181','8B897C','9D9583','858578','A39A87']
+    colors=['908B7F','948E80','89877D','969080','88877C','989181']
     stones=[g.material('Paving_Greige_%02d'%(i+1),c) for i,c in enumerate(colors)]
-    patina={m:g.material('Paving_Patina_%02d'%(i+1),
-                        ''.join('%02X'%min(255,int(c[j:j+2],16)+8) for j in (0,2,4)))
-            for i,(m,c) in enumerate(zip(stones,colors))}
+    rounded=[g.material('Paving_Rounded_%02d'%(i+1),c,.94) for i,c in enumerate(colors[:3])]
+    repairs=[g.material('Paving_Repair_%02d'%(i+1),c,.96) for i,c in enumerate(['969082','908C80','8C897D'])]
     g.material('Paving_Filled_Fissure','736E62')
     moss=g.material('Paving_Old_Moss','62664C')
     g.box(g.EARTH,(0,0,-.23),(110,110,.22))
@@ -76,6 +75,28 @@ def generate_ground(g, seed=2709202611):
     def smoothstep(a,b,v):
         t=max(0,min(1,(v-a)/(b-a)))
         return t*t*(3-2*t)
+
+    # Routes connect the actual inn, forge, bakery and market approaches. Wear is
+    # continuous across groups of stones; it does not randomly dirty every tile.
+    routes=[([(7,11.8),(4.6,7),(1.0,5.5),(-5,4.5),(-10.8,-3.6)],.95),
+            ([(9.2,-5.8),(6.4,-3.6),(5.3,1.8),(7,11.8)],.85),
+            ([(-1.8,-11.8),(-3.8,-7.2),(-6.3,-4.5),(-10.8,-3.6)],.80)]
+    repair_zones=[(-5.8,-4.5,1.1,.75),(6.3,2.4,1.0,.7),(.8,10.8,.8,1.3)]
+
+    def traffic(x,y):
+        result=0
+        for route,width in routes:
+            for (ax,ay),(bx,by) in zip(route,route[1:]):
+                dx,dy=bx-ax,by-ay
+                t=max(0,min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy)))
+                d=math.hypot(x-ax-t*dx,y-ay-t*dy)
+                result=max(result,1-smoothstep(width*.25,width*1.7,d))
+        return result
+
+    def repair(x,y):return max(0,max(1-ellipse(x,y,p) for p in repair_zones))
+
+    def edge_growth(x,y):
+        return smoothstep(9.5,13.5,math.hypot(x,y))*(1-traffic(x,y))
 
     def settlement(x,y):
         # Broad, continuous settlement: a few centimetres across several stones.
@@ -117,7 +138,7 @@ def generate_ground(g, seed=2709202611):
             x,y=ix*pitch,iy*pitch
             if not in_domain(x+pitch/2,y+pitch/2,.7):continue
             poly=[(x,y),(x+pitch,y),(x+pitch,y+pitch),(x,y+pitch)]
-            mat=dust if wear(x,y)>.4 else grout
+            mat=dust if traffic(x,y)>.2 or wear(x,y)>.4 else grout
             g.mesh(mat,[(xx,yy,terrain(xx,yy)-.021) for xx,yy in poly],[(0,1,2,3)])
 
     # Variable-distance blue-noise points. No row index, column or shared course.
@@ -167,7 +188,7 @@ def generate_ground(g, seed=2709202611):
                     break
         return poly
 
-    def stone(poly,top,mat):
+    def stone(poly,top,mat,family='old',fill_poly=None):
         nonlocal max_z,min_z,centre_max
         if len(poly)<3 or area(poly)<.002:return
         cx=sum(v[0] for v in poly)/len(poly);cy=sum(v[1] for v in poly)/len(poly)
@@ -176,47 +197,50 @@ def generate_ground(g, seed=2709202611):
         for i,p in enumerate(poly):
             prev=poly[i-1];nxt=poly[(i+1)%len(poly)]
             d1=math.dist(p,prev);d2=math.dist(p,nxt)
-            cut=rng.uniform(.005,.064)
+            cut=rng.uniform(.045,.10) if family=='rounded' else rng.uniform(.005,.035)
             t1=min(.29,cut/max(d1,1e-6));t2=min(.29,cut/max(d2,1e-6))
-            ring.extend([(p[0]+(prev[0]-p[0])*t1,p[1]+(prev[1]-p[1])*t1),
-                         (p[0]+(nxt[0]-p[0])*t2,p[1]+(nxt[1]-p[1])*t2)])
+            a=(p[0]+(prev[0]-p[0])*t1,p[1]+(prev[1]-p[1])*t1)
+            b=(p[0]+(nxt[0]-p[0])*t2,p[1]+(nxt[1]-p[1])*t2)
+            ring.append(a)
+            if family=='rounded':ring.append(((a[0]+2*p[0]+b[0])/4,(a[1]+2*p[1]+b[1])/4))
+            ring.append(b)
         battered=[]
         for a,b in zip(ring,ring[1:]+ring[:1]):
             battered.append(a)
-            if math.dist(a,b)>.09 and rng.random()<.5:
+            if math.dist(a,b)>.09 and rng.random()<(.13 if family=='rounded' else .34):
                 t=rng.uniform(.28,.72)
                 mx,my=a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])
-                d=math.hypot(cx-mx,cy-my);dent=rng.uniform(.007,.025)
+                d=math.hypot(cx-mx,cy-my);dent=rng.uniform(.012,.042)
                 battered.append((mx+(cx-mx)*dent/d,my+(cy-my)*dent/d))
         ring=battered
         n=len(ring)
         sx=rng.uniform(-.014,.014);sy=rng.uniform(-.014,.014)
         top=min(top,-.012)
+        def height(xx,yy):return min(-.006,top+(xx-cx)*sx+(yy-cy)*sy)+grade_change(xx,yy)
         upper=[]
         for xx,yy in ring:
-            bevel=rng.uniform(.004,.023)
+            bevel=rng.uniform(.024,.045) if family=='rounded' else rng.uniform(.004,.015)
             length=math.hypot(cx-xx,cy-yy);k=min(.18,bevel/max(length,1e-6))
             ux,uy=xx+(cx-xx)*k,yy+(cy-yy)*k
-            upper.append((ux,uy,min(-.006,top+(ux-cx)*sx+(uy-cy)*sy)+grade_change(ux,uy)))
+            upper.append((ux,uy,height(ux,uy)))
         # The crown follows the broad grade; export triangulates its gentle curvature.
-        rim=[(xx,yy,upper[i][2]-rng.uniform(.004,.008)) for i,(xx,yy) in enumerate(ring)]
+        rim=[(xx,yy,height(xx,yy)-rng.uniform(.0015,.0035)) for xx,yy in ring]
         base=[(xx,yy,min(terrain(xx,yy)-.024,rim[i][2]-.005)) for i,(xx,yy) in enumerate(ring)]
         verts=base+rim+upper
         faces=[tuple(range(2*n,3*n))]
         for level in (0,n):
             faces.extend((level+i,level+(i+1)%n,level+n+(i+1)%n,level+n+i) for i in range(n))
         g.mesh(mat,verts,faces)
-        # Subtle broad abrasion, only in the footfall districts. The irregular
-        # inset uses each stone's own contour instead of a repeated crack glyph.
-        if wear(cx,cy)>.2 and rng.random()<.48:
-            scale=rng.uniform(.34,.62)
-            patch=[]
-            for xx,yy,_ in upper:
-                k=scale*rng.uniform(.70,1.05)
-                px,py=cx+(xx-cx)*k,cy+(yy-cy)*k
-                patch.append((px,py,min(-.005,top+(px-cx)*sx+(py-cy)*sy+.00015)+grade_change(px,py)))
-            g.mesh(patina[mat],patch,[tuple(range(len(patch)))])
-            counts['abraded']+=1
+        # Soil occupies the real joint footprint. Its height rises in footpaths
+        # and falls elsewhere; no painted disc or identical outline on each tile.
+        if fill_poly:
+            f=traffic(cx,cy)
+            cover=.010-.006*f+.002*math.sin(cx*2.1+cy*.8)
+            g.mesh(dust if f>.28 else grout,
+                   [(xx,yy,height(xx,yy)-cover) for xx,yy in fill_poly],
+                   [tuple(range(len(fill_poly)))])
+            counts['earthIntegrated']+=1
+        counts[family]+=1
         for xx,yy,zz in upper:
             max_z=max(max_z,zz);min_z=min(min_z,zz)
             if xx*xx+yy*yy<=protected*protected:centre_max=max(centre_max,zz)
@@ -227,36 +251,41 @@ def generate_ground(g, seed=2709202611):
         poly=polygon_for(i)
         if len(poly)<3:continue
         side_counts[len(poly)]+=1
-        w=wear(x,y)
+        w=wear(x,y);flow=traffic(x,y);fix=repair(x,y)
         lost_here=any(ellipse(x,y,p)<.63 for p in lost)
         if lost_here and rng.random()<.7:
             # Exposed compacted ground joins the existing grout at the same level.
             g.mesh(dust,[(xx,yy,terrain(xx,yy)-.011) for xx,yy in poly],[tuple(range(len(poly)))])
             counts['missing']+=1;continue
-        joint=rng.uniform(.007,.021)+(.014*w if rng.random()<.55 else 0)
+        footprint=poly[:]
+        joint=rng.uniform(.009,.024)+.012*flow
         poly=inset(poly,joint)
         if len(poly)<3:continue
         broad=math.sin(x*.33+y*.15)+math.cos(y*.37-x*.12)
         palette=(0,1,1,3,5) if broad>.7 else (0,0,1,2,4)
-        mat=stones[rng.choice(palette)]
-        if w>.6 and rng.random()<.34:mat=stones[rng.choice((1,2,3))]
+        family='repair' if fix>.12 else ('rounded' if flow>.24 or rng.random()<.20 else 'old')
+        mat=rng.choice(repairs) if family=='repair' else (rng.choice(rounded) if family=='rounded' else stones[rng.choice(palette)])
         top=original_grade(x,y)+rng.uniform(-.003,.003)
-        if area(poly)>.045 and rng.random()<(.54 if w>.23 else .17):
+        if area(poly)>.045 and rng.random()<(.90 if family=='repair' else (.24 if family=='old' else .055)):
             # A real split follows an arbitrary direction through the stone, not a drawn glyph.
             a=rng.random()*math.tau;nx,ny=math.cos(a),math.sin(a);limit=nx*x+ny*y
             p=clip(poly,nx,ny,limit-.007)
             q=clip(poly,-nx,-ny,-limit-.007)
             if len(p)>=3 and len(q)>=3 and min(area(p),area(q))>.007:
-                stone(p,top,mat);stone(q,top-rng.uniform(.002,.008),rng.choice(stones) if rng.random()<.35 else mat)
+                # Repaired districts contain smaller angular infill, unlike the
+                # larger smooth stones of the well-trodden paths.
+                fp=clip(footprint,nx,ny,limit)
+                fq=clip(footprint,-nx,-ny,-limit)
+                stone(p,top,mat,family,fp);stone(q,top-rng.uniform(.001,.004),mat,family,fq)
                 counts['split']+=1;continue
-        stone(poly,top,mat)
+        stone(poly,top,mat,family,footprint)
         # A few compact moss islands live at the quiet outer edge, never a grass carpet.
-        if math.hypot(x,y)>10 and w<.1 and math.sin(x*.8+y*.4)>.8 and rng.random()<.04:
+        if edge_growth(x,y)>.3 and math.sin(x*.8+y*.4)>.55 and rng.random()<.14:
             for a,b in zip(poly,poly[1:]+poly[:1]):
                 if rng.random()>.2:continue
                 mx,my=(a[0]+b[0])/2,(a[1]+b[1])/2
-                g.mesh(moss,[(xx,yy,top-.012+grade_change(xx,yy)) for xx,yy in
-                             ((mx-.025,my),(mx+.03,my-.025),(mx+.035,my+.025))],[(0,1,2)])
+                g.mesh(moss,[(xx,yy,top-.002+grade_change(xx,yy)) for xx,yy in
+                             ((mx-.065,my),(mx+.08,my-.040),(mx+.06,my+.050))],[(0,1,2)])
                 counts['moss']+=1
 
     assert max_z<=0 and centre_max<=0,(max_z,centre_max)
@@ -264,8 +293,9 @@ def generate_ground(g, seed=2709202611):
     return dict(generator='tools/blender/village_ground.py',seed=seed,placement='shared irregular cells from variable-distance blue-noise seeds; no courses',
                 squareRadiusMetres=radius,protectedRadiusMetres=protected,counts=dict(counts),
                 cellSides=dict(side_counts),surfaceTopMetres=dict(minimum=round(min_z,5),maximum=round(max_z,5),protectedCentreMax=round(centre_max,5)),
-                wearZones=len(worn),missingZones=len(lost),jointInsetMetres=[.007,.035],
-                relief=dict(version='v10',broadDepressions=2,innerDepressions=1,
+                wearZones=len(worn),missingZones=len(lost),jointInsetMetres=[.009,.048],
+                designVersion='v11',trafficRoutes=routes,repairZones=repair_zones,
+                relief=dict(version='v10-preserved',broadDepressions=2,innerDepressions=1,
                             stableSupportRingMetres=[1.85,4.3],fireSupportRadiusMetres=1.15,
                             description='Continuous shallow settlement with stone crowns following the local slope'),
                 reference='docs/reference-plugin/04-visibilite-chats-et-interactions.md §§1–2,5',

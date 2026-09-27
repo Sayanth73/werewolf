@@ -27,6 +27,8 @@ namespace Werewolf.Phase01.Editor
             Directory.CreateDirectory(Materials);
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             var palette = JsonUtility.FromJson<Palette>(File.ReadAllText(Export + "palette.json"));
+            var pavingShader = Shader.Find("Werewolf/VillagePaving");
+            if (pavingShader == null) throw new InvalidOperationException("Village paving shader missing");
             var materials = new Dictionary<string, Material>(StringComparer.Ordinal);
             foreach (var swatch in palette.materials)
             {
@@ -34,6 +36,14 @@ namespace Werewolf.Phase01.Editor
                 var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
                 if (mat == null)
                 { mat = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(mat, path); }
+                if (swatch.name.StartsWith("Paving_", StringComparison.Ordinal))
+                {
+                    mat.shader = pavingShader;
+                    var earth = swatch.name.Contains("Joint") || swatch.name.Contains("Infill")
+                        || swatch.name.Contains("Fissure") || swatch.name.Contains("Moss")
+                        || swatch.name.Contains("Earth") || swatch.name.Contains("Dirt");
+                    mat.SetFloat("_OcclusionStrength", earth ? 0.105f : 0.075f);
+                }
                 mat.SetColor("_BaseColor", ColorOf(swatch.baseColor));
                 mat.SetFloat("_Smoothness", 1 - swatch.roughness);
                 mat.SetFloat("_Metallic", swatch.metallic);

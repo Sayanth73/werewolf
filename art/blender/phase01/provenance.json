@@ -53,23 +53,25 @@
     "ground": {
       "asset": "ground",
       "blend": "art/blender/phase01/village-ground.blend",
-      "blendSha256": "1828e2a12efc19920ac69b67c9801a8852530d796687bc489234152cc4a5a43b",
+      "blendSha256": "9600a2edf0d25e88c49ce35afe3a568c879ac52d9aff8c4b228f239f20c716ea",
       "fbx": "Unity/Assets/Art/Exports/Village/ground.fbx",
-      "fbxSha256": "1e7065ce6146bc7d6362abb087279911ec8088c0ecb870d1c16179318d5efc1b",
-      "triangles": 458616,
+      "fbxSha256": "4d69265ae27d1f09dd990f6c0e3ca548188bbee073911c7ba8bca2554cf7e8c0",
+      "triangles": 504278,
       "origin": "Original local Blender generator; no downloaded asset or texture",
       "generator": "tools/blender/build_village.py",
       "groundGenerator": "tools/blender/village_ground.py",
       "seed": 2709202611,
-      "groundGeneratorSha256": "5830e957f62f4e4b78a5c73c74995a88b70854057cb9d75a167b4db322bba22f",
-      "reliefVersion": "v10"
+      "groundGeneratorSha256": "bbfb76d214059ed4bc9631db963538e6d08caf71039aa39081888efbb3847c8e",
+      "reliefVersion": "v10-preserved",
+      "designVersion": "v11",
+      "surfaceShader": "Unity/Assets/Art/Shaders/VillagePaving.shader"
     },
     "buildings": {
       "asset": "buildings",
       "blend": "art/blender/phase01/village-buildings.blend",
-      "blendSha256": "3a28349f3f9abcd4cc525a146233cfbb39a18121c643118c36ee2d55fbb2ee64",
+      "blendSha256": "288edfb3f9a7300412f602a67116d4472eb58ef1888f6cc49b4f72daeddd3842",
       "fbx": "Unity/Assets/Art/Exports/Village/buildings.fbx",
-      "fbxSha256": "51426315b6a7d024d07231f9fc279fab9492c3ec142341d3651660270a77ea85",
+      "fbxSha256": "ca7f665fdbc7abb36c3a580920349ab5462479dbd6a03fab70ad853e06161fcc",
       "triangles": 437724,
       "origin": "Original local Blender generator; no downloaded asset or texture",
       "generator": "tools/blender/build_village.py"

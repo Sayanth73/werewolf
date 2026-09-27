@@ -114,4 +114,6 @@ Sources de cadrage : `.planning/PROJECT.md`,
 
 Précision du 27 septembre après v9 : le créateur demande des variations de niveau et de légères pentes, perceptibles mais discrètes, comme un vieux sol de rue. Le relief doit évoluer progressivement sur plusieurs pierres et conserver des appuis stables sous le feu et les bancs. La variation des formes seule ne répond pas à cette demande. Contrôler les vues assises jour/nuit et la continuité pierre/joint/terre.
 
+Après v10, appliquer aussi l'ensemble de la recherche : trajets d'usure liés aux usages, joints partiellement enfouis, familles de pierres distinctes, petites réparations regroupées et contraste subordonné aux avatars. Une modification du relief seule ne satisfait pas cette demande. Voir la matrice conseil/application/contrôle de `VILLAGE-ITERATION-2026-09-27.md`.
+
 `docs/REFERENCE-LOUPGAROU.md` puis chapitre04 §§1–2,5 : décor public, sièges et rotations conservés, aucune cible ou information de rôle ajoutée. Apple Design s'applique aux repères visuels et à toutes les interfaces ; vérifier les rendus réels, les transitions et les textes 100/150 %. Voir `../DEMO-VILLAGE.md` pour la livraison actuelle et ses limites.
