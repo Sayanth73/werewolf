@@ -13,14 +13,14 @@ La nouvelle passe ciel/fond conserve ce sol. Quatre façades supplémentaires pr
 ## Ouvrir
 
 - Aperçu local : `artifacts/release/village-preview/Ouvrir-le-village.command` (double-clic depuis le Finder). Il ouvre le Player ci-dessous avec `--qa-preview`.
-- Jeu Mac avec salons habituels : `artifacts/builds/20260927T133354Z-cbb512d1/macos/WerewolfPhase01.app`.
-- Windows x64 : dossier complet `artifacts/builds/20260927T133354Z-cbb512d1/windows/`. Build contrôlé ; exécution physique sur Windows non réalisée ici.
+- Jeu Mac avec salons habituels : `artifacts/builds/20260927T140655Z-7acb4b8e/macos/WerewolfPhase01.app`.
+- Windows x64 : dossier complet `artifacts/builds/20260927T140655Z-7acb4b8e/windows/`. Build contrôlé ; exécution physique sur Windows non réalisée ici.
 
 Dans l'aperçu : souris pour regarder, F1 pour les réglages, 6–12 places, Jour/Nuit, durée 2/5/10 secondes (5 par défaut), Tab/Shift-Tab pour naviguer, Entrée pour activer, Échap pour fermer/reprendre. Le changement de sens de lumière repart de l'état visible. En partie, la période publique du jeu commande directement l'éclairage ; F1 de prévisualisation est désactivé.
 
 ## Voir
 
-Captures réelles du Player, aucune image de concept substituée : `artifacts/art/village-preview-v16/`.
+Captures réelles du Player, aucune image de concept substituée : `artifacts/art/village-preview-v17/`.
 
 - `macos-6-jour-feu.png`, `macos-6-nuit-feu.png` : même axe jour/nuit.
 - `macos-6-jour-auberge.png` : porche, balcon, enseigne et façades.
@@ -124,3 +124,16 @@ Contrôles :
 Référence : `docs/REFERENCE-LOUPGAROU.md` puis chapitre04 §§1–2,5. Préserver visibilité privée indépendante du ciel, places fixes et visée/clic. Diff vérifié : ajout de décor et palette publique uniquement, aucun contrôleur de ciblage/rôle/réseau modifié. Les captures ne valent pas un nouvel essai de confidentialité. Apple Design §§14,16–17 : pas de déplacement imposé du ciel, contraste subordonné aux avatars, transitions conservées, contrôle réel100/150. Les fonds sont un décor pour la vue assise, pas une nouvelle zone de déplacement.
 
 Livraison Mac/Windows : `artifacts/builds/20260927T133354Z-cbb512d1/`, source commune `aab0082a77967048f3eb363eaf7c7836621a950e00d87f42e7fb2fbe9f465b04`. Archives Mac `d601f84b3af445718239f81d4d83624d3cfd17f482e2d517f9ab4066e5f93418`, Windows `d08c56f67056052b85be786424a4c1f98371d0ecfa963374e0c5daaaeb8f0d34`. Le lanceur local pointe sur cette version. Windows compilé et paquet contrôlé, sans essai physique. Avis esthétique,01-06 et05-08 restent ouverts.
+
+
+## Nuages v17 — sources Blender originales
+
+Après le rejet du ciel v16 et la demande « réglons les nuages d’abord », quatre sculptures originales remplacent les volumes analytiques. Leurs normales et leur couverture sont exportées en atlas linéaire 2048² ; le shader les éclaire selon le soleil public. Sources modifiables : `art/blender/phase01/clouds-v17/cloud-groups.blend`, générateur `tools/blender/build_cloud_atlas.py`, documentation et audit dans le même dossier. La vignette Blender est une étude de volume ; les captures Player montrent les vraies couleurs du jeu. Aucun asset téléchargé, achat ni ray tracing temps réel.
+
+La palette du ciel, le village, le sol et les contrôleurs de jeu restent ceux de v16. Référence `docs/REFERENCE-LOUPGAROU.md` → `docs/reference-plugin/04-visibilite-chats-et-interactions.md` §§1–2,5 : ciel public indépendant des droits de visibilité privée, des sièges et du ciblage. Vérification par périmètre du diff et tests lumineux. Apple Design §§14,16–17 : nuages statiques, contraste contenu, lecture des silhouettes et inspection en contexte ; panneau existant inspecté à 100/150 %, sans débordement observé.
+
+- Atlas : quatre groupes séparés, marges supérieures à 40 pixels, normales unitaires à la tolérance de quantification ; `art/blender/phase01/clouds-v17/atlas-audit.json`.
+- Tests : 4/4 EditMode `artifacts/tests/20260927T135739Z-904a9bfe/results.xml` (avant dernière correction des formes), puis 2/2 PlayMode `artifacts/tests/20260927T140830Z-20939fbe/results.xml` sur la version finale.
+- Builds Mac/Windows `20260927T140655Z-7acb4b8e`, empreinte source commune vérifiée `a10de48581df9fdc88474f407fe954823cdbd8b1cdbac497162884a4bd130c86`.
+- 51 captures et quatre séquences dans `artifacts/art/village-preview-v17/`. Inspection directe des axes feu/ruelle/opposé de jour, feu de nuit, aube et réglages 100/150 %. Le relief des nuages est visible et leur couleur s'assombrit la nuit ; les formes restent sculpturales et statiques. Pas d'approbation esthétique présumée, ni de nouveau budget de performance mesuré.
+- Windows compilé et empaqueté, sans exécution physique ici. 01-06, 05-08 et recette humaine restent ouverts.

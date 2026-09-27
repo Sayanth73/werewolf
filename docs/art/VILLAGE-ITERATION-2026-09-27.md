@@ -92,3 +92,17 @@ La nouvelle passe traite l'ensemble : ciel illustré aux nuages composés, palet
 Référence fonctionnelle : `docs/REFERENCE-LOUPGAROU.md` puis `docs/reference-plugin/04-visibilite-chats-et-interactions.md` §§1–2,5 : ciel/décor publics, visibilité privée indépendante, sièges fixes et sélection d'avatar conservés. Vérification prévue : audit des ruelles, géométrie et captures réelles jour/nuit6/12, tests existants des transitions de lumière. Apple Design lu par root et l'agent du ciel : §§14,16–17, pas d'animation intempestive, silhouettes lisibles et évaluation dans le jeu, UI100/150 conservée. Cette direction est une adaptation artistique Unity, pas une règle du plugin.
 
 Deux premières passes ont été capturées dans `village-preview-v14` et `village-preview-v15`. La revue du vrai Player a montré des nuages trop plats, puis des lobes ressemblant à des disques empilés. La passe v16 unifie leurs volumes et leur ombrage, avec des tailles et silhouettes inégales. Le fond Blender reste celui de v14 ; seul le ciel est repris entre ces trois captures.
+
+
+## V17 — nuages seuls après recherche
+
+Le créateur rejette encore le ciel v16, demande d'abord une recherche sans modification, puis autorise « réglons les nuages d'abord ». Périmètre : nuages uniquement ; ciel bleu, soleil, lumière du village, arrière-fonds et terrain restent ceux de v16. La recherche privilégie des volumes originaux composés artistiquement et convertis en textures pour un ciel léger. Références : [Math Roodhuizen, nuages sculptés et profondeur](https://www.exp-points.com/math-roodhuizen-the-stylized-wilderness), [Naughty Dog, composition du ciel](https://www.gdcvault.com/play/1021276/Moving-the-Heavens-An-Artistic). Ces références inspirent la méthode, sans reprise de leurs assets.
+
+Plan borné : quatre sculptures Blender originales et différentes, atlas RGBA de normales/masque ; projection dans le shader de ciel avec lumière publique existante. Pas de ray tracing, de migration HDRP ni de nouvel achat. Sources et script conservés. Comparer dans le Player aux mêmes axes que v16, de jour/nuit, et conserver les transitions et les UI100/150.
+
+Référence fonctionnelle : `docs/REFERENCE-LOUPGAROU.md` puis `docs/reference-plugin/04-visibilite-chats-et-interactions.md` §§1–2,5. Les nuages n'accordent aucun droit de voir ou cibler les personnages. Contrôle par diff limité aux assets/shader de ciel et tests de lumière existants. Apple Design §§14,16–17 lu et appliqué par root et l'exécutant Blender : fond statique, hiérarchie discrète et inspection du vrai rendu. L'acceptation esthétique reste au créateur.
+
+
+## Nuages v17 — 27 septembre
+
+Quatre formes originales Blender exportées en atlas normales/couverture, intégrées au ciel public. Après correction des trous puis des volumes trop détachés, vrais Players jour/nuit/aube et UI100/150 inspectés. Mac/Windows `20260927T140655Z-7acb4b8e`, source `a10de485`, atlas audité ; 4/4 EditMode puis 2/2 PlayMode lumière verts (détails des révisions dans `docs/DEMO-VILLAGE.md`). Référence plugin04 §§1–2,5 : permissions privées, sièges et ciblage conservés, vérification par diff et tests lumineux. Apple Design §§14,16–17 : retenue, hiérarchie, contrôle dans le Player. Formes statiques encore sculpturales ; avis artistique et essais humains ouverts. Aucun changement du village/sol ni migration HDRP/ray tracing. 01-06/05-08 restent ouverts.

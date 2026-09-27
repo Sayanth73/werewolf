@@ -89,11 +89,27 @@
       }
     },
     "sky": {
-      "designVersion": "v16",
-      "shader": "Unity/Assets/Art/Shaders/VillageSky.shader",
-      "shaderSha256": "d445b5633ca5e89984df8e43fe436c1d08cfac4d18ebf9819dd4bcdeb0d7e7ef",
-      "origin": "Original analytic cloud volumes; no downloaded texture",
-      "lighting": "Public day/night palette only; private visibility unchanged"
+      "designVersion": "v17",
+      "origin": "Four original fused Blender cloud groups, normal/coverage atlas; no downloaded texture",
+      "lighting": "Existing public day/night state; private visibility unchanged",
+      "files": [
+        {
+          "path": "Unity/Assets/Art/Shaders/VillageSky.shader",
+          "sha256": "ceae45c0af85330ab663d7c21744e921b5b8345837a4b0414cc5f0d081e47acd"
+        },
+        {
+          "path": "Unity/Assets/Art/Textures/Clouds/cloud-normals.png",
+          "sha256": "8e5f0fbc39bf607bb7b68188cabb4e9fe54d0c6dc6961e22b0cae038bc562c11"
+        },
+        {
+          "path": "tools/blender/build_cloud_atlas.py",
+          "sha256": "2340a3734c11a3233f5964a9cfed7b1dc4f591b8a3df6c2314e50e9f0c805754"
+        },
+        {
+          "path": "art/blender/phase01/clouds-v17/cloud-groups.blend",
+          "sha256": "5de737938334d56f719bba81a25b126bb7b4a33816f2c1c79c0c983e6b9bb199"
+        }
+      ]
     }
   }
 }

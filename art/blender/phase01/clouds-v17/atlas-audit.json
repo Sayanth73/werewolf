@@ -1,0 +1,70 @@
+{
+  "atlasSha256": "8e5f0fbc39bf607bb7b68188cabb4e9fe54d0c6dc6961e22b0cae038bc562c11",
+  "linearRGBA": true,
+  "dimensions": [
+    2048,
+    2048
+  ],
+  "tiles": [
+    {
+      "tile": [
+        0,
+        0
+      ],
+      "bounds": [
+        166,
+        342,
+        844,
+        732
+      ],
+      "opaquePixels": 166290,
+      "normalLengthMean": 0.9994448017247295,
+      "frontFacingFraction": 0.9999939864092849
+    },
+    {
+      "tile": [
+        1,
+        0
+      ],
+      "bounds": [
+        132,
+        333,
+        882,
+        618
+      ],
+      "opaquePixels": 150277,
+      "normalLengthMean": 0.9994992554424398,
+      "frontFacingFraction": 1.0
+    },
+    {
+      "tile": [
+        0,
+        1
+      ],
+      "bounds": [
+        140,
+        301,
+        884,
+        780
+      ],
+      "opaquePixels": 234684,
+      "normalLengthMean": 0.999414017289832,
+      "frontFacingFraction": 1.0
+    },
+    {
+      "tile": [
+        1,
+        1
+      ],
+      "bounds": [
+        119,
+        322,
+        885,
+        699
+      ],
+      "opaquePixels": 212431,
+      "normalLengthMean": 0.9994413396528526,
+      "frontFacingFraction": 0.999995292589123
+    }
+  ]
+}

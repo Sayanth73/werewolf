@@ -220,3 +220,8 @@ Après retour du créateur sur v11, deux passes réelles v12/v13 : passages de t
 ## Ciel et arrière-fond — v14 à v16, 27 septembre
 
 Après retour du créateur, quatre façades prolongent les rues et trois couches de relief boisé remplacent les formes isolées au loin. Trois passes du ciel capturées ; finale v16 avec volumes unifiés et palette mesurée. Sources Blender originales conservées, audit des trois ruelles et du plan lointain passé. Paquets Mac/Windows `20260927T133354Z-cbb512d1`, source `aab0082a` commune ; captures `village-preview-v16`. Root a inspecté jour/nuit/aube et UI100/150. Référence plugin04 §§1–2,5 : ciel public indépendant des masques privés, places/clic conservés ; diff et transitions contrôlés. Apple Design §§14,16–17 appliqués à la retenue et à la vérification en contexte. Les nuages restent simples ; avis artistique et01-06/05-08 ouverts. Voir `docs/DEMO-VILLAGE.md` pour preuves, tests et limites.
+
+
+## Nuages v17 — 27 septembre
+
+Quatre formes originales Blender exportées en atlas normales/couverture, intégrées au ciel public. Après correction des trous puis des volumes trop détachés, vrais Players jour/nuit/aube et UI100/150 inspectés. Mac/Windows `20260927T140655Z-7acb4b8e`, source `a10de485`, atlas audité ; 4/4 EditMode puis 2/2 PlayMode lumière verts (détails des révisions dans `docs/DEMO-VILLAGE.md`). Référence plugin04 §§1–2,5 : permissions privées, sièges et ciblage conservés, vérification par diff et tests lumineux. Apple Design §§14,16–17 : retenue, hiérarchie, contrôle dans le Player. Formes statiques encore sculpturales ; avis artistique et essais humains ouverts. Aucun changement du village/sol ni migration HDRP/ray tracing. 01-06/05-08 restent ouverts.
