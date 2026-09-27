@@ -13,6 +13,7 @@ namespace Werewolf.Phase01
         Light hearthLight;
         LightingPreview lighting;
         float originalIntensity;
+        float originalRange;
 
         void Start()
         {
@@ -31,6 +32,7 @@ namespace Werewolf.Phase01
                 lamp.transform.localPosition = new Vector3(0,.65f,0);
                 hearthLight = lamp.AddComponent<Light>();
                 hearthLight.type = LightType.Point;hearthLight.range = oldLight.range;
+                originalRange = oldLight.range;
                 hearthLight.color = oldLight.color;
             }
             lighting = FindFirstObjectByType<LightingPreview>();
@@ -118,10 +120,17 @@ namespace Werewolf.Phase01
             if (hearthLight == null) return;
             var baseline = lighting != null ? lighting.CurrentState.FireIntensity : originalIntensity;
             var t = Time.time;
-            var flicker = .9f + .13f * Mathf.PerlinNoise(t * 2.2f, .7f) + .05f * Mathf.PerlinNoise(t * 6.1f, 2.3f);
+            // Signed, continuous noise: irregular breaths without a periodic orbit or hard flashes.
+            var breath = Mathf.Clamp((Mathf.PerlinNoise(t * 1.8f, .7f) - .5f) * 3f, -1f, 1f);
+            var flutter = Mathf.Clamp((Mathf.PerlinNoise(t * 4.3f, 2.3f) - .5f) * 3f, -1f, 1f);
+            var flicker = 1f + .30f * breath + .12f * flutter;
             hearthLight.intensity = baseline * flicker * .65f;
+            hearthLight.range = originalRange * (1f + .07f * breath);
             if (lighting != null) hearthLight.color = lighting.CurrentState.FireColor;
-            hearthLight.transform.localPosition = new Vector3(.035f*Mathf.Sin(t*2.1f),.65f+.03f*Mathf.Sin(t*3.7f),.03f*Mathf.Cos(t*1.7f));
+            hearthLight.transform.localPosition = new Vector3(
+                .24f * (Mathf.PerlinNoise(t * 1.1f, 8.2f) - .5f) * 2f,
+                .56f + .10f * breath,
+                .24f * (Mathf.PerlinNoise(3.9f, t * 1.4f) - .5f) * 2f);
         }
         void OnDisable()
         {

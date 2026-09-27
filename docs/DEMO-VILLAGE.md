@@ -13,14 +13,14 @@ La nouvelle passe ciel/fond conserve ce sol. Quatre façades supplémentaires pr
 ## Ouvrir
 
 - Aperçu local : `artifacts/release/village-preview/Ouvrir-le-village.command` (double-clic depuis le Finder). Il ouvre le Player ci-dessous avec `--qa-preview`.
-- Jeu Mac avec salons habituels : `artifacts/builds/20260927T161937Z-ab26ecdb/macos/WerewolfPhase01.app`.
-- Windows x64 : dossier complet `artifacts/builds/20260927T161937Z-ab26ecdb/windows/`. Build contrôlé ; exécution physique sur Windows non réalisée ici.
+- Jeu Mac avec salons habituels : `artifacts/builds/20260927T162457Z-cd43ceb8/macos/WerewolfPhase01.app`.
+- Windows x64 : dossier complet `artifacts/builds/20260927T162457Z-cd43ceb8/windows/`. Build contrôlé ; exécution physique sur Windows non réalisée ici.
 
 Dans l'aperçu : souris pour regarder, F1 pour les réglages, 6–12 places, Jour/Nuit, durée 2/5/10 secondes (5 par défaut), Tab/Shift-Tab pour naviguer, Entrée pour activer, Échap pour fermer/reprendre. Le changement de sens de lumière repart de l'état visible. En partie, la période publique du jeu commande directement l'éclairage ; F1 de prévisualisation est désactivé.
 
 ## Voir
 
-Captures réelles du Player, aucune image de concept substituée : `artifacts/art/village-preview-v21/`.
+Captures réelles du Player, aucune image de concept substituée : `artifacts/art/village-preview-v22/`.
 
 - `macos-6-jour-feu.png`, `macos-6-nuit-feu.png` : même axe jour/nuit.
 - `macos-6-jour-auberge.png` : porche, balcon, enseigne et façades.
@@ -162,3 +162,7 @@ V19 rejeté, reprise du foyer complet après accord du créateur : cinq bûches 
 ## Feu v21 — réduction demandée
 
 V20 rejeté car trop haut et trop grand. Hauteur des flammes approximativement divisée par deux, montée et largeur réduites. Builds `20260927T161937Z-ab26ecdb`, vidéos réelles dans `village-preview-v21`. Détails et référence plugin04 §§1–2,5 dans `docs/art/FIRE-V21.md`. Aucun changement des interactions ; validation esthétique ouverte.
+
+## Feu v22 — lumière vivante
+
+Petites flammes v21 conservées ; position, intensité et portée de la lampe varient désormais de manière irrégulière et continue. Builds `20260927T162457Z-cd43ceb8`, vidéo réelle dans `village-preview-v22`. Variation sur les pavés confirmée par comparaison temporelle, voir `docs/art/FIRE-V22.md`. Référence plugin04 §§1–2,5 : effet public sans modification des règles/permissions/ciblage. Ombres ponctuelles encore absentes, avis artistique ouvert.
