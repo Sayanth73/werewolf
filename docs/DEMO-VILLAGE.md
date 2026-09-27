@@ -13,14 +13,14 @@ La nouvelle passe ciel/fond conserve ce sol. Quatre façades supplémentaires pr
 ## Ouvrir
 
 - Aperçu local : `artifacts/release/village-preview/Ouvrir-le-village.command` (double-clic depuis le Finder). Il ouvre le Player ci-dessous avec `--qa-preview`.
-- Jeu Mac avec salons habituels : `artifacts/builds/20260927T144625Z-663bf920/macos/WerewolfPhase01.app`.
-- Windows x64 : dossier complet `artifacts/builds/20260927T144625Z-663bf920/windows/`. Build contrôlé ; exécution physique sur Windows non réalisée ici.
+- Jeu Mac avec salons habituels : `artifacts/builds/20260927T151417Z-1e917e97/macos/WerewolfPhase01.app`.
+- Windows x64 : dossier complet `artifacts/builds/20260927T151417Z-1e917e97/windows/`. Build contrôlé ; exécution physique sur Windows non réalisée ici.
 
 Dans l'aperçu : souris pour regarder, F1 pour les réglages, 6–12 places, Jour/Nuit, durée 2/5/10 secondes (5 par défaut), Tab/Shift-Tab pour naviguer, Entrée pour activer, Échap pour fermer/reprendre. Le changement de sens de lumière repart de l'état visible. En partie, la période publique du jeu commande directement l'éclairage ; F1 de prévisualisation est désactivé.
 
 ## Voir
 
-Captures réelles du Player, aucune image de concept substituée : `artifacts/art/village-preview-v18/`.
+Captures réelles du Player, aucune image de concept substituée : `artifacts/art/village-preview-v19-final/`.
 
 - `macos-6-jour-feu.png`, `macos-6-nuit-feu.png` : même axe jour/nuit.
 - `macos-6-jour-auberge.png` : porche, balcon, enseigne et façades.
@@ -148,3 +148,8 @@ Captures réelles `artifacts/art/village-preview-v18/cloud-Day.mp4` et `cloud-Ni
 **Clarification du créateur : Apple Design s'applique aux interfaces et écritures uniquement. Il ne guide ni ce ciel ni le game design ou la DA 3D.** Règle corrigée dans `AGENTS.md` ; les anciennes mentions historiques trop larges sont remplacées par cette consigne. 01-06/05-08 restent ouverts.
 
 Paquets finaux Mac/Windows `20260927T144625Z-663bf920`, source `d58c8bbf70720ac65d9f7208c85b9c86adda9c67e4c3e674c98b3c6ca01eb64a` vérifiée. Seul delta après capture : `Application.runInBackground = true` dans la sonde QA pour fiabiliser les futures captures. Shader identique à la version capturée.
+
+
+## Feu v19 — essai animé
+
+Flammes originales en séquence Blender, quatre systèmes de particules, bûches moins brillantes et lumière doucement variable. Deux passes Player ; finale Mac/Windows `20260927T151417Z-1e917e97`, source `dafe607b`. Captures `artifacts/art/village-preview-v19-final/`, vidéos jour/nuit de 20 secondes (201 images à 10 Hz, horodatages réels), trois angles QA exploitables et vue assise contrôlés (la quatrième vue QA est masquée par un banc/avatar). Plus aucun ancien cône visible, quatre systèmes, aucun collider ; 2/2 tests lumière verts sur la première passe. Référence plugin04 §§1–2,5 : visibilité privée et clic préservés, effet public sans dépendance aux rôles. Apple Design ne concerne pas cet effet. Voir `docs/art/FIRE-V19.md`. Pierres et formes des bûches encore simples, base lumineuse forte ; avis esthétique ouvert, Windows non essayé physiquement,01-06/05-08 ouverts.

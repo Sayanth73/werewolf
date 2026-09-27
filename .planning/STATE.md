@@ -230,3 +230,8 @@ Quatre formes originales Blender exportées en atlas normales/couverture, intég
 ## V18 — nuages mobiles et clarification Apple Design
 
 Nuages animés par dérive continue, groupes de vitesses différentes ; captures jour/nuit à vitesse réelle dans `artifacts/art/village-preview-v18/` (12 secondes, 121 images chacune). Comparaison des extrémités : mouvement visible, toits et lune fixes. Référence plugin04 §§1–2,5 préservée par le périmètre shader/QA, sans modification des permissions ni du ciblage. Voir `docs/DEMO-VILLAGE.md` pour les builds et limites. Le créateur précise qu'Apple Design concerne uniquement les interfaces/écritures, jamais le game design ou la DA 3D ; `AGENTS.md` corrigé pour tous les agents. 01-06/05-08 et avis esthétique restent ouverts.
+
+
+## Feu v19 — essai animé
+
+Flammes originales en séquence Blender, quatre systèmes de particules, bûches moins brillantes et lumière doucement variable. Deux passes Player ; finale Mac/Windows `20260927T151417Z-1e917e97`, source `dafe607b`. Captures `artifacts/art/village-preview-v19-final/`, vidéos jour/nuit de 20 secondes (201 images à 10 Hz, horodatages réels), trois angles QA exploitables et vue assise contrôlés (la quatrième vue QA est masquée par un banc/avatar). Plus aucun ancien cône visible, quatre systèmes, aucun collider ; 2/2 tests lumière verts sur la première passe. Référence plugin04 §§1–2,5 : visibilité privée et clic préservés, effet public sans dépendance aux rôles. Apple Design ne concerne pas cet effet. Voir `docs/art/FIRE-V19.md`. Pierres et formes des bûches encore simples, base lumineuse forte ; avis esthétique ouvert, Windows non essayé physiquement,01-06/05-08 ouverts.

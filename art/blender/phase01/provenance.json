@@ -112,5 +112,30 @@
       ],
       "motion": "Continuous cloud-only angular drift, 0.0028 rad/s multiplied by 0.58–1.12 per bank; no phase reset"
     }
+  },
+  "campfireV19": {
+    "origin": "Original analytic animated flame field baked through Blender Python; not fluid simulation",
+    "files": [
+      {
+        "path": "tools/blender/build_fire_atlas.py",
+        "sha256": "73850dd2d2673eaf8f6060595572b56c1d19b7f943c4d4af4959d0edacf6762a"
+      },
+      {
+        "path": "art/blender/phase01/fire-v19/fire-v19.blend",
+        "sha256": "e53b1444a5e38cc4419d2619b321d9579283f7b8ee87ee5b1d10fc9c329558de"
+      },
+      {
+        "path": "Unity/Assets/Art/Textures/Fire/fire-flipbook.png",
+        "sha256": "cfe326799f54eb48ded58e4e48a5aabf9c16849dbe8c03c1a1b75bf6e6b2a499"
+      },
+      {
+        "path": "Unity/Assets/Art/Shaders/CampfireParticle.shader",
+        "sha256": "fa3def021ac06ca444ef97e1f4fdd8c753cdc96d9a43c939f8d8e3918e9ac065"
+      },
+      {
+        "path": "Unity/Assets/Scripts/Runtime/CampfireVfx.cs",
+        "sha256": "80a69055b6cbce28e3a84b0062ffec3d1309c2a1be103d71698144a486030404"
+      }
+    ]
   }
 }

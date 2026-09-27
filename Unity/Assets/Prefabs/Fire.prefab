@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 696606436330847162}
   - component: {fileID: 2253945831462341862}
+  - component: {fileID: 460554800346437690}
   m_Layer: 0
   m_Name: Fire
   m_TagString: Untagged
@@ -98,6 +99,21 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &460554800346437690
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7111618237371093606}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 780665ddd8b040d595d99fa2563ce810, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Werewolf.Runtime::Werewolf.Phase01.CampfireVfx
+  flameMaterial: {fileID: 2100000, guid: a3ee74d1d823b4e739a74ba26ef41f7c, type: 2}
+  smokeMaterial: {fileID: 2100000, guid: 971cce987b9594efb8979683c0f04c5d, type: 2}
+  emberMaterial: {fileID: 2100000, guid: 419027650f12a440c9fd27f294195c50, type: 2}
 --- !u!1001 &2469709802750153713
 PrefabInstance:
   m_ObjectHideFlags: 0

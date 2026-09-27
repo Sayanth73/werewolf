@@ -151,16 +151,19 @@ namespace Werewolf.Phase01
                     }
                 }
             }
-            if (Array.IndexOf(Environment.GetCommandLineArgs(), "--qa-cloud-motion") >= 0)
+            var fireMotion = Array.IndexOf(Environment.GetCommandLineArgs(), "--qa-fire-motion") >= 0;
+            if (fireMotion || Array.IndexOf(Environment.GetCommandLineArgs(), "--qa-cloud-motion") >= 0)
             {
                 ring.Configure(6);
-                view.SetOrientation(0, -7);
+                view.SetOrientation(0, fireMotion ? 8 : -7);
+                var prefix = fireMotion ? "fire" : "cloud";
+                var lastFrame = fireMotion ? 200 : 120;
                 foreach (var moment in new[] { LightMoment.Day, LightMoment.Night })
                 {
                     lighting.TransitionTo(moment, 0);
                     var started = Time.realtimeSinceStartup;
                     var times = new System.Text.StringBuilder("frame,elapsedSeconds\n");
-                    for (var frame = 0; frame <= 120; frame++)
+                    for (var frame = 0; frame <= lastFrame; frame++)
                     {
                         while (Time.realtimeSinceStartup < started + frame * .1f)
                             yield return null;
@@ -168,11 +171,31 @@ namespace Werewolf.Phase01
                         times.AppendLine(frame + "," + (Time.realtimeSinceStartup - started)
                             .ToString("F4", System.Globalization.CultureInfo.InvariantCulture));
                         ScreenCapture.CaptureScreenshot(Path.Combine(directory,
-                            $"cloud-{moment}-{frame:D3}.png"));
+                            $"{prefix}-{moment}-{frame:D3}.png"));
                         yield return null;
                     }
-                    File.WriteAllText(Path.Combine(directory, $"cloud-{moment}-times.csv"), times.ToString());
+                    File.WriteAllText(Path.Combine(directory, $"{prefix}-{moment}-times.csv"), times.ToString());
                 }
+            }
+            if (fireMotion && Camera.main != null)
+            {
+                var camera = Camera.main;
+                var position = camera.transform.position;
+                var rotation = camera.transform.rotation;
+                var wasEnabled = view.enabled;
+                view.enabled = false;
+                lighting.TransitionTo(LightMoment.Night, 0);
+                for (var side = 0; side < 4; side++)
+                {
+                    var angle = side * Mathf.PI * .5f;
+                    camera.transform.position = new Vector3(Mathf.Sin(angle) * 3.4f, 1.3f, Mathf.Cos(angle) * 3.4f);
+                    camera.transform.LookAt(new Vector3(0, .45f, 0));
+                    yield return new WaitForEndOfFrame();
+                    ScreenCapture.CaptureScreenshot(Path.Combine(directory, $"fire-side-{side}.png"));
+                    yield return null;
+                }
+                camera.transform.SetPositionAndRotation(position, rotation);
+                view.enabled = wasEnabled;
             }
             lighting.TransitionTo(LightMoment.Day, 0);
             lighting.enabled = true;
