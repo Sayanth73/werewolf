@@ -191,3 +191,7 @@ Last session: 2026-09-27
 Stopped at: 05-08 paquets candidats prêts ; essais graphiques en attente du déverrouillage Mac
 Resume file: .planning/phases/05-parler-ensemble-selon-son-tat-dans-la-partie/05-08-PROGRESS.md
 Next action: Après déverrouillage du Mac, reprendre les sondes ciblées indiquées dans 05-08-PROGRESS, puis revues finales et livraison des phases 2–5 ; ne pas lancer phase 6. Référence plugin04 §§1–6,8,10 : préserver secrets, droits textuels et déconnexion ; voix ajout Unity selon05-CONTEXT. Vérifications : oracle indépendant, callback réel, puis TLS et permissions. DECISION-SORCIERE-ACTION-DIRECTE reste prioritaire. Aucun essai humain ni avis esthétique présumé.
+
+### Retour artistique du 27 septembre — village habité par ses traces
+
+Nouvelle implantation après rejet des maisons répétées : auberge, forge, boulangerie, drapier, grange, deux étals et puits, objets abandonnés sans PNJ. Ciel nuageux et horizon, plantation par enveloppes de feuillage. Sources Blender originales conservées ; personnage et jeu inchangés. Référence plugin04 §§1–2,5 et Apple Design appliqués ; revue réelle jour/nuit/6/12, UI100/150. Toitures trouées repérées puis corrigées, revue indépendante v4 close sans bloqueur visible. Mac083441Z-f05df062 / Windows083551Z-ccf9f4b0 ; détails dans docs/DEMO-VILLAGE.md et docs/art/VILLAGE-ITERATION-2026-09-27.md. L'approbation artistique,01-06,05-08 et phase6 restent ouvertes.

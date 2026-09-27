@@ -20,3 +20,7 @@ Voir `docs/DEMO-VILLAGE.md` pour les builds Mac/Windows, hashes, sources, captur
 ## Écarts et limites
 
 Reprise anticipée expressément demandée le 27 septembre : voir la décision dédiée. Les matériaux de cette première version utilisent une palette originale et une géométrie détaillée, sans les textures basecolor initialement prévues. Les façades proviennent de variantes d'un module commun. Le décor est encore plus simple que le concept ; matières, végétation, variété et finition artistique restent à revoir avec le créateur. Pas d'approbation esthétique ni de clôture de la phase entière.
+
+## Itération après retour du créateur — 27 septembre
+
+Le créateur a rejeté la répétition des maisons, le ciel vide et les arbres traversant les bâtiments. Nouvelle implantation de lieux distincts, traces de vie sans PNJ, ciel nuageux et enveloppes de plantation vérifiées. Voir `docs/art/VILLAGE-ITERATION-2026-09-27.md` et `docs/DEMO-VILLAGE.md` pour les sources, contrôles et paquets remplaçants. Référence plugin04 §§1–2,5 : cercle, ciblage et permissions conservés ; Apple Design §§3,14–17 : repères lisibles, transitions et UI système inchangées, captures réelles 100/150 %. Mac `20260927T083441Z-f05df062`, Windows `20260927T083551Z-ccf9f4b0` ; 48 captures et quatre transitions dans `artifacts/art/village-preview-v4/`. Avis esthétique et 01-06 restent ouverts.

@@ -24,3 +24,7 @@ Mac final `20260927T080137Z-3949ea12`, Windows `20260927T080238Z-c7115479`, mêm
 ## Limites
 
 Le décor et le feu conservent un rendu de prototype ; les polissages artistiques, le jugement du créateur, le test physique Windows et le budget de performance restent ouverts. Pas de nouvelle UI de rôle, paupière, permission, achat ni service public. 01-06 et 05-08 restent ouverts ; phase 6 non lancée.
+
+## Itération après retour du créateur — 27 septembre
+
+Le créateur a rejeté la répétition des maisons, le ciel vide et les arbres traversant les bâtiments. Nouvelle implantation de lieux distincts, traces de vie sans PNJ, ciel nuageux et enveloppes de plantation vérifiées. Voir `docs/art/VILLAGE-ITERATION-2026-09-27.md` et `docs/DEMO-VILLAGE.md` pour les sources, contrôles et paquets remplaçants. Référence plugin04 §§1–2,5 : cercle, ciblage et permissions conservés ; Apple Design §§3,14–17 : repères lisibles, transitions et UI système inchangées, captures réelles 100/150 %. Mac `20260927T083441Z-f05df062`, Windows `20260927T083551Z-ccf9f4b0` ; 48 captures et quatre transitions dans `artifacts/art/village-preview-v4/`. Avis esthétique et 01-06 restent ouverts.

@@ -49,7 +49,7 @@ def main():
             raise RuntimeError('Timed out: ' + str(log))
         for count in (6, 12):
             for moment in ('jour', 'coucher-milieu', 'nuit', 'aube-milieu'):
-                for axis in ('feu', 'oppose', 'ruelle', 'auberge', 'sol'):
+                for axis in ('feu', 'oppose', 'ruelle', 'auberge', 'forge', 'sol'):
                     name = f'macos-{count}-{moment}-{axis}.png'
                     path = source / name
                     if not path.is_file() or path.stat().st_size < 10000:
@@ -68,7 +68,7 @@ def main():
         for name in ('settings-100.png', 'settings-150.png'):
             shutil.copy2(source / name, dest / name)
         (dest / 'evidence.json').write_text(json.dumps({'sourceFrames': str(source),
-            'build': str(folder), 'stills': 40, 'transitionVideos': 4,
+            'build': str(folder), 'stills': 48, 'transitionVideos': 4,
             'method': 'Actual Mac Player; deterministic public lighting Tick; no image synthesis'}, indent=2))
         print(dest)
     finally:

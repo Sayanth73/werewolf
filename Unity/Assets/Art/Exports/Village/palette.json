@@ -255,6 +255,70 @@
       "metallic": 0,
       "emissionColor": "#D6C5A0",
       "emissionStrength": 0
+    },
+    {
+      "name": "Awning_Madder",
+      "baseColor": "#934D3D",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#934D3D",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Paint_Woad",
+      "baseColor": "#506C79",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#506C79",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Bread_Crust",
+      "baseColor": "#BE884B",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#BE884B",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Apples",
+      "baseColor": "#A6533C",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#A6533C",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Cabbages",
+      "baseColor": "#7A8452",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#7A8452",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Hill_0",
+      "baseColor": "#526253",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#526253",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Hill_1",
+      "baseColor": "#65716A",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#65716A",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Hill_2",
+      "baseColor": "#7B8580",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#7B8580",
+      "emissionStrength": 0
     }
   ]
 }

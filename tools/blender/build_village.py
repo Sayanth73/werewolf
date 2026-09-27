@@ -14,6 +14,7 @@ REPORT = ROOT / 'artifacts/art'
 RNG = random.Random(27092026)
 PALETTE = {}
 BATCH = {}
+SMOOTH_FACES = {}
 
 
 def material(name, color, roughness=.88, emission=0):
@@ -46,6 +47,14 @@ MOSS = material('Moss','525C37')
 LEAF = [material('Leaves_%02d'%i,c) for i,c in enumerate(['3D5030','55623A','687044'])]
 CLOTH = material('Awning_Olive','687351')
 CREAM = material('Awning_Linen','D6C5A0')
+RED = material('Awning_Madder','934D3D')
+BLUE = material('Paint_Woad','506C79')
+BREAD = material('Bread_Crust','BE884B')
+APPLE = material('Apples','A6533C')
+GREEN = material('Cabbages','7A8452')
+HILLS = [material('Hill_%s'%i,c) for i,c in enumerate(['526253','65716A','7B8580'])]
+OCCUPIED = []
+TREE_AUDIT = []
 
 
 def mesh(mat, verts, faces):
@@ -203,11 +212,387 @@ def house(cx,cy,w,d,h,rotation,style=0,inn=False):
         box(GLASS,q,(.21,.29,.31),rot)
 
 
+class Site:
+    """Local building coordinates, with conservative roof/porch footprints for planting."""
+    def __init__(self, name, x, y, degrees=0):
+        self.name, self.x, self.y = name, x, y
+        self.rot = Matrix.Rotation(math.radians(degrees), 3, 'Z')
+    def p(self, x, y, z=0): return self.rot @ Vector((x,y,z)) + Vector((self.x,self.y,0))
+    def box(self, mat, c, size): box(mat, self.p(*c), size, self.rot)
+    def line(self, a, b, t=.14, mat=WOOD): beam(mat,self.p(*a),self.p(*b),t)
+    def volume(self, x,y,w,d,margin=.6):
+        c=self.p(x,y)
+        OCCUPIED.append(dict(name=self.name, x=c.x,y=c.y,w=w+margin*2,d=d+margin*2,
+                             angle=math.atan2(self.rot[1][0],self.rot[0][0])))
+    def rounded(self,mat,c,size,subdivisions=2):
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=subdivisions,radius=1)
+        obj=bpy.context.object
+        start=len(BATCH.get(mat,([],[]))[1])
+        mesh(mat,[self.p(*(v.co[i]*size[i]+c[i] for i in range(3))) for v in obj.data.vertices],
+             [tuple(p.vertices) for p in obj.data.polygons])
+        SMOOTH_FACES.setdefault(mat,[]).extend(range(start,start+len(obj.data.polygons)))
+        bpy.data.objects.remove(obj,do_unlink=True)
+    def barrel(self,x,y,z=0,s=1):
+        p=self.p(x,y,z);barrel(*p,s)
+
+
+def tiled_roof(s,x,y,w,d,z,rise,hip=False,clay=False):
+    """Long transverse ridges and hipped roofs break the repeated front gable."""
+    tiles=RUST if clay else SLATE
+    run=d/2+.42; half=w/2+.45
+    for side in (-1,1):
+        ridge=half-run if hip else half
+        backing=[s.p(x-half,y+side*run,z-.035),s.p(x+half,y+side*run,z-.035),
+                 s.p(x+ridge,y,z+rise-.035),s.p(x-ridge,y,z+rise-.035)]
+        if side>0:backing.reverse()
+        mesh(tiles[0],backing,[(0,1,2,3)])
+        rows=max(4,int(math.hypot(run,rise)/.40))
+        for row in range(rows):
+            lo=row/rows; hi=(row+1.10)/rows
+            loz=z+rise*lo; hiz=z+rise*hi
+            left=-half+(run*lo if hip else 0)
+            right=half-(run*lo if hip else 0)
+            cols=max(1,round((right-left)/.45))
+            for col in range(cols):
+                a=left+(right-left)*col/cols+.008
+                b=left+(right-left)*(col+1)/cols-.008
+                shrink=run*(hi-lo) if hip else 0
+                aa=a+shrink*(1-2*col/cols);bb=b+shrink*(1-2*(col+1)/cols)
+                v=[s.p(x+a,y+side*run*(1-lo),loz),s.p(x+b,y+side*run*(1-lo),loz),
+                   s.p(x+bb,y+side*run*(1-hi),hiz),s.p(x+aa,y+side*run*(1-hi),hiz)]
+                # Thin slabs give visible shingle edges, with consistent outward winding.
+                if side>0:v.reverse()
+                verts=v+[v0-Vector((0,0,.065)) for v0 in v]
+                mesh(RNG.choice(tiles),verts,[(0,1,2,3),(7,6,5,4),(0,4,5,1),(1,5,6,2),(2,6,7,3),(3,7,4,0)])
+        s.line((x-half,y+side*run,z-.08),(x+half,y+side*run,z-.08),.20,EDGE)
+    ridgehalf=half-run if hip else half
+    s.line((x-ridgehalf,y,z+rise+.04),(x+ridgehalf,y,z+rise+.04),.19,EDGE)
+    for side in (-1,1):
+        if hip:
+            mesh(RNG.choice(tiles),[s.p(x+side*half,y-run,z),s.p(x+side*half,y+run,z),s.p(x+side*ridgehalf,y,z+rise)],[(0,1,2) if side>0 else (2,1,0)])
+        else:
+            mesh(PLASTER[1],[s.p(x+side*w/2,y-d/2,z),s.p(x+side*w/2,y+d/2,z),s.p(x+side*w/2,y,z+rise)],[(0,1,2) if side>0 else (2,1,0)])
+        for sign in (-1,1):s.line((x+side*half,y+sign*run,z),(x+side*ridgehalf,y,z+rise),.16,EDGE)
+
+
+def window(s,x,y,z,w=.9,h=1.15,shutters=True,closed=False):
+    s.box(DARK,(x,y,z),(w+.20,.13,h+.19))
+    s.box(GLASS if not closed else BLUE,(x,y-.085,z),(w,.12,h))
+    for dx in (-w/2,0,w/2):s.line((x+dx,y-.16,z-h/2),(x+dx,y-.16,z+h/2),.065,EDGE)
+    s.line((x-w/2-.1,y-.18,z-h/2-.08),(x+w/2+.1,y-.18,z-h/2-.08),.13,EDGE)
+    s.line((x-w/2,y-.16,z),(x+w/2,y-.16,z),.055,EDGE)
+    if shutters:
+        for sign in (-1,1):
+            dx=sign*(w*.76+.08)
+            for j in range(3):s.box(BLUE if closed else EDGE,(x+dx+(j-1)*w*.14,y-.13,z),(w*.135,.1,h))
+            for zz in (-h*.32,h*.32):s.box(IRON,(x+dx,y-.20,z+zz),(w*.43,.03,.05))
+
+
+def door(s,x,y,w=1.15,h=2.05,open_door=False):
+    s.box(DARK,(x,y,h/2),(w+.22,.10,h+.15))
+    for j in range(6):
+        s.box(BOARD,(x-w/2+(j+.5)*w/6,y-.10,h/2),(w/6-.013,.13,h))
+    for z in (.4,h-.4):s.box(IRON,(x,y-.19,z),(w,.04,.07))
+    for xx in (-w/2-.09,w/2+.09):s.line((x+xx,y-.1,.03),(x+xx,y-.1,h+.2),.17)
+    s.line((x-w/2-.18,y-.1,h+.2),(x+w/2+.18,y-.1,h+.2),.20)
+    s.box(IRON,(x+w*.3,y-.23,1),(.06,.09,.1))
+    s.box(STONE[1],(x,y-.4,.09),(w+.45,.7,.18))
+
+
+def shell(s,w,d,h,plaster=0,stonework=False,hip=False,clay=False,rise=2):
+    s.volume(0,0,w,d)
+    s.box(STONE[0] if stonework else PLASTER[plaster],(0,0,h/2),(w,d,h))
+    # Stone base, timber corners and a quiet long facade, not a repeated grid.
+    for side in (-1,1):
+        for row in range(5 if stonework else 2):
+            for j in range(round(w/.72)):
+                s.box(RNG.choice(STONE),(-w/2+(j+.5)*w/round(w/.72),side*(d/2+.02),.14+row*.26),
+                      (w/round(w/.72)-.03,.14,.24))
+        if not stonework:
+            for x in (-w/2,w/2):s.line((x,side*(d/2+.07),.5),(x,side*(d/2+.07),h),.19)
+            s.line((-w/2,side*(d/2+.07),h),(w/2,side*(d/2+.07),h),.20)
+    tiled_roof(s,0,0,w,d,h,rise,hip,clay)
+
+
+def crate(s,x,y,z=0,w=.8,d=.6,h=.65):
+    for yy in (-d/2,d/2):
+        for row in range(3):s.box(BOARD,(x,y+yy,z+(row+.5)*h/3),(w,.055,h/3-.035))
+    for xx in (-w/2,w/2):
+        for row in range(3):s.box(EDGE,(x+xx,y,z+(row+.5)*h/3),(.06,d,h/3-.035))
+        for yy in (-d/2,d/2):s.box(EDGE,(x+xx,y+yy,z+h/2),(.07,.07,h))
+    s.box(BOARD,(x,y,z+.04),(w,d,.08))
+
+
+def table(s,x,y,w=1.9,d=.85,z=.8):
+    for j in range(5):s.box(BOARD,(x,y+(j-2)*d/5,z),(w,d/5-.014,.10))
+    for xx in (-w*.39,w*.39):
+        for yy in (-d*.32,d*.32):s.line((x+xx,y+yy,.02),(x+xx,y+yy,z),.09)
+    s.line((x-w*.4,y,.33),(x+w*.4,y,.33),.11)
+
+
+def chair(s,x,y,turned=False):
+    s.box(BOARD,(x,y,.48),(.46,.46,.08))
+    for xx in (-.18,.18):
+        for yy in (-.18,.18):s.line((x+xx,y+yy,.03),(x+xx,y+yy,.48 if yy<0 else 1.03),.065)
+    for z in (.75,.96):s.box(EDGE,(x,y+.18,z),(.48,.06,.10))
+
+
+def canopy(s,x,y,w=3.6,d=2.4,z=2.6,mat=CLOTH):
+    s.volume(x,y,w,d,.12)
+    # Sagging woven strips: supported back edge, soft belly, scalloped front valance.
+    for xx in (-w/2,w/2):
+        for yy in (-d/2,d/2):s.line((x+xx,y+yy,0),(x+xx,y+yy,z+(.32 if yy>0 else 0)),.10,EDGE)
+    for i in range(12):
+        a=x-w/2+i*w/12;b=a+w/12
+        points=[]
+        for j in range(9):
+            t=j/8;zz=z+.32*t-.17*math.sin(math.pi*t)
+            points.extend([s.p(a,y-d/2+d*t,zz),s.p(b,y-d/2+d*t,zz)])
+        faces=[(2*j,2*j+1,2*j+3,2*j+2) for j in range(8)]
+        mesh(mat if i%2 else CREAM,points,faces+[tuple(reversed(f)) for f in faces])
+        mesh(mat if i%2 else CREAM,[s.p(a,y-d/2,z),s.p(b,y-d/2,z),s.p(b,y-d/2,z-.18),s.p((a+b)/2,y-d/2,z-.24),s.p(a,y-d/2,z-.18)],[(0,4,3,2,1)])
+    s.line((x-w/2,y-d/2,z),(x+w/2,y-d/2,z),.09,EDGE)
+
+
+def stall(s,x,y,kind,mat=CLOTH):
+    canopy(s,x,y,3.2,2.2,2.45,mat)
+    table(s,x,y-.15,2.9,.9,.91)
+    for dx in (-.95,0,.95):
+        crate(s,x+dx,y-.15,.96,.85,.65,.20)
+        for j in range(9):
+            xx=x+dx+(j%3-1)*.23;yy=y-.15+(j//3-1)*.18
+            if kind=='bread':s.rounded(BREAD,(xx,yy,1.23),(.105,.23,.09))
+            else:s.rounded(APPLE if kind=='fruit' else GREEN,(xx,yy,1.23),(.115,.10,.10),1)
+    crate(s,x+1.85,y+.2);crate(s,x+1.8,y+.15,.68)
+    s.barrel(x-1.75,y+.1,0,.7)
+    # A bag and a small spill signal a hurried departure, without characters.
+    s.rounded(CREAM,(x+1.25,y-1.30,.25),(.28,.24,.36))
+    for j in range(5):s.rounded(APPLE if kind=='fruit' else BREAD,(x+.9+j*.16,y-1.5+(j%2)*.13,.09),(.09,.08,.08),1)
+
+
+def wagon(s,x,y):
+    # Handcart left with shafts resting on the paving.
+    for i in range(6):s.box(BOARD,(x+(i-2.5)*.20,y,.63),(.19,1.75,.10))
+    for sign in (-1,1):
+        for row in range(3):s.box(BOARD,(x+sign*.63,y,.78+row*.17),(.07,1.85,.14))
+        s.line((x+sign*.44,y-.5,.6),(x+sign*.44,y-2.7,.13),.075,EDGE)
+        xx=x+sign*.78
+        for j in range(16):
+            a=j*math.tau/16;b=(j+1)*math.tau/16
+            s.line((xx,y+math.cos(a)*.58,.62+math.sin(a)*.58),(xx,y+math.cos(b)*.58,.62+math.sin(b)*.58),.07,IRON)
+        for j in range(8):
+            a=j*math.tau/8;s.line((xx,y,.62),(xx,y+math.cos(a)*.56,.62+math.sin(a)*.56),.055,EDGE)
+    s.barrel(x,y+.3,.68,.65);crate(s,x,y-.5,.69,.75,.6,.48)
+
+
+def inn():
+    s=Site('Auberge des Veilleurs',7,15,-18)
+    # Long main body plus tall cross wing, lower kitchen and a projecting gallery.
+    shell(s,9,5.4,5.2,1,False,True,False,2.6)
+    for side in (-1,1):
+        s.line((-4.5,side*2.8,2.65),(4.5,side*2.8,2.65),.24)
+        for x in (-4.4,-1.7,1.6,4.4):s.line((x,side*2.8,.55),(x,side*2.8,5.2),.20)
+    for x in (-3,0,3):window(s,x,-2.84,3.94,1.05,1.30)
+    door(s,-1.0,-2.88,1.5)
+    window(s,2.5,-2.84,1.5,1.2,1.1,False)
+    # Cross wing uses a forward gable, confined to this landmark rather than every house.
+    q=s.p(-3.6,1.25);house(q.x,q.y,3.0,5.8,6.1,math.radians(-18),2)
+    s.volume(-3.6,1.25,3,5.8)
+    s.box(BOARD,(1.65,-3.25,2.76),(5.1,1.2,.18))
+    for x in (-.85,4.15):s.line((x,-3.7,.08),(x,-3.7,2.8),.2)
+    for i in range(17):s.line((-.8+i*.3,-3.78,2.8),(-.8+i*.3,-3.78,3.55),.065)
+    s.line((-.95,-3.78,3.58),(4.22,-3.78,3.58),.13,EDGE)
+    canopy(s,-1.4,-4.05,3.2,2.25,2.4,RED)
+    for x,y in [(2.3,-4.55),(4,-6.05)]:
+        table(s,x,y,1.6,.85);chair(s,x-.9,y);chair(s,x+.75,y+.5)
+        for dx,dy in [(-.3,0),(.4,.15)]:
+            s.rounded(CREAM,(x+dx,y+dy,.90),(.13,.13,.04),1)
+            s.box(EDGE,(x+dx,y+dy+.2,1.02),(.12,.12,.22))
+    s.line((4.5,-2.85,4.6),(4.5,-4.35,4.6),.09,IRON)
+    for yy in (-3.5,-4.05):s.line((4.5,yy,4.6),(4.5,yy,4.23),.035,IRON)
+    s.box(EDGE,(4.5,-3.8,3.84),(.10,1.1,.85))
+    s.box(CREAM,(4.57,-3.84,3.84),(.05,.40,.49))
+    s.box(IRON,(4.61,-3.49,3.84),(.07,.18,.32))
+    s.barrel(4.8,-3.1);s.barrel(5.55,-2.9,0,.75)
+
+
+def forge():
+    s=Site('Forge ouverte',-14,-1.3,86)
+    shell(s,7,5,3.0,3,True,False,True,1.65)
+    # Broad dark opening and a lower working shelter, not a domestic door/window grid.
+    s.box(DARK,(-.5,-2.59,1.36),(3.8,.12,2.55))
+    for x in (-2.55,1.55):s.line((x,-2.75,.02),(x,-2.75,2.85),.25)
+    s.line((-2.7,-2.75,2.85),(1.75,-2.75,2.85),.28)
+    door(s,2.55,-2.67,.95,1.9)
+    canopy(s,-.9,-4.1,4.8,2.8,2.55,CLOTH)
+    s.box(STONE[2],(-2,-1.8,1.3),(1.55,1.4,2.6))
+    s.box(DARK,(-2,-2.53,1.10),(1.0,.13,1.1))
+    s.box(STONE[0],(-2,-1.6,4.0),(.9,.95,5.8))
+    for z in (3.2,4.5,5.8,6.85):s.box(STONE[3],(-2,-1.6,z),(1.08,1.1,.17))
+    s.rounded(WOOD,(-.8,-4.25,.32),(.45,.40,.45))
+    s.box(IRON,(-.8,-4.25,.85),(1.12,.43,.24))
+    s.box(IRON,(-.85,-4.25,.61),(.45,.3,.40))
+    mesh(IRON,[s.p(-.24,-4.47,.75),s.p(-.24,-4.03,.75),s.p(.22,-4.25,.93),s.p(-.24,-4.47,.98),s.p(-.24,-4.03,.98)],[(0,1,2),(3,2,4),(0,2,3),(1,4,2),(0,3,4,1)])
+    table(s,1.1,-3.25,1.7,.7,.85)
+    s.line((.7,-3.3,.95),(1.4,-3.08,.95),.05,EDGE);s.box(IRON,(1.42,-3.07,.99),(.19,.12,.12))
+    for j in range(7):s.line((-2.8+j*.09,-3.7,.1),(-2.9+j*.09,-3.1,1.8),.045,IRON)
+    s.barrel(2.75,-3.1,0,.8)
+    for j in range(6):s.rounded(STONE[2],(-2.1+j*.15,-4.45,.10),(.12,.10,.1),1)
+
+
+def bakery():
+    s=Site('Boulangerie et four',1,-16,178)
+    shell(s,7.2,5.5,2.8,3,False,True,True,1.9)
+    door(s,1.4,-2.9)
+    window(s,-1.25,-2.87,1.65,1.45,.85,False)
+    # A low attached bake oven and squat flue provide a completely different outline.
+    s.rounded(STONE[3],(-4.05,-1.7,1.25),(1.35,1.50,1.6))
+    s.volume(-4.05,-1.7,2.7,3,.2)
+    s.box(DARK,(-4.05,-3.02,.72),(.75,.12,.92))
+    s.box(STONE[1],(-4.1,-1.2,2.8),(.5,.6,2.1))
+    canopy(s,-.35,-3.85,4.0,1.85,2.38,CREAM)
+    table(s,-.4,-4.0,3.0,.7,.80)
+    for i in range(12):s.rounded(BREAD,(-1.55+(i%6)*.43,-4.12+(i//6)*.27,.94),(.18,.12,.10))
+    s.line((2.85,-3.1,.12),(2.35,-2.91,2.2),.065,EDGE)
+    s.box(BOARD,(2.86,-3.13,.24),(.40,.06,.44))
+    for row in range(3):
+        for j in range(5-row):s.rounded(EDGE,(-3.5+j*.26,-3.3,.15+row*.20),(.12,.5,.10),1)
+
+
+def merchant():
+    s=Site('Maison du drapier',-8.8,-14.3,165)
+    # Narrow, tall, jettied upper storey, offset windows, a hoist and fabric display.
+    shell(s,4.0,5.2,6.3,4,False,False,False,2.5)
+    s.box(PLASTER[4],(.22,-.18,4.75),(4.45,5.65,3.1))
+    for z in (.65,3.12,6.3):s.line((-2.0,-3.06,z),(2.45,-3.06,z),.22)
+    for x in (-2.0,.1,2.45):s.line((x,-3.06,3.12),(x,-3.06,6.3),.18)
+    for x in (-1.70,1.9):s.line((x,-2.65,2.5),(x,-3.09,3.12),.17)
+    window(s,-.94,-3.12,4.7,.9,1.55,True,True)
+    window(s,1.22,-3.12,4.7,.75,1.4)
+    door(s,.65,-2.72,1.1,2.35)
+    s.box(DARK,(-1,-2.74,1.45),(1.25,.12,1.55))
+    for i,m in enumerate((RED,BLUE,CREAM)):s.box(m,(-1.4+i*.4,-3.02,1.18),(.36,.15,1.65))
+    s.line((-2.25,-3.07,5.8),(-2.25,-4.4,5.8),.14)
+    s.line((-2.25,-4.35,5.8),(-2.25,-4.35,1.1),.022,CREAM)
+    crate(s,-2.25,-4.35,.2,.7,.7,.8)
+
+
+def granary():
+    s=Site('Grange et charrette',14,-6.6,-86)
+    shell(s,7.8,6,3.9,2,False,False,False,2.0)
+    # Timber-clad gable facade with double loading doors and high loft hatch.
+    for j in range(32):s.box(BOARD,(-3.84+j*.245,-3.09,2),(.23,.12,3.75))
+    door(s,-.8,-3.20,2.65,2.9)
+    s.line((-2.02,-3.4,.3),(.42,-3.4,2.75),.13,EDGE)
+    s.box(DARK,(2.2,-3.2,2.8),(1,.12,1.15))
+    s.line((1.65,-3.3,2.25),(2.75,-3.3,3.35),.1,EDGE)
+    wagon(s,.5,-5.55)
+    for x,y in [(-3,-3.8),(-2.6,-4.2),(-3.2,-4.6)]:
+        s.rounded(CREAM,(x,y,.48),(.36,.31,.49));s.line((x-.1,y,.88),(x+.1,y,.88),.045,EDGE)
+
+
+def cottage(name,x,y,angle,w=5.2,style=0):
+    s=Site(name,x,y,angle);shell(s,w,4.5,3.25,style,False,False,style==3,1.8)
+    door(s,-w*.22,-2.37,1.0)
+    window(s,w*.21,-2.37,1.7,1.0,1.05,True,style==4)
+    s.box(STONE[2],(w*.31,1.4,4.8),(.62,.62,2.2))
+    # Side lean-to workshop with an independent lower roof.
+    s.volume(-w/2-1,0,2,3)
+    s.box(PLASTER[style],(-w/2-.85,0,1.05),(1.7,3,2.1))
+    tiled_roof(s,-w/2-.85,0,1.9,3,2.1,.85,False,style==3)
+    for i in range(7):s.line((w/2+.6+i*.04,-1.2,.05),(w/2+.6+i*.04,1.25,1.3),.05,EDGE)
+    s.barrel(w*.44,-2.95,0,.7)
+
+
+def distance_to_footprint(x,y,site):
+    dx=x-site['x'];dy=y-site['y'];a=site['angle']
+    lx=dx*math.cos(a)+dy*math.sin(a);ly=-dx*math.sin(a)+dy*math.cos(a)
+    return math.hypot(max(abs(lx)-site['w']/2,0),max(abs(ly)-site['d']/2,0))
+
+
+def tree(x,y,scale=1):
+    # Envelope encloses *every* jittered leaf cluster, not just the trunk.
+    radius=3.25*scale
+    clearance=min(distance_to_footprint(x,y,o)-radius for o in OCCUPIED)
+    central=math.hypot(x,y)-radius-6
+    if min(clearance,central)<.45:return False
+    s=Site('Tree',x,y)
+    s.line((0,0,0),(.18,.1,5.8*scale),.38*scale)
+    for angle in (.2,2.3,4.5):
+        dx=math.cos(angle)*1.65*scale;dy=math.sin(angle)*1.65*scale
+        s.line((.1,0,3.3*scale),(dx,dy,5.1*scale),.17*scale)
+        foliage(x+dx,y+dy,5.8*scale,1.4*scale)
+    foliage(x,y,7.1*scale,1.65*scale)
+    foliage(x+.3*scale,y-.2*scale,5.7*scale,1.9*scale)
+    TREE_AUDIT.append(dict(x=x,y=y,canopyEnvelope=radius,buildingClearance=round(clearance,3),circleClearance=round(central,3)))
+    return True
+
+
+def compose_village():
+    inn();forge();bakery();merchant();granary()
+    cottage('Herboriste',-14,9.3,76,4.8,4)
+    cottage('Maison du puits',15,6.5,-86,4.4,0)
+    cottage('Atelier du tonnelier',-5,17,-3,5.5,3)
+    # Background streets are staggered in two depth layers, not rotated onto the circle.
+    for spec in [('Ruelle nord',-5.8,27,0,4.2,2),('Ruelle nord cour',5.4,30,-7,4.5,1),
+                 ('Ruelle est',25,7,-90,4.5,3),('Ruelle est cour',28,-4,-83,4.2,4)]:cottage(*spec)
+    market=Site('Marché abandonné',7.8,-7.7,38)
+    stall(market,0,0,'fruit',RED)
+    other=Site('Étal de légumes',10.4,3.4,-92);stall(other,0,0,'vegetable',CLOTH)
+    # Well: offset, open centre, original stone rings and timber winding frame.
+    s=Site('Puits et seau',-8.5,5.8,0);s.volume(0,0,2.2,2.2,.1)
+    for row in range(4):
+        for i in range(14):
+            a=(i+.5*(row%2))*math.tau/14
+            box(RNG.choice(STONE),s.p(math.cos(a)*.95,math.sin(a)*.95,.14+row*.24),(.43,.25,.22),Matrix.Rotation(a+math.pi/2,3,'Z'))
+    for x in (-1.25,1.25):s.line((x,0,0),(x,0,2.85),.18)
+    tiled_roof(s,0,0,3,1.6,2.8,.7)
+    s.line((-1.35,0,2),(1.35,0,2),.14,EDGE)
+    s.line((0,0,2),(0,0,.35),.026,CREAM)
+    s.barrel(1.4,-.65,0,.4)
+    # Hand tools and laundry belong to particular places, never random central clutter.
+    work=Site('Cour du tonnelier',-5,13.1,0)
+    work.barrel(-1,0);work.barrel(0,0,0,.75);table(work,.8,-.5,1.8,.7)
+    work.line((.4,-.5,.91),(1.3,-.5,.91),.045,IRON)
+    garden=Site('Jardin clos',-19,12,0)
+    for x in (-2,2):
+        for i in range(9):garden.line((x,-2+i*.5,0),(x,-2+i*.5,1.0),.09,EDGE)
+        for z in (.3,.8):garden.line((x,-2,z),(x,2,z),.07,WOOD)
+    # Low garden walls make the settlement read as connected streets and courtyards.
+    # They stay outside the playing circle and never become interaction colliders.
+    for x,y,angle,length in [(-17,-9,68,7),(9,-20,0,7),(-12,19,0,6),
+                            (20,12,90,6),(18,-16,70,5)]:
+        s=Site('Muret de cour',x,y,angle);s.volume(0,0,length,.45,.15)
+        for row in range(4):
+            for j in range(int(length/.6)):
+                s.box(RNG.choice(STONE),(-length/2+(j+.5)*.6,0,.12+row*.23),(.57,.46,.21))
+        for j in range(int(length/.45)):
+            s.box(STONE[1],(-length/2+(j+.5)*.45,0,.97),(.43,.58,.12))
+    # Distant ridge and wooded horizon close the empty gaps. Broad low hills, no billboards.
+    for i in range(18):
+        a=i*math.tau/18;r=72+RNG.uniform(-4,9)
+        s=Site('Horizon',math.cos(a)*r,math.sin(a)*r)
+        s.rounded(HILLS[i%3],(0,0,-2),(18+RNG.random()*6,19+RNG.random()*8,7+RNG.random()*4),2)
+    # Explicit candidate layout + clearance rejection: no leaf volume intersects any roof.
+    candidates=[(-9,9),(-8,-8),(8,8),(-20,-8),(-22,19),(20,19),(20,-19),(-20,-23),
+                (-8,24),(16,27),(31,17),(-31,5),(3,-28),(-30,-15),(32,-17)]
+    for x,y in candidates:tree(x,y,.95 if abs(x)<12 and abs(y)<12 else 1.1)
+    for i in range(32):
+        a=i*math.tau/32;r=42+RNG.uniform(0,8);tree(math.cos(a)*r,math.sin(a)*r,RNG.uniform(.7,1.05))
+    assert TREE_AUDIT and all(t['buildingClearance']>=.45 for t in TREE_AUDIT)
+    # The existing camera/circle occupies radius <= 4m; authored scenery stays beyond 6m.
+    assert all(distance_to_footprint(0,0,o)>6 for o in OCCUPIED), 'Scenery intrudes on protected seat circle'
+    return dict(landmarks=['auberge','forge','boulangerie','drapier','grange','marché','puits'],
+                footprints=OCCUPIED,trees=TREE_AUDIT,minimumTreeClearance=min(t['buildingClearance'] for t in TREE_AUDIT),
+                protectedCircleRadius=6,minimumBuildingRadius=min(distance_to_footprint(0,0,o) for o in OCCUPIED))
+
+
 def export(asset):
     for name,(verts,faces) in BATCH.items():
         data=bpy.data.meshes.new(asset+'_'+name);data.from_pydata(verts,[],faces);data.update()
         obj=bpy.data.objects.new(asset+'_'+name,data);bpy.context.collection.objects.link(obj)
         data.materials.append(bpy.data.materials[name])
+        for index in SMOOTH_FACES.get(name,[]):data.polygons[index].use_smooth=True
         if name.startswith(('Timber','Oak','Forged')):
             mod=obj.modifiers.new('Soft crafted edges','BEVEL');mod.width=.018;mod.segments=1
             mod=obj.modifiers.new('Weighted surface normals','WEIGHTED_NORMAL')
@@ -231,6 +616,7 @@ def export(asset):
                 sourceSha256=hashlib.sha256(blend.read_bytes()).hexdigest())
     for obj in objects: bpy.data.objects.remove(obj,do_unlink=True)
     BATCH.clear()
+    SMOOTH_FACES.clear()
     print('VILLAGE_ASSET_READY',asset,triangles,flush=True)
     return result
 
@@ -260,31 +646,12 @@ def main():
         x,y=math.cos(angle)*r,math.sin(angle)*r
         if RNG.random()<.45: box(MOSS,(x,y,-.014),(.12,.04,.016))
     assets={'ground':export('ground')}
-    # Openings at east and north, varied roof lines and staggered second depth layer.
-    placements=[(22,14,5.8,5.2,5.1),(55,15.8,7,6,6.1),(93,15,5,5,4.5),
-        (126,15,5.2,5,5.2),(159,14.4,5.2,5.1,4.6),(191,15,5.1,5,5.5),
-        (223,15.5,5.8,5.3,4.4),(256,14.8,5.5,5.2,5.2),(288,16,5,5,4.7),(321,15,5.8,5.5,5.3)]
-    for i,(degrees,r,w,d,h) in enumerate(placements):
-        a=math.radians(degrees);cx=math.cos(a)*r;cy=math.sin(a)*r
-        house(cx,cy,w,d,h,math.atan2(-cx,cy),i,inn=i==1)
-    for i,(x,y) in enumerate([(6.7,23),(-6.1,24),(6.8,32),(-5.9,34),(24,6.8),(24,-6.8),(32,6.5),(33,-7)]):
-        house(x,y,4.6,5.1,4.7+(i%3)*.65,math.atan2(-x,y),i+2)
-    # Green edges and taller silhouettes frame the distant roofs.
-    for x,y in [(-11,7),(-9,-11),(10,-11),(-19,18),(19,19),(-22,-17),(23,-21)]:
-        beam(WOOD,(x,y,0),(x+.25,y,5.2),.45)
-        for z,dx,dy,r in [(5.8,0,0,2.1),(5,1.4,0,1.6),(5.3,-1.2,.5,1.65),(6.8,.3,.4,1.55)]: foliage(x+dx,y+dy,z,r)
-        for j in range(4): foliage(x+RNG.uniform(-1,1),y+RNG.uniform(-1,1),.35,.5)
-    # A modest tower gives the main lane a terminus and silhouette.
-    box(STONE[1],(-2,42,6),(4,4,12))
-    for z in (3,6,9): box(STONE[3],(-2,42,z),(4.18,4.18,.17))
-    for x in (-3,-1):box(DARK,(x,39.97,9.8),(.6,.12,1.3))
-    verts=[(-4.8,39.2,12),(.8,39.2,12),(.8,44.8,12),(-4.8,44.8,12),(-2,42,17)]
-    mesh(SLATE[0],verts,[(0,1,4),(1,2,4),(2,3,4),(3,0,4),(3,2,1,0)])
+    layout=compose_village()
     assets['buildings']=export('buildings')
     (OUT/'palette.json').write_text(json.dumps({'materials':list(PALETTE.values())},indent=2))
     data=dict(assets=assets,materials=PALETTE,origin='Original local Blender generator; no downloaded asset or texture',
               coordinateContract='Metres; Blender Z up exported FBX -Z/Y; ground top at or below 0; free centre radius 6m',
-              houses=18,inn=1,streets=2,generator='tools/blender/build_village.py')
+              houses=12,inn=1,streets=2,layout=layout,generator='tools/blender/build_village.py')
     (REPORT/'village-build.json').write_text(json.dumps(data,indent=2))
     print('VILLAGE_COMPLETE',flush=True)
 

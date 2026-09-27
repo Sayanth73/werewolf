@@ -110,8 +110,8 @@ namespace Werewolf.Phase01
             // Deterministic public scenery probe. Does not manufacture a game role/view.
             view.SetMenuOpen(true);
             lighting.enabled = false;
-            var angles = new[] { 0f, 180f, 270f, 222f, 0f };
-            var axes = new[] { "feu", "oppose", "ruelle", "auberge", "sol" };
+            var angles = new[] { 0f, 180f, 270f, 222f, 90f, 0f };
+            var axes = new[] { "feu", "oppose", "ruelle", "auberge", "forge", "sol" };
             foreach (var number in new[] { 6, 12 })
             {
                 ring.Configure(number);
