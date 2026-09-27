@@ -216,58 +216,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &999981236
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 999981237}
-  - component: {fileID: 999981238}
-  m_Layer: 0
-  m_Name: ViewPivot
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &999981237
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 999981236}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.48, z: 0.16}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 1774050385}
-  m_Father: {fileID: 1564487570}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &999981238
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 999981236}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 900d77f183c20488eb6ccf65223be165, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Werewolf.Runtime::Werewolf.Phase01.SeatedView
-  seatAnchor: {fileID: 1564487570}
-  cameraTransform: {fileID: 1774050385}
-  observationActions: {fileID: -944628639613478452, guid: 6424e9c54bbd845fe93c42e8f21ffdc4, type: 3}
-  sensitivity: 0.13
-  minPitch: -60
-  maxPitch: 58
---- !u!1001 &1093909145
+--- !u!1001 &643144037
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -324,6 +273,57 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 9610f24d19acf48709c42031b30332fd, type: 3}
+--- !u!1 &999981236
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 999981237}
+  - component: {fileID: 999981238}
+  m_Layer: 0
+  m_Name: ViewPivot
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &999981237
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 999981236}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 1.48, z: 0.16}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1774050385}
+  m_Father: {fileID: 1564487570}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &999981238
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 999981236}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 900d77f183c20488eb6ccf65223be165, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Werewolf.Runtime::Werewolf.Phase01.SeatedView
+  seatAnchor: {fileID: 1564487570}
+  cameraTransform: {fileID: 1774050385}
+  observationActions: {fileID: -944628639613478452, guid: 6424e9c54bbd845fe93c42e8f21ffdc4, type: 3}
+  sensitivity: 0.13
+  minPitch: -60
+  maxPitch: 58
 --- !u!1001 &1253872919
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -856,4 +856,4 @@ SceneRoots:
   - {fileID: 1564095753}
   - {fileID: 1990693077}
   - {fileID: 1410563657}
-  - {fileID: 1093909145}
+  - {fileID: 643144037}

@@ -5,7 +5,7 @@ milestone_name: milestone
 status: verifying
 stopped_at: 01-04/05 livrés localement ; retour artistique du créateur attendu, 01-06 et 05-08 ouverts
 last_updated: "2026-09-27"
-last_activity: 2026-09-27 -- Village et transitions livrés localement, aperçu Mac ouvert
+last_activity: 2026-09-27 -- Village v7 : parcelles irrégulières et pavés vieillis, aperçu Mac ouvert
 progress:
   total_phases: 6
   completed_phases: 0
@@ -199,3 +199,7 @@ Nouvelle implantation après rejet des maisons répétées : auberge, forge, bou
 ### Itération village dense — 27 septembre
 
 Le créateur précise maisons mitoyennes, îlots compacts, deux ou trois passages vers la place, style cartoon ; ses deux photos sont des références d'organisation, sans copie du réalisme. Implantation v5 : trois ruelles, 41 raccords muraux mesurés, seconde rangée de toits et végétation hors passages. Mac085537Z-1e78d6e5 / Windows085801Z-89b03afa ; captures réelles v5 et vue d'ensemble QA, SeatRing1/1. Revue indépendante sans défaut bloquant visible sur les cinq vues inspectées. Référence plugin04 §§1–2,5 conservée, Apple Design appliqué aux repères et UI100/150 inspectée. Sources et limites dans docs/DEMO-VILLAGE.md. 01-06,05-08,phase6 et jugement esthétique restent ouverts.
+
+### Itération artistique « ajoute de l'humain » — 27 septembre
+
+Façades en biais/retrait et profondeurs variables, raccords mitoyens conservés ; pavés ébréchés et lézardés, reprises obliques et affaissements localisés. Sources Blender originales conservées. Mac092427Z-2667756b / Windows092523Z-70e57665, même SHA source9176a0a3 ; 48 captures réelles v7, UI100/150 et SeatRing1/1 final092634Z-145141a8. Revue indépendante architecture/sol sans défaut matériel restant. Référence plugin04 §§1–2,5 : visibilité, sièges, visée/clic et compteurs conservés. Apple Design : visages lisibles, styles système et texte100/150 inspectés. Voir docs/DEMO-VILLAGE.md. L'organisation globale reste quadrangulaire ; les écarts sont locaux aux propriétés. Pas d'approbation esthétique ni de clôture01-06/05-08.

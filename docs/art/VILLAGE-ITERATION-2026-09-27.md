@@ -30,3 +30,15 @@ Après amélioration des commerces, le créateur précise que les maisons doiven
 Cette précision remplace l'implantation de commerces isolés : murs réellement jointifs, profils de toits variés, seconde rangée plus haute, place enfermée dans le tissu bâti. Trois ruelles (nord, marché à l'est, passage diagonal des artisans) restent libres ; leurs largeurs prévues sont respectivement 2,4 / 2,4 / 2 m. Les végétaux se trouvent surtout derrière les îlots. Les métiers et les traces de vie restent des repères distincts.
 
 Contrôles : distances calculées sur les murs sans la marge anti-feuillage ; recouvrement utile aux jonctions ; toitures mitoyennes limitées en bout ; largeur des trois rubans de passage vérifiée contre les murs et les accessoires enregistrés ; arbres exclus de ces rubans. Inspecter aussi les rendus réels, car ces mesures ne détectent pas tous les défauts de modélisation. Même référence plugin04 §§1–2,5 et mêmes principes Apple Design : le décor reste public, lisible autour du cercle, sans modifier les cibles, la visibilité privée, les sièges ou l'interface.
+
+## Retour suivant — « ajoute de l'humain »
+
+Le créateur apprécie nettement la densité, mais voit encore une implantation en quadrillage et des pavés posés à neuf. Il demande des différences discrètes d'alignement, des maisons légèrement de travers, des pierres abîmées et des zones plus ou moins plates.
+
+La nouvelle implantation conserve les îlots mais définit les limites de chaque parcelle : les façades suivent des angles différents, les profondeurs varient et les murs mitoyens restent raccordés. L'auberge conserve son implantation comme repère. Les arbres et ruelles sont contrôlés contre les véritables quadrilatères déformés, pas contre les anciens rectangles. La vue d'ensemble reste globalement quadrangulaire ; le changement demandé est traité à l'échelle des propriétés, sans disperser les maisons.
+
+La première passe de pavage v6 a été rejetée par l'agent après examen du Player : palette moins contrastée, mais pierres encore trop rectangulaires et centre trop neuf. Elle est conservée comme preuve intermédiaire dans `artifacts/art/village-preview-v6/`, sans être le résultat artistique retenu. Une seconde passe reprend la taille, les arêtes, les fissures et les réparations jusque dans le cercle, en gardant toutes les surfaces sous le niveau des sièges.
+
+Référence permanente : `docs/REFERENCE-LOUPGAROU.md` → chapitre04 §§1–2,5. La disposition des sièges, la sélection directe des avatars, les compteurs et la visibilité privée ne sont pas modifiés. Apple Design §§14–16 : préserver la lisibilité des visages et des interfaces, limiter le bruit visuel du sol, conserver les styles système et les réglages de texte. Les captures 100/150 % servent à vérifier cette intégration ; elles ne constituent pas une approbation du créateur.
+
+Les paquets, résultats de la dernière passe et limites figurent dans `../DEMO-VILLAGE.md`. Les sources v5 sont conservées dans `artifacts/art/village-sources-v5/`. 01-06 et 05-08 restent ouverts.

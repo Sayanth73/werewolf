@@ -17,6 +17,16 @@ Première proposition d'ambiance : [`concepts/03-village-et-place-v1.png`](conce
 
 ## Direction retenue
 
+**Retour prioritaire suivant — « ajoute de l'humain » :** la densité est appréciée,
+mais les rangées trop droites et le pavage neuf sont refusés. Donner à chaque
+parcelle un angle de façade et une profondeur propres, avec des retraits subtils
+et des limites mitoyennes conservées. Éviter le désordre aléatoire : les maisons
+doivent sembler construites successivement. Le sol porte des zones affaissées,
+des pierres ébréchées, des fissures et des reprises de pavage. Ces marques doivent
+être visibles depuis les bancs, y compris au centre, sans perturber les contacts
+des personnages ni ajouter de cible interactive. Les photos restent des références
+d'organisation, pas de réalisme.
+
 **Précision prioritaire du 27 septembre :** maisons très serrées et mitoyennes,
 formant des îlots autour d'une place intime. Deux ou trois ruelles étroites y
 débouchent ; l'implantation actuelle en utilise trois. Les photos fournies sont

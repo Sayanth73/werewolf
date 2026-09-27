@@ -53,19 +53,20 @@
     "ground": {
       "asset": "ground",
       "blend": "art/blender/phase01/village-ground.blend",
-      "blendSha256": "0d30c6fa1858dffbff0f46725d4da458ee55c9691afcc518d4e49553aac0d10a",
+      "blendSha256": "c43d043917b727350edb6aa19c0b635e54ad9bc1447e291b620275090cda4750",
       "fbx": "Unity/Assets/Art/Exports/Village/ground.fbx",
-      "fbxSha256": "adeee558adb4facc0b332dfc2b551aac2f57aac9547142bfa0b7f7cc3c6e6eb6",
-      "triangles": 461640,
+      "fbxSha256": "c8dbe3132f2997a1919d438ad623a1d4be21c81893e65a3f0fd5d0015665312b",
+      "triangles": 416272,
       "origin": "Original local Blender generator; no downloaded asset or texture",
-      "generator": "tools/blender/build_village.py"
+      "generator": "tools/blender/build_village.py",
+      "groundGenerator": "tools/blender/village_ground.py"
     },
     "buildings": {
       "asset": "buildings",
       "blend": "art/blender/phase01/village-buildings.blend",
-      "blendSha256": "5a8586f6e2256befef4e53572958b7758e0f867a19164f4ac8e118082ed6371e",
+      "blendSha256": "3f80152111269780446534c930db4bbb7f544f76cabba75a353fd082d69ce625",
       "fbx": "Unity/Assets/Art/Exports/Village/buildings.fbx",
-      "fbxSha256": "daefdaaeda6f1cb68a09f336b7acf05e5eac9f303fc620e3909b1f6f68b35e38",
+      "fbxSha256": "3630cfa915bd56227dd2a0a823f16969c09c7b745b7e3a7148c609334873028a",
       "triangles": 437724,
       "origin": "Original local Blender generator; no downloaded asset or texture",
       "generator": "tools/blender/build_village.py"

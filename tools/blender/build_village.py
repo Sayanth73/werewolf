@@ -4,6 +4,8 @@ import math
 import random
 import json
 import hashlib
+import sys
+from types import SimpleNamespace
 from pathlib import Path
 from mathutils import Vector, Matrix
 
@@ -58,6 +60,8 @@ TREE_AUDIT = []
 WALLS = []
 JOINTS = []
 OBSTACLES = []
+PARCELS = {}
+GROUND_REPORT = {}
 LANES = [dict(name='Ruelle du nord',start=(.45,12),end=(.45,35),width=2.4),
          dict(name='Ruelle du marché',start=(11,.75),end=(35,.75),width=2.4),
          dict(name='Passage des artisans',start=(-10.5,-11.4),end=(-29,-29.9),width=2.0)]
@@ -225,16 +229,33 @@ class Site:
         self.name, self.x, self.y = name, x, y
         self.rot = Matrix.Rotation(math.radians(degrees), 3, 'Z')
         self.party=party
-    def p(self, x, y, z=0): return self.rot @ Vector((x,y,z)) + Vector((self.x,self.y,0))
-    def box(self, mat, c, size): box(mat, self.p(*c), size, self.rot)
+    def p(self, x, y, z=0):
+        parcel=PARCELS.get(self.name)
+        if parcel:
+            # Each property's facade remains planar, but consecutive frontages bend.
+            # Neighbours share the same side-wall mapping instead of rotating apart.
+            u=x/parcel['width']+.5
+            front=parcel['front'][0]*(1-u)+parcel['front'][1]*u
+            depth=parcel['depth'][0]*(1-u)+parcel['depth'][1]*u
+            x,y=x+parcel['shear']*y, y+front+(y/5.5+.5)*depth
+        return self.rot @ Vector((x,y,z)) + Vector((self.x,self.y,0))
+    def box(self, mat, c, size):
+        verts=[self.p(c[0]+x*size[0]/2,c[1]+y*size[1]/2,c[2]+z*size[2]/2)
+               for x,y,z in [(-1,-1,-1),(1,-1,-1),(1,1,-1),(-1,1,-1),
+                             (-1,-1,1),(1,-1,1),(1,1,1),(-1,1,1)]]
+        mesh(mat,verts,[(0,3,2,1),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)])
     def line(self, a, b, t=.14, mat=WOOD): beam(mat,self.p(*a),self.p(*b),t)
     def volume(self, x,y,w,d,margin=.6):
         c=self.p(x,y)
         OCCUPIED.append(dict(name=self.name, x=c.x,y=c.y,w=w+margin*2,d=d+margin*2,
+                             corners=self.corners(x,y,w+margin*2,d+margin*2),
                              angle=math.atan2(self.rot[1][0],self.rot[0][0])))
+    def corners(self,x,y,w,d):
+        return [list(self.p(x+xx*w/2,y+yy*d/2))[:2] for xx,yy in [(-1,-1),(1,-1),(1,1),(-1,1)]]
     def obstacle(self,x,y,w,d,label):
         c=self.p(x,y)
         OBSTACLES.append(dict(name=self.name+' '+label,x=c.x,y=c.y,w=w,d=d,
+                              corners=self.corners(x,y,w,d),
                               angle=math.atan2(self.rot[1][0],self.rot[0][0])))
     def rounded(self,mat,c,size,subdivisions=2):
         bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=subdivisions,radius=1)
@@ -314,6 +335,7 @@ def door(s,x,y,w=1.15,h=2.05,open_door=False):
 def shell(s,w,d,h,plaster=0,stonework=False,hip=False,clay=False,rise=2):
     s.volume(0,0,w,d)
     WALLS.append(dict(name=s.name,x=s.x,y=s.y,w=w,d=d,height=h,
+                      corners=s.corners(0,0,w,d),
                       angle=math.atan2(s.rot[1][0],s.rot[0][0])))
     s.box(STONE[0] if stonework else PLASTER[plaster],(0,0,h/2),(w,d,h))
     # Stone base, timber corners and a quiet long facade, not a repeated grid.
@@ -565,6 +587,7 @@ def terrace(name,x,y,angle,w,d,h,style=0):
     s.box(STONE[(style+2)%6],(chimneyx,d*.22,h+2.23),(.68,.71,.14))
     # A rear opening gives alley glimpses depth rather than a blank card backdrop.
     back=Site(name+' arrière',x,y,angle+180)
+    back.p=lambda xx,yy,zz=0:s.p(-xx,-yy,zz)
     window(back,0,-d/2-.14,min(h-.9,3.8),.75,1.0,False)
     return s
 
@@ -582,26 +605,59 @@ def joined_row(prefix,x,y,angle,widths,depth,heights,style=0):
     return previous
 
 
+def parcel_row(names,widths,front,depth,shear=0):
+    """Authored shared boundaries: different frontage angles without cracks at joints."""
+    assert len(front)==len(depth)==len(widths)+1
+    for i,(name,width) in enumerate(zip(names,widths)):
+        PARCELS[name]=dict(width=width,front=front[i:i+2],depth=depth[i:i+2],shear=shear)
+
+
+def author_parcels():
+    parcel_row(['Boutique au sud de la forge','Forge ouverte','Herboriste','Maison aux volets','Angle nord-ouest'],
+               [3.4,7,5,4.4,3.2],[0,.38,-.45,.3,-.45,0],[0,.3,-.15,.35,-.2,0],.035)
+    parcel_row(['Front sud 1','Front sud 2','Boulangerie et four','Maison du drapier'],
+               [6.1,4.4,7.2,4],[0,.7,-.45,.45,0],[0,.5,-.1,.35,0],-.025)
+    parcel_row(['Grange et charrette','Angle sud-est'],[7.8,4.25],[0,-.7,0],[0,.45,0],0)
+    rows=[
+        ('Front nord',[5,5.5,5],[0,.65,-.6,0],[0,.2,-.15,0],0),
+        ('Front est haut',[7,3.6],[0,-.65,0],[0,.5,0],0),
+        ('Rang nord-ouest',[5.25,4.5,5.5,4.25,4.25],[0,.9,.25,-.95,-.45,0],[0,.7,-.4,.9,.25,0],.055),
+        ('Rang nord-est',[4.8,5.3,4,5.2,4.8],[0,-.85,.3,1.05,.4,0],[0,.6,1.1,-.4,.8,0],0),
+        ('Rang ouest',[5,4.7,5.2,4.1,5.6,4.6,5.5],[0,-.7,.5,1.1,.3,-.8,-.35,0],[0,.6,.1,-.5,.9,.4,-.2,0],.04),
+        ('Rang sud',[5.1,4.7,5.5,4.2,5.3,4.8,4.3,3.2],[0,.8,1.25,.35,-.6,-1,.1,.7,0],[0,.6,-.3,.7,1,.2,-.5,.6,0],-.035),
+        ('Rang est haut',[5.2,4.7,4.4,4.5,4.9],[0,-.8,-.15,.95,.45,0],[0,.5,-.4,.7,.2,0],0),
+        ('Rang est bas',[4.7,5.3,4.2,5,5],[0,.65,-.4,-1,.35,0],[0,.3,.85,-.4,.6,0],0),
+    ]
+    for prefix,widths,front,depth,shear in rows:
+        parcel_row([prefix+' '+str(i+1) for i in range(len(widths))],widths,front,depth,shear)
+
+
 def segment_distance(x,y,lane):
     ax,ay=lane['start'];bx,by=lane['end'];dx=bx-ax;dy=by-ay
     t=max(0,min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy)))
     return math.hypot(x-ax-t*dx,y-ay-t*dy)
 
 
+def footprint_corners(site):
+    if 'corners' in site:return site['corners']
+    ca=math.cos(site['angle']);sa=math.sin(site['angle'])
+    return [(site['x']+xx*site['w']/2*ca-yy*site['d']/2*sa,
+             site['y']+xx*site['w']/2*sa+yy*site['d']/2*ca)
+            for xx,yy in [(-1,-1),(1,-1),(1,1),(-1,1)]]
+
+
+def cross(a,b):return a[0]*b[1]-a[1]*b[0]
+
+
 def ray_wall_distance(angle,wall):
-    # Slab intersection in each unpadded wall rectangle's own coordinates.
-    ca=math.cos(wall['angle']);sa=math.sin(wall['angle'])
-    ox=-wall['x']*ca-wall['y']*sa;oy=wall['x']*sa-wall['y']*ca
-    dx=math.cos(angle)*ca+math.sin(angle)*sa
-    dy=-math.cos(angle)*sa+math.sin(angle)*ca
-    near=0;far=1000
-    for origin,direction,half in [(ox,dx,wall['w']/2),(oy,dy,wall['d']/2)]:
-        if abs(direction)<1e-8:
-            if abs(origin)>half:return 1000
-        else:
-            a=(-half-origin)/direction;b=(half-origin)/direction
-            near=max(near,min(a,b));far=min(far,max(a,b))
-    return near if far>=near else 1000
+    direction=(math.cos(angle),math.sin(angle));best=1000
+    corners=footprint_corners(wall)
+    for a,b in zip(corners,corners[1:]+corners[:1]):
+        edge=(b[0]-a[0],b[1]-a[1]);denom=cross(direction,edge)
+        if abs(denom)<1e-9:continue
+        t=cross(a,edge)/denom;u=cross(a,direction)/denom
+        if t>=0 and 0<=u<=1:best=min(best,t)
+    return best
 
 
 def audit_dense_layout():
@@ -609,10 +665,15 @@ def audit_dense_layout():
     for first,second in JOINTS:
         a,b=by_name[first],by_name[second]
         dx=b['x']-a['x'];dy=b['y']-a['y'];ca=math.cos(a['angle']);sa=math.sin(a['angle'])
-        along=abs(dx*ca+dy*sa);across=abs(-dx*sa+dy*ca)
-        gap=along-(a['w']+b['w'])/2
-        shared=min(a['d'],b['d'])-across
-        assert abs(gap)<.011 and shared>2, (first,second,gap,shared)
+        positive=dx*ca+dy*sa>0
+        ac,bc=footprint_corners(a),footprint_corners(b)
+        ae=[ac[i] for i in ([1,2] if positive else [0,3])]
+        be=[bc[i] for i in ([0,3] if positive else [1,2])]
+        axis=Vector(ae[1])-Vector(ae[0]);length=axis.length;axis.normalize()
+        positions=[(Vector(v)-Vector(ae[0])).dot(axis) for v in be]
+        gap=max(abs(cross(axis,Vector(v)-Vector(ae[0]))) for v in be)
+        shared=min(length,max(positions))-max(0,min(positions))
+        assert gap<.011 and shared>2, (first,second,gap,shared)
         joint_results.append(dict(first=first,second=second,wallGap=round(gap,4),sharedDepth=round(shared,3)))
     lanes=[]
     for lane in LANES:
@@ -634,9 +695,13 @@ def audit_dense_layout():
 
 
 def distance_to_footprint(x,y,site):
-    dx=x-site['x'];dy=y-site['y'];a=site['angle']
-    lx=dx*math.cos(a)+dy*math.sin(a);ly=-dx*math.sin(a)+dy*math.cos(a)
-    return math.hypot(max(abs(lx)-site['w']/2,0),max(abs(ly)-site['d']/2,0))
+    corners=footprint_corners(site);sides=[];distances=[]
+    for a,b in zip(corners,corners[1:]+corners[:1]):
+        edge=(b[0]-a[0],b[1]-a[1]);point=(x-a[0],y-a[1])
+        sides.append(cross(edge,point))
+        t=max(0,min(1,(point[0]*edge[0]+point[1]*edge[1])/(edge[0]**2+edge[1]**2)))
+        distances.append(math.hypot(point[0]-t*edge[0],point[1]-t*edge[1]))
+    return 0 if min(sides)>=0 or max(sides)<=0 else min(distances)
 
 
 def tree(x,y,scale=1):
@@ -659,6 +724,7 @@ def tree(x,y,scale=1):
 
 
 def compose_village():
+    author_parcels()
     inn();forge();bakery();merchant();granary()
     # Three connected blocks enclose an irregular small square; their only exits are
     # a northern lane, the market lane east, and the diagonal artisan passage SW.
@@ -729,7 +795,7 @@ def compose_village():
     assert TREE_AUDIT and all(t['buildingClearance']>=.45 for t in TREE_AUDIT)
     # The existing camera/circle occupies radius <= 4m; authored scenery stays beyond 6m.
     assert all(distance_to_footprint(0,0,o)>6 for o in OCCUPIED), 'Scenery intrudes on protected seat circle'
-    return dict(density=audit_dense_layout(),landmarks=['auberge','forge','boulangerie','drapier','grange','marché','puits'],
+    return dict(parcels=PARCELS,density=audit_dense_layout(),landmarks=['auberge','forge','boulangerie','drapier','grange','marché','puits'],
                 footprints=OCCUPIED,trees=TREE_AUDIT,minimumTreeClearance=min(t['buildingClearance'] for t in TREE_AUDIT),
                 protectedCircleRadius=6,minimumBuildingRadius=min(distance_to_footprint(0,0,o) for o in OCCUPIED))
 
@@ -772,35 +838,16 @@ def main():
     for path in (OUT,SOURCES,REPORT):path.mkdir(parents=True,exist_ok=True)
     bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
     bpy.context.scene.unit_settings.system='METRIC';bpy.context.scene.unit_settings.scale_length=1
-    box(EARTH,(0,0,-.23),(110,110,.22))
-    # Each cobble has its own chipped octagonal top. No displacement into the seats.
-    for row in range(-62,63):
-        y=row*.25
-        for col in range(-46,47):
-            x=(col+.5*(row%2))*.34
-            if x*x+y*y>15.5**2:continue
-            stone(x+RNG.uniform(-.018,.018),y+RNG.uniform(-.01,.01),-.012-RNG.random()*.015,
-                  .31+RNG.random()*.022,.223+RNG.random()*.017,RNG.choice(STONE))
-    # Exactly three narrow paved approaches, aligned to the new connected blocks.
-    for lane in LANES:
-        ax,ay=lane['start'];bx,by=lane['end'];length=math.hypot(bx-ax,by-ay)
-        dx=(bx-ax)/length;dy=(by-ay)/length
-        for row in range(int(length/.3)+1):
-            for col in range(-3,4):
-                offset=(col+.25*(row%2))*.32
-                x=ax+dx*row*.3-dy*offset;y=ay+dy*row*.3+dx*offset
-                if x*x+y*y<15.5**2:continue
-                stone(x,y,-.035,.29,.28,RNG.choice(STONE))
-    for i in range(700):
-        angle=RNG.random()*math.tau;r=RNG.uniform(5.8,15.3)
-        x,y=math.cos(angle)*r,math.sin(angle)*r
-        if RNG.random()<.45: box(MOSS,(x,y,-.014),(.12,.04,.016))
+    sys.path.insert(0,str(Path(__file__).parent))
+    from village_ground import generate_ground
+    ground_report=generate_ground(SimpleNamespace(**globals()))
     assets={'ground':export('ground')}
     layout=compose_village()
     assets['buildings']=export('buildings')
     (OUT/'palette.json').write_text(json.dumps({'materials':list(PALETTE.values())},indent=2))
     data=dict(assets=assets,materials=PALETTE,origin='Original local Blender generator; no downloaded asset or texture',
               coordinateContract='Metres; Blender Z up exported FBX -Z/Y; ground top at or below 0; free centre radius 6m',
+              groundReport=ground_report,groundGenerator='tools/blender/village_ground.py',
               houses=len(WALLS),inn=1,streets=3,layout=layout,generator='tools/blender/build_village.py')
     (REPORT/'village-build.json').write_text(json.dumps(data,indent=2))
     print('VILLAGE_COMPLETE',flush=True)
