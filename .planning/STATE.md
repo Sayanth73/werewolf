@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: 05-07 charge et révocations revues ; exécution05-08 livraison
-last_updated: "2026-09-26T22:58:57.243551+00:00"
-last_activity: 2026-09-26 -- Phase 05 execution started
+stopped_at: 05-08 paquets candidats prêts ; derniers essais graphiques attendent le déverrouillage du Mac
+last_updated: "2026-09-27"
+last_activity: 2026-09-27 -- Paquets candidats construits ; essais graphiques en attente
 progress:
   total_phases: 6
   completed_phases: 0
@@ -16,7 +16,7 @@ progress:
 
 # Project State
 
-**Statut : autonomie autorisée jusqu’à livraison des phases 2–5. Les phases 2–4 sont livrées localement ; sept plans05 sont livrés et la livraison05-08 commence. Recettes humaines ouvertes ; Apple Design obligatoire.**
+**Statut : autonomie autorisée jusqu’à livraison des phases 2–5. Les phases 2–4 sont livrées localement ; sept plans 05 sont livrés ; les paquets candidats 05-08 sont prêts, mais les derniers essais graphiques attendent le déverrouillage du Mac. Recettes humaines ouvertes ; Apple Design obligatoire.**
 
 ## Project Reference
 
@@ -29,8 +29,8 @@ See: .planning/PROJECT.md (updated 2026-09-26)
 
 Phase: 05 (Parler ensemble selon son état dans la partie) — EXECUTING
 Plan: 8 of 8
-Status: Executing Phase 05
-Last activity: 2026-09-26 -- Phase 05 execution started
+Status: 05-08 en attente de session graphique déverrouillée
+Last activity: 2026-09-27 -- Compilation et vérification des paquets candidats réussies
 
 Progress: [████████░░] 87% des plans actuellement définis
 
@@ -97,6 +97,14 @@ Périphérique, volume, états et indicateur de voix autorisée livrés. Revue r
 ### Livraison05-07
 
 Douze sessions TLS et onze voix distantes éprouvées30s, capture limitée aux200ms frais après pause. Root a contrôlé le diff et les XML : Network11/11, Capture11/11, charge et80reprises lecteurs PASS. La revue a corrigé la corrélation des séquences après rafale et la publication atomique des métadonnéescallback enbe7385d ; preuve finale225627Z-eab1b74a :1254observations, p95146,5ms, ACKmax69,4ms, transition2Pump, writer301,4ms, reprise1,6ms. SUMMARY03f00c4 conserve les mesures précédentes avec leur source et les limites. Référence plugin04 §§1–6,8,10 : aucune règle texte/vue/action secrète modifiée, voix adaptationD01. Aucun micro physique ni preuveInternet. Poursuivre05-08 : Players, paquets et revue visuelle finale.
+
+### Livraison05-08 en cours
+
+Les suites complètes **131 EditMode / 141 PlayMode** passent, XML contrôlés par root. Revue indépendante 05-REVIEW : trois constats clos sur 4c5de91. Les sondes vocales durcies prouvent callbacks réels, audiences, clavier et reset sur deux Players Mac. Treize scénarios de la campagne `234241Z-885963ae` passent, puis le cadrage QA de composition cinq rôles échoue après acceptation de la composition.
+
+Root a repris Git/Unity et conservé/corrigé le helper QA en **2d3d0fd**. Paquets candidats Mac/Windows **20260927T034018Z-93c23df3** construits et vérifiés (source commune, archives, consentement/signature Mac). Aucun changement de mécanique de jeu. La relance graphique reste ouverte : replay précédent = `Host Player invitation deadline`, aucun rapport ; CUA confirme Mac verrouillé et demande un déverrouillage manuel. Le créateur a été sollicité ; aucun succès n’est supposé et aucun contournement n’est lancé.
+
+Voir **05-08-PROGRESS.md** pour preuves, hashes et commandes exactes ; `docs/DEMO-VOCAL.md` pour les candidats. 05-UI-REVIEW et 05-VERIFICATION restent provisoires, 05-DELIVERY-REVIEW incomplet. Les sept recettes 05-HUMAN-UAT sont pending. Ne pas créer un SUMMARY de plan terminé ni cocher VOICE avant les sondes et revues restantes. Aucun Windows exécuté, micro humain, Internet ou avis esthétique présumé.
 
 ## Accumulated Context
 
@@ -170,7 +178,7 @@ Aucun jalon antérieur clôturé. Les autres rôles, les ressources artistiques 
 
 ## Session Continuity
 
-Last session: 2026-09-26
-Stopped at: 05-07 charge et révocations revues ; prochain05-08 livraison
-Resume file: none
-Next action: Exécuter05-08, puis revues finales et livraison des phases2–5 ; ne pas lancer phase6. Référence plugin04 §§1–6,8,10 : préserver secrets, droits textuels et déconnexion ; voix ajout Unity selon05-CONTEXT. Vérifications : oracle indépendant, callback réel, puis TLS et permissions. DECISION-SORCIERE-ACTION-DIRECTE reste prioritaire. Aucun essai humain ni avis esthétique présumé.
+Last session: 2026-09-27
+Stopped at: 05-08 paquets candidats prêts ; essais graphiques en attente du déverrouillage Mac
+Resume file: .planning/phases/05-parler-ensemble-selon-son-tat-dans-la-partie/05-08-PROGRESS.md
+Next action: Après déverrouillage du Mac, reprendre les sondes ciblées indiquées dans 05-08-PROGRESS, puis revues finales et livraison des phases 2–5 ; ne pas lancer phase 6. Référence plugin04 §§1–6,8,10 : préserver secrets, droits textuels et déconnexion ; voix ajout Unity selon05-CONTEXT. Vérifications : oracle indépendant, callback réel, puis TLS et permissions. DECISION-SORCIERE-ACTION-DIRECTE reste prioritaire. Aucun essai humain ni avis esthétique présumé.

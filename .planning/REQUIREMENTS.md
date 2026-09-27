@@ -2,7 +2,7 @@
 
 **Defined:** 2026-09-25
 **Core Value:** Permettre à des amis de vivre une partie complète, conviviale et riche en déduction, avec des règles fiables et des actions secrètes préservées.
-**Statut :** 41 exigences approuvées par le créateur le 25 septembre 2026, avec la feuille de route en six phases. La phase 2 est livrée localement avec recette humaine ouverte ; les sept plans de phase 3 sont livrés et vérifiés localement, avec recette humaine ouverte. Composition et Voyante sont livrées en phase 4 ; la suite des phases 4–5 continue en autonomie.
+**Statut :** 41 exigences approuvées par le créateur le 25 septembre 2026, avec la feuille de route en six phases. La phase 2 est livrée localement avec recette humaine ouverte ; les sept plans de phase 3 sont livrés et vérifiés localement, avec recette humaine ouverte. Les cinq rôles et leurs permissions sont livrés et vérifiés localement en phase 4. La phase 5 est en cours de livraison finale ; les essais humains restent distincts.
 
 ## Périmètre et référence
 

@@ -1,0 +1,31 @@
+# Démo vocale — version candidate Mac et Windows
+
+**État du 27 septembre : paquets construits et vérifiés, derniers essais graphiques en attente du déverrouillage du Mac.** La livraison 05-08 n’est pas encore clôturée ; voir le [point de reprise](../.planning/phases/05-parler-ensemble-selon-son-tat-dans-la-partie/05-08-PROGRESS.md).
+
+Cette version implémente le vocal intégré aux parties de 6 à 12 personnes. Le microphone est **coupé au démarrage de chaque session** ; l’écoute reste possible sans micro. Les essais automatiques utilisent un signal mathématique injecté avant la capture et deux vrais Players Mac ; ils ne valent pas un essai avec voix humaines.
+
+- [Application Mac Apple silicon](../artifacts/builds/20260927T034018Z-93c23df3/macos/WerewolfPhase01.app) et [archive Mac](../artifacts/builds/20260927T034018Z-93c23df3/macos/WerewolfPhase01.tar.gz) — SHA-256 de l’archive : `34266deec9e75791714001ad8b0d0dbef60ce437845c9eea750bf81210f1323c`.
+- [Archive Windows x64](../artifacts/builds/20260927T034018Z-93c23df3/windows/WerewolfPhase01.zip) — SHA-256 : `cb8253697e14d86b4f12532faf55f198a627e8991ac201de9c3340074b7708ae`. Extraire le ZIP avant de lancer `WerewolfPhase01.exe`.
+- [Manifestes des deux paquets](../artifacts/builds/20260927T034018Z-93c23df3/) — empreinte de la source suivie commune : `2151629b4a865eb77f88712c36e03129d55c7399a4cc1b957a504dd0caf228fb`.
+
+Ces chemins désignent des fichiers **locaux** de cette livraison. Les versions Mac antérieures ont été exécutées et inspectées ; ce candidat, dont seul le pilote de captures QA change, reste à relancer graphiquement. Le paquet Windows a été construit et inspecté, mais pas exécuté sur un PC dans cette campagne.
+
+## Réunir les joueurs
+
+L’hôte ouvre **Créer**, saisit son pseudo, une adresse IP ou un nom joignable et un port TCP libre, puis transmet l’invitation complète affichée par le salon. Les autres ouvrent **Rejoindre**, saisissent leur pseudo et collent cette invitation. L’hôte doit être accessible sur l’adresse et le port indiqués ; pare-feu, routeur et NAT peuvent nécessiter une configuration par les participants. Le jeu réutilise une connexion directe **TLS** entre chaque invité et l’hôte ; il n’y a ni relais, ni compte cloud, ni service public mis en place par cette démo. Un essai local en boucle ne démontre pas la joignabilité sur Internet.
+
+Il faut au moins six personnes connectées pour lancer une partie normale ; l’hôte peut en admettre jusqu’à douze. Il règle la composition et l’option **Couper le vocal pendant la nuit** dans le salon, puis lance. Les sessions supplémentaires de la campagne automatisée sont des pairs de test, jamais des joueurs ajoutés au salon normal. La voix ne change ni le vote par visée et clic sur les avatars, ni les secrets de rôle, ni les droits des chats écrits.
+
+## Parler et écouter
+
+Le bouton **Activer le micro** est un geste explicite. Choisir un périphérique, activer ou couper le micro, ajuster le volume d’écoute et consulter le statut dans **Réglages audio**. Le HUD rappelle l’état du micro pendant la partie. `Tab` et `Maj+Tab` parcourent les contrôles, les flèches ajustent le volume lorsqu’il a le focus, `Entrée` ou `Espace` active un bouton et `Échap` ferme le menu. Un menu ouvert bloque la saisie et le ciblage dans la scène. Un casque est conseillé pour limiter l’écho ; cette version n’a pas d’annulation d’écho acoustique ni de réduction de bruit annoncée.
+
+Sur macOS, autoriser le microphone seulement si vous souhaitez parler. En cas de refus, ouvrir **Réglages Système → Confidentialité et sécurité → Microphone**, autoriser le jeu puis réessayer depuis ses réglages audio. Sur Windows, vérifier **Paramètres → Confidentialité et sécurité → Microphone**, l’accès au microphone pour les applications de bureau et le périphérique choisi. Un micro absent, inaccessible ou dont le démarrage échoue laisse l’écoute et le jeu disponibles ; le statut indique la cause et permet de réessayer. La première ouverture graphique d’un nouveau `.app` a été nécessaire une fois dans notre environnement de test avant une sonde lancée par script ; ce constat local ne justifie ni modification de Gatekeeper ni contournement de sécurité.
+
+En nuit normale, les vivants peuvent s’entendre si l’option de silence est désactivée. Si elle est activée, le principal est muet durant la nuit, y compris une succession qui l’interrompt ; le canal des morts reste distinct. Un mort parle aux morts et peut entendre les vivants quand leur canal est ouvert, mais les vivants ne reçoivent pas sa voix. Après le verdict, le canal redevient commun sans rallumer un micro volontairement coupé. Quitter ou perdre l’hôte arrête la capture et libère les connexions. Aucun dialogue vocal n’est enregistré, transcrit ni envoyé à un fournisseur externe ; les buffers de lecture sont temporaires. Le transport TCP/TLS peut créer des pauses audibles en cas de perte réseau.
+
+## Preuves et limites
+
+Les tests locaux couvrent la matrice des phases, les audiences, la capture et les callbacks `AudioSource`, puis 12 sessions TLS synthétiques pendant 30 secondes ; les rapports et captures des versions déjà exécutées sont consignés dans le [point de reprise 05-08](../.planning/phases/05-parler-ensemble-selon-son-tat-dans-la-partie/05-08-PROGRESS.md). Des captures réelles ont été inspectées à 100 % et 150 % de texte, y compris à 960 × 540. Le cadrage corrigé de la composition et les deux captures vocales morts/résultat en petite fenêtre restent à vérifier. L’[évaluation humaine à réaliser](../.planning/phases/05-parler-ensemble-selon-son-tat-dans-la-partie/05-HUMAN-UAT.md) demande des micros et casques réels sur Mac et Windows, la qualité et l’écho, le consentement système, la connexion Internet et l’avis esthétique du créateur. Les nouveaux assets finaux, Steam et la phase 6 restent hors de cette livraison.
+
+Référence de fonctionnement : [visibilité, chats et interactions du plugin, §§1–6, 8, 10](reference-plugin/04-visibilite-chats-et-interactions.md). Le plugin étudié ne fournit pas de voix : la matrice vocale est l’adaptation Unity décidée dans [05-CONTEXT, D-01 à D-05](../.planning/phases/05-parler-ensemble-selon-son-tat-dans-la-partie/05-CONTEXT.md). La Sorcière conserve [Vie ou Mort puis le premier clic admissible, sans confirmation](../.planning/DECISION-SORCIERE-ACTION-DIRECTE.md).

@@ -1,7 +1,7 @@
 # Roadmap: Loup-Garou 3D — premier jalon jouable
 
 **Statut : ordre révisé et exécution autonome des phases 2 à 5 autorisés le 26 septembre 2026. Phase 1 partielle (01-01 à 01-03 livrés) ; village, lumière et recette visuelle différés après la phase 5.**
-**Workflow status:** phases 2–5 autonomous run — phase 4 execution ; phases 2–3 human UAT pending
+**Workflow status:** phases 2–5 autonomous run — 05-08 attend une session graphique déverrouillée ; phases 2–4 human UAT pending
 **Granularity:** standard
 
 ## Overview
@@ -226,7 +226,7 @@ Ordre révisé le 26 septembre 2026 : **socle 01-01…03 → 2 → 3 → 4 → 5
 | 2. Réunir ses amis dans un salon privé | 3/3 | Livré localement — human_needed | - |
 | 3. Terminer une première partie Villageois et Loups-Garous | 7/7 | Vote direct et refonte UI vérifiés localement ; human_needed | - |
 | 4. Jouer avec les cinq rôles et leurs permissions | 7/7 | Livré et vérifié localement — human_needed | - |
-| 5. Parler ensemble selon son état dans la partie | 7/8 | Exécution 05-08 | - |
+| 5. Parler ensemble selon son état dans la partie | 7/8 | Paquets candidats prêts ; derniers essais graphiques ouverts | - |
 | 6. Valider le jalon entre amis sur les deux plateformes | 0/TBD | Not started | - |
 
 ---
