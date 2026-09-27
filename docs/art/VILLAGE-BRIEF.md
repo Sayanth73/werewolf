@@ -1,7 +1,7 @@
 # Village médiéval — préparation du décor
 
-25 septembre 2026. Brief actualisé après la discussion de phase 1.
-Le décor 3D et l'intégration Unity ne sont pas encore réalisés.
+27 septembre 2026. Brief actualisé après les photos et retours du créateur.
+Le décor est intégré dans Unity ; les itérations sont présentées dans `../DEMO-VILLAGE.md`.
 
 Les choix détaillés approuvés figurent dans le [contexte de phase 1](../../.planning/phases/01-prendre-place-autour-du-feu/01-CONTEXT.md), prêt pour la planification.
 
@@ -17,6 +17,14 @@ Première proposition d'ambiance : [`concepts/03-village-et-place-v1.png`](conce
 
 ## Direction retenue
 
+**Précision prioritaire du 27 septembre :** maisons très serrées et mitoyennes,
+formant des îlots autour d'une place intime. Deux ou trois ruelles étroites y
+débouchent ; l'implantation actuelle en utilise trois. Les photos fournies sont
+une référence de densité et de superposition des volumes uniquement. Conserver
+le rendu cartoon, les commerces distincts et les traces d'activité interrompue
+sans PNJ. Éviter les pavillons isolés et la répétition d'une maison autour du feu.
+Voir `VILLAGE-ITERATION-2026-09-27.md` et `references/`.
+
 Le cercle de feu se trouve au cœur du village, sur une place intime encadrée
 par les maisons. Une auberge et des ruelles laissant apercevoir la suite du village
 donnent de la profondeur depuis les places assises. Les façades sont à colombages,
@@ -25,7 +33,7 @@ pavés anciens irréguliers, avec un peu d'herbe entre les pierres et sur les bo
 
 Ces choix de composition sont approuvés. Le clocher et la lisière de forêt restent
 des pistes du premier concept, sans obligation de les réaliser ; les dimensions
-et l'implantation précise des bâtiments sont encore à concevoir.
+et l'implantation précise relèvent des itérations artistiques, sans approbation implicite.
 
 Construire les éléments originaux dans Blender sous forme de modules réutilisables
 et modifiables. Détailler d'abord ce que les joueurs voient autour du feu, puis les
@@ -70,7 +78,7 @@ de l'ajout du rôle. Une transformation visible de loup-garou sera montrée uniq
 aux observateurs autorisés, suivant les règles de visibilité ; elle ne devra pas
 révéler un rôle caché aux autres joueurs.
 
-## Suite à planifier
+## Parcours initial (historique)
 
 1. Préparer le plan de phase 1 depuis le contexte approuvé ; définir une vue de la
    place avec le personnage pour régler le niveau de détail et l'échelle.
@@ -82,3 +90,7 @@ révéler un rôle caché aux autres joueurs.
 
 Sources de cadrage : `.planning/PROJECT.md`,
 `.planning/research/FIRST-MILESTONE-PROPOSAL.md`, `docs/REFERENCE-LOUPGAROU.md`.
+
+## Référence et contrôles permanents
+
+`docs/REFERENCE-LOUPGAROU.md` puis chapitre04 §§1–2,5 : décor public, sièges et rotations conservés, aucune cible ou information de rôle ajoutée. Apple Design s'applique aux repères visuels et à toutes les interfaces ; vérifier les rendus réels, les transitions et les textes 100/150 %. Voir `../DEMO-VILLAGE.md` pour la livraison actuelle et ses limites.

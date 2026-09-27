@@ -22,3 +22,11 @@ Référence permanente : `docs/REFERENCE-LOUPGAROU.md` puis `docs/reference-plug
 Apple Design lu par root et par l'agent du ciel : §16 pour des repères visuels reconnaissables, regroupement des objets par usage et retenue autour des interactions ; §§3,14 pour conserver les transitions publiques interruptibles et le réglage de mouvement réduit. Le panneau existant conserve sa typographie système (§15), sa navigation et ses tailles 100/150 %. Contrôle sur les rendus Player, pas sur une illustration générée.
 
 Sources originales modifiables dans Blender et générateur local. Aucun achat, pack de décor, texture de banque ni PNJ ajouté. Le personnage fourni reste conservé.
+
+## Précision du créateur — tissu médiéval serré
+
+Après amélioration des commerces, le créateur précise que les maisons doivent être très collées, mitoyennes, organisées en îlots denses, avec seulement deux ou trois passages étroits vers la place centrale. Les photos fournies `references/village-st-guilhem.jpg` et `references/densite-village.jpg` servent uniquement à comprendre cette organisation et la superposition des toitures. Elles ne sont pas des textures/assets du jeu ; il ne demande ni copie de leurs bâtiments ni réalisme photographique. Le style doit rester cartoon.
+
+Cette précision remplace l'implantation de commerces isolés : murs réellement jointifs, profils de toits variés, seconde rangée plus haute, place enfermée dans le tissu bâti. Trois ruelles (nord, marché à l'est, passage diagonal des artisans) restent libres ; leurs largeurs prévues sont respectivement 2,4 / 2,4 / 2 m. Les végétaux se trouvent surtout derrière les îlots. Les métiers et les traces de vie restent des repères distincts.
+
+Contrôles : distances calculées sur les murs sans la marge anti-feuillage ; recouvrement utile aux jonctions ; toitures mitoyennes limitées en bout ; largeur des trois rubans de passage vérifiée contre les murs et les accessoires enregistrés ; arbres exclus de ces rubans. Inspecter aussi les rendus réels, car ces mesures ne détectent pas tous les défauts de modélisation. Même référence plugin04 §§1–2,5 et mêmes principes Apple Design : le décor reste public, lisible autour du cercle, sans modifier les cibles, la visibilité privée, les sièges ou l'interface.

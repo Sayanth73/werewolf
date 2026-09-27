@@ -65,10 +65,10 @@ def main():
                                 '-c:v', 'libx264', '-pix_fmt', 'yuv420p',
                                 str(dest / f'{transition}-{count}.mp4')], check=True)
         shutil.copy2(source / 'runtime.json', dest / 'runtime.json')
-        for name in ('settings-100.png', 'settings-150.png'):
+        for name in ('settings-100.png', 'settings-150.png', 'village-overview.png'):
             shutil.copy2(source / name, dest / name)
         (dest / 'evidence.json').write_text(json.dumps({'sourceFrames': str(source),
-            'build': str(folder), 'stills': 48, 'transitionVideos': 4,
+            'build': str(folder), 'stills': 48, 'overview': 1, 'transitionVideos': 4,
             'method': 'Actual Mac Player; deterministic public lighting Tick; no image synthesis'}, indent=2))
         print(dest)
     finally:

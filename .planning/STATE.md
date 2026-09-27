@@ -195,3 +195,7 @@ Next action: Après déverrouillage du Mac, reprendre les sondes ciblées indiqu
 ### Retour artistique du 27 septembre — village habité par ses traces
 
 Nouvelle implantation après rejet des maisons répétées : auberge, forge, boulangerie, drapier, grange, deux étals et puits, objets abandonnés sans PNJ. Ciel nuageux et horizon, plantation par enveloppes de feuillage. Sources Blender originales conservées ; personnage et jeu inchangés. Référence plugin04 §§1–2,5 et Apple Design appliqués ; revue réelle jour/nuit/6/12, UI100/150. Toitures trouées repérées puis corrigées, revue indépendante v4 close sans bloqueur visible. Mac083441Z-f05df062 / Windows083551Z-ccf9f4b0 ; détails dans docs/DEMO-VILLAGE.md et docs/art/VILLAGE-ITERATION-2026-09-27.md. L'approbation artistique,01-06,05-08 et phase6 restent ouvertes.
+
+### Itération village dense — 27 septembre
+
+Le créateur précise maisons mitoyennes, îlots compacts, deux ou trois passages vers la place, style cartoon ; ses deux photos sont des références d'organisation, sans copie du réalisme. Implantation v5 : trois ruelles, 41 raccords muraux mesurés, seconde rangée de toits et végétation hors passages. Mac085537Z-1e78d6e5 / Windows085801Z-89b03afa ; captures réelles v5 et vue d'ensemble QA, SeatRing1/1. Revue indépendante sans défaut bloquant visible sur les cinq vues inspectées. Référence plugin04 §§1–2,5 conservée, Apple Design appliqué aux repères et UI100/150 inspectée. Sources et limites dans docs/DEMO-VILLAGE.md. 01-06,05-08,phase6 et jugement esthétique restent ouverts.

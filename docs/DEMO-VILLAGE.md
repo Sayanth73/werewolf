@@ -1,24 +1,27 @@
-# Village médiéval — itération « vie interrompue »
+# Village médiéval — îlots mitoyens et trois ruelles
 
-27 septembre 2026, deuxième implantation après le retour du créateur. La couronne de maisons répétées est remplacée par une auberge à plusieurs volumes et terrasse, une forge, une boulangerie avec four, une maison de drapier, une grange et sa charrette, deux étals et un puits. Les petites maisons restent en retrait. Pains, outils, vaisselle, caisses, sacs et quelques produits tombés suggèrent une activité interrompue, sans PNJ. Le personnage et les mécaniques sont conservés. Le ciel comporte maintenant des masses nuageuses, un horizon boisé, une lune et des étoiles discrètes. Il reste stylisé, sans météo dynamique.
+27 septembre 2026, itération après les deux photos fournies par le créateur. La place est désormais encadrée par des fronts bâtis jointifs, avec un second rang de toits à des hauteurs différentes. Les maisons isolées de la version précédente sont remplacées par trois îlots compacts séparés par trois passages : nord, marché à l'est et artisans au sud-ouest. Les volumes, volets, colombages, couleurs et commerces restent cartoon ; aucune architecture photographique n'est copiée.
 
-Direction et retour utilisateur : `docs/art/VILLAGE-ITERATION-2026-09-27.md`. Cette livraison propose une nouvelle itération jouable ; elle ne suppose pas l'approbation artistique du créateur. Les matériaux, la végétation et le feu restent des éléments à polir.
+Auberge, forge, boulangerie, drapier, grange, étals, puits et traces de vie sont conservés. Les arbres sont surtout derrière les maisons. Les personnages et les mécaniques restent identiques. Les références servent à la densité et à l'organisation uniquement ; elles ne sont pas embarquées comme textures ou assets dans le jeu.
+
+Direction et retours du créateur : `docs/art/VILLAGE-ITERATION-2026-09-27.md` et `docs/art/VILLAGE-BRIEF.md`. Le rendu reste une itération artistique à juger par le créateur ; matériaux et feu restent à polir.
 
 ## Ouvrir
 
 - Aperçu local : `artifacts/release/village-preview/Ouvrir-le-village.command` (double-clic depuis le Finder). Il ouvre le Player ci-dessous avec `--qa-preview`.
-- Jeu Mac avec salons habituels : `artifacts/builds/20260927T083441Z-f05df062/macos/WerewolfPhase01.app`.
-- Windows x64 : dossier complet `artifacts/builds/20260927T083551Z-ccf9f4b0/windows/`. Build contrôlé ; exécution physique sur Windows non réalisée ici.
+- Jeu Mac avec salons habituels : `artifacts/builds/20260927T085537Z-1e78d6e5/macos/WerewolfPhase01.app`.
+- Windows x64 : dossier complet `artifacts/builds/20260927T085801Z-89b03afa/windows/`. Build contrôlé ; exécution physique sur Windows non réalisée ici.
 
 Dans l'aperçu : souris pour regarder, F1 pour les réglages, 6–12 places, Jour/Nuit, durée 2/5/10 secondes (5 par défaut), Tab/Shift-Tab pour naviguer, Entrée pour activer, Échap pour fermer/reprendre. Le changement de sens de lumière repart de l'état visible. En partie, la période publique du jeu commande directement l'éclairage ; F1 de prévisualisation est désactivé.
 
 ## Voir
 
-Captures réelles du Player, aucune image de concept substituée : `artifacts/art/village-preview-v4/`.
+Captures réelles du Player, aucune image de concept substituée : `artifacts/art/village-preview-v5/`.
 
 - `macos-6-jour-feu.png`, `macos-6-nuit-feu.png` : même axe jour/nuit.
 - `macos-6-jour-auberge.png` : porche, balcon, enseigne et façades.
-- `macos-6-jour-ruelle.png` : plusieurs plans de bâtiments.
+- `macos-6-jour-ruelle.png` : débouché étroit du marché et maisons mitoyennes.
+- `village-overview.png` : vue en hauteur prise par la sonde QA pour montrer les îlots. Cette caméra ne constitue pas une nouvelle vue jouable.
 - `macos-12-jour-sol.png` : pavés, chaussures, cercle et corps local.
 - 48 vues : 6/12 places × jour/coucher/nuit/aube × feu/opposé/ruelle/auberge/forge/sol.
 - `dawn-6.mp4`, `dusk-6.mp4`, `dawn-12.mp4`, `dusk-12.mp4` : séquences de vrais rendus, avance déterministe du contrôleur, environ cinq secondes chacune.
@@ -34,14 +37,14 @@ Apple Design a été lu et appliqué au panneau d'aperçu : hiérarchie, polices
 
 ## Vérifications de cette itération
 
-- Génération Blender : 437 052 triangles de sol et 159 988 de bâtiments/objets/végétation (contre 257 706 pour ce second ensemble auparavant). Sources et FBX hashés dans `art/blender/phase01/provenance.json`.
-- Plantation : 42 arbres acceptés après contrôle d'une enveloppe englobant toutes les feuilles, distance minimale de 2,885 m à l'empreinte élargie des bâtiments/auvents/murets. Empreinte bâtie la plus proche à 8,281 m du centre, au-delà de la réserve de 6 m. Rapport `artifacts/art/village-layout-audit.json`. Les contrôles portent sur ces volumes conservateurs, pas sur une simulation physique.
-- Présentation des rôles/périodes : 8/8, `artifacts/tests/20260927T083154Z-9e8fc23d/`, sur l'implantation v3 avant les seules finitions de géométrie/ciel et l'ajout d'un angle QA.
-- Lumières et commandes d'aperçu : 2/2 sur les sources finales, `artifacts/tests/20260927T083638Z-7e896ae2/`.
-- Build Metal et Windows : succès sans erreur de shader sur les paquets ci-dessus. Le premier candidat avait échoué sur le nom réservé HLSL `point` ; correction en `samplePosition`, candidat rejeté et reconstruit.
-- Revue des premières captures : trous entre les tuiles des croupes corrigés par interpolation correcte des bords et fond de toiture continu. Root et relecteur indépendant ont inspecté la correction dans les vues v4 auberge, feu, forge et nuit à douze. Aucun nouveau défaut bloquant visible établi sur ces vues.
-- Root a également inspecté l'aube et les panneaux 100/150 % : libellés français et boutons lisibles, hiérarchie et police système conservées. Les vidéos enregistrent le contrôleur sur 61 images par transition ; ce n'est pas une mesure de performance en temps réel.
-- Source bâtiments rouverte dans Blender, empreinte vérifiée : `artifacts/art/village-v4-reopen-verify.log`.
-- Les deux paquets ont le SHA-256 source `df26f000c2bafe0749808c442e94cbe56c62c5ecd713a212a98355246e07cf76`. Manifestes et sommes des archives dans chaque dossier de build.
+- Génération originale Blender : 461 640 triangles de sol et 437 724 de bâtiments, objets et végétation. Le nombre accru de maisons augmente la géométrie ; le budget GPU global reste à mesurer. Sources et FBX hashés dans `art/blender/phase01/provenance.json`.
+- Mitoyenneté : 41 raccords de murs vérifiés sans la marge des enveloppes anti-arbre ; écart inférieur à 1,1 cm et profondeur commune supérieure à 2 m. Les extrémités de toits mitoyens sont limitées pour ne pas traverser les façades voisines. 54 volumes de murs sont enregistrés, dont l'aile de l'auberge ; ce nombre est un choix d'implantation de l'agent, pas une exigence du créateur.
+- Les fronts bâtis interceptent 91,94 % des 720 rayons de contrôle issus du centre avant 21 m. Ce contrôle de densité complète la revue visuelle ; il ne garantit pas à lui seul une esthétique médiévale.
+- Trois rubans de ruelles : largeur réservée 2,4 / 2,4 / 2 m, contrôlée par 121 échantillons sur chaque axe contre murs et accessoires enregistrés (poteaux, tables, caisses, chaises, tonneaux, charrette). La première vérification a détecté une caisse trop proche du passage du marché ; l'étal a été déplacé, puis tous les contrôles sont passés. Ce contrôle n'est pas une simulation de navigation ou une collision de tous les triangles.
+- Plantation : 35 arbres retenus après exclusion des bâtiments, du cercle et des ruelles ; enveloppe englobant les feuilles. Distance minimale de 0,675 m aux empreintes élargies des bâtiments. Empreinte bâtie la plus proche à 8,611 m du centre ; cercle de 6 m libre. Rapport `artifacts/art/village-layout-audit-v5.json`.
+- Cercle dans la scène finale : SeatRingTests 1/1, `artifacts/tests/20260927T085658Z-63153367/`. Les mécaniques, contrôleurs et interface n'ont pas changé ; les 8 tests de présentation des rôles et 2 de lumière de la révision précédente restent des preuves historiques, non de nouvelles exécutions.
+- Root et relecteur indépendant ont inspecté les captures v5 feu, auberge, forge, vue d'ensemble et nuit à douze : densité accrue visible, cercle dégagé, pas de trou de toiture ni traversée flagrante de façade. Root a également inspecté la ruelle et les panneaux 100/150 %. Aucun avis esthétique du créateur n'est supposé.
+- Sources bâtiments rouvertes et empreinte vérifiée : `artifacts/art/village-v5-reopen-verify.log`. Version précédente conservée localement dans `artifacts/art/village-sources-v4/`.
+- Builds Mac et Windows réussis ; SHA-256 source commun `cc48e9d80eb5717677d5be185e0c4134fb1812365ef66d7299de30843b204e0c`. Windows est compilé et vérifié comme paquet, sans essai physique revendiqué.
 
-Les tests ne constituent pas une partie entre personnes, un essai microphone, une mesure GPU ou une recette physique Windows. 01-06, 05-08 et la phase 6 restent ouverts. Les preuves et paquets de la première implantation demeurent dans `village-preview-v2` et les SUMMARY historiques.
+Les vidéos sont des rendus à avance lumineuse déterministe, pas une mesure de performance en temps réel. La vue en hauteur est une sonde QA, pas un changement de caméra en partie. 01-06, 05-08 et la phase 6 restent ouverts. Les preuves des implantations précédentes sont conservées dans `village-preview-v2` et `village-preview-v4`.

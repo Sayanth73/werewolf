@@ -151,6 +151,27 @@ namespace Werewolf.Phase01
             }
             lighting.TransitionTo(LightMoment.Day, 0);
             lighting.enabled = true;
+            // QA-only overview proves the connected blocks and their three approaches.
+            // The normal seated camera, permissions and gameplay never enter this path.
+            var overviewCamera = Camera.main;
+            if (overviewCamera != null)
+            {
+                var position = overviewCamera.transform.position;
+                var rotation = overviewCamera.transform.rotation;
+                var fov = overviewCamera.fieldOfView;
+                var viewEnabled = view.enabled;
+                view.enabled = false;
+                overviewCamera.transform.position = new Vector3(31, 49, -51);
+                overviewCamera.transform.rotation = Quaternion.LookRotation(
+                    new Vector3(0, 1, 0) - overviewCamera.transform.position);
+                overviewCamera.fieldOfView = 52;
+                yield return new WaitForEndOfFrame();
+                ScreenCapture.CaptureScreenshot(Path.Combine(directory, "village-overview.png"));
+                yield return null;
+                overviewCamera.transform.SetPositionAndRotation(position, rotation);
+                overviewCamera.fieldOfView = fov;
+                view.enabled = viewEnabled;
+            }
             var controls = FindFirstObjectByType<PreviewControls>();
             if (controls != null)
             {
