@@ -17,6 +17,15 @@ Première proposition d'ambiance : [`concepts/03-village-et-place-v1.png`](conce
 
 ## Direction retenue
 
+**Nouveau retour sur le sol v7 :** le créateur juge la direction plus proche,
+mais le sol reste trop parfait et pas humain. Il demande plusieurs itérations
+et une génération aléatoire avec beaucoup d'éléments différents. Le générateur
+doit faire varier réellement la pose, les tailles, les silhouettes, les joints,
+les cassures et les zones d'usure, sans longues rangées continues ni biseau
+identique sur chaque pierre. Conserver chaque variante avec sa graine pour
+pouvoir la reproduire et la comparer en captures réelles depuis les bancs.
+Cette demande ne vaut pas approbation du sol v7.
+
 **Retour prioritaire suivant — « ajoute de l'humain » :** la densité est appréciée,
 mais les rangées trop droites et le pavage neuf sont refusés. Donner à chaque
 parcelle un angle de façade et une profondeur propres, avec des retraits subtils
@@ -102,5 +111,7 @@ Sources de cadrage : `.planning/PROJECT.md`,
 `.planning/research/FIRST-MILESTONE-PROPOSAL.md`, `docs/REFERENCE-LOUPGAROU.md`.
 
 ## Référence et contrôles permanents
+
+Précision du 27 septembre après v9 : le créateur demande des variations de niveau et de légères pentes, perceptibles mais discrètes, comme un vieux sol de rue. Le relief doit évoluer progressivement sur plusieurs pierres et conserver des appuis stables sous le feu et les bancs. La variation des formes seule ne répond pas à cette demande. Contrôler les vues assises jour/nuit et la continuité pierre/joint/terre.
 
 `docs/REFERENCE-LOUPGAROU.md` puis chapitre04 §§1–2,5 : décor public, sièges et rotations conservés, aucune cible ou information de rôle ajoutée. Apple Design s'applique aux repères visuels et à toutes les interfaces ; vérifier les rendus réels, les transitions et les textes 100/150 %. Voir `../DEMO-VILLAGE.md` pour la livraison actuelle et ses limites.

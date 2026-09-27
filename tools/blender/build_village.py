@@ -5,6 +5,7 @@ import random
 import json
 import hashlib
 import sys
+import argparse
 from types import SimpleNamespace
 from pathlib import Path
 from mathutils import Vector, Matrix
@@ -835,12 +836,15 @@ def export(asset):
 
 
 def main():
+    parser=argparse.ArgumentParser(description='Original village with reproducible random paving')
+    parser.add_argument('--ground-seed',type=int,default=2709202611)
+    args=parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
     for path in (OUT,SOURCES,REPORT):path.mkdir(parents=True,exist_ok=True)
     bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
     bpy.context.scene.unit_settings.system='METRIC';bpy.context.scene.unit_settings.scale_length=1
     sys.path.insert(0,str(Path(__file__).parent))
     from village_ground import generate_ground
-    ground_report=generate_ground(SimpleNamespace(**globals()))
+    ground_report=generate_ground(SimpleNamespace(**globals()),seed=args.ground_seed)
     assets={'ground':export('ground')}
     layout=compose_village()
     assets['buildings']=export('buildings')

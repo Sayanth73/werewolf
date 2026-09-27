@@ -322,74 +322,130 @@
     },
     {
       "name": "Paving_Warm_Joint",
-      "baseColor": "#786F60",
+      "baseColor": "#817969",
       "roughness": 0.88,
       "metallic": 0,
-      "emissionColor": "#786F60",
+      "emissionColor": "#817969",
       "emissionStrength": 0
     },
     {
       "name": "Paving_Compacted_Infill",
-      "baseColor": "#827968",
+      "baseColor": "#867C68",
       "roughness": 0.88,
       "metallic": 0,
-      "emissionColor": "#827968",
-      "emissionStrength": 0
-    },
-    {
-      "name": "Paving_Filled_Fissure",
-      "baseColor": "#716C60",
-      "roughness": 0.88,
-      "metallic": 0,
-      "emissionColor": "#716C60",
+      "emissionColor": "#867C68",
       "emissionStrength": 0
     },
     {
       "name": "Paving_Greige_01",
-      "baseColor": "#938B7C",
+      "baseColor": "#918B7E",
       "roughness": 0.88,
       "metallic": 0,
-      "emissionColor": "#938B7C",
+      "emissionColor": "#918B7E",
       "emissionStrength": 0
     },
     {
       "name": "Paving_Greige_02",
-      "baseColor": "#999082",
+      "baseColor": "#999181",
       "roughness": 0.88,
       "metallic": 0,
-      "emissionColor": "#999082",
+      "emissionColor": "#999181",
       "emissionStrength": 0
     },
     {
       "name": "Paving_Greige_03",
-      "baseColor": "#8D887C",
+      "baseColor": "#8B897C",
       "roughness": 0.88,
       "metallic": 0,
-      "emissionColor": "#8D887C",
+      "emissionColor": "#8B897C",
       "emissionStrength": 0
     },
     {
       "name": "Paving_Greige_04",
-      "baseColor": "#A09683",
+      "baseColor": "#9D9583",
       "roughness": 0.88,
       "metallic": 0,
-      "emissionColor": "#A09683",
+      "emissionColor": "#9D9583",
       "emissionStrength": 0
     },
     {
       "name": "Paving_Greige_05",
-      "baseColor": "#898679",
+      "baseColor": "#858578",
       "roughness": 0.88,
       "metallic": 0,
-      "emissionColor": "#898679",
+      "emissionColor": "#858578",
       "emissionStrength": 0
     },
     {
       "name": "Paving_Greige_06",
-      "baseColor": "#A19A8B",
+      "baseColor": "#A39A87",
       "roughness": 0.88,
       "metallic": 0,
-      "emissionColor": "#A19A8B",
+      "emissionColor": "#A39A87",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Paving_Patina_01",
+      "baseColor": "#999386",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#999386",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Paving_Patina_02",
+      "baseColor": "#A19989",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#A19989",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Paving_Patina_03",
+      "baseColor": "#939184",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#939184",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Paving_Patina_04",
+      "baseColor": "#A59D8B",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#A59D8B",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Paving_Patina_05",
+      "baseColor": "#8D8D80",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#8D8D80",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Paving_Patina_06",
+      "baseColor": "#ABA28F",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#ABA28F",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Paving_Filled_Fissure",
+      "baseColor": "#736E62",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#736E62",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Paving_Old_Moss",
+      "baseColor": "#62664C",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#62664C",
       "emissionStrength": 0
     }
   ]
