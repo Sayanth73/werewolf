@@ -9,6 +9,8 @@ Shader "Werewolf/VillagePaving"
         // LitInput provides this constant-buffer slot. No occlusion map is enabled,
         // so the slot can control colour variation without a second material buffer.
         _OcclusionStrength("Surface Variation", Range(0,0.16)) = 0.07
+        // Existing URP Lit slot, used without a normal-map keyword or texture.
+        _BumpScale("Earth Grain", Range(0,1)) = 0
         [HideInInspector] _Cutoff("Alpha Cutoff", Range(0,1)) = 0.5
         [HideInInspector] _Cull("Cull", Float) = 2
     }
@@ -62,6 +64,12 @@ Shader "Werewolf/VillagePaving"
                 return lerp(a, b, f.y);
             }
 
+            float EarthHeight(float2 p, float detailFade)
+            {
+                return SoftNoise(p * 4.0 + 17.4) * 0.012
+                    + SoftNoise(p * 25.0 + 9.3) * (0.004 * detailFade);
+            }
+
             void PavingFragment(Varyings input, out half4 outColor : SV_Target0)
             {
                 UNITY_SETUP_INSTANCE_ID(input);
@@ -78,6 +86,23 @@ Shader "Werewolf/VillagePaving"
 
                 InputData inputData;
                 InitializeInputData(input, surfaceData.normalTS, inputData);
+                if (_BumpScale > 0.01h)
+                {
+                    // Fade centimetre-scale grain with pixel footprint, avoiding
+                    // distant shimmer. Large compacted patches remain readable.
+                    float footprint = max(length(ddx(ground)), length(ddy(ground)));
+                    half grainFade = 1.0h - smoothstep(0.012, 0.05, footprint);
+                    half clods = SoftNoise(ground * 4.0 + 17.4) - 0.5h;
+                    half grain = SoftNoise(ground * 25.0 + 9.3) - 0.5h;
+                    surfaceData.albedo *= 1.0h + _BumpScale * (clods * 0.65h + grain * grainFade * 0.35h);
+                    surfaceData.smoothness = 0.04h;
+                    float h = EarthHeight(ground, grainFade);
+                    float dx = (EarthHeight(ground + float2(0.012,0), grainFade) - h) / 0.012;
+                    float dz = (EarthHeight(ground + float2(0,0.012), grainFade) - h) / 0.012;
+                    float3 gradient = float3(dx, 0, dz);
+                    gradient -= inputData.normalWS * dot(gradient, inputData.normalWS);
+                    inputData.normalWS = normalize(inputData.normalWS - gradient * _BumpScale);
+                }
                 InitializeBakedGIData(input, inputData);
                 half4 color = UniversalFragmentPBR(inputData, surfaceData);
                 color.rgb = MixFog(color.rgb, inputData.fogCoord);

@@ -322,18 +322,26 @@
     },
     {
       "name": "Paving_Warm_Joint",
-      "baseColor": "#817969",
+      "baseColor": "#70624E",
       "roughness": 0.88,
       "metallic": 0,
-      "emissionColor": "#817969",
+      "emissionColor": "#70624E",
       "emissionStrength": 0
     },
     {
       "name": "Paving_Compacted_Infill",
-      "baseColor": "#867C68",
+      "baseColor": "#806044",
       "roughness": 0.88,
       "metallic": 0,
-      "emissionColor": "#867C68",
+      "emissionColor": "#806044",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Paving_Garden_Earth",
+      "baseColor": "#615239",
+      "roughness": 0.88,
+      "metallic": 0,
+      "emissionColor": "#615239",
       "emissionStrength": 0
     },
     {
@@ -446,6 +454,30 @@
       "roughness": 0.88,
       "metallic": 0,
       "emissionColor": "#62664C",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Grass_Olive",
+      "baseColor": "#738551",
+      "roughness": 0.94,
+      "metallic": 0,
+      "emissionColor": "#738551",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Grass_Sage",
+      "baseColor": "#899767",
+      "roughness": 0.94,
+      "metallic": 0,
+      "emissionColor": "#899767",
+      "emissionStrength": 0
+    },
+    {
+      "name": "Grass_Shade",
+      "baseColor": "#627747",
+      "roughness": 0.96,
+      "metallic": 0,
+      "emissionColor": "#627747",
       "emissionStrength": 0
     }
   ]

@@ -43,6 +43,8 @@ namespace Werewolf.Phase01.Editor
                         || swatch.name.Contains("Fissure") || swatch.name.Contains("Moss")
                         || swatch.name.Contains("Earth") || swatch.name.Contains("Dirt");
                     mat.SetFloat("_OcclusionStrength", earth ? 0.105f : 0.075f);
+                    var exposedEarth = swatch.name.Contains("Infill") || swatch.name.Contains("Earth");
+                    mat.SetFloat("_BumpScale", exposedEarth ? 0.85f : 0f);
                 }
                 mat.SetColor("_BaseColor", ColorOf(swatch.baseColor));
                 mat.SetFloat("_Smoothness", 1 - swatch.roughness);

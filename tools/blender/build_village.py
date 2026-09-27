@@ -850,7 +850,7 @@ def main():
     assets['buildings']=export('buildings')
     (OUT/'palette.json').write_text(json.dumps({'materials':list(PALETTE.values())},indent=2))
     data=dict(assets=assets,materials=PALETTE,origin='Original local Blender generator; no downloaded asset or texture',
-              coordinateContract='Metres; Blender Z up exported FBX -Z/Y; ground top at or below 0; free centre radius 6m',
+              coordinateContract='Metres; Blender Z up exported FBX -Z/Y; occupied ring radius 4.35m at or below 0; outer decorative relief rejoins props before radius 8.2m',
               groundReport=ground_report,groundGenerator='tools/blender/village_ground.py',
               houses=len(WALLS),inn=1,streets=3,layout=layout,generator='tools/blender/build_village.py')
     (REPORT/'village-build.json').write_text(json.dumps(data,indent=2))

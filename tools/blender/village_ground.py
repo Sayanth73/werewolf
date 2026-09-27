@@ -2,7 +2,8 @@
 
 Reference: docs/reference-plugin/04-visibilite-chats-et-interactions.md §§1–2,5.
 Decorative geometry only: private visibility, avatar targeting and fixed seats stay
-unchanged. Every surface, including the worn central stones, remains below z=0.
+unchanged. The seat/foot ring remains at its old level; the empty outer square
+can rise and fall. Actual grass blades grow only outside the occupied ring.
 """
 import math
 import random
@@ -48,8 +49,10 @@ def generate_ground(g, seed=2709202611):
     rng=random.Random(seed)
     radius=15.5;protected=4.9
     counts=Counter();side_counts=Counter();max_z=-100;min_z=100;centre_max=-100
-    grout=g.material('Paving_Warm_Joint','817969')
-    dust=g.material('Paving_Compacted_Infill','867C68')
+    grass_candidates=[]
+    grout=g.material('Paving_Warm_Joint','70624E')
+    dust=g.material('Paving_Compacted_Infill','806044')
+    soil=g.material('Paving_Garden_Earth','615239')
     # Quiet warm grey, with district-scale variation rather than a checkerboard.
     colors=['908B7F','948E80','89877D','969080','88877C','989181']
     stones=[g.material('Paving_Greige_%02d'%(i+1),c) for i,c in enumerate(colors)]
@@ -57,7 +60,9 @@ def generate_ground(g, seed=2709202611):
     repairs=[g.material('Paving_Repair_%02d'%(i+1),c,.96) for i,c in enumerate(['969082','908C80','8C897D'])]
     g.material('Paving_Filled_Fissure','736E62')
     moss=g.material('Paving_Old_Moss','62664C')
-    g.box(g.EARTH,(0,0,-.23),(110,110,.22))
+    # A lower foundation permits real settlement instead of clamping every dip
+    # to the old plane at -12 cm. A continuous surface rejoins the surrounding land.
+    g.box(g.EARTH,(0,0,-.63),(110,110,.22))
 
     # Foot traffic and lost stones are authored around uses, not uniformly salted.
     worn=[(2.0,1.1,1.7,1.05),(-2.9,-.7,1.25,1.0),
@@ -82,6 +87,8 @@ def generate_ground(g, seed=2709202611):
             ([(9.2,-5.8),(6.4,-3.6),(5.3,1.8),(7,11.8)],.85),
             ([(-1.8,-11.8),(-3.8,-7.2),(-6.3,-4.5),(-10.8,-3.6)],.80)]
     repair_zones=[(-5.8,-4.5,1.1,.75),(6.3,2.4,1.0,.7),(.8,10.8,.8,1.3)]
+    grass_zones=[(-5.0,3.2,1.35,.9),(-3.1,6.7,1.2,.9),
+                 (5.6,3.7,1.1,.8),(4.5,-5.7,1.2,.95),(-5.8,-5.5,1.15,.9)]
 
     def traffic(x,y):
         result=0
@@ -96,7 +103,9 @@ def generate_ground(g, seed=2709202611):
     def repair(x,y):return max(0,max(1-ellipse(x,y,p) for p in repair_zones))
 
     def edge_growth(x,y):
-        return smoothstep(9.5,13.5,math.hypot(x,y))*(1-traffic(x,y))
+        r=math.hypot(x,y)
+        patch=max(0,max(1-ellipse(x,y,p) for p in grass_zones))
+        return patch*(1-smoothstep(.12,.5,traffic(x,y)))*smoothstep(4.4,4.8,r)
 
     def settlement(x,y):
         # Broad, continuous settlement: a few centimetres across several stones.
@@ -116,9 +125,15 @@ def generate_ground(g, seed=2709202611):
         return -.025+ripple-subsidence
 
     def grade_change(x,y):
-        baseline=original_grade(x,y)
-        # Lowest stone centre stays above -.088: the bed/base remain above earth (-.12).
-        return -(baseline+.088)*settlement(x,y)
+        # Low broad crowns and worn hollows: 20–30 cm spread over metres, not
+        # independent tile jitter. Fade before the fixed props/building foundations.
+        r=math.hypot(x,y)
+        free=smoothstep(4.35,5.25,r)*(1-smoothstep(7.4,8.2,r))
+        hill=.34*math.exp(-(((x+5.7)/1.8)**2+((y-2.9)/2.1)**2))
+        hill+=.29*math.exp(-(((x-3.1)/2.0)**2+((y-6.0)/1.7)**2))
+        dip=.25*math.exp(-(((x-5.9)/2.0)**2+((y+1.0)/2.4)**2))
+        dip+=.21*math.exp(-(((x+5.2)/2.0)**2+((y+4.0)/1.8)**2))
+        return free*(hill-dip)-.02*settlement(x,y)
 
     def terrain(x,y):return original_grade(x,y)+grade_change(x,y)
 
@@ -129,6 +144,13 @@ def generate_ground(g, seed=2709202611):
             if -margin<=along<=length+margin and abs(across)<=lane['width']/2+margin:return True
         return False
 
+    for ix in range(-55,55):
+        for iy in range(-55,55):
+            # This fills land outside the cobbled domain and lies safely below
+            # both the continuous bed and the deepest worn hollows.
+            poly=[(ix,iy),(ix+1,iy),(ix+1,iy+1),(ix,iy+1)]
+            g.mesh(g.EARTH,[(x,y,min(-.12,terrain(x,y)-.09)) for x,y in poly],[(0,1,2,3)])
+
     # Continuous low bed follows the same broad depressions as the stones.
     # It fills every seam, so weathering does not create deep black trenches.
     # A finer bed follows the curved grade without spanning over recessed stones.
@@ -138,7 +160,7 @@ def generate_ground(g, seed=2709202611):
             x,y=ix*pitch,iy*pitch
             if not in_domain(x+pitch/2,y+pitch/2,.7):continue
             poly=[(x,y),(x+pitch,y),(x+pitch,y+pitch),(x,y+pitch)]
-            mat=dust if traffic(x,y)>.2 or wear(x,y)>.4 else grout
+            mat=soil if edge_growth(x,y)>.1 else (dust if traffic(x,y)>.2 or wear(x,y)>.4 else grout)
             g.mesh(mat,[(xx,yy,terrain(xx,yy)-.021) for xx,yy in poly],[(0,1,2,3)])
 
     # Variable-distance blue-noise points. No row index, column or shared course.
@@ -214,7 +236,8 @@ def generate_ground(g, seed=2709202611):
                 battered.append((mx+(cx-mx)*dent/d,my+(cy-my)*dent/d))
         ring=battered
         n=len(ring)
-        sx=rng.uniform(-.014,.014);sy=rng.uniform(-.014,.014)
+        tilt=.020 if math.hypot(cx,cy)<4.35 else .065
+        sx=rng.uniform(-tilt,tilt);sy=rng.uniform(-tilt,tilt)
         top=min(top,-.012)
         def height(xx,yy):return min(-.006,top+(xx-cx)*sx+(yy-cy)*sy)+grade_change(xx,yy)
         upper=[]
@@ -243,7 +266,7 @@ def generate_ground(g, seed=2709202611):
         counts[family]+=1
         for xx,yy,zz in upper:
             max_z=max(max_z,zz);min_z=min(min_z,zz)
-            if xx*xx+yy*yy<=protected*protected:centre_max=max(centre_max,zz)
+            if xx*xx+yy*yy<=4.35*4.35:centre_max=max(centre_max,zz)
         counts['stones']+=1
 
     for i,(x,y,_) in enumerate(points):
@@ -252,13 +275,20 @@ def generate_ground(g, seed=2709202611):
         if len(poly)<3:continue
         side_counts[len(poly)]+=1
         w=wear(x,y);flow=traffic(x,y);fix=repair(x,y)
+        growth=edge_growth(x,y)
         lost_here=any(ellipse(x,y,p)<.63 for p in lost)
-        if lost_here and rng.random()<.7:
-            # Exposed compacted ground joins the existing grout at the same level.
-            g.mesh(dust,[(xx,yy,terrain(xx,yy)-.011) for xx,yy in poly],[tuple(range(len(poly)))])
+        # Repeated use exposes connected strips of earth, with surviving stones
+        # embedded at the ragged edges. Quiet pockets have broken paving and grass.
+        path_wear=smoothstep(.48,.87,flow)*(.81+.12*math.sin(x*1.8+y*.7))
+        loss=max(.70 if lost_here else 0,path_wear,min(.98,growth*1.8))
+        if rng.random()<loss:
+            earth=soil if growth>.15 else dust
+            g.mesh(earth,[(xx,yy,terrain(xx,yy)-.011) for xx,yy in poly],[tuple(range(len(poly)))])
+            if growth>.18:
+                grass_candidates.append((x,y,terrain(x,y)-.010,growth))
             counts['missing']+=1;continue
         footprint=poly[:]
-        joint=rng.uniform(.009,.024)+.012*flow
+        joint=rng.uniform(.009,.024)+.032*flow
         poly=inset(poly,joint)
         if len(poly)<3:continue
         broad=math.sin(x*.33+y*.15)+math.cos(y*.37-x*.12)
@@ -266,6 +296,8 @@ def generate_ground(g, seed=2709202611):
         family='repair' if fix>.12 else ('rounded' if flow>.24 or rng.random()<.20 else 'old')
         mat=rng.choice(repairs) if family=='repair' else (rng.choice(rounded) if family=='rounded' else stones[rng.choice(palette)])
         top=original_grade(x,y)+rng.uniform(-.003,.003)
+        if 4.6<math.hypot(x,y)<8.1:
+            top+=rng.uniform(-.012,.022)*(1-.65*flow)
         if area(poly)>.045 and rng.random()<(.90 if family=='repair' else (.24 if family=='old' else .055)):
             # A real split follows an arbitrary direction through the stone, not a drawn glyph.
             a=rng.random()*math.tau;nx,ny=math.cos(a),math.sin(a);limit=nx*x+ny*y
@@ -288,15 +320,28 @@ def generate_ground(g, seed=2709202611):
                              ((mx-.065,my),(mx+.08,my-.040),(mx+.06,my+.050))],[(0,1,2)])
                 counts['moss']+=1
 
-    assert max_z<=0 and centre_max<=0,(max_z,centre_max)
+    from village_grass import create_grass_materials, add_grass_tuft
+    grass_materials=create_grass_materials(g)
+    grass_rng=random.Random(seed+1200)
+    for x,y,z,growth in grass_candidates:
+        if grass_rng.random()>.85:continue
+        counts['grassBlades']+=add_grass_tuft(g,grass_rng,x,y,z,
+            scale=grass_rng.uniform(1.15,1.65),materials=grass_materials)
+        counts['grassTufts']+=1
+        if growth>.28:
+            xx=x+grass_rng.uniform(-.075,.075);yy=y+grass_rng.uniform(-.075,.075)
+            counts['grassBlades']+=add_grass_tuft(g,grass_rng,xx,yy,terrain(xx,yy)-.013,
+                scale=grass_rng.uniform(.85,1.25),materials=grass_materials)
+            counts['grassTufts']+=1
+    assert centre_max<=0,(max_z,centre_max)
     assert counts['stones']>3000,counts
     return dict(generator='tools/blender/village_ground.py',seed=seed,placement='shared irregular cells from variable-distance blue-noise seeds; no courses',
-                squareRadiusMetres=radius,protectedRadiusMetres=protected,counts=dict(counts),
+                squareRadiusMetres=radius,protectedRadiusMetres=4.35,counts=dict(counts),
                 cellSides=dict(side_counts),surfaceTopMetres=dict(minimum=round(min_z,5),maximum=round(max_z,5),protectedCentreMax=round(centre_max,5)),
-                wearZones=len(worn),missingZones=len(lost),jointInsetMetres=[.009,.048],
-                designVersion='v11',trafficRoutes=routes,repairZones=repair_zones,
-                relief=dict(version='v10-preserved',broadDepressions=2,innerDepressions=1,
-                            stableSupportRingMetres=[1.85,4.3],fireSupportRadiusMetres=1.15,
-                            description='Continuous shallow settlement with stone crowns following the local slope'),
+                wearZones=len(worn),missingZones=len(lost),jointInsetMetres=[.009,.056],
+                designVersion='v13',trafficRoutes=routes,repairZones=repair_zones,grassZones=grass_zones,
+                relief=dict(version='v13-visible-grade',broadDepressions=2,broadCrowns=2,
+                            stableSupportRingMetres=[0,4.35],fixedOuterPropsFromRadiusMetres=8.2,
+                            description='Metre-scale crowns and worn hollows outside the occupied seat ring'),
                 reference='docs/reference-plugin/04-visibilite-chats-et-interactions.md §§1–2,5',
                 behaviorPreserved='Fixed seats, avatar visibility and direct look/click selection. No interaction colliders or role cues.')
