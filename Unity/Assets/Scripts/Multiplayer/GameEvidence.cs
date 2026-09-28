@@ -20,7 +20,7 @@ namespace Werewolf.Multiplayer
 {
     // Opt-in local QA driver. It invokes the same menu, TLS sessions and game commands
     // as a Player. No network control message or alternative game rules are added.
-    public sealed class GameEvidence : MonoBehaviour
+    public sealed partial class GameEvidence : MonoBehaviour
     {
         sealed class Clock : IGameClock { public double NowSeconds { get; set; } = 100; }
         sealed class FixedRandom : IGameRandom
@@ -145,6 +145,12 @@ namespace Werewolf.Multiplayer
         async void Start()
         {
             var args = Environment.GetCommandLineArgs();
+            // A single graphical host and local TLS peers film a complete QA match.
+            if (args.Contains("--qa-match-movie"))
+            {
+                await RunMatchMovie(Arg(args, "--qa-movie-dir"));
+                return;
+            }
             var path = Arg(args, "--qa-report");
             var invitationPath = Arg(args, "--qa-invitation-file");
             captureDirectory = Arg(args, "--qa-capture-dir");
