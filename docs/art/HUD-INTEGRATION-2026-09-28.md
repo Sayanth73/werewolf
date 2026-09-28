@@ -25,6 +25,15 @@ Maquettes : `docs/art/concepts/hud-v01/` et `hud-v02/`. Les quatre images v02 so
 
 Accessoires originaux : `tools/blender/build_role_accessories.py`, sources modifiables `art/blender/role-accessories-v01/{wolf-head,mayor-mantle}.blend`. Export de maillages indexés dans `Unity/Assets/Resources/RoleAccessories/`. Première proposition d'apparence, pas un asset final approuvé. Le personnage GLB d'origine et les animations existantes sont conservés.
 
-## Vérification en cours
+## Vérification finale locale
 
-Première compilation et 135 tests EditMode passés. Première passe PlayMode : 140/144 ; quatre attentes de l'ancien parcours modifiées, à rejouer. Première série de captures réelles Sorcière/village dans `artifacts/art/hud-v01/witch` : pouvoir activé et partie poursuivie. Revue ayant entraîné des corrections : noms trop bas, chat trop espacé à 150 %, barre de phase trop large. Les captures v01 documentent cette itération et ne sont pas les preuves finales.
+Trois itérations dans de vrais Players : v01 révèle des noms trop bas, un chat trop espacé et une barre de phase trop large ; v02 corrige ces points ; v03 réduit le sélecteur Sorcière, renforce le texte du chat sur le pavage clair et affine la tête de loup. Captures finales : `artifacts/art/hud-v03/`.
+
+- Trois parcours Player terminés : Sorcière, Loup-Garou, Voyante ; six sessions TLS locales chacun. Vote, changement/annulation, potion directe, résultat privé, commande `/loup` et retour à la scène éprouvés.
+- Revue réelle par root : jour/nuit à 1280×720, texte 100/150 %, vote à 960×540 et 150 %. Les glyphes français et les informations principales restent lisibles. À 150 %, pendant le choix de potion, l'aide secondaire de saisie peut être tronquée ; `T` reste visible et utilisable. Ce point reste à polir.
+- EditMode : 138/138 (`20260928T081214Z-337dac37`), dont les commandes privées interdites et l'absence de repli public. PlayMode initial après refonte : 144/144 (`20260928T081324Z-8797fa67`). Sorcière après correction du focus clavier : 2/2 (`20260928T082202Z-56e57418`). Les derniers résultats sont consignés dans `docs/DEMO-HUD.md`.
+- Builds Mac arm64 et Windows x64 : `20260928T083530Z-654be410`. Le Player Mac est exécuté ; Windows seulement compilé et empaqueté.
+
+Le choix nocturne de succession utilise désormais un petit sélecteur des noms publics, sans réveiller les avatars : référence01 « Capitaine », référence04 §2. Les règles de succession et la visibilité sont couvertes par les tests existants ; ce nouveau sélecteur n'a pas de capture dédiée dans les trois parcours ci-dessus.
+
+Les cartes utilisent des pictogrammes originaux simples, pas encore les illustrations détaillées des maquettes. Les apparences du maire et du loup sont des prototypes. `/couple` et le tableau de composition demeurent hors de cette livraison. L'approbation esthétique, les essais humains Windows/microphones/Internet et la clôture des phases01-06/05-08/06 ne sont pas déduits de ces tests locaux.

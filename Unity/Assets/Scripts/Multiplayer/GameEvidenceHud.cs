@@ -28,7 +28,7 @@ namespace Werewolf.Multiplayer
         }
         async Task RunHudCapture(string role, string directory)
         {
-            var ok=false; var stage="setup";
+            var ok=false; var stage="setup";var sawVillage=false;
             try
             {
                 captureDirectory=directory;Directory.CreateDirectory(directory);
@@ -100,12 +100,17 @@ namespace Werewolf.Multiplayer
                         await HudShot(menu,"witch-used-100.png");
                     }
                     if(v.Phase==GamePhase.CaptainElection)
-                        foreach(var actor in all.Where(p=>p.LocalGameView.CanVote))actor.TryVote(qaSessions[2].LocalPlayerId,out _);
+                    {
+                        var mayor=v.Seats.First(s=>s.Alive && s.Connected && s.PlayerId!=v.SelfId).PlayerId;
+                        foreach(var actor in all.Where(p=>p.LocalGameView.CanVote))
+                            if(!actor.TryVote(mayor,out _))throw new Exception("captain vote rejected");
+                    }
                     if(v.Phase==GamePhase.VillageVote)
                     {
                         await Task.Delay(5500); // Public dawn lighting must reach its day target.
-                        var target=qaSessions[2].LocalPlayerId;
-                        foreach(var actor in all.Where(p=>p.LocalGameView.CanVote))actor.TryVote(target,out _);
+                        var target=host.LocalGameView.CaptainId??v.Seats.First(s=>s.Alive && s.Connected && s.PlayerId!=v.SelfId).PlayerId;
+                        foreach(var actor in all.Where(p=>p.LocalGameView.CanVote))
+                            if(!actor.TryVote(target,out _))throw new Exception("village vote rejected");
                         await Task.Delay(300);
                         host.TryVote(null,out _);await Task.Delay(250);host.TryVote(target,out _);
                         await SceneCanFocus(boot,target,new Report());
@@ -113,6 +118,7 @@ namespace Werewolf.Multiplayer
                         menu.Preferences.SetTextScale(1.5f);await HudShot(menu,"village-votes-150.png");
                         Screen.SetResolution(960,540,FullScreenMode.Windowed);await Task.Delay(700);
                         await HudShot(menu,"village-votes-150-small.png");
+                        sawVillage=true;
                         break;
                     }
                     var oldPhase=host.LocalGameView.Phase;var oldTurn=host.LocalGameView.TurnId;
@@ -121,6 +127,7 @@ namespace Werewolf.Multiplayer
                     await Wait(()=>qaSessions.All(p=>p.LocalGameView.Phase==host.LocalGameView.Phase),5);
                     await Task.Delay(250);
                 }
+                if(!sawVillage)throw new Exception("Village vote was not reached");
                 ok=true;
                 File.WriteAllText(Path.Combine(directory,"result.txt"),"Passed: actual Player HUD; "+role+"; six TLS sessions; projected role, votes, powers.\n");
             }

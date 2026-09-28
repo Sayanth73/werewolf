@@ -96,6 +96,7 @@ namespace Werewolf.Multiplayer
             menu.SetCompactChat(chat);
             var roleHud = gameObject.AddComponent<CompactRoleHud>();
             roleHud.Initialize(session, menu.Preferences, menu);
+            gameObject.AddComponent<CompactSuccessionHud>().Initialize(session, menu.Preferences, menu);
             gameObject.AddComponent<RoleAppearance>().Initialize(session, seatRing);
         }
         void Update()

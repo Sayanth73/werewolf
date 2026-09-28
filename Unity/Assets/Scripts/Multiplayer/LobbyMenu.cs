@@ -79,7 +79,7 @@ namespace Werewolf.Multiplayer
         long witchOpenedTurn = -1;
         bool potionGestureBlocked;
         bool menuGestureBlocked;
-        bool hudPointer, chatEditing;
+        bool hudPointer, chatEditing, successionPointer;
         CompactGameChat compactChat;
         UiState accessibilityReturn;
         float targetAlpha = 1;
@@ -106,7 +106,7 @@ namespace Werewolf.Multiplayer
         public int VisiblePlayerCount => Session?.PublicSnapshot?.Players?.Count ?? 0;
         public bool SceneInputAllowed => Session?.State == LobbyState.Joined &&
             screen == Screen.Vue && Time.frameCount > sceneEnteredFrame &&
-            !potionGestureBlocked && !menuGestureBlocked && !hudPointer && !chatEditing &&
+            !potionGestureBlocked && !menuGestureBlocked && !hudPointer && !chatEditing && !successionPointer &&
             view != null && view.InputCaptured && view.CaptureFrame != Time.frameCount &&
             !(EventSystem.current?.currentSelectedGameObject?.GetComponent<InputField>() is InputField);
         public void SetSceneVote(SceneVoteInteraction interaction) { sceneVote = interaction; }
@@ -115,9 +115,11 @@ namespace Werewolf.Multiplayer
         { if (hudPointer == value) return; hudPointer = value; UpdateSceneCapture(); }
         public void SetChatEditing(bool value)
         { if (chatEditing == value) return; chatEditing = value; UpdateSceneCapture(); }
+        public void SetSuccessionPointer(bool value)
+        { if(successionPointer==value)return;successionPointer=value;UpdateSceneCapture(); }
         void UpdateSceneCapture()
         {
-            var suspended = screen != Screen.Vue || hudPointer || chatEditing;
+            var suspended = screen != Screen.Vue || hudPointer || chatEditing || successionPointer;
             view?.SetMenuOpen(suspended);
             if (!suspended) { sceneEnteredFrame = Time.frameCount; view?.TryRecapturePointer(); }
         }
@@ -547,8 +549,6 @@ namespace Werewolf.Multiplayer
             else if (usedLife || usedDeath || witchTurnClosed)
             { potionGestureBlocked = true; }
             else if (phaseChanged && received.Phase == GamePhase.Result) Show(Screen.Partie);
-            else if (phaseChanged && received.Phase == GamePhase.CaptainSuccession &&
-                received.ScenePeriod == ScenePeriod.Night && received.CanVote && screen == Screen.Vue) Show(Screen.Partie);
             else if (screen == Screen.Carte || screen == Screen.Partie || screen == Screen.Discussion) Refresh();
         }
         void OnGameResult(CommandResult result)

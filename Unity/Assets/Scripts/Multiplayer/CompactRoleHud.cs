@@ -152,7 +152,7 @@ namespace Werewolf.Multiplayer
             AddTextShadow(revealTitle);
             AddTextShadow(revealCamp);
 
-            var width = Mathf.Min(480 + 240 * (scale - 1), 790);
+            var width = 360 + 90 * (scale - 1);
             var height = 88 + 46 * (scale - 1);
             Place(witchRect, new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 28),
                 new Vector2(width, height));

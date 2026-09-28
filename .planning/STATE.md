@@ -4,8 +4,8 @@ milestone: v1.0
 milestone_name: milestone
 status: verifying
 stopped_at: 01-04/05 livrés localement ; retour artistique du créateur attendu, 01-06 et 05-08 ouverts
-last_updated: "2026-09-27"
-last_activity: 2026-09-27 -- Ciel et fonds de rue v16 livrés localement, avis artistique ouvert
+last_updated: "2026-09-28"
+last_activity: 2026-09-28 -- HUD discret intégré et contrôlé dans le Player, vidéo complète disponible
 progress:
   total_phases: 6
   completed_phases: 0
@@ -23,7 +23,7 @@ progress:
 See: .planning/PROJECT.md (updated 2026-09-26)
 
 **Core value:** Permettre à un groupe d'amis de vivre une partie complète de Loup-Garou, conviviale et riche en déduction, avec des règles fiables et des actions secrètes préservées.
-**Current focus:** Reprise visuelle 01-04/01-05 — village médiéval et lumière progressive
+**Current focus:** HUD discret intégré — retour visuel du créateur ; recettes 01-06/05-08 ouvertes
 
 ## Current Position
 
@@ -240,3 +240,12 @@ Flammes originales en séquence Blender, quatre systèmes de particules, bûches
 ## Foyer v20 — référence jqarlsson
 
 V19 rejeté, reprise du foyer complet après accord du créateur : cinq bûches originales Blender inclinées et espacées, pierres adoucies, charbon, fissures incandescentes, double déformation des flammes et lumière relevée/adoucie. Première passe trop fermée corrigée après capture. Builds Mac/Windows `20260927T153639Z-d3918804`, source `a5e1cac92391738bf1f66b83d8e4c2b19a2128da8f855e305e2eb37ed2900c9c`, captures `village-preview-v20-final`. Référence plugin04 §§1–2,5 : effet public sans collider, siège/permissions/ciblage conservés. Deux tests lumière passent sur la première passe (`20260927T153504Z-101af22d`), puis corrections visuelles uniquement. Apple Design hors périmètre 3D. Voir `docs/art/FIRE-V20.md`. Pas d'équivalence artistique à la référence ni d'approbation présumée ; les ombres ponctuelles animées de la référence restent absentes. Windows non exécuté physiquement,01-06/05-08 ouverts.
+
+
+## HUD discret — intégration du 28 septembre
+
+Autorisation autonome consignée dans `DECISION-HUD-DISCRET-2026-09-28.md`. Scène dominante, chat/événements bas gauche, commandes privées, carte et phase compactes, potions directes, noms/compteurs, apparences locales maire/loups. Le grand écran de résultat et les menus volontaires restent disponibles. `/couple` reconnu mais indisponible, sans repli public ; aucun nouveau rôle ajouté.
+
+Référence permanente : `docs/REFERENCE-LOUPGAROU.md` → référence04 §§1–5, référence01 Votes/Capitaine et référence02 Voyante/Sorcière ; permissions et mécaniques conservées par les projections existantes. Apple Design appliqué aux interfaces et typographie, inspection réelle à 100/150 % et 960×540. Trois itérations Player, trois parcours v03 passés avec six sessions TLS, EditMode138/138 et PlayMode final144/144 (`20260928T084003Z-52daa993`). Builds Mac/Windows `20260928T083530Z-654be410` et film complet115s, issue Village/convergence des participants. Voir `docs/DEMO-HUD.md` et `docs/art/HUD-INTEGRATION-2026-09-28.md`.
+
+Limites : cartes à pictogrammes et skins encore provisoires ; aide secondaire de saisie tronquée à150 % pendant le choix de potion ; sélecteur de succession nocturne sans capture dédiée. Windows compilé mais non joué physiquement. Pas d'approbation esthétique présumée, de clôture01-06/05-08 ni de lancement phase6.

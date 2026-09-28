@@ -84,12 +84,13 @@ namespace Werewolf.Multiplayer
                 if(wolf && outfit.wolf==null)
                 {
                     if(wolfTemplate==null)wolfTemplate=Template("wolf-head");
-                    if(wolfTemplate!=null)outfit.wolf=Instantiate(wolfTemplate,seat.transform);
+                    if(wolfTemplate!=null)
+                    { outfit.wolf=Instantiate(wolfTemplate,seat.Avatar.transform);outfit.wolf.transform.localScale=Vector3.one*.85f; }
                 }
                 if(mayor && outfit.mayor==null)
                 {
                     if(mayorTemplate==null)mayorTemplate=Template("mayor-mantle");
-                    if(mayorTemplate!=null)outfit.mayor=Instantiate(mayorTemplate,seat.transform);
+                    if(mayorTemplate!=null)outfit.mayor=Instantiate(mayorTemplate,seat.Avatar.transform);
                 }
                 if(outfit.head!=null)
                 {

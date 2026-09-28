@@ -122,7 +122,8 @@ namespace Werewolf.Multiplayer
             var factor = Mathf.Sqrt(Mathf.Max(1, Screen.width) / 1280f *
                 Mathf.Max(1, Screen.height) / 720f);
             var usable = Screen.width / Mathf.Max(.1f, factor);
-            var width = Mathf.Max(260, Mathf.Min(450 * scale, usable * .42f, usable - 48));
+            var choosingPotion=session?.LocalGameView?.Witch?.CanAct==true;
+            var width = Mathf.Max(260, Mathf.Min(410 * scale, usable * (choosingPotion ? .28f : .32f), usable - 48));
             var lineHeight = 24 * scale;
             panel.anchoredPosition = new Vector2(32, 24);
             panel.sizeDelta = new Vector2(width, 320 * scale);
@@ -136,6 +137,8 @@ namespace Werewolf.Multiplayer
                 var shadow = rows[i].GetComponent<Shadow>() ?? rows[i].gameObject.AddComponent<Shadow>();
                 shadow.effectColor = new Color(0, 0, 0, .82f);
                 shadow.effectDistance = new Vector2(1, -1);
+                var outline=rows[i].GetComponent<Outline>()??rows[i].gameObject.AddComponent<Outline>();
+                outline.effectColor=new Color(0,0,0,.75f);outline.effectDistance=new Vector2(.65f,-.65f);
             }
             UiStyle.Surface(entrySurface, contrast ? UiStyle.Panel(true) :
                 new Color(.07f, .08f, .09f, .72f));
@@ -368,7 +371,7 @@ namespace Werewolf.Multiplayer
             if (view.CanObserveVote)
                 foreach (var ballot in view.Ballots) lastBallots[ballot.VoterId] = ballot.TargetId;
             lastView = view;
-            RefreshLines();
+            Restyle();
         }
 
         void RefreshLines()

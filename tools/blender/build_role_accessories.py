@@ -34,16 +34,16 @@ def cone_between(name,a,b,r1,r2,mat):
 
 # Head centered at its base; forward is -Y in Blender, +Z in Unity.
 ellipsoid('Crâne loup',(0,.005,.14),(.22,.18,.255),fur)
-ellipsoid('Bajoue gauche',(-.145,-.10,.045),(.12,.12,.12),fur)
-ellipsoid('Bajoue droite',(.145,-.10,.045),(.12,.12,.12),fur)
-ellipsoid('Museau',(0,-.20,.07),(.135,.16,.093),light)
+ellipsoid('Bajoue gauche',(-.145,-.08,.075),(.065,.10,.095),fur)
+ellipsoid('Bajoue droite',(.145,-.08,.075),(.065,.10,.095),fur)
+ellipsoid('Museau',(0,-.22,.07),(.11,.17,.08),light)
 ellipsoid('Truffe',(0,-.34,.098),(.085,.045,.052),dark)
 ellipsoid('Mâchoire',(0,-.205,.001),(.112,.125,.037),fur)
 for x in [-1,1]:
     cone_between('Oreille', (x*.145,.015,.27),(x*.19,.018,.52),.105,.012,fur)
     cone_between('Oreille intérieure',(x*.145,-.061,.30),(x*.183,-.02,.475),.049,.004,ear)
     ellipsoid('Contour œil',(x*.113,-.15,.177),(.071,.042,.048),dark)
-    ellipsoid('Iris',(x*.113,-.185,.177),(.042,.018,.031),iris)
+    ellipsoid('Iris',(x*.113,-.185,.177),(.029,.018,.024),iris)
     ellipsoid('Pupille',(x*.113,-.200,.177),(.014,.008,.025),dark)
     brow=ellipsoid('Arcade',(x*.11,-.16,.222),(.084,.052,.025),fur);brow.rotation_euler.y=x*-.21
     for i in range(3):
