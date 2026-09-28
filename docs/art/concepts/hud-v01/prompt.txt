@@ -1,0 +1,21 @@
+Edit the provided actual Unity game screenshot into ONE polished, restrained in-game HUD design mockup. This screenshot is the edit target: preserve its village, geometry, characters, benches, ground, campfire, daylight, camera angle and composition as closely as possible. Do not repaint or upgrade the game art. Only composite the proposed interface on top. Same landscape 16:9 image, no device frame, no presentation margins, no split panels, no explanatory callouts.
+
+Purpose: social deduction werewolf game, French interface, village remains fully visible. The previous implementation had enormous modal panels; this design must feel like discreet information in the scene, inspired by Minecraft's chat placement but with refined modern native system sans-serif typography, Apple Design hierarchy, warm ivory text, muted amber accents, subtle dark translucent backing only where necessary. NO giant panels, no central dialog, no side navigation, no modern dashboard, no large rounded cards, no Minecraft pixel font. 85%+ of the game scene unobstructed.
+
+HUD layout anchored to a 1280x720 reference:
+- Top center at y24: one small slim dark translucent capsule max 240x36, text "Vote du village   01:24", clear understated typography.
+- Top right x1150 y24: small personal role card only ~88x108px, rounded 10px, dark desaturated mauve, delicate original gold witch-hat illustration, label "Sorcière" below. Private personal card. No other player's role revealed. No inventory or potion controls during this DAY VOTE.
+- Above the left seated avatar (head center ~340,315): small floating ivory nickname "Jules", with a short amber "1 vote" line above. Text fits above head without obscuring face.
+- Above the middle seated avatar (~640,309): nickname "Marc", above it "2 votes" in warm amber and a tiny downward chevron indicating MY selected target. Minimal dark text shadow or tight translucent backing, not big bubbles.
+- Above right seated avatar (~936,310): nickname "Lina" only, no vote counter for zero.
+- Center: a very small ivory crosshair, 7px width.
+- Bottom LEFT x24 y568 to695, width~390 height~120: five restrained text lines, 17px readable sans-serif, subtly shaded dark gradient behind lower-left text only (not a conspicuous framed box). Exact lines:
+"Le village se réveille."
+"Lina est élue maire."
+"Jules a voté pour Marc."
+"Vous avez voté pour Marc."
+"Marc a voté contre vous."
+Use muted warm amber for system names/actions selectively, most text ivory; no excessive colored rainbow. Small footer "Entrée · écrire" in muted ivory. Do not add a large text input panel when not typing.
+- Bottom center ~640 y665: two small unobtrusive lines, first "Votre vote : Marc", second "Vous recevez 1 vote". This is proposed first-person feedback for votes received by the local player; do not invent a visible local avatar head. Minimal background just enough contrast. Do not obscure the fire in center.
+- Bottom right x1160 y686: tiny mic-muted icon and "Micro coupé", restrained.
+Do not add ornate medieval borders, a role composition scoreboard, irrelevant health bars, minimap, giant buttons, or potions during the daytime vote. Keep all text in French, legible, accurately spelled. This is a single visual proposal, not an implementation screenshot.

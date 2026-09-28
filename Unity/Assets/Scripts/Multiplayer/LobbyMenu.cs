@@ -79,6 +79,8 @@ namespace Werewolf.Multiplayer
         long witchOpenedTurn = -1;
         bool potionGestureBlocked;
         bool menuGestureBlocked;
+        bool hudPointer, chatEditing;
+        CompactGameChat compactChat;
         UiState accessibilityReturn;
         float targetAlpha = 1;
         float alphaVelocity;
@@ -93,6 +95,7 @@ namespace Werewolf.Multiplayer
             public int Caret, SelectionAnchor, SelectionFocus;
         }
         public string ScreenName => screen.ToString();
+        public bool ChatEditing => chatEditing;
         public bool IsCameraSuspended => view != null && !view.InputCaptured;
         public LobbyUiPreferences Preferences => preferences;
         public LobbySession Session => bootstrap != null ? bootstrap.Session : null;
@@ -103,10 +106,21 @@ namespace Werewolf.Multiplayer
         public int VisiblePlayerCount => Session?.PublicSnapshot?.Players?.Count ?? 0;
         public bool SceneInputAllowed => Session?.State == LobbyState.Joined &&
             screen == Screen.Vue && Time.frameCount > sceneEnteredFrame &&
-            !potionGestureBlocked && !menuGestureBlocked &&
+            !potionGestureBlocked && !menuGestureBlocked && !hudPointer && !chatEditing &&
             view != null && view.InputCaptured && view.CaptureFrame != Time.frameCount &&
             !(EventSystem.current?.currentSelectedGameObject?.GetComponent<InputField>() is InputField);
         public void SetSceneVote(SceneVoteInteraction interaction) { sceneVote = interaction; }
+        public void SetCompactChat(CompactGameChat chat) { compactChat = chat; }
+        public void SetHudPointer(bool value)
+        { if (hudPointer == value) return; hudPointer = value; UpdateSceneCapture(); }
+        public void SetChatEditing(bool value)
+        { if (chatEditing == value) return; chatEditing = value; UpdateSceneCapture(); }
+        void UpdateSceneCapture()
+        {
+            var suspended = screen != Screen.Vue || hudPointer || chatEditing;
+            view?.SetMenuOpen(suspended);
+            if (!suspended) { sceneEnteredFrame = Time.frameCount; view?.TryRecapturePointer(); }
+        }
 
         public void Initialize(MultiplayerBootstrap owner, SeatedView seated, LobbyUiPreferences local)
         {
@@ -224,8 +238,8 @@ namespace Werewolf.Multiplayer
             if (voiceHudButton == null || preferences == null) return;
             var scale = preferences.TextScale;
             var rect = voiceHudButton.GetComponent<RectTransform>();
-            rect.sizeDelta = new Vector2(300 * scale, 48 * scale);
-            voiceHudButton.GetComponent<LayoutElement>().preferredHeight = 48 * scale;
+            rect.sizeDelta = new Vector2(170 * scale, 36 * scale);
+            voiceHudButton.GetComponent<LayoutElement>().preferredHeight = 36 * scale;
             UiStyle.Text(voiceHudLabel, Mathf.RoundToInt(15 * scale), true,
                 TextAnchor.MiddleLeft, Ivory, UiTextRole.Caption);
         }
@@ -255,6 +269,12 @@ namespace Werewolf.Multiplayer
                     state.Contains("indisponible") || state.Contains("Aucun") ||
                     state.Contains("échouée") || state.Contains("plus disponible") ? "Micro indisponible · M" :
                     "Activation du micro… · M";
+            if (voiceHudLabel != null && voiceHudButton != null)
+            {
+                var scale = preferences.TextScale;
+                voiceHudButton.GetComponent<RectTransform>().sizeDelta = new Vector2(
+                    Mathf.Clamp(voiceHudLabel.preferredWidth + 24, 130 * scale, 260 * scale), 36 * scale);
+            }
             UpdateVoiceLabel(voiceStatusLabel, state);
             UpdateVoiceLabel(voiceChannelLabel, VoiceChannelText());
             if (voiceSpeakerLabel != null)
@@ -350,6 +370,22 @@ namespace Werewolf.Multiplayer
                     canvasObject.SetActive(false);
             }
             var keyboard = Keyboard.current;
+            if (screen == Screen.Vue && keyboard != null && compactChat != null &&
+                Session?.LocalGameView != null)
+            {
+                if (compactChat.IsEditing)
+                {
+                    if (keyboard.escapeKey.wasPressedThisFrame) compactChat.CloseInput();
+                    else if (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame)
+                        compactChat.HandleInput();
+                    return; // Text input never selects an avatar or toggles a microphone.
+                }
+                if (keyboard.tKey.wasPressedThisFrame || keyboard.slashKey.wasPressedThisFrame)
+                {
+                    compactChat.OpenInput(keyboard.slashKey.wasPressedThisFrame ? "/" : "");
+                    return;
+                }
+            }
             if (screen == Screen.Vue && keyboard != null && keyboard.mKey.wasPressedThisFrame &&
                 Session?.State == LobbyState.Joined && view != null && view.InputCaptured)
                 ToggleVoice();
@@ -438,13 +474,14 @@ namespace Werewolf.Multiplayer
         }
         void Escape()
         {
+            if (chatEditing) { compactChat?.CloseInput(); return; }
             if (screen == Screen.Attente) { CancelPending(); return; }
             if (screen == Screen.Discussion) { Show(discussionReturn); return; }
             if (screen == Screen.Partie && seerResultOpen)
             { seerResultOpen = false; Refresh(); return; }
             if (screen == Screen.Vue && sceneVote?.SelectedPotion != null)
             { if (sceneVote.HasPendingIntent) return;
-              sceneVote.CancelPotionSelection(); Show(Screen.Partie); return; }
+              sceneVote.CancelPotionSelection(); return; }
             if (screen == Screen.Carte || screen == Screen.Partie)
             { if (Session?.LocalGameView?.Phase != GamePhase.Result) Show(Screen.Vue); return; }
             if (screen == Screen.ConfirmationPartie) { Show(Screen.Partie); return; }
@@ -458,6 +495,7 @@ namespace Werewolf.Multiplayer
         {
             if (received == null)
             {
+                hudPointer = false; compactChat?.CloseInput();
                 shownGameId = Guid.Empty; launching = false; pendingVoteCommand = Guid.Empty;
                 pendingVoteTarget = null; voteFeedback = "";
                 witchFeedback = ""; witchOpenedTurn = -1; potionGestureBlocked = false;
@@ -493,30 +531,21 @@ namespace Werewolf.Multiplayer
             if (pendingVoteCommand != Guid.Empty && received.OwnVote == pendingVoteTarget)
             { pendingVoteCommand = Guid.Empty; voteFeedback = ""; }
             if (shownGameId != received.GameId)
-            { shownGameId = received.GameId; Show(Screen.Carte); }
+            { shownGameId = received.GameId; Show(Screen.Vue); }
             else if (newSeerResult)
             {
-                GuardMenuFromSceneGesture();
-                seerResultOpen = true;
-                Show(Screen.Partie);
-                // Host or guest may receive a result during this frame's input routing.
-                // EventSystem may process Submit later, so revoke UI interaction now.
-                if (group != null)
-                {
-                    group.interactable = false;
-                    group.blocksRaycasts = false;
-                }
+                // The recipient-projected result is displayed in the private scene feed.
+                seerResultOpen = false;
             }
             else if (received.Phase == GamePhase.Witch && received.Witch?.CanAct == true &&
                 witchOpenedTurn != received.TurnId)
             {
                 witchOpenedTurn = received.TurnId; witchFeedback = "";
                 sceneVote?.CancelPotionSelection();
-                GuardMenuFromSceneGesture();
-                Show(Screen.Partie);
+                // Compact potion controls remain in the scene; no modal opening.
             }
             else if (usedLife || usedDeath || witchTurnClosed)
-            { GuardMenuFromSceneGesture(); Show(Screen.Partie); }
+            { potionGestureBlocked = true; }
             else if (phaseChanged && received.Phase == GamePhase.Result) Show(Screen.Partie);
             else if (phaseChanged && received.Phase == GamePhase.CaptainSuccession &&
                 received.ScenePeriod == ScenePeriod.Night && received.CanVote && screen == Screen.Vue) Show(Screen.Partie);
@@ -534,7 +563,7 @@ namespace Werewolf.Multiplayer
         {
             witchFeedback = message;
             if (error == GameCommandError.ResourceUnavailable || error == GameCommandError.TurnClosed)
-            { sceneVote?.CancelPotionSelection(); GuardMenuFromSceneGesture(); Show(Screen.Partie); }
+            { sceneVote?.CancelPotionSelection(); }
             else if (screen == Screen.Partie) Refresh();
         }
         void GuardMenuFromSceneGesture()
@@ -544,14 +573,15 @@ namespace Werewolf.Multiplayer
             if (group != null)
             { group.interactable = false; group.blocksRaycasts = false; }
         }
-        void ChoosePotion(GameCommandKind kind)
+        public void ChoosePotion(GameCommandKind kind)
         {
             if (sceneVote?.SelectPotion(kind) != true) return;
             witchFeedback = "";
             potionGestureBlocked = true;
+            SetHudPointer(false);
             Show(Screen.Vue);
         }
-        void PassWitch()
+        public void PassWitch()
         {
             if (sceneVote?.TryPassWitch() == true)
                 witchFeedback = Session?.LocalGameView?.Witch?.CanAct == true ?
@@ -718,9 +748,9 @@ namespace Werewolf.Multiplayer
             screen = next;
             if (next == Screen.Vue) sceneEnteredFrame = Time.frameCount;
             if (canvasObject != null && next != Screen.Vue) canvasObject.SetActive(true);
-            view?.SetMenuOpen(next != Screen.Vue);
+            UpdateSceneCapture();
             if (next == Screen.Vue)
-            { targetAlpha = 0; EventSystem.current?.SetSelectedGameObject(null); view?.TryRecapturePointer(); return; }
+            { targetAlpha = 0; EventSystem.current?.SetSelectedGameObject(null); return; }
             targetAlpha = 1; Resize(); Rebuild(restore);
         }
         void Refresh()

@@ -57,8 +57,6 @@ namespace Werewolf.Game.Tests
                 var seated = UnityEngine.Object.FindFirstObjectByType<Werewolf.Phase01.SeatedView>();
                 var seatAnchor = seated.transform.position;
                 var menu = bootstrap.Menu;
-                Assert.That(menu.ScreenName, Is.EqualTo("Carte"));
-                menu.SendMessage("Escape");
                 Assert.That(menu.ScreenName, Is.EqualTo("Vue"));
                 clock.NowSeconds = 113; host.Pump(); yield return null;
                 Assert.That(menu.ScreenName, Is.EqualTo("Vue"));
@@ -69,7 +67,8 @@ namespace Werewolf.Game.Tests
                     "Self and ally remain selectable");
                 yield return SceneVoteInteractionTests.ClickAt(bootstrap, host.LocalPlayerId);
                 Assert.That(host.LocalGameView.OwnVote, Is.EqualTo(host.LocalPlayerId));
-                Assert.That(bootstrap.SceneVote.Labels[host.LocalPlayerId].text, Does.Contain("1/"));
+                Assert.That(bootstrap.SceneVote.Labels[host.LocalPlayerId].text,
+                    Is.EqualTo("Vous recevez 1 vote"));
                 yield return SceneVoteInteractionTests.ClickAt(bootstrap, host.LocalPlayerId);
                 Assert.That(host.LocalGameView.OwnVote, Is.Null);
                 menu.Preferences.SetTextScale(1.5f);

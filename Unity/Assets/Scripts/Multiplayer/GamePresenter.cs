@@ -16,14 +16,13 @@ namespace Werewolf.Multiplayer
         GameObject bar;
         Image surface, veilImage;
         RectTransform panel;
-        Text phaseLabel, status, timer, timerCaption;
+        Text phaseLabel, timer;
         GameView current;
         double receivedAt;
         float veilFrom, veilTo;
         double veilStartedAt;
         const float VeilDurationSeconds = 3f;
         int lastWidth, lastHeight;
-        bool compactHud;
         LightingPreview worldLighting;
         ScenePeriod? lastScenePeriod;
         public GameView Current => current;
@@ -66,11 +65,9 @@ namespace Werewolf.Multiplayer
             background.transform.SetParent(bar.transform, false);
             panel = background.GetComponent<RectTransform>();
             panel.anchorMin = panel.anchorMax = new Vector2(.5f, 1);
-            panel.pivot = new Vector2(.5f, 1); panel.anchoredPosition = new Vector2(0, -24);
+            panel.pivot = new Vector2(.5f, 1); panel.anchoredPosition = new Vector2(0, -20);
             surface = background.GetComponent<Image>(); surface.raycastTarget = false;
             phaseLabel = Label("Phase", panel);
-            status = Label("État personnel", panel);
-            timerCaption = Label("Temps restant", panel);
             timer = Label("Compte à rebours", panel);
             Restyle(); bar.SetActive(false);
         }
@@ -89,28 +86,23 @@ namespace Werewolf.Multiplayer
                 worldLighting.TransitionTo(worldLighting.TargetMoment, 0);
             var scale = preferences?.TextScale ?? 1;
             var contrast = preferences?.HighContrast ?? false;
-            compactHud = CompactVoteHud(current);
-            UiStyle.Surface(surface, UiStyle.Panel(contrast), true);
-            UiStyle.Text(phaseLabel, Mathf.RoundToInt(20 * scale), true, role: UiTextRole.Section);
-            UiStyle.Text(status, Mathf.RoundToInt(14 * scale), color: contrast ? UiStyle.Ivory : UiStyle.Muted,
-                role: UiTextRole.Caption);
-            UiStyle.Text(timerCaption, Mathf.RoundToInt(14 * scale), align: TextAnchor.MiddleRight,
-                color: contrast ? UiStyle.Ivory : UiStyle.Muted, role: UiTextRole.Caption);
-            UiStyle.Text(timer, Mathf.RoundToInt(22 * scale), align: TextAnchor.MiddleRight,
-                role: UiTextRole.Section);
+            var material = UiStyle.Panel(contrast);
+            if (!contrast) material.a = .78f;
+            UiStyle.Surface(surface, material, true);
+            UiStyle.Text(phaseLabel, Mathf.RoundToInt(20 * scale), true,
+                TextAnchor.MiddleLeft, role: UiTextRole.Section);
+            UiStyle.Text(timer, Mathf.RoundToInt(21 * scale), true,
+                TextAnchor.MiddleRight, UiStyle.Amber, UiTextRole.Section);
             var factor = Mathf.Sqrt(Mathf.Max(1, Screen.width) / 1280f * Mathf.Max(1, Screen.height) / 720f);
-            var width = Mathf.Min(compactHud ? 500 + 100 * (scale - 1) :
-                570 + 280 * (scale - 1), Screen.width / factor - 48);
-            panel.sizeDelta = new Vector2(width, compactHud ? 20 + 32 * scale : 26 + 50 * scale);
-            var timerWidth = 110 * scale;
-            Place(phaseLabel.rectTransform, 20, compactHud ? -10 : -12,
-                width - timerWidth - 48, 28 * scale);
-            Place(status.rectTransform, 20, -14 - 28 * scale, width - timerWidth - 48, 22 * scale);
-            Place(timerCaption.rectTransform, width - timerWidth - 20, -12, timerWidth, 18 * scale);
+            var name = current == null ? "Phase" : PhaseName(current.Phase, current.UpcomingRole);
+            var width = Mathf.Min(Mathf.Clamp(name.Length * 10.5f * scale + 137 * scale,
+                    300 * scale, 500 * scale), Screen.width / factor - 48);
+            panel.sizeDelta = new Vector2(width, 16 + 29 * scale);
+            var timerWidth = 88 * scale;
+            Place(phaseLabel.rectTransform, 18, -6,
+                width - timerWidth - 42, 32 * scale);
             Place(timer.rectTransform, width - timerWidth - 20,
-                compactHud ? -8 : -12 - 18 * scale, timerWidth, 30 * scale);
-            status.gameObject.SetActive(!compactHud);
-            timerCaption.gameObject.SetActive(!compactHud);
+                -6, timerWidth, 32 * scale);
             lastWidth = Screen.width; lastHeight = Screen.height;
         }
 
@@ -146,9 +138,8 @@ namespace Werewolf.Multiplayer
 
         void Update()
         {
-            if (current == null || status == null) return;
-            if (Screen.width != lastWidth || Screen.height != lastHeight ||
-                compactHud != CompactVoteHud(current)) Restyle();
+            if (current == null || phaseLabel == null) return;
+            if (Screen.width != lastWidth || Screen.height != lastHeight) Restyle();
             // Public phase information is also present in menus; avoid overlaying their content.
             bar.SetActive(menu == null || menu.ScreenName == "Vue");
             if (veilImage != null)
@@ -171,22 +162,8 @@ namespace Werewolf.Multiplayer
                 (Time.realtimeSinceStartupAsDouble - receivedAt));
             var seconds = Math.Max(0, (int)Math.Ceiling(remaining));
             phaseLabel.text = PhaseName(current.Phase, current.UpcomingRole);
-            status.text = current.Phase == GamePhase.CaptainSuccession &&
-                current.ScenePeriod == ScenePeriod.Night && current.CanVote ?
-                "Choisissez le successeur dans le menu" :
-                current.IsAsleep ? "Vous dormez. Le tour continue." :
-                current.Witch?.CanAct == true ? menu?.SelectedPotion == GameCommandKind.HealWolfVictim ?
-                    "Potion de vie · visez la victime" : menu?.SelectedPotion == GameCommandKind.PoisonTarget ?
-                    "Potion de mort · visez un vivant" : "Choisissez une potion dans le menu" :
-                current.CanConsult ? "Visez un autre vivant pour consulter" :
-                current.CanVote ? "Visez un personnage pour choisir" : "La partie continue";
-            timerCaption.text = indefinite ? "" : "Temps restant";
             timer.text = indefinite ? "" : (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00");
         }
-
-        static bool CompactVoteHud(GameView view) => view != null && view.CanObserveVote &&
-            (view.Phase == GamePhase.Wolves || view.Phase == GamePhase.CaptainElection ||
-             view.Phase == GamePhase.VillageVote || view.Phase == GamePhase.CaptainTieBreak);
 
         static string PhaseName(GamePhase phase, GamePhase? upcoming = null)
         {
@@ -194,11 +171,11 @@ namespace Werewolf.Multiplayer
             {
                 case GamePhase.FirstNight: return "Première nuit";
                 case GamePhase.NightAnnouncement: return "La nuit tombe";
-                case GamePhase.RoleTransition: return upcoming == GamePhase.Seer ? "La Voyante va se réveiller" :
-                    upcoming == GamePhase.Witch ? "La Sorcière va se réveiller" : "Les loups vont se réveiller";
-                case GamePhase.Seer: return "La Voyante se réveille";
-                case GamePhase.Witch: return "La Sorcière se réveille";
-                case GamePhase.Wolves: return "Les loups se réveillent";
+                case GamePhase.RoleTransition: return upcoming == GamePhase.Seer ? "Réveil : Voyante" :
+                    upcoming == GamePhase.Witch ? "Réveil : Sorcière" : "Réveil : Loups";
+                case GamePhase.Seer: return "Voyante";
+                case GamePhase.Witch: return "Sorcière";
+                case GamePhase.Wolves: return "Loups";
                 case GamePhase.NightEndTransition: return "La nuit se termine";
                 case GamePhase.Dawn: return "Aube";
                 case GamePhase.PreDay: return "L’aube se lève";

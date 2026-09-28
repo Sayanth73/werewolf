@@ -91,6 +91,12 @@ namespace Werewolf.Multiplayer
             sceneVote = gameObject.AddComponent<SceneVoteInteraction>();
             sceneVote.Initialize(session, seatRing, seatedView, menu, menu.Preferences);
             menu.SetSceneVote(sceneVote);
+            var chat = gameObject.AddComponent<CompactGameChat>();
+            chat.Initialize(session, menu.Preferences, menu);
+            menu.SetCompactChat(chat);
+            var roleHud = gameObject.AddComponent<CompactRoleHud>();
+            roleHud.Initialize(session, menu.Preferences, menu);
+            gameObject.AddComponent<RoleAppearance>().Initialize(session, seatRing);
         }
         void Update()
         {

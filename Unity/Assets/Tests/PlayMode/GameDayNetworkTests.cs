@@ -264,7 +264,7 @@ namespace Werewolf.Game.Tests
                 var target = guests[10].LocalPlayerId;
                 yield return ClickAt(bootstrap, target);
                 Assert.That(host.LocalGameView.OwnVote, Is.EqualTo(target));
-                Assert.That(bootstrap.SceneVote.Labels[target].text, Does.Contain("1/12"));
+                Assert.That(bootstrap.SceneVote.Labels[target].text, Does.Contain("1 vote"));
                 var untilElection = DateTime.UtcNow.AddSeconds(10);
                 while (guests.Any(g => g.LocalGameView?.Phase != GamePhase.CaptainElection) &&
                     DateTime.UtcNow < untilElection)
@@ -369,7 +369,6 @@ namespace Werewolf.Game.Tests
                 typeof(GameRules).GetField("random", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(rules, new Random());
                 Assert.That(host.TryStartGame(Guid.NewGuid()), Is.True);
                 var menu = bootstrap.Menu;
-                menu.SendMessage("Escape");
                 clock.NowSeconds = 143; host.Pump(); yield return null;
                 Assert.That(host.LocalGameView.Phase, Is.EqualTo(GamePhase.NightEndTransition));
                 var presenter = UnityEngine.Object.FindFirstObjectByType<GamePresenter>();
@@ -380,7 +379,8 @@ namespace Werewolf.Game.Tests
                 var self = host.LocalPlayerId;
                 yield return SceneVoteInteractionTests.ClickAt(bootstrap, self);
                 Assert.That(host.LocalGameView.OwnVote, Is.EqualTo(self));
-                Assert.That(bootstrap.SceneVote.Labels[self].text, Does.Contain("1/6"));
+                Assert.That(bootstrap.SceneVote.Labels[self].text,
+                    Is.EqualTo("Vous recevez 1 vote"));
                 menu.SendMessage("Escape");
                 Assert.That(menu.GetComponentsInChildren<Button>().Any(b =>
                     b.gameObject.name.StartsWith("Choisir ") || b.gameObject.name.StartsWith("Annuler mon choix")),
@@ -409,7 +409,7 @@ namespace Werewolf.Game.Tests
                 Assert.That(host.LocalGameView.Phase, Is.EqualTo(GamePhase.CaptainTieBreak));
                 Assert.That(host.LocalGameView.EligibleTargets, Is.EquivalentTo(new[] { first, second }));
                 Assert.That(host.LocalGameView.Ballots.Count, Is.EqualTo(2));
-                Assert.That(bootstrap.SceneVote.Labels[first].text, Does.Contain("/6"),
+                Assert.That(bootstrap.SceneVote.Labels[first].text, Does.Contain("vote"),
                     "Tie resolution retains the public ballot denominator");
                 Assert.That(host.LocalGameView.EligibleTargets.Count, Is.EqualTo(2));
                 yield return SceneVoteInteractionTests.ClickAt(bootstrap, second);

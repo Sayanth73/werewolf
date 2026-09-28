@@ -145,6 +145,8 @@ namespace Werewolf.Multiplayer
         async void Start()
         {
             var args = Environment.GetCommandLineArgs();
+            if (args.Contains("--qa-hud"))
+            { await RunHudCapture(Arg(args, "--qa-hud-role"), Arg(args, "--qa-capture-dir")); return; }
             // A single graphical host and local TLS peers film a complete QA match.
             if (args.Contains("--qa-match-movie"))
             {

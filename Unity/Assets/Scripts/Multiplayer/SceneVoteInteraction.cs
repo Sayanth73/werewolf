@@ -25,6 +25,7 @@ namespace Werewolf.Multiplayer
         Image[] reticleMarks;
         Image detailSurface;
         Text detailTitle, detailHint;
+        AvatarNameplates nameplates;
         readonly Dictionary<Guid, Text> labels = new Dictionary<Guid, Text>();
         readonly Dictionary<Guid, Image> plates = new Dictionary<Guid, Image>();
         readonly Dictionary<Guid, Image> connectors = new Dictionary<Guid, Image>();
@@ -58,6 +59,9 @@ namespace Werewolf.Multiplayer
             if (session != null)
             { session.GameViewChanged += OnView; session.GameResultChanged += OnResult; }
             BuildCanvas();
+            nameplates = GetComponent<AvatarNameplates>();
+            if (nameplates == null) nameplates = gameObject.AddComponent<AvatarNameplates>();
+            nameplates.Initialize(session, ring, menu, preferences);
             ApplyPermission();
         }
 
@@ -417,20 +421,23 @@ namespace Werewolf.Multiplayer
             card.transform.SetParent(canvas.transform, false);
             detailSurface = card.GetComponent<Image>();
             detailSurface.raycastTarget = false;
-            UiStyle.Surface(detailSurface, UiStyle.Panel(preferences?.HighContrast == true));
+            UiStyle.Surface(detailSurface, preferences?.HighContrast == true ?
+                UiStyle.Panel(true) : Color.clear);
             var cardRect = detailSurface.rectTransform;
-            cardRect.anchorMin = cardRect.anchorMax = Vector2.zero;
-            cardRect.pivot = Vector2.zero;
-            cardRect.anchoredPosition = new Vector2(24, 24);
-            cardRect.sizeDelta = new Vector2(360, 76);
+            cardRect.anchorMin = cardRect.anchorMax = new Vector2(.5f, 0);
+            cardRect.pivot = new Vector2(.5f, 0);
+            cardRect.anchoredPosition = new Vector2(0, 22);
+            cardRect.sizeDelta = new Vector2(320, 62);
             detailTitle = MakeText("Cible", 18, new Vector2(332, 28), card.transform);
+            AddTextShadow(detailTitle);
             detailTitle.rectTransform.anchorMin = detailTitle.rectTransform.anchorMax = new Vector2(0, 1);
             detailTitle.rectTransform.pivot = new Vector2(0, 1);
-            detailTitle.rectTransform.anchoredPosition = new Vector2(14, -9);
+            detailTitle.rectTransform.anchoredPosition = new Vector2(12, -5);
             detailHint = MakeText("Action", 14, new Vector2(332, 27), card.transform);
+            AddTextShadow(detailHint);
             detailHint.rectTransform.anchorMin = detailHint.rectTransform.anchorMax = new Vector2(0, 1);
             detailHint.rectTransform.pivot = new Vector2(0, 1);
-            detailHint.rectTransform.anchoredPosition = new Vector2(14, -40);
+            detailHint.rectTransform.anchoredPosition = new Vector2(12, -33);
         }
         Text MakeText(string name, int size, Vector2 dimensions, Transform parent = null)
         {
@@ -442,6 +449,13 @@ namespace Werewolf.Multiplayer
                 size >= 18 ? UiTextRole.Section : size <= 14 ? UiTextRole.Caption : UiTextRole.Body);
             label.verticalOverflow = VerticalWrapMode.Truncate;
             return label;
+        }
+        static void AddTextShadow(Text label)
+        {
+            var shadow = label.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0, 0, 0, .9f);
+            shadow.effectDistance = new Vector2(1, -2);
+            shadow.useGraphicAlpha = true;
         }
         void HideLabels()
         {
@@ -469,17 +483,18 @@ namespace Werewolf.Multiplayer
             reticle.gameObject.SetActive(canAct);
             detailSurface.gameObject.SetActive(canAct);
             var scale = preferences?.TextScale ?? 1f;
-            var detailWidth = PotionMode ? 400 : 360;
-            var detailHeight = PotionMode ? 102 : 76;
+            var detailWidth = PotionMode ? 360 : 320;
+            var detailHeight = PotionMode ? 86 : 62;
             detailTitle.fontSize = Mathf.RoundToInt(18 * scale);
             detailHint.fontSize = Mathf.RoundToInt(14 * scale);
             detailSurface.rectTransform.sizeDelta = new Vector2(detailWidth * scale, detailHeight * scale);
-            detailTitle.rectTransform.sizeDelta = new Vector2(332 * scale, 28 * scale);
-            detailHint.rectTransform.sizeDelta = PotionMode ? new Vector2(370 * scale, 58 * scale) :
-                new Vector2(332 * scale, 27 * scale);
-            detailTitle.rectTransform.anchoredPosition = new Vector2(14 * scale, -9 * scale);
-            detailHint.rectTransform.anchoredPosition = new Vector2(14 * scale, -40 * scale);
-            UiStyle.Surface(detailSurface, UiStyle.Panel(preferences?.HighContrast == true));
+            detailTitle.rectTransform.sizeDelta = new Vector2((detailWidth - 24) * scale, 27 * scale);
+            detailHint.rectTransform.sizeDelta = PotionMode ? new Vector2(336 * scale, 48 * scale) :
+                new Vector2(296 * scale, 25 * scale);
+            detailTitle.rectTransform.anchoredPosition = new Vector2(12 * scale, -5 * scale);
+            detailHint.rectTransform.anchoredPosition = new Vector2(12 * scale, -33 * scale);
+            UiStyle.Surface(detailSurface, preferences?.HighContrast == true ?
+                UiStyle.Panel(true) : Color.clear);
             var color = preferences?.HighContrast == true ? Color.white : UiStyle.Ivory;
             foreach (var mark in reticleMarks) mark.color = focus.HasValue ? UiStyle.Amber :
                 new Color(color.r, color.g, color.b, .65f);
@@ -488,11 +503,15 @@ namespace Werewolf.Multiplayer
             if (canAct)
             {
                 var target = focus.HasValue ? view.Seats.FirstOrDefault(s => s.PlayerId == focus.Value) : null;
-                detailTitle.text = target == null ? PotionMode ?
-                    selectedPotion == GameCommandKind.HealWolfVictim ? "Potion de vie" : "Potion de mort" :
-                    ConsultMode ? "Consultation de la Voyante" : "Vote dans le cercle" :
-                    focus == view.SelfId ? "Vous" : menu?.EvidenceRedacted == true ?
-                        "[cible masquée]" : target.Name + " · place " + (target.SeatIndex + 1);
+                var own = view.OwnVote.HasValue ?
+                    view.Seats.FirstOrDefault(s => s.PlayerId == view.OwnVote.Value) : null;
+                detailTitle.text = PotionMode ? selectedPotion == GameCommandKind.HealWolfVictim ?
+                    "Potion de vie" : "Potion de mort" : ConsultMode ? "Consultation de la Voyante" :
+                    view.Phase == GamePhase.CaptainTieBreak ? "Départage du Capitaine" :
+                    view.Phase == GamePhase.CaptainSuccession ? "Succession du Capitaine" :
+                    (view.Phase == GamePhase.Wolves ? "Vote des loups : " : "Votre vote : ") +
+                    (own == null ? "aucun" : own.PlayerId == view.SelfId ?
+                        "vous" : menu?.EvidenceRedacted == true ? "[nom masqué]" : own.Name);
                 detailHint.text = !string.IsNullOrEmpty(feedback) ? feedback : target == null ?
                     PotionMode ? selectedPotion == GameCommandKind.HealWolfVictim ?
                         "Visez la victime · clic pour sauver · Échap : retour" :
@@ -502,7 +521,11 @@ namespace Werewolf.Multiplayer
                     PotionMode ? selectedPotion == GameCommandKind.HealWolfVictim ?
                         "Clic pour sauver · Échap : retour" : "Clic pour utiliser · Échap : retour" :
                     ConsultMode ? "Clic pour consulter son rôle" :
-                        view.OwnVote == focus ? "✓ Votre choix confirmé" : "Clic pour choisir";
+                        view.OwnVote == focus ? "Visez " + (focus == view.SelfId ? "vous" :
+                            menu?.EvidenceRedacted == true ? "[cible masquée]" : target.Name) +
+                            " · clic pour annuler" : "Visez " + (focus == view.SelfId ? "vous" :
+                            menu?.EvidenceRedacted == true ? "[cible masquée]" : target.Name) +
+                            " · clic pour voter";
             }
             if (!counts) { HideCountLabels(); return; }
             var participants = view.Phase == GamePhase.Wolves ?
@@ -521,11 +544,12 @@ namespace Werewolf.Multiplayer
             occupied.Add(new Rect(-hudWidth / 2, canvasRect.rect.yMax - 24 - hudHeight,
                 hudWidth, hudHeight));
             if (canAct)
-                occupied.Add(new Rect(canvasRect.rect.xMin + 24, canvasRect.rect.yMin + 24,
+                occupied.Add(new Rect(-detailWidth * scale / 2, canvasRect.rect.yMin + 22,
                     detailWidth * scale, detailHeight * scale));
             if (needed.Contains(view.SelfId))
-                occupied.Add(new Rect(canvasRect.rect.xMax - 24 - 180 * scale,
-                    canvasRect.rect.yMin + 24, 180 * scale, 44 * scale));
+                occupied.Add(new Rect(-90 * scale,
+                    canvasRect.rect.yMin + 22 + detailHeight * scale + 8,
+                    180 * scale, 36 * scale));
             var headZones = new List<Rect>();
             var sceneViewCamera = CameraForScene();
             if (sceneViewCamera != null)
@@ -558,30 +582,34 @@ namespace Werewolf.Multiplayer
                     badge.transform.SetAsFirstSibling();
                     var plate = badge.GetComponent<Image>();
                     plate.raycastTarget = false;
-                    UiStyle.Surface(plate, UiStyle.Panel(preferences?.HighContrast == true));
+                    UiStyle.Surface(plate, preferences?.HighContrast == true ?
+                        UiStyle.Panel(true) : Color.clear);
                     plate.gameObject.SetActive(false);
                     plates.Add(id, plate);
                     label = MakeText("Voix place " + (seat.SeatIndex + 1), 16,
                         new Vector2(160, 44));
+                    AddTextShadow(label);
                     label.gameObject.SetActive(false); labels.Add(id, label);
                 }
                 var background = plates[id];
                 var votes = view.Ballots.Count(b => b.TargetId == id);
                 var percent = participants > 0 ? Mathf.FloorToInt(100f * votes / participants + .5f) : 0;
-                label.text = (id == view.SelfId ? "Vous · " : "") + votes + "/" + participants + " · " + percent + "%" +
-                    (view.OwnVote == id ? " ✓" : "");
+                label.text = id == view.SelfId ? "Vous recevez " + votes + (votes == 1 ? " vote" : " votes") :
+                    votes + (votes == 1 ? " vote" : " votes") + (view.OwnVote == id ? " ✓" : "");
                 label.fontSize = Mathf.RoundToInt(16 * scale);
                 label.horizontalOverflow = HorizontalWrapMode.Overflow;
-                label.color = color;
-                background.color = UiStyle.Panel(preferences?.HighContrast == true);
+                label.color = id == view.SelfId ? color : UiStyle.Amber;
+                background.color = preferences?.HighContrast == true ?
+                    UiStyle.Panel(true) : Color.clear;
                 if (id == view.SelfId)
                 {
-                    label.rectTransform.anchorMin = label.rectTransform.anchorMax = Vector2.right;
-                    label.rectTransform.pivot = Vector2.right;
+                    label.rectTransform.anchorMin = label.rectTransform.anchorMax = new Vector2(.5f, 0);
+                    label.rectTransform.pivot = new Vector2(.5f, 0);
                     label.rectTransform.sizeDelta = new Vector2(180 * scale, 44 * scale);
-                    label.rectTransform.anchoredPosition = new Vector2(-24, 24);
-                    background.rectTransform.anchorMin = background.rectTransform.anchorMax = Vector2.right;
-                    background.rectTransform.pivot = Vector2.right;
+                    label.rectTransform.anchoredPosition =
+                        new Vector2(0, 22 + detailHeight * scale + 8);
+                    background.rectTransform.anchorMin = background.rectTransform.anchorMax = new Vector2(.5f, 0);
+                    background.rectTransform.pivot = new Vector2(.5f, 0);
                     background.rectTransform.sizeDelta = label.rectTransform.sizeDelta;
                     background.rectTransform.anchoredPosition = label.rectTransform.anchoredPosition;
                     background.gameObject.SetActive(true);
@@ -593,8 +621,9 @@ namespace Werewolf.Multiplayer
                     !TryBounds(instance, out var bounds)) continue;
                 var head = instance.Avatar.GetComponentsInChildren<Transform>()
                     .FirstOrDefault(t => t.name == "Head");
-                var anchor = head != null ? head.position + Vector3.up * .28f :
-                    new Vector3(bounds.center.x, bounds.max.y + .18f, bounds.center.z);
+                var anchor = head != null ? new Vector3(head.position.x, bounds.max.y + .18f,
+                    head.position.z) : new Vector3(bounds.center.x, bounds.max.y + .18f,
+                        bounds.center.z);
                 if (Occluded(anchor, instance)) continue;
                 var camera = CameraForScene();
                 if (camera == null) continue;
@@ -634,7 +663,7 @@ namespace Werewolf.Multiplayer
                 {
                     var candidates = new[]
                     {
-                        point + new Vector2(0, size.y / 2 + 8),
+                        point + new Vector2(0, size.y / 2 + 20 * scale),
                         point + new Vector2(-size.x / 2 - 34, 0),
                         point + new Vector2(size.x / 2 + 34, 0),
                         point + new Vector2(-size.x / 2 - 34, -size.y / 2 - 16),

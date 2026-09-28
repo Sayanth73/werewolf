@@ -103,7 +103,7 @@ namespace Werewolf.Game.Tests
                 if (!guestActs)
                 {
                     var menu = bootstrap.Menu;
-                    Assert.That(menu.ScreenName, Is.EqualTo("Partie"), "The potion window opens automatically");
+                    Assert.That(menu.ScreenName, Is.EqualTo("Vue"), "Potion controls remain in the scene");
                     var before = host.LastGameResult?.CommandId;
                     InputSystem.settings.updateMode = InputSettings.UpdateMode.ProcessEventsInDynamicUpdate;
 #if UNITY_EDITOR
@@ -120,8 +120,8 @@ namespace Werewolf.Game.Tests
                     InputSystem.QueueStateEvent(keyboard, new KeyboardState());
                     InputSystem.Update(); menu.SendMessage("Update"); yield return null;
                     menu.SendMessage("Update");
-                    var life = menu.GetComponentsInChildren<Button>().Single(b =>
-                        b.GetComponentInChildren<Text>()?.text == "Potion de vie");
+                    var life = bootstrap.GetComponent<CompactRoleHud>().GetComponentsInChildren<Button>().Single(b =>
+                        b.gameObject.name == "Potion de vie");
                     Assert.That(life.IsInteractable(), Is.True, "The potion choice is ready after release");
                     EventSystem.current.SetSelectedGameObject(life.gameObject);
                     InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space));

@@ -195,18 +195,18 @@ namespace Werewolf.Game.Tests
                 Assert.That(button, Is.Not.Null); Assert.That(button.interactable, Is.True);
                 button.onClick.Invoke();
                 deadline = DateTime.UtcNow.AddSeconds(10);
-                while (menu.ScreenName != "Carte" && DateTime.UtcNow < deadline) yield return null;
-                Assert.That(menu.ScreenName, Is.EqualTo("Carte"));
+                while ((bootstrap.Session.LocalGameView == null || menu.ScreenName != "Vue") && DateTime.UtcNow < deadline) yield return null;
+                Assert.That(menu.ScreenName, Is.EqualTo("Vue"));
                 Assert.That(bootstrap.Session.LocalGameView, Is.Not.Null);
                 Assert.That(bootstrap.GamePresenter.Current, Is.SameAs(bootstrap.Session.LocalGameView));
-                var roleText = Array.Find(menu.GetComponentsInChildren<Text>(), t => t.text.StartsWith("Votre rôle"));
+                var roleText = Array.Find(bootstrap.GetComponent<CompactRoleHud>().GetComponentsInChildren<Text>(), t => t.gameObject.name == "Rôle personnel");
                 Assert.That(roleText, Is.Not.Null);
                 var game = bootstrap.Session.LocalGameView;
                 Assert.That(roleText.text.Contains(game.Role == GameRole.Wolf ? "Loup-Garou" : "Villageois"), Is.True);
                 menu.Preferences.SetTextScale(1.25f);
                 yield return null;
-                roleText = Array.Find(menu.GetComponentsInChildren<Text>(), t => t.text.StartsWith("Votre rôle"));
-                Assert.That(roleText.fontSize, Is.EqualTo(25));
+                roleText = Array.Find(bootstrap.GetComponent<CompactRoleHud>().GetComponentsInChildren<Text>(), t => t.gameObject.name == "Rôle personnel");
+                Assert.That(roleText.fontSize, Is.EqualTo(Mathf.RoundToInt(15 * 1.25f)));
                 var ring = UnityEngine.Object.FindFirstObjectByType<SeatRing>();
                 deadline = DateTime.UtcNow.AddSeconds(10);
                 while ((ring.LocalSeat == null || ring.LocalSeat.Id != game.Seats.First(s => s.PlayerId == game.SelfId).SeatIndex) &&
@@ -215,7 +215,6 @@ namespace Werewolf.Game.Tests
                 Assert.That(ring.Seats.Where(s => s.PlayerId != game.SelfId.ToString("N"))
                     .All(s => !s.Avatar.activeSelf), Is.True);
                 Assert.That(UnityEngine.Object.FindObjectsByType<EventSystem>(FindObjectsSortMode.None).Length, Is.EqualTo(1));
-                Array.Find(menu.GetComponentsInChildren<Button>(), b => b.gameObject.name == "Fermer la carte").onClick.Invoke();
                 Assert.That(menu.ScreenName, Is.EqualTo("Vue"));
                 menu.SendMessage("Escape");
                 Assert.That(menu.ScreenName, Is.EqualTo("Partie"));

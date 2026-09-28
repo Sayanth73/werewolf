@@ -138,25 +138,9 @@ namespace Werewolf.Multiplayer
                             host.LastGameResult?.CommandId == command &&
                             host.LastGameResult.Status == GameCommandStatus.Accepted, 6);
                         result.seerConsulted = true;
-                        // Open the existing private result panel on the host's own UI.
-                        if (menu.ScreenName == "Vue") menu.SendMessage("Escape");
-                        await Wait(() => menu.ScreenName == "Partie", 3);
-                        // OnGameView may already open this private panel when the
-                        // accepted result arrives. Reopen only when it is closed.
-                        bool ResultOpen() => menu.GetComponentsInChildren<Text>(true).Any(t =>
-                            t.gameObject.activeInHierarchy &&
-                            t.text.StartsWith("Dernière consultation", StringComparison.Ordinal));
-                        if (!ResultOpen())
-                        {
-                            var showResult = menu.GetComponentsInChildren<Button>(true).FirstOrDefault(b =>
-                                b.GetComponentInChildren<Text>()?.text == "Voir le résultat");
-                            if (showResult == null) throw new InvalidOperationException("Seer result control absent");
-                            showResult.onClick.Invoke();
-                        }
-                        if (!ResultOpen()) throw new InvalidOperationException("Seer result panel absent");
+                        // The private result is now delivered in the compact scene feed.
+                        if (menu.ScreenName != "Vue") throw new InvalidOperationException("A modal interrupted the Seer result");
                         await MovieHold(4);
-                        menu.SendMessage("Escape");
-                        if (menu.ScreenName == "Partie") menu.SendMessage("Escape");
                     }
                     else if (view.Phase == GamePhase.Wolves && view.NightNumber == 1)
                     {
