@@ -1,0 +1,6 @@
+export/Debout.glb Skins 1 Bones 53 Animations [ [ 'Idle', 179, 20 ] ]
+Morphs Blink.L, Blink.R, MouthOpen, Pucker, Smile, Part, Look, Brow.R, Brow.L Images 0
+0 erreurs 0 avertissements
+export/Assise.glb Skins 1 Bones 52 Animations [ [ 'Vote', 176, 20 ] ]
+Morphs Blink.L, Blink.R, MouthOpen, Pucker, Smile, Part, Look, Brow.R, Brow.L Images 0
+0 erreurs 0 avertissements

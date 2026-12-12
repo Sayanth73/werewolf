@@ -1,0 +1,11 @@
+**/__pycache__/
+**/.venv/
+**/node_modules/
+atelier-entier/brut/
+atelier-entier/essais/
+atelier-entier/export/
+atelier-entier/mobile-rendu/
+atelier-mains/renders/
+atelier-mains/sources/
+*.blend1
+*.blend2

@@ -1,0 +1,4 @@
+export/Assise.glb 52 1 Vote 176
+non loop 0 [] {'rotation': ['Spine', 'Chest', 'Neck', 'Head', 'UpperArm.R', 'Clavicle.L', 'UpperArm.L', 'LowerArm.L', 'Hand.L', 'Index.01.L', 'Index.02.L', 'Index.03.L'], 'translation': ['Chest', 'UpperArm.R'], 'weights': ['Blanc', 'Cils', 'Contour', 'Incisives', 'Intérieur', 'Iris ambre', 'Iris centre', 'Iris ourlet', 'Iris point', 'Iris reflet', 'Ligne d’eau', 'Lèvre basse', 'Lèvre haute', 'Muqueuse', 'Paupières', 'Pli', 'Sourcil D', 'Sourcil G', 'Sourire', 'Visage']}
+export/Debout.glb 53 1 Idle 179
+non loop 0 [] {'rotation': ['Spine', 'Chest', 'Neck', 'Head', 'UpperArm.R', 'Clavicle.L', 'UpperArm.L', 'LowerArm.L', 'Hand.L'], 'translation': ['Chest', 'UpperArm.R'], 'weights': ['Blanc', 'Cils', 'Contour', 'Incisives', 'Intérieur', 'Iris ambre', 'Iris centre', 'Iris ourlet', 'Iris point', 'Iris reflet', 'Ligne d’eau', 'Lèvre basse', 'Lèvre haute', 'Muqueuse', 'Paupières', 'Pli', 'Sourcil D', 'Sourcil G', 'Sourire', 'Visage']}

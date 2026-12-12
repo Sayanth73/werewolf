@@ -1,0 +1,21 @@
+jeu | triangles du personnage 166604 | min-max Z en cm 0.0 173.132
+    bras.R Euler 2 composantes 1 arêtes irrégulières 0
+    Écart absolu au modèle dense, 95e centile et pic sur 1 sommet sur 9 en mm [0.1  0.36]
+    Bavette Nuit min mm 1.474
+    Tablier Nuit min mm 8.081
+    Ceinture Indigo min mm 0.669
+    Ceinture Bleuet min mm 0.824
+    Noeud Indigo min mm 17.471
+    bras.L Euler 2 composantes 1 arêtes irrégulières 0
+    Écart absolu au modèle dense, 95e centile et pic sur 1 sommet sur 9 en mm [0.102 0.245]
+    Écart min anse mm 0.108
+    bottes.R écart sol mm 0.0
+    bottes.L écart sol mm 0.0
+jeuvote | triangles du personnage 147424 | min-max Z en cm 28.0 175.344
+    bras.R Euler 2 composantes 1 arêtes irrégulières 0
+    Écart absolu au modèle dense, 95e centile et pic sur 1 sommet sur 9 en mm [0.102 0.263]
+    Écart appui au plateau mm 0.0
+    bras.L Euler 2 composantes 1 arêtes irrégulières 0
+    Écart absolu au modèle dense, 95e centile et pic sur 1 sommet sur 9 en mm [0.101 0.261]
+    bottes.R écart sol mm 0.0
+    bottes.L écart sol mm 0.0

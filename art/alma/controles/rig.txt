@@ -1,0 +1,137 @@
+Source jeu 73e76a1f5c938b34fd4c4dcda836258e47c21bb10e4c4b4a8c30c3530c82278c
+jeu 120 meshes 89647 verts
+bones 53 mesh groups 52 nonskinned {'Root'} max rest delta mm 0.00028312206
+animated Idle <Vector (1.0000, 72.0000)> curves 42 time 0.030079020999892236
+Action Idle 53
+Frame 1 self hit 0 nail signed range mm [-0.833  0.242  0.723]
+Frame 36 self hit 0 nail signed range mm [-0.833  0.242  0.724]
+Frame 72 self hit 0 nail signed range mm [-0.833  0.242  0.723]
+loop 0.0
+metrique mm décalage droite; minz gauche; anse; arêtes mini/maxi/p999
+[1.29530861e-04 1.11850232e+03 1.34577643e-04 9.84090567e-01
+ 1.00128281e+00 1.00115716e+00]
+[6.12988544e-04 1.12797156e+03 5.23532023e-04 9.98535573e-01
+ 1.01046824e+00 1.00925469e+00]
+worst point [ 0.3241006  -0.01433138  1.2182212 ]
+tip xyz main gauche, droite, tete aux images 1 6 16 26 32 44 56 72
+[[ 39.43  -22.743 145.606  -6.649 -15.94  102.424  -1.26    1.2   162.759]
+ [ 39.533 -22.488 145.723  -6.649 -15.94  102.424  -1.091   1.295 162.792]
+ [ 39.578 -21.821 146.335  -6.649 -15.94  102.424  -0.869   1.838 162.949]
+ [ 39.436 -21.489 146.854  -6.649 -15.94  102.424  -1.041   2.296 163.076]
+ [ 39.296 -21.545 146.994  -6.649 -15.94  102.424  -1.247   2.436 163.104]
+ [ 39.028 -22.018 146.918  -6.649 -15.94  102.424  -1.792   1.325 163.133]
+ [ 39.019 -22.602 146.354  -6.649 -15.94  102.424  -1.776   1.747 162.945]
+ [ 39.43  -22.743 145.606  -6.649 -15.94  102.424  -1.26    1.2   162.759]]
+amplitude cm [6.09877706e-01 1.36663616e+00 1.41334534e+00 2.38418579e-05
+ 1.63912773e-05 4.76837158e-05 1.00548724e+00 1.26766898e+00
+ 3.81219387e-01]
+performance time 0.7781957009997313
+Source jeuvote 7e93846ad0cea35ef9ebfbd4b626b2593325a29958666659a9742d78a86b5998
+jeuvote 117 meshes 88568 verts
+bones 52 mesh groups 51 nonskinned {'Root'} max rest delta mm 0.00035762787
+animated Vote <Vector (1.0000, 72.0000)> curves 54 time 0.03918675900013113
+appui mm au-dessus table 0.0
+Action Vote 52
+Frame 1 self hit 0 nail signed range mm [-0.909  0.264  0.73 ]
+Frame 2 self hit 0 nail signed range mm [-0.909  0.264  0.73 ]
+Frame 3 self hit 0 nail signed range mm [-0.909  0.264  0.73 ]
+Frame 4 self hit 0 nail signed range mm [-0.909  0.264  0.729]
+Frame 5 self hit 0 nail signed range mm [-0.909  0.264  0.73 ]
+Frame 6 self hit 0 nail signed range mm [-0.909  0.264  0.73 ]
+Frame 7 self hit 0 nail signed range mm [-0.909  0.264  0.73 ]
+Frame 8 self hit 0 nail signed range mm [-0.909  0.264  0.73 ]
+Frame 9 self hit 0 nail signed range mm [-0.909  0.264  0.73 ]
+Frame 10 self hit 0 nail signed range mm [-0.909  0.264  0.73 ]
+Frame 11 self hit 0 nail signed range mm [-0.908  0.264  0.73 ]
+Frame 12 self hit 0 nail signed range mm [-0.905  0.264  0.73 ]
+Frame 13 self hit 0 nail signed range mm [-0.9    0.264  0.73 ]
+Frame 14 self hit 0 nail signed range mm [-0.894  0.264  0.73 ]
+Frame 15 self hit 0 nail signed range mm [-0.887  0.264  0.73 ]
+Frame 16 self hit 0 nail signed range mm [-0.878  0.266  0.73 ]
+Frame 17 self hit 0 nail signed range mm [-0.868  0.269  0.73 ]
+Frame 18 self hit 0 nail signed range mm [-0.859  0.272  0.73 ]
+Frame 19 self hit 0 nail signed range mm [-0.851  0.274  0.73 ]
+Frame 20 self hit 0 nail signed range mm [-0.844  0.276  0.73 ]
+Frame 21 self hit 0 nail signed range mm [-0.839  0.278  0.73 ]
+Frame 22 self hit 0 nail signed range mm [-0.836  0.278  0.73 ]
+Frame 23 self hit 0 nail signed range mm [-0.834  0.279  0.73 ]
+Frame 24 self hit 0 nail signed range mm [-0.834  0.279  0.73 ]
+Frame 25 self hit 0 nail signed range mm [-0.834  0.279  0.73 ]
+Frame 26 self hit 0 nail signed range mm [-0.834  0.279  0.73 ]
+Frame 27 self hit 0 nail signed range mm [-0.834  0.279  0.73 ]
+Frame 28 self hit 0 nail signed range mm [-0.834  0.279  0.73 ]
+Frame 29 self hit 0 nail signed range mm [-0.834  0.279  0.73 ]
+Frame 30 self hit 0 nail signed range mm [-0.834  0.279  0.73 ]
+Frame 31 self hit 0 nail signed range mm [-0.834  0.279  0.73 ]
+Frame 32 self hit 0 nail signed range mm [-0.834  0.279  0.73 ]
+Frame 33 self hit 0 nail signed range mm [-0.834  0.279  0.73 ]
+Frame 34 self hit 0 nail signed range mm [-0.834  0.279  0.73 ]
+Frame 35 self hit 0 nail signed range mm [-0.834  0.279  0.73 ]
+Frame 36 self hit 0 nail signed range mm [-0.834  0.279  0.73 ]
+Frame 37 self hit 0 nail signed range mm [-0.834  0.279  0.73 ]
+Frame 38 self hit 0 nail signed range mm [-0.834  0.279  0.73 ]
+Frame 39 self hit 0 nail signed range mm [-0.834  0.279  0.73 ]
+Frame 40 self hit 0 nail signed range mm [-0.834  0.279  0.73 ]
+Frame 41 self hit 0 nail signed range mm [-0.834  0.279  0.73 ]
+Frame 42 self hit 0 nail signed range mm [-0.834  0.279  0.73 ]
+Frame 43 self hit 0 nail signed range mm [-0.834  0.279  0.73 ]
+Frame 44 self hit 0 nail signed range mm [-0.834  0.279  0.73 ]
+Frame 45 self hit 0 nail signed range mm [-0.834  0.279  0.73 ]
+Frame 46 self hit 0 nail signed range mm [-0.834  0.279  0.73 ]
+Frame 47 self hit 0 nail signed range mm [-0.834  0.279  0.73 ]
+Frame 48 self hit 0 nail signed range mm [-0.834  0.279  0.73 ]
+Frame 49 self hit 0 nail signed range mm [-0.834  0.279  0.73 ]
+Frame 50 self hit 0 nail signed range mm [-0.835  0.278  0.73 ]
+Frame 51 self hit 0 nail signed range mm [-0.837  0.278  0.73 ]
+Frame 52 self hit 0 nail signed range mm [-0.84   0.277  0.73 ]
+Frame 53 self hit 0 nail signed range mm [-0.843  0.276  0.73 ]
+Frame 54 self hit 0 nail signed range mm [-0.848  0.275  0.73 ]
+Frame 55 self hit 0 nail signed range mm [-0.853  0.274  0.73 ]
+Frame 56 self hit 0 nail signed range mm [-0.858  0.272  0.73 ]
+Frame 57 self hit 0 nail signed range mm [-0.864  0.27   0.729]
+Frame 58 self hit 0 nail signed range mm [-0.87   0.269  0.73 ]
+Frame 59 self hit 0 nail signed range mm [-0.876  0.267  0.73 ]
+Frame 60 self hit 0 nail signed range mm [-0.882  0.265  0.73 ]
+Frame 61 self hit 0 nail signed range mm [-0.888  0.264  0.73 ]
+Frame 62 self hit 0 nail signed range mm [-0.893  0.264  0.73 ]
+Frame 63 self hit 0 nail signed range mm [-0.897  0.264  0.73 ]
+Frame 64 self hit 0 nail signed range mm [-0.901  0.264  0.73 ]
+Frame 65 self hit 0 nail signed range mm [-0.904  0.264  0.73 ]
+Frame 66 self hit 0 nail signed range mm [-0.906  0.264  0.73 ]
+Frame 67 self hit 0 nail signed range mm [-0.908  0.264  0.73 ]
+Frame 68 self hit 0 nail signed range mm [-0.908  0.264  0.73 ]
+Frame 69 self hit 0 nail signed range mm [-0.909  0.264  0.73 ]
+Frame 70 self hit 0 nail signed range mm [-0.909  0.264  0.73 ]
+Frame 71 self hit 0 nail signed range mm [-0.909  0.264  0.73 ]
+Frame 72 self hit 0 nail signed range mm [-0.909  0.264  0.73 ]
+loop 1.667181387227285e-18
+metrique mm décalage droite; minz gauche; anse; arêtes mini/maxi/p999
+[1.36273375e-04 1.05194348e+03 0.00000000e+00 7.60449886e-01
+ 1.00150096e+00 1.00135899e+00]
+[4.93316213e-04 1.07129712e+03 0.00000000e+00 9.98407543e-01
+ 1.17426085e+00 1.16583622e+00]
+worst point [ 0.25175202 -0.09899068  1.195731  ]
+tip xyz main gauche, droite, tete aux images 1 6 16 26 32 44 56 72
+[[ 4.90050e+01 -4.45680e+01  1.18433e+02  3.00100e+00 -3.88050e+01
+   1.03120e+02 -1.05000e+00  4.50000e-01  1.62800e+02]
+ [ 4.90690e+01 -4.46750e+01  1.17087e+02  3.00100e+00 -3.88050e+01
+   1.03120e+02 -9.36000e-01  5.43000e-01  1.62819e+02]
+ [ 4.84270e+01 -4.39270e+01  1.24533e+02  3.00100e+00 -3.88050e+01
+   1.03120e+02 -9.39000e-01  6.17000e-01  1.62926e+02]
+ [ 4.71340e+01 -4.03130e+01  1.33340e+02  3.00100e+00 -3.88050e+01
+   1.03120e+02 -8.94000e-01 -1.23000e-01  1.63053e+02]
+ [ 4.70380e+01 -4.02500e+01  1.33620e+02  3.00100e+00 -3.88050e+01
+   1.03120e+02 -1.08200e+00 -1.48000e-01  1.63085e+02]
+ [ 4.70230e+01 -4.06420e+01  1.33259e+02  3.00100e+00 -3.88050e+01
+   1.03120e+02 -1.68900e+00  7.83000e-01  1.63030e+02]
+ [ 4.86170e+01 -4.28660e+01  1.26515e+02  3.00100e+00 -3.88050e+01
+   1.03120e+02 -1.66800e+00  7.54000e-01  1.62934e+02]
+ [ 4.90050e+01 -4.45680e+01  1.18433e+02  3.00100e+00 -3.88050e+01
+   1.03120e+02 -1.05000e+00  4.50000e-01  1.62800e+02]]
+amplitude cm [2.08401084e+00 4.44036126e+00 1.65325642e+01 1.56462193e-05
+ 1.78813934e-05 5.96046448e-05 9.07150004e-01 1.10425209e+00
+ 2.86054611e-01]
+performance time 2.4991789690002406
+Blender 4.3.2
+
+Blender quit

@@ -1,0 +1,6 @@
+Contrôle Debout blend os 53 actions 21 expressions ['Blink.L', 'Blink.R', 'Brow.L', 'Brow.R', 'Look', 'MouthOpen', 'Part', 'Pucker', 'Smile']
+Contrôle Debout fbx os 53 actions 21 expressions ['Blink.L', 'Blink.R', 'Brow.L', 'Brow.R', 'Look', 'MouthOpen', 'Part', 'Pucker', 'Smile']
+Contrôle Debout glb os 53 actions 21 expressions ['Blink.L', 'Blink.R', 'Brow.L', 'Brow.R', 'Look', 'MouthOpen', 'Part', 'Pucker', 'Smile']
+Contrôle Assise blend os 52 actions 21 expressions ['Blink.L', 'Blink.R', 'Brow.L', 'Brow.R', 'Look', 'MouthOpen', 'Part', 'Pucker', 'Smile']
+Contrôle Assise fbx os 52 actions 21 expressions ['Blink.L', 'Blink.R', 'Brow.L', 'Brow.R', 'Look', 'MouthOpen', 'Part', 'Pucker', 'Smile']
+Contrôle Assise glb os 52 actions 21 expressions ['Blink.L', 'Blink.R', 'Brow.L', 'Brow.R', 'Look', 'MouthOpen', 'Part', 'Pucker', 'Smile']
