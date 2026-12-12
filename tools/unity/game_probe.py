@@ -4,13 +4,16 @@
 import argparse
 import hashlib
 import json
+import math
 import os
+import statistics
 import struct
 from pathlib import Path
 import subprocess
 import tempfile
 import time
 import uuid
+import zlib
 
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "artifacts" / "game"
@@ -20,6 +23,8 @@ SCENARIOS = ("six", "twelve", "permissions", "ui", "host-loss",
              "five-roles-six", "five-roles-twelve",
              "voice-six", "voice-twelve", "voice-ui")
 CANARIES = (b"QA_WOLF_ONLY_9a84b7c3", b"QA_WOLF_AFTER_DEATH_b52f13d7")
+ALMA_SCENARIOS = ("vote-scene-six", "vote-scene-twelve")
+ALMA_MEASURES = ("frameMs", "mainThreadMs", "gpuMs", "drawCalls")
 FIELDS = {"scenario", "process", "state", "stage", "error", "clock", "gameIdSha256",
           "publicStateSha256",
           "outcome", "pid", "participants", "qaTlsSessions", "refused", "captureCount", "revision",
@@ -268,7 +273,197 @@ def verify_capture_dimensions(path, width, height):
         raise ValueError("Player capture dimensions differ from the requested viewport")
 
 
+def verify_alma_png(path):
+    data = path.read_bytes()
+    if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise ValueError("Alma capture is not PNG")
+    offset = 8
+    chunks = []
+    saw_idat = saw_iend = False
+    idat_ended = False
+    while offset + 12 <= len(data):
+        length = struct.unpack_from(">I", data, offset)[0]
+        end = offset + 12 + length
+        if end > len(data):
+            raise ValueError("Truncated Alma PNG chunk")
+        kind = data[offset + 4:offset + 8]
+        payload = data[offset + 8:offset + 8 + length]
+        crc = struct.unpack_from(">I", data, offset + 8 + length)[0]
+        if zlib.crc32(kind + payload) & 0xffffffff != crc:
+            raise ValueError("Alma PNG chunk CRC mismatch")
+        if offset == 8 and (kind != b"IHDR" or length != 13):
+            raise ValueError("Alma PNG IHDR missing")
+        if kind == b"IHDR":
+            if offset != 8:
+                raise ValueError("Duplicate Alma PNG header")
+            w, h, depth, color, compression, filtering, interlace = struct.unpack(">IIBBBBB", payload)
+            # ScreenCapture writes non-interlaced 8-bit RGB(A) scanlines.
+            if not w or not h or depth != 8 or color not in (2, 6) or compression or filtering or interlace:
+                raise ValueError("Unexpected Player PNG layout")
+            stride = 1 + w * (3 if color == 2 else 4)
+            expected = stride * h
+        if kind == b"IDAT":
+            if idat_ended:
+                raise ValueError("Nonconsecutive Alma PNG IDAT chunks")
+            saw_idat = True
+            chunks.append(payload)
+        elif saw_idat:
+            idat_ended = True
+        offset = end
+        if kind == b"IEND":
+            if length != 0 or offset != len(data):
+                raise ValueError("Invalid Alma PNG ending")
+            saw_iend = True
+            break
+    if not saw_idat or not saw_iend:
+        raise ValueError("Alma PNG IDAT or IEND missing")
+    try:
+        inflater = zlib.decompressobj()
+        pixels = inflater.decompress(b"".join(chunks), expected + 1)
+    except zlib.error as exc:
+        raise ValueError("Alma PNG IDAT data invalid") from exc
+    if len(pixels) != expected or not inflater.eof or inflater.unused_data or any(f > 4 for f in pixels[::stride]):
+        raise ValueError("Alma PNG IDAT stream incomplete")
+
+
+def validate_alma_samples(samples):
+    if type(samples) is not dict or set(samples) != set(ALMA_MEASURES):
+        raise ValueError("Unexpected Alma audit schema")
+    for measure in ALMA_MEASURES:
+        values = samples[measure]
+        if type(values) is not list or len(values) > 30 or \
+           (measure == "frameMs" and len(values) == 0):
+            raise ValueError("Alma audit sample count invalid")
+        for value in values:
+            if measure == "drawCalls":
+                valid = type(value) is int and value > 0
+            else:
+                valid = (type(value) is int and value > 0) or \
+                        (type(value) is float and math.isfinite(value) and value > 0)
+            if not valid:
+                raise ValueError("Alma audit sample type or value invalid")
+    return samples
+
+
+def alma_statistics(samples):
+    result = {}
+    for measure in ALMA_MEASURES:
+        values = sorted(samples[measure])
+        result[measure] = {"count": len(values),
+                           "median": statistics.median(values) if values else None,
+                           "p95": values[math.ceil(.95 * len(values)) - 1] if values else None}
+    return result
+
+
+def read_alma_audit(captures, width, height):
+    result = {}
+    for period in ("night", "day"):
+        capture = captures / f"alma-{period}.png"
+        report = captures / f"alma-{period}.json"
+        if not capture.is_file() or not report.is_file():
+            raise ValueError(f"Alma {period} capture or metrics missing")
+        verify_capture_dimensions(capture, width, height)
+        verify_alma_png(capture)
+        if report.stat().st_size > 65536:
+            raise ValueError("Alma audit metrics too large")
+        def unique_object(pairs):
+            if len(dict(pairs)) != len(pairs):
+                raise ValueError("Duplicate Alma audit field")
+            return dict(pairs)
+        def invalid_constant(value):
+            raise ValueError(f"Non-finite Alma audit constant: {value}")
+        samples = json.loads(report.read_text(), object_pairs_hook=unique_object,
+                             parse_constant=invalid_constant)
+        result[period] = alma_statistics(validate_alma_samples(samples))
+    return result
+
+
 def self_test():
+    with tempfile.TemporaryDirectory() as folder:
+        captures = Path(folder)
+        def chunk(kind, payload):
+            return (struct.pack(">I", len(payload)) + kind + payload +
+                    struct.pack(">I", zlib.crc32(kind + payload) & 0xffffffff))
+        png = (b"\x89PNG\r\n\x1a\n" +
+               chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0)) +
+               chunk(b"IDAT", zlib.compress(b"\x00\x00\x00\x00")) +
+               chunk(b"IEND", b""))
+        valid = {"frameMs": [10.0, 20, 30], "mainThreadMs": [],
+                 "gpuMs": [4.5], "drawCalls": [100, 200]}
+        for period in ("night", "day"):
+            (captures / f"alma-{period}.png").write_bytes(png)
+            (captures / f"alma-{period}.json").write_text(json.dumps(valid))
+        audit = read_alma_audit(captures, 1, 1)
+        assert audit["night"]["frameMs"] == {"count": 3, "median": 20, "p95": 30}
+        assert audit["day"]["mainThreadMs"] == {"count": 0, "median": None, "p95": None}
+        assert audit["night"]["drawCalls"] == {"count": 2, "median": 150.0, "p95": 200}
+        night = captures / "alma-night.json"
+        malformed = [
+            {**valid, "frameMs": []}, {**valid, "frameMs": [1] * 31},
+            {**valid, "gpuMs": [1] * 31}, {**valid, "frameMs": [0]},
+            {**valid, "gpuMs": [-1]}, {**valid, "frameMs": [True]},
+            {**valid, "frameMs": ["10"]}, {**valid, "drawCalls": [1.5]},
+            {**valid, "drawCalls": [False]}, {**valid, "extra": []},
+            {key: value for key, value in valid.items() if key != "gpuMs"},
+            {**valid, "gpuMs": {}},
+        ]
+        for candidate in malformed:
+            night.write_text(json.dumps(candidate))
+            try:
+                read_alma_audit(captures, 1, 1)
+            except ValueError:
+                pass
+            else:
+                raise AssertionError(f"Invalid Alma audit accepted: {candidate}")
+        for raw in ('{"frameMs":[NaN],"mainThreadMs":[],"gpuMs":[],"drawCalls":[]}',
+                    '{"frameMs":[1],"frameMs":[2],"mainThreadMs":[],"gpuMs":[],"drawCalls":[]}'):
+            night.write_text(raw)
+            try:
+                read_alma_audit(captures, 1, 1)
+            except ValueError:
+                pass
+            else:
+                raise AssertionError("Non-finite or duplicate Alma audit field accepted")
+        night.write_text(json.dumps(valid))
+        (captures / "alma-day.png").write_bytes(png[:-1] + b"\x01")
+        try:
+            read_alma_audit(captures, 1, 1)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Corrupt Alma capture accepted")
+        (captures / "alma-day.png").write_bytes(png[:-5])
+        try:
+            read_alma_audit(captures, 1, 1)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Truncated Alma capture accepted")
+        bad_idat = (b"\x89PNG\r\n\x1a\n" +
+                    chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0)) +
+                    chunk(b"IDAT", b"bad") + chunk(b"IEND", b""))
+        for invalid in (bad_idat, png[:33] + chunk(b"IDAT", zlib.compress(bytes(3))) + png[-12:]):
+            (captures / "alma-day.png").write_bytes(invalid)
+            try:
+                read_alma_audit(captures, 1, 1)
+            except ValueError:
+                pass
+            else:
+                raise AssertionError("Invalid Alma image data accepted")
+        (captures / "alma-day.png").write_bytes(png)
+        try:
+            read_alma_audit(captures, 2, 2)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Wrong-size Alma capture accepted")
+        (captures / "alma-day.png").unlink()
+        try:
+            read_alma_audit(captures, 1, 1)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Missing Alma capture accepted")
     # RED gate: a voice report must carry proof from the real Player callback.
     # validate_report must reject this before voice scenarios can pass.
     false_voice = dict(scenario="voice-six", process="host", state="Passed", stage="result",
@@ -542,7 +737,9 @@ def self_test():
 
 
 def run_scenario(player, manifest, run_dir, scenario, width=1280, height=720,
-                 presentation_audit=False):
+                 presentation_audit=False, alma_audit=False):
+    if alma_audit and scenario not in ALMA_SCENARIOS:
+        raise ValueError("Alma audit is limited to vote-scene Players")
     folder = run_dir / (scenario + ("-960x540" if scenario == "murmurs-guest" and
                                    (width, height) == (960, 540) else ""))
     folder.mkdir()
@@ -560,7 +757,8 @@ def run_scenario(player, manifest, run_dir, scenario, width=1280, height=720,
                     "--qa-invitation-file", str(invitation), "--qa-report", str(reports[role]),
                     "--qa-capture-dir", str(folder / f"{role}-captures"),
                     "--qa-build-sha", manifest["archiveSha256"]] + (
-                        ["--qa-presentation-audit"] if presentation_audit else [])
+                        ["--qa-presentation-audit"] if presentation_audit else []) + (
+                        ["--qa-alma-audit"] if alma_audit else [])
         host = subprocess.Popen(command("host"), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         guest = None
         try:
@@ -622,6 +820,7 @@ def run_scenario(player, manifest, run_dir, scenario, width=1280, height=720,
             if scenario == "ui" and not (data["host"]["successionObserved"] and
                                           data["host"]["chatReadOnlyObserved"]):
                 raise ValueError("UI succession/read-only proof missing")
+            alma_results = {} if alma_audit else None
             for role in reports:
                 captures = folder / f"{role}-captures"
                 if not captures.is_dir() or not list(captures.glob("*.png")) or \
@@ -629,6 +828,8 @@ def run_scenario(player, manifest, run_dir, scenario, width=1280, height=720,
                     raise ValueError("Real Player captures missing")
                 for capture in captures.glob("*.png"):
                     verify_capture_dimensions(capture, width, height)
+                if alma_audit:
+                    alma_results[role] = read_alma_audit(captures, width, height)
                 if presentation_audit:
                     bases = ["carte-masquee" if role == "host" else "invite-carte-masquee"]
                     if role == "host":
@@ -705,6 +906,10 @@ def run_scenario(player, manifest, run_dir, scenario, width=1280, height=720,
                                if scenario.startswith("voice-") else None,
                       "presentationAudit": presentation_audit,
                       "captures": sum(data[role]["captureCount"] for role in reports)}
+            if alma_audit:
+                result["almaAudit"] = alma_results
+                result["almaArtisticAssessment"] = None
+                result["almaPerformanceAssessment"] = None
             (folder / "result.json").write_text(json.dumps(result, indent=2) + "\n")
             print(f"{scenario} passed: {expected} TLS participants, two Mac Players, {folder}")
         finally:
@@ -727,12 +932,16 @@ def main():
     parser.add_argument("--height", type=int, default=720)
     parser.add_argument("--presentation-audit", action="store_true",
                         help="Capture actual 125%% text and contrast/reduced-motion panels")
+    parser.add_argument("--alma-audit", action="store_true",
+                        help="Require Alma night/day captures and metrics in vote-scene Players")
     args = parser.parse_args()
     if args.width < 640 or args.height < 480:
         parser.error("QA Player viewport must be at least 640×480")
     if args.self_test:
         self_test()
         return
+    if args.alma_audit and args.scenario not in ALMA_SCENARIOS + ("all",):
+        parser.error("--alma-audit is limited to vote-scene-six and vote-scene-twelve")
     if args.build_dir is None:
         parser.error("--build-dir is required")
     build_dir = args.build_dir.resolve()
@@ -747,7 +956,7 @@ def main():
     scenarios = SCENARIOS if args.scenario == "all" else (args.scenario,)
     for scenario in scenarios:
         run_scenario(player, manifest, run_dir, scenario, args.width, args.height,
-                     args.presentation_audit)
+                     args.presentation_audit, args.alma_audit and scenario in ALMA_SCENARIOS)
         if scenario == "murmurs-guest" and (args.width, args.height) != (960, 540):
             run_scenario(player, manifest, run_dir, scenario, 960, 540,
                          args.presentation_audit)

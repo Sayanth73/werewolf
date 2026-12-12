@@ -31,6 +31,16 @@ namespace Werewolf.Multiplayer
             public int NextExclusive(int upperBound) => upperBound > count - wolves
                 ? count - upperBound + firstWolf : upperBound - 1;
         }
+        // QA only. GameRules.Start shuffles roles, then seats, in separate passes.
+        // Keep the existing role draw. On the second pass swap slots 2 and 0
+        // so the sleeper and an awake partner observe the same remote subject.
+        sealed class AlmaTwelveRandom : IGameRandom
+        {
+            readonly FixedRandom baseline = new FixedRandom(12, true);
+            int triples;
+            public int NextExclusive(int upperBound) =>
+                upperBound == 3 && ++triples == 2 ? 0 : baseline.NextExclusive(upperBound);
+        }
         sealed class SeerRandom : IGameRandom
         {
             readonly int target;
@@ -456,7 +466,10 @@ namespace Werewolf.Multiplayer
             var visualAudit = scene || report.scenario == "ui" || voice;
             var count = report.scenario.EndsWith("twelve", StringComparison.Ordinal) ? 12 : 6;
             session.GameClockFactory = () => clock;
-            session.GameRandomFactory = () => five ? new FiveRolesRandom(count) :
+            bool auditTwelve = report.scenario == "vote-scene-twelve" &&
+                Environment.GetCommandLineArgs().Contains("--qa-alma-audit");
+            session.GameRandomFactory = () => auditTwelve ? new AlmaTwelveRandom() :
+                five ? new FiveRolesRandom(count) :
                 murmurs ? new LittleGirlRandom() :
                 witch ? new WitchRandom(report.scenario == "witch-guest") :
                 seer ? new SeerRandom(report.scenario == "seer-guest") :
@@ -1230,11 +1243,18 @@ namespace Werewolf.Multiplayer
             var session = bootstrap.Session;
             var menu = bootstrap.Menu;
             var scene = bootstrap.SceneVote;
+            var auditAlma = Environment.GetCommandLineArgs().Contains("--qa-alma-audit");
             report.stage = "scene-wolves";
             if (session.LocalGameView.Role != GameRole.Villager)
                 throw new InvalidOperationException("QA host is not sleeper");
             clock.NowSeconds = 113; session.Pump();
             await Wait(() => session.LocalGameView?.Phase == GamePhase.Wolves, 5);
+            if (auditAlma)
+            {
+                report.stage = "alma-night";
+                await AuditAlma(bootstrap, true);
+                report.stage = "scene-wolves";
+            }
             await Wait(() => File.Exists(invitationPath + ".wolf-voted"), 15);
             if (session.LocalGameView.CanVote || session.LocalGameView.CanObserveVote ||
                 session.LocalGameView.Ballots.Count != 0 || scene.Labels.Count != 0)
@@ -1248,6 +1268,11 @@ namespace Werewolf.Multiplayer
             clock.NowSeconds = 148; session.Pump();
             await Wait(() => session.LocalGameView?.Phase == GamePhase.CaptainElection, 5);
             var guest = session.LocalGameView.Seats.First(s => s.Name == "Invite QA").PlayerId;
+            if (auditAlma)
+            {
+                report.stage = "alma-day";
+                await AuditAlma(bootstrap, false);
+            }
             report.stage = "scene-common-target";
             var common = await HostChooseSharedSceneTarget(bootstrap, invitationPath, report);
             var denominator = session.LocalGameView.Seats.Count(s => s.Alive && s.Connected);
@@ -1292,6 +1317,7 @@ namespace Werewolf.Multiplayer
             var session = bootstrap.Session;
             var menu = bootstrap.Menu;
             var scene = bootstrap.SceneVote;
+            var auditAlma = Environment.GetCommandLineArgs().Contains("--qa-alma-audit");
             report.participants = session.LocalGameView.Seats.Count;
             report.stage = "scene-wolf";
             await Wait(() => session.LocalGameView?.Phase == GamePhase.Wolves, 15);
@@ -1301,6 +1327,11 @@ namespace Werewolf.Multiplayer
             if (!report.sceneGuestIsWolf || !report.sceneGuestCanVote ||
                 !report.sceneGuestCanObserveVote)
                 throw new InvalidOperationException("QA guest is not awake wolf");
+            if (auditAlma)
+            {
+                report.stage = "alma-night";
+                await AuditAlma(bootstrap, true);
+            }
             // Seat placement is independently shuffled from roles. A fixed QA
             // nickname can be hidden behind the fire or another avatar at 12
             // seats, so aim at each eligible projected villager until the
@@ -1331,6 +1362,11 @@ namespace Werewolf.Multiplayer
             File.WriteAllText(invitationPath + ".wolf-voted", "ready");
             await Wait(() => session.LocalGameView?.Phase == GamePhase.CaptainElection, 15);
             var host = session.LocalGameView.Seats.First(s => s.Name == "Hote QA").PlayerId;
+            if (auditAlma)
+            {
+                report.stage = "alma-day";
+                await AuditAlma(bootstrap, false);
+            }
             report.stage = "scene-common-target";
             var common = await GuestChooseSharedSceneTarget(bootstrap, invitationPath, report);
             var denominator = session.LocalGameView.Seats.Count(s => s.Alive && s.Connected);

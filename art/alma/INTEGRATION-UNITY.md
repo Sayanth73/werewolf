@@ -26,6 +26,8 @@ python3 tools/unity/run_tests.py --platform PlayMode
 python3 tools/unity/build.py --target macos
 python3 tools/unity/multiplayer_probe.py --build-dir "$BUILD_DIR" --scenario scene
 python3 tools/unity/game_probe.py --build-dir "$BUILD_DIR" --scenario all
+python3 tools/unity/game_probe.py --build-dir "$BUILD_DIR" --scenario vote-scene-six --alma-audit
+python3 tools/unity/game_probe.py --build-dir "$BUILD_DIR" --scenario vote-scene-twelve --alma-audit
 ```
 
 BUILD_DIR désigne le répertoire de build vérifié par les outils du dépôt. Les auto-tests --self-test de ces outils vérifient les contrôles, sans démarrer de partie.
@@ -37,3 +39,18 @@ BUILD_DIR désigne le répertoire de build vérifié par les outils du dépôt. 
 | [04 §8](../../docs/reference-plugin/04-visibilite-chats-et-interactions.md) | Les droits de parole appartiennent à la session. | Vérifier l’ouverture de bouche, la coupure, les gestes et la révocation des droits sur les deux clients. |
 
 Conserver les captures et relever les temps CPU/GPU et les appels de dessin aux deux effectifs. Un contrôle hors moteur ne démontre ni le rendu des couleurs, ni la fluidité, ni la confidentialité dans un Player.
+
+## Captures en partie et mesures
+
+L’option `--alma-audit` active deux contrôles dans les scénarios de vote. Deux Players graphiques participent à la même partie. Des sessions locales TLS complètent le cercle. Le tirage de test à douze permute deux places lors du brassage des sièges pour exercer les deux vues du même personnage. Seuls les scénarios de test avec cette option utilisent ce tirage.
+
+| Effectif | Hôte pendant la nuit | Invité pendant la nuit | Retour du jour |
+| --- | --- | --- | --- |
+| 6 | Alma en vue subjective, sommeil normal | Alma humaine à distance | Corps local vu en baissant les yeux, personnage entier vu par l’invité |
+| 12 | Partenaire invisible pour le dormeur | Loup visible pour son partenaire, aucune surface humaine ni lanterne | Alma humaine sur les deux clients, forme loup désactivée |
+
+Chaque répertoire `host-captures` et `guest-captures` doit contenir `alma-night.png`, `alma-day.png` et leurs fichiers JSON. La caméra de jeu conserve les droits de visibilité du destinataire et retrouve son orientation après la mesure. Le contrôle échoue si la configuration attendue manque. Les captures de test restent locales.
+
+Après deux images de chauffe, chaque client relève jusqu’à 30 durées d’image sur une courte fenêtre avant sa capture. Le thread principal, le GPU et les appels de dessin dépendent des compteurs disponibles. Les statistiques de temps GPU sont désactivées par défaut dans ce projet. Le fichier `result.json` donne les effectifs, médianes et 95ᵉ centiles. Une valeur `null` avec zéro échantillon signifie que la mesure manque. Ces données concernent le Player entier avec deux processus sur la même machine. La fenêtre courte aide à repérer un problème, sans établir un budget de performance ou une mesure matérielle représentative.
+
+Comparer manuellement les huit vues et les gros plans issus du contrôle de regard séparé. Examiner les teintes et les reflets, les occultations, le retour à la silhouette humaine et le cadrage. L’intégrité des PNG et la présence de surfaces actives ne suffisent pas pour conclure à la qualité de l’image.
