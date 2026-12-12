@@ -12,7 +12,11 @@ async function examiner(file) {
   const list=messages.filter(m=>m.code===k)
   console.log(k,list.length,list[0].message.slice(0,110),list[0].pointer)
  }
- assert(!numErrors && members.includes('MouthOpen') && members.includes('Blink.L') && members.includes('Blink.R'))
+ for(const mat of g.materials.filter(m=>m.name==='Bois')){
+   const [r,g,b]=mat.pbrMetallicRoughness.baseColorFactor
+   assert(r>g && g>b && b>0)
+ }
+ assert(!numErrors && !numWarnings && members.includes('MouthOpen') && members.includes('Blink.L') && members.includes('Blink.R'))
  assert(g.animations?.some(a=>a.channels.some(c=>c.target.path==='weights') && a.channels.some(c=>c.target.path==='rotation')))
  assert(g.skins[0].joints.length>=52 && !g.images)
 }

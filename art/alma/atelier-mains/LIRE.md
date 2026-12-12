@@ -1,6 +1,6 @@
 # Alma · Contrôle des gestes
 
-La page du site consacrée aux mains présente une étude séparée de la géométrie. Cette section conserve les modèles des gestes qui ont servi de base à la reconstruction. Les sources ici ne contiennent ni la tête ni le reste du corps.
+Cette étude documente les mains et les appuis avant leur raccordement au corps reconstruit. La [scène complète](../README.md) intègre la seconde version des gestes. Les rendus de détail des deux versions sont dans [rendus/etudes](../rendus/etudes/).
 
 ## Périmètre
 
@@ -26,7 +26,7 @@ Le repère de travail est en centimètres avec X vers la droite de l’image de 
 Python utilise NumPy, SciPy, scikit-image, VTK et Pillow. Rendu avec Blender 4.3.2, ImageMagick et Open Image Denoise 2.3.3. La variable OIDN désigne le chemin de oidnDenoise.
 
 ```sh
-mkdir -p renders sources
+mkdir -p renders sources mobile
 python construire.py
 python controle.py
 python securiser.py
@@ -35,4 +35,3 @@ bash voir.sh 808 16 vote-2 appui-2 prise-2 hanche-2 pieds-2
 cp renders/*.jpg sources/*.glb mobile/
 python securiser.py --final
 ```
-

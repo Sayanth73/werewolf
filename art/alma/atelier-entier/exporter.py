@@ -89,6 +89,11 @@ def finaliser_glb(path,action):
     d=json.loads(raw[20:20+count])
     assert len(d['scenes'])==len(d['animations'])==1
     d['animations'][0]['name']=action
+    # Le bois de la table est procédural dans Cycles. glTF prend le blanc
+    # par défaut quand il ne sait pas exporter la rampe de bruit.
+    for mat in d['materials']:
+        if mat.get('name')=='Bois':
+            mat['pbrMetallicRoughness'].setdefault('baseColorFactor',[.12,.052,.031,1.])
     roots=d['scenes'][0]['nodes']
     for idx in list(roots):
         parent=d['nodes'][idx]
