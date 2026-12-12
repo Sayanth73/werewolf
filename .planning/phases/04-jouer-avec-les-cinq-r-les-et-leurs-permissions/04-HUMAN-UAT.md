@@ -5,11 +5,14 @@ created: 2026-09-26
 source: [04-CONTEXT.md, 04-PERMISSION-MATRIX.md, 04-UI-SPEC.md, DECISION-SORCIERE-ACTION-DIRECTE.md]
 ---
 
+> **Mise à jour prioritaire du 28 septembre 2026 :** ce document ne prescrit plus aucun skill de design. Les maquettes validées remplacent les anciens choix esthétiques de l’agent. Les références à des paragraphes de l’ancien skill sont caduques ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
+
 # Recette humaine — cinq rôles
 
 Les tests et Players pilotés localement ne remplissent pas ces essais. Utiliser les deux paquets de la livraison04-07 référencés dans `docs/DEMO-CINQ-ROLES.md`, issus du même code. Aucun avis esthétique du créateur n’est présumé. Les essais ouverts des phases02–03 restent valables ; recueillir une seule fois les observations communes. Cette attente ne bloque pas le vocal05 autorisé.
 
-Référence : `docs/REFERENCE-LOUPGAROU.md`, chapitre01 §§2–5 (cycle, morts, votes, succession et résultat), chapitre02 fiches Voyante/Sorcière/Petite Fille, chapitre04 §§1–6 (vue, chats, sélection et mort). Les adaptations Unity et les règles de composition sont identifiées dans04-CONTEXT. Apple Design s’applique à la hiérarchie, au retour immédiat, au focus et aux réglages de lisibilité ; le fonctionnement des pouvoirs reste celui de la référence et des décisions du créateur.
+Référence : `docs/REFERENCE-LOUPGAROU.md`, chapitre01 §§2–5 (cycle, morts, votes, succession et résultat), chapitre02 fiches Voyante/Sorcière/Petite Fille, chapitre04 §§1–6 (vue, chats, sélection et mort). Les adaptations Unity et les règles de composition sont identifiées dans04-CONTEXT. référence visuelle validée s’applique à la hiérarchie, au retour immédiat, au focus et aux réglages de lisibilité ; le fonctionnement des pouvoirs reste celui de la référence et des décisions du créateur.
 
 ## 1. Partie complète à six, puis douze, sur Mac et Windows
 

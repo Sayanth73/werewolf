@@ -1,3 +1,5 @@
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
 # Contrôle du contrat de refonte UI — 26 septembre 2026
 
 **Verdict : FLAG — contrat exploitable, deux preuves matérielles à préciser avant de déclarer la refonte vérifiée.** Ce contrôle est documentaire : les trois captures existantes ont été inspectées, aucun nouveau rendu ni test Unity n'a été produit. Il ne donne aucun PASS esthétique et ne vaut pas approbation du créateur.

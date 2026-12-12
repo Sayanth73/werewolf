@@ -5,6 +5,9 @@ status: verified_locally
 reviewed: 2026-09-26
 ---
 
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
+
 # Revue de la Petite Fille
 
 Références : `docs/REFERENCE-LOUPGAROU.md`, chapitre 02 § Petite Fille ; chapitre 04 §§ 2, 3 (Petite Fille) et 4 ; `04-CONTEXT` D-03 à D-06, `04-PERMISSION-MATRIX`, `04-UI-SPEC` et plan 04-04. Skill lu par chaque intervenant UI : `/Users/sayanth/.agents/skills/apple-design/SKILL.md`.

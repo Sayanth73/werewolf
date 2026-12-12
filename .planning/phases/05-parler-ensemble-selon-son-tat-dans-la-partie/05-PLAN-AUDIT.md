@@ -1,3 +1,5 @@
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
 # Audit des plans de la phase 05
 
 Date : 26 septembre 2026. Portée : planification uniquement, huit plans séquentiels, aucune implémentation vocale, aucun lancement Unity ou accès microphone par le planificateur. Les fichiers PLAN et cet audit sont seuls produits ; ROADMAP/STATE/PROJECT et l'index Git restent à l'orchestrateur.

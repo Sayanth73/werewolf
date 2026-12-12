@@ -19,6 +19,9 @@ human_verification:
     why_human: "Les captures et tests UGUI établissent la structure, mais le clavier physique du dernier build, le contraste mesuré sur écran et l'appréciation esthétique du créateur ne sont pas acquis."
 ---
 
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
+
 # Phase 2 : vérification du salon privé
 
 **But :** « As a player, I want to create or join a private lobby with my friends and share our seats and gaze, so that we can gather around the campfire together. »

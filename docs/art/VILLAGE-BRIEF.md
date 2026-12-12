@@ -1,3 +1,5 @@
+> **Mise à jour prioritaire du 28 septembre 2026 :** ce document ne prescrit plus aucun skill de design. Les maquettes validées remplacent les anciens choix esthétiques de l’agent. Les références à des paragraphes de l’ancien skill sont caduques ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
 # Village médiéval — préparation du décor
 
 27 septembre 2026. Brief actualisé après les photos et retours du créateur.
@@ -116,7 +118,7 @@ Précision du 27 septembre après v9 : le créateur demande des variations de ni
 
 Après v10, appliquer aussi l'ensemble de la recherche : trajets d'usure liés aux usages, joints partiellement enfouis, familles de pierres distinctes, petites réparations regroupées et contraste subordonné aux avatars. Une modification du relief seule ne satisfait pas cette demande. Voir la matrice conseil/application/contrôle de `VILLAGE-ITERATION-2026-09-27.md`.
 
-`docs/REFERENCE-LOUPGAROU.md` puis chapitre04 §§1–2,5 : décor public, sièges et rotations conservés, aucune cible ou information de rôle ajoutée. Apple Design s'applique aux repères visuels et à toutes les interfaces ; vérifier les rendus réels, les transitions et les textes 100/150 %. Voir `../DEMO-VILLAGE.md` pour la livraison actuelle et ses limites.
+`docs/REFERENCE-LOUPGAROU.md` puis chapitre04 §§1–2,5 : décor public, sièges et rotations conservés, aucune cible ou information de rôle ajoutée. référence visuelle validée s'applique aux repères visuels et à toutes les interfaces ; vérifier les rendus réels, les transitions et les textes 100/150 %. Voir `../DEMO-VILLAGE.md` pour la livraison actuelle et ses limites.
 
 Retour v11 : le créateur ne perçoit pas la terre, l'herbe ni l'usure par passage ; le sol paraît toujours aligné et plat. Pour v12, remplacer la variation surtout contenue dans les joints par des portions de pavage manquantes laissant une terre brune visible, regrouper de vraies touffes aux endroits peu fréquentés, et créer de larges variations de niveau autour du cercle. Juger depuis les sièges. Les sources et les statistiques seules ne prouvent pas le résultat artistique.
 

@@ -1,3 +1,5 @@
+> **Mise à jour prioritaire du 28 septembre 2026 :** ce document ne prescrit plus aucun skill de design. Les maquettes validées remplacent les anciens choix esthétiques de l’agent. Les références à des paragraphes de l’ancien skill sont caduques ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
 # Phase 5 — Vocal intégré selon l’état du joueur
 
 **Gathered:** 2026-09-26
@@ -41,7 +43,7 @@ Le commun en salle d’attente est un choix agent sous délégation autonome ; l
 - Chaque changement PUBLIC de permissions (phase, mort, fin, départ) change une génération vocale ; refuser anciennes trames à l’hôte et vider/déclasser buffers à réception. Aucune génération corrélée à une cible/potion secrète. Purger aussi frames déjà en file de sortie devenues inadmissibles. Tester le cas mort→vivants et la transition silence même sous files retardées.
 - Un indicateur de parole n’existe que pour les flux que le destinataire peut entendre ; aucune activité du canal des morts n’est envoyée aux vivants. Les paroles volontaires du commun restent permises et ne sont pas des fuites d’action du moteur.
 
-### D-04 — Interface obligatoire apple-design
+### D-04 — Interface obligatoire référence visuelle validée
 - Hériter tokens, focus, accessibilité et transitions des phases2–4. Statut micro toujours trouvable en vue et menu : coupé, actif, accès refusé, absent, indisponible pendant nuit. Distinguer préférence locale de capacité d’émettre en phase courante : « Micro activé — vocal coupé pendant la nuit ».
 - Option hôte avec explication avant lancement, état du canal en partie. À la mort, informer calmement « Vous parlez aux morts. Vous entendez aussi les vivants. » ou mention principal fermé la nuit ; ne pas attribuer un canal secret de rôle.
 - Erreur ne coupe pas l’accès au texte/jeu. Permission refusée offre « Ouvrir les réglages audio » ou explication système adaptée, pas répétition incessante du popup. Tous les contrôles au clavier avec focus visible ; état jamais porté seulement par couleur.
@@ -54,9 +56,9 @@ Le commun en salle d’attente est un choix agent sous délégation autonome ; l
 - Livrer lien local vers nouveau Player Mac, paquet Windows, notice créer/rejoindre/ports/TLS/déconnexions/rôles/vocal et preuves/captures réelles. Mettre à jour GSD selon états effectivement vérifiés ; ne pas clôturer le jalon ni démarrer phase6 ou graphismes01-04…06.
 </decisions>
 <canonical_refs>
-AGENTS.md ; .planning/AUTONOMY.md ; .planning/PROJECT.md ; .planning/REQUIREMENTS.md ; docs/REFERENCE-LOUPGAROU.md ; .planning/research/NETWORK-VOICE-OPTIONS.md ; .planning/research/FIVE-ROLE-RULES.md ; skill apple-design. Le vocal est un ajout approuvé au projet Unity, pas une fonctionnalité du plugin source.
+AGENTS.md ; .planning/AUTONOMY.md ; .planning/PROJECT.md ; .planning/REQUIREMENTS.md ; docs/REFERENCE-LOUPGAROU.md ; .planning/research/NETWORK-VOICE-OPTIONS.md ; .planning/research/FIVE-ROLE-RULES.md ; la référence visuelle validée. Le vocal est un ajout approuvé au projet Unity, pas une fonctionnalité du plugin source.
 
-Reprise du26septembre : appliquer les règles prioritaires communes d’AGENTS à chaque étape, avec passage précis du plugin, comportement conservé et vérification dans chaque plan/tâche/revue. La présentation héritée est celle réellement livrée par la refonte03-07 et la phase04, selon `.planning/UI-REFONTE-2026-09-26.md` ; consulter leurs SUMMARY finaux avant de mapper les APIs. Chaque intervenant UI lit Apple Design lui-même et inspecte le rendu réel, y compris texte150% et petite fenêtre, sans supposer l’avis du créateur.
+Reprise du26septembre : appliquer les règles prioritaires communes d’AGENTS à chaque étape, avec passage précis du plugin, comportement conservé et vérification dans chaque plan/tâche/revue. La présentation héritée est celle réellement livrée par la refonte03-07 et la phase04, selon `.planning/UI-REFONTE-2026-09-26.md` ; consulter leurs SUMMARY finaux avant de mapper les APIs. Chaque intervenant UI consulte la référence visuelle validée lui-même et inspecte le rendu réel, y compris texte150% et petite fenêtre, sans supposer l’avis du créateur.
 </canonical_refs>
 <code_context>
 Préparation fonctionnelle indépendante pendant phase2. Les APIs, limites de débit et fichiers précis seront mappés après phases2–4. Recherche ciblée des APIs audio et preuve runtime avant de figer le plan ; pas de nouvelle dépendance implicite.

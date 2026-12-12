@@ -7,6 +7,9 @@ requirements-completed: [ART-01, ART-02]
 completed: 2026-09-27
 ---
 
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
+
 # 01-04 — Première mise en place du village
 
 Place pavée originale et 18 bâtiments, auberge, deux ruelles profondes, arbres et tour intégrés au `Village.prefab` dans Campfire. Sources Blender modifiables conservées ; export FBX, palette et provenance versionnés. Personnage, rig, bancs, feu et mécanique du cercle conservés. Source des bâtiments rouverte dans Blender et empreintes contrôlées. Géométrie finale : sol 437 052 triangles, bâtiments/végétation 257 706 ; aucune revendication de budget performance final.

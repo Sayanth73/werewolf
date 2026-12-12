@@ -24,7 +24,8 @@ namespace Werewolf.Multiplayer
             public int participants, frameCount, qaTlsSessions;
             public float durationSeconds;
             public bool seerConsulted, firstNightHealed, captainElected, wolfVotedOut,
-                secondNightPoisoned, hostPrivateView, peersConverged;
+                secondNightPoisoned, hostPrivateView, peersConverged, wolfChatExchanged;
+            public string role;
         }
 
         StreamWriter movieFrames;
@@ -40,6 +41,11 @@ namespace Werewolf.Multiplayer
             LobbySession host = null;
             try
             {
+                var requestedRole = Arg(Environment.GetCommandLineArgs(), "--qa-movie-role");
+                if (string.IsNullOrEmpty(requestedRole)) requestedRole = "seer";
+                if (requestedRole != "seer" && requestedRole != "wolf" && requestedRole != "witch")
+                    throw new ArgumentException("--qa-movie-role must be seer, wolf, or witch");
+                result.role = requestedRole;
                 if (string.IsNullOrWhiteSpace(directory) || !Path.IsPathRooted(directory))
                     throw new InvalidOperationException("An absolute --qa-movie-dir is required");
                 movieDirectory = directory;
@@ -55,7 +61,8 @@ namespace Werewolf.Multiplayer
                 menu.Preferences.SetTextScale(1f);
                 clock = new Clock();
                 host.GameClockFactory = () => clock;
-                host.GameRandomFactory = () => new FiveRolesRandom(6);
+                host.GameRandomFactory = () => requestedRole == "seer" ?
+                    (IGameRandom)new FiveRolesRandom(6) : new HudRandom(requestedRole == "wolf" ? 2 : 4);
                 // Redact only the lobby invitation. The host's own role and Seer result
                 // remain visible in this controlled fictional match.
                 menu.SetEvidenceRedaction(true);
@@ -100,21 +107,33 @@ namespace Werewolf.Multiplayer
 
                 result.stage = "start-game";
                 // No rendered lobby frame occurs between this change and Start.
-                // Build the own role card and Seer panel without QA redaction.
+                // Build the host's own role card without QA redaction.
                 menu.SetEvidenceRedaction(false);
                 if (!host.TryStartGame(Guid.NewGuid()))
                     throw new InvalidOperationException("Game start rejected");
                 await Wait(() => qaSessions.All(p => p.LocalGameView != null), 8);
                 var all = new[] { host }.Concat(qaSessions).ToArray();
-                var wolves = qaSessions.Where(p => p.LocalGameView.Role == GameRole.Wolf).ToArray();
-                var witch = qaSessions.SingleOrDefault(p => p.LocalGameView.Role == GameRole.Witch);
-                var sacrifice = qaSessions.FirstOrDefault(p => p.LocalGameView.Role == GameRole.Villager);
-                if (host.LocalGameView.Role != GameRole.Seer || wolves.Length != 2 ||
-                    witch == null || sacrifice == null ||
-                    qaSessions.Count(p => p.LocalGameView.Role == GameRole.LittleGirl) != 1)
+                var wolves = all.Where(p => p.LocalGameView.Role == GameRole.Wolf).ToArray();
+                var witch = all.SingleOrDefault(p => p.LocalGameView.Role == GameRole.Witch);
+                var seer = all.SingleOrDefault(p => p.LocalGameView.Role == GameRole.Seer);
+                var sacrifice = all.SingleOrDefault(p => p.LocalGameView.Role == GameRole.Villager);
+                var expectedRole = requestedRole == "wolf" ? GameRole.Wolf :
+                    requestedRole == "witch" ? GameRole.Witch : GameRole.Seer;
+                if (host.LocalGameView.Role != expectedRole || wolves.Length != 2 ||
+                    witch == null || seer == null || sacrifice == null ||
+                    all.Count(p => p.LocalGameView.Role == GameRole.LittleGirl) != 1)
                     throw new InvalidOperationException("Deterministic five-role roster mismatch");
-                var firstWolf = wolves[0].LocalPlayerId;
-                var finalWolf = wolves[1].LocalPlayerId;
+                // The graphical wolf must remain alive for the second night and result.
+                var firstWolf = requestedRole == "wolf" ?
+                    wolves.Single(p => p != host).LocalPlayerId : wolves[0].LocalPlayerId;
+                var finalWolf = wolves.Single(p => p.LocalPlayerId != firstWolf).LocalPlayerId;
+                // The standing avatar's view pivot already supplies the eye height.
+                // Correct this QA camera after SeatRing has assigned the local seat.
+                var seated = FindFirstObjectByType<Werewolf.Phase01.SeatedView>();
+                if (seated == null || Camera.main == null)
+                    throw new InvalidOperationException("Graphical seat camera unavailable");
+                seated.transform.localPosition = new Vector3(0, 1.63f, .10f);
+                Camera.main.transform.localPosition = Vector3.zero;
                 // The normal role card opens on start. Keep it readable before closing.
                 await MovieHold(5);
                 if (menu.ScreenName == "Carte") menu.SendMessage("Escape");
@@ -130,28 +149,53 @@ namespace Werewolf.Multiplayer
                     await MovieHold(2);
                     if (view.Phase == GamePhase.Seer && view.NightNumber == 1)
                     {
-                        await SceneCanFocus(bootstrap, firstWolf, new Report());
-                        await MovieHold(1);
-                        if (!host.TryConsultRole(firstWolf, out var command) || command == Guid.Empty)
+                        if (seer == host)
+                        {
+                            if (!await SceneCanFocus(bootstrap, firstWolf, new Report()))
+                                throw new InvalidOperationException("Seer target not visible in scene");
+                            await MovieHold(1);
+                        }
+                        if (!seer.TryConsultRole(firstWolf, out var command) || command == Guid.Empty)
                             throw new InvalidOperationException("Seer consultation rejected");
-                        await Wait(() => host.LocalGameView?.SeerLastResult?.Role == GameRole.Wolf &&
-                            host.LastGameResult?.CommandId == command &&
-                            host.LastGameResult.Status == GameCommandStatus.Accepted, 6);
+                        await Wait(() => seer.LocalGameView?.SeerLastResult?.Role == GameRole.Wolf &&
+                            seer.LastGameResult?.CommandId == command &&
+                            seer.LastGameResult.Status == GameCommandStatus.Accepted, 6);
                         result.seerConsulted = true;
-                        // The private result is now delivered in the compact scene feed.
-                        if (menu.ScreenName != "Vue") throw new InvalidOperationException("A modal interrupted the Seer result");
+                        // Only the real Seer's projected client receives this result.
+                        if (seer == host && menu.ScreenName != "Vue")
+                            throw new InvalidOperationException("A modal interrupted the Seer result");
                         await MovieHold(4);
                     }
                     else if (view.Phase == GamePhase.Wolves && view.NightNumber == 1)
                     {
-                        result.hostPrivateView = view.IsAsleep && !view.CanVote &&
-                            view.Ballots.Count == 0 && view.WolfPartners.Count == 0 &&
-                            !host.LocalChatPermissions.CanRead(ChatChannel.Murmurs);
+                        result.hostPrivateView = requestedRole == "wolf" ?
+                            !view.IsAsleep && view.CanVote && view.WolfPartners.Count == 1 &&
+                            host.LocalChatPermissions.CanWrite(ChatChannel.Wolves) :
+                            view.IsAsleep && !view.CanVote && view.Ballots.Count == 0 &&
+                            view.WolfPartners.Count == 0 &&
+                            !host.LocalChatPermissions.CanRead(ChatChannel.Wolves);
                         if (!result.hostPrivateView)
-                            throw new InvalidOperationException("Sleeping host received wolf private view");
+                            throw new InvalidOperationException("Host wolf visibility rights mismatch");
+                        if (requestedRole == "wolf")
+                        {
+                            if (!host.TrySendChat(ChatChannel.Wolves, "Je vise le Villageois.", out _) ||
+                                !wolves.Single(p => p != host).TrySendChat(ChatChannel.Wolves,
+                                    "Je te suis.", out _))
+                                throw new InvalidOperationException("Private wolf exchange rejected");
+                            result.wolfChatExchanged = true;
+                            await MovieHold(2);
+                        }
                         foreach (var wolf in wolves)
                         {
-                            if (!wolf.TryVote(sacrifice.LocalPlayerId, out _))
+                            if (wolf == host)
+                            {
+                                if (!await SceneCanFocus(bootstrap, sacrifice.LocalPlayerId, new Report()))
+                                    throw new InvalidOperationException("Host wolf target not visible in scene");
+                                await MovieHold(1);
+                                if (!bootstrap.SceneVote.ActivateFocusedTarget())
+                                    throw new InvalidOperationException("Host wolf scene ballot rejected");
+                            }
+                            else if (!wolf.TryVote(sacrifice.LocalPlayerId, out _))
                                 throw new InvalidOperationException("Wolf ballot rejected");
                             await Wait(() => wolf.LocalGameView?.OwnVote == sacrifice.LocalPlayerId, 5);
                         }
@@ -162,12 +206,32 @@ namespace Werewolf.Multiplayer
                         var action = firstNight ? GameCommandKind.HealWolfVictim :
                             GameCommandKind.PoisonTarget;
                         var target = firstNight ? sacrifice.LocalPlayerId : finalWolf;
-                        if (firstNight && witch.LocalGameView?.Witch?.WolfVictimId != target ||
-                            !witch.TryUseWitch(action, target, out var command) || command == Guid.Empty)
-                            throw new InvalidOperationException("Witch action rejected");
-                        await Wait(() => witch.LocalGameView?.Witch?.CanAct == false &&
-                            witch.LastGameResult?.CommandId == command &&
-                            witch.LastGameResult.Status == GameCommandStatus.Accepted, 6);
+                        if (firstNight && witch.LocalGameView?.Witch?.WolfVictimId != target)
+                            throw new InvalidOperationException("Witch received wrong wolf victim");
+                        if (witch == host)
+                        {
+                            result.hostPrivateView = view.Witch?.CanAct == true &&
+                                !view.IsAsleep && !host.LocalChatPermissions.CanRead(ChatChannel.Wolves);
+                            if (!result.hostPrivateView)
+                                throw new InvalidOperationException("Host witch visibility rights mismatch");
+                            menu.ChoosePotion(action);
+                            await MovieHold(1);
+                            if (!await SceneCanFocus(bootstrap, target, new Report()))
+                                throw new InvalidOperationException("Witch target not visible in scene");
+                            await MovieHold(1);
+                            if (!bootstrap.SceneVote.ActivateFocusedTarget())
+                                throw new InvalidOperationException("Witch direct scene click rejected");
+                            await Wait(() => witch.LocalGameView?.Witch?.CanAct == false &&
+                                witch.LastGameResult?.Status == GameCommandStatus.Accepted, 6);
+                        }
+                        else
+                        {
+                            if (!witch.TryUseWitch(action, target, out var command) || command == Guid.Empty)
+                                throw new InvalidOperationException("Witch action rejected");
+                            await Wait(() => witch.LocalGameView?.Witch?.CanAct == false &&
+                                witch.LastGameResult?.CommandId == command &&
+                                witch.LastGameResult.Status == GameCommandStatus.Accepted, 6);
+                        }
                         if (firstNight) result.firstNightHealed = true;
                         else result.secondNightPoisoned = true;
                     }
@@ -183,11 +247,12 @@ namespace Werewolf.Multiplayer
                     }
                     else if (view.Phase == GamePhase.VillageVote)
                     {
-                        var target = wolves.FirstOrDefault(p => view.Seats.Any(s =>
-                            s.PlayerId == p.LocalPlayerId && s.Alive));
+                        var target = wolves.FirstOrDefault(p => p.LocalPlayerId == firstWolf &&
+                            view.Seats.Any(s => s.PlayerId == p.LocalPlayerId && s.Alive));
                         if (target != null)
                         {
-                            await SceneCanFocus(bootstrap, target.LocalPlayerId, new Report());
+                            if (!await SceneCanFocus(bootstrap, target.LocalPlayerId, new Report()))
+                                throw new InvalidOperationException("Day-one wolf target not visible in scene");
                             await MovieHold(1);
                             foreach (var actor in all.Where(p => p.LocalGameView?.CanVote == true))
                             {
@@ -214,7 +279,8 @@ namespace Werewolf.Multiplayer
                 if (final?.Phase != GamePhase.Result || final.Outcome != GameOutcome.Village ||
                     !result.seerConsulted || !result.firstNightHealed ||
                     !result.captainElected || !result.wolfVotedOut ||
-                    !result.secondNightPoisoned)
+                    !result.secondNightPoisoned || !result.hostPrivateView ||
+                    (requestedRole == "wolf" && !result.wolfChatExchanged))
                     throw new InvalidOperationException("Complete five-role match did not reach Village victory");
                 result.peersConverged = all.All(p => p.LocalGameView?.GameId == final.GameId &&
                     p.LocalGameView.Phase == GamePhase.Result &&

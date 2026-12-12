@@ -1,0 +1,55 @@
+{
+  "source": "art/blender/standing-life-v02/character-standing-life-v02.blend",
+  "mesh": "Villageois_Proxy_Animation",
+  "shapeKey": "MouthOpen",
+  "materialSlots": [
+    {
+      "name": "Skin"
+    },
+    {
+      "name": "OralCavity",
+      "color": [
+        0.08,
+        0.019,
+        0.029,
+        1.0
+      ],
+      "smoothness": 0.05
+    },
+    {
+      "name": "Teeth",
+      "color": [
+        0.78,
+        0.69,
+        0.56,
+        1.0
+      ],
+      "smoothness": 0.25
+    },
+    {
+      "name": "Tongue",
+      "color": [
+        0.48,
+        0.13,
+        0.17,
+        1.0
+      ],
+      "smoothness": 0.15
+    }
+  ],
+  "reviewMouthCenter": [
+    0.0,
+    -0.139,
+    1.552
+  ],
+  "reviewForward": [
+    0.0,
+    -1.0,
+    0.0
+  ],
+  "maxOpeningMetres": 0.01106,
+  "removedFaceCount": 56,
+  "lipRimVertexCount": 36,
+  "animation": "IdleStanding + TurnLeft45/Right45/Left90/Right90 unchanged",
+  "pluginReference": "docs/reference-plugin/04-visibilite-chats-et-interactions.md \u00a7\u00a71\u20132,5,8"
+}

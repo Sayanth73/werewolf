@@ -14,13 +14,16 @@ using Werewolf.Game;
 
 namespace Werewolf.Multiplayer
 {
-    public sealed class LobbySession : IDisposable
+    public sealed partial class LobbySession : IDisposable
     {
         private sealed class Member
         {
             public Guid Id; public string Name; public TlsPeer Peer;
             public double Credits = 40; public DateTime LastCommand = DateTime.UtcNow;
             public int LastGazeSequence;
+            public int LastGestureSequence;
+            public long LastGestureEpoch = -1;
+            public long LastGestureTicks;
             public int Departed;
             public double VoiceCredits = 6; public long VoiceTick = Stopwatch.GetTimestamp();
             public uint LastVoiceSequence;
@@ -559,6 +562,7 @@ namespace Werewolf.Multiplayer
             Volatile.Write(ref gazeEpoch, checked((int)nextEpoch));
             gazeSendPermissions.Clear(); gazeReceivePermissions.Clear();
             lock (gazeGate) pendingGaze = null;
+            receivedGestureSequences.Clear();
         }
         public bool TryVote(Guid? target, out Guid commandId)
         {
@@ -692,6 +696,7 @@ namespace Werewolf.Multiplayer
             GameViewChanged?.Invoke(null);
             sentGameSequences.Clear(); latestGameSequences.Clear();
             gazeSendPermissions.Clear(); gazeReceivePermissions.Clear(); receivedGazeSequences.Clear();
+            ResetGestures();
             lock (gazeGate) pendingGaze = null;
             Volatile.Write(ref gazeEpoch, 0);
         }
@@ -780,8 +785,8 @@ namespace Werewolf.Multiplayer
                 certificate = await Task.Run(() => SessionCertificate.Create(), token);
                 token.ThrowIfCancellationRequested();
                 CertificateBackend = certificate.Backend;
-                listener = new TcpListener(IPAddress.IPv6Any, options.BindPort);
-                listener.Server.DualMode = true;
+                listener = new TcpListener(options.LoopbackOnly ? IPAddress.Loopback : IPAddress.IPv6Any, options.BindPort);
+                if (!options.LoopbackOnly) listener.Server.DualMode = true;
                 listener.Start(16);
                 lifetime = CancellationTokenSource.CreateLinkedTokenSource(token);
                 lobbyId = Guid.NewGuid(); secret = new byte[32];
@@ -1116,6 +1121,15 @@ namespace Werewolf.Multiplayer
                             throw new InvalidDataException("Queue full");
                         continue;
                     }
+                    if (frame.Type == FrameType.GestureIntent)
+                    {
+                        if (!GestureWire.TryReadIntent(frame.Payload, out var kind, out var sequence,
+                            out var yaw, out var pitch, out var epoch))
+                            throw new InvalidDataException("Invalid gesture intent");
+                        if (!Queue(current, () => AcceptGesture(member, kind, sequence, yaw, pitch, epoch),
+                            frame.Payload.Length)) throw new InvalidDataException("Queue full");
+                        continue;
+                    }
                     if (frame.Type == FrameType.GameCommand)
                     {
                         var command = GameWire.ReadCommand(frame.Payload);
@@ -1153,6 +1167,7 @@ namespace Werewolf.Multiplayer
             chatReadPermissions.TryRemove(member.Id, out _);
             chatAccessSnapshots.TryRemove(member.Id, out _);
             receivedGazeSequences.Remove(member.Id);
+            receivedGestureSequences.Remove(member.Id);
             latestGameSequences.TryRemove(member.Id, out _);
             gazeSendPermissions.TryRemove(member.Id, out _);
             gazeReceivePermissions.TryRemove(member.Id, out _);
@@ -1205,6 +1220,24 @@ namespace Werewolf.Multiplayer
                             GazeReceived?.Invoke(new GazeSample(playerId, sequence, yaw, pitch));
                         }, frame.Payload.Length)) throw new InvalidDataException("Queue full");
                     }
+                    else if (frame.Type == FrameType.GestureView)
+                    {
+                        if (!GestureWire.TryReadView(frame.Payload, out var playerId, out var kind,
+                            out var sequence, out var yaw, out var pitch, out var epoch))
+                            throw new InvalidDataException("Invalid gesture view");
+                        if (!Queue(current, () =>
+                        {
+                            if (State != LobbyState.Joined || PublicSnapshot == null ||
+                                (LocalGameView != null && !LocalGameView.CanSeeGaze) ||
+                                epoch != (LocalGameView?.PermissionEpoch ?? 0) ||
+                                !PublicSnapshot.Players.Any(p => p.PlayerId == playerId) ||
+                                (LocalGameView != null && !LocalGameView.VisiblePlayerIds.Contains(playerId)) ||
+                                (receivedGestureSequences.TryGetValue(playerId, out var previous) &&
+                                 sequence <= previous)) return;
+                            receivedGestureSequences[playerId] = sequence;
+                            GestureReceived?.Invoke(new GestureSample(playerId, kind, yaw, pitch));
+                        }, frame.Payload.Length)) throw new InvalidDataException("Queue full");
+                    }
                     else if (frame.Type == FrameType.GameView)
                     {
                         var view = GameWire.ReadView(frame.Payload);
@@ -1232,7 +1265,7 @@ namespace Werewolf.Multiplayer
                             if (view.PermissionEpoch != Volatile.Read(ref gazeEpoch))
                             { Volatile.Write(ref gazeEpoch, checked((int)view.PermissionEpoch));
                               lock (gazeGate) pendingGaze = null;
-                              receivedGazeSequences.Clear(); }
+                              receivedGazeSequences.Clear(); receivedGestureSequences.Clear(); }
                             GameViewChanged?.Invoke(view);
                         }, frame.Payload.Length)) throw new InvalidDataException("Queue full");
                     }
@@ -1398,6 +1431,7 @@ namespace Werewolf.Multiplayer
         }
         private void CloseCore()
         {
+            CloseSteam();
             ResetVoice(false);
             generation++; lifetime?.Cancel(); listener?.Stop(); listener = null;
             // Keep the session generation monotone across close/rehost on this object.
@@ -1422,6 +1456,7 @@ namespace Werewolf.Multiplayer
             isHost = false; secret = null; HostInvitation = null; CertificateBackend = null; PublicSnapshot = null;
             LocalPlayerId = Guid.Empty; revision = 0; sockets = 0;
             localGazeSequence = 0; lastGazeSent = DateTime.MinValue; receivedGazeSequences.Clear();
+            ResetGestures();
             sentGameSequences.Clear();
             latestGameSequences.Clear();
             gazeSendPermissions.Clear(); gazeReceivePermissions.Clear();

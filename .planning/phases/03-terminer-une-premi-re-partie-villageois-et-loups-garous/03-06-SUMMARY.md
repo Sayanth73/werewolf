@@ -29,6 +29,9 @@ duration: 3h
 completed: 2026-09-26
 ---
 
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
+
 # Phase 3 Plan 06 : Parcours complet et paquets de test
 
 **Six puis douze connexions TLS atteignent un verdict cohérent dans le moteur de production ; deux vrais Players Mac affichent la partie sur un build vérifié, avec canaux privés contrôlés sur les octets reçus.**

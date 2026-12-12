@@ -1,6 +1,8 @@
+> **Mise à jour prioritaire du 28 septembre 2026 :** ce document ne prescrit plus aucun skill de design. Les maquettes validées remplacent les anciens choix esthétiques de l’agent. Les références à des paragraphes de l’ancien skill sont caduques ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
 # Phase 2 — Corrections de revue UI
 
-**Portée :** corrections ciblées de `02-UI-REVIEW.md` appliquées après `02-03`, sans modifier la scène, les avatars ni le transport. Le skill `apple-design` et `02-UI-SPEC.md` ont guidé la hiérarchie, les retours immédiats et la navigation.
+**Portée :** corrections ciblées de `02-UI-REVIEW.md` appliquées après `02-03`, sans modifier la scène, les avatars ni le transport. la référence visuelle validée et `02-UI-SPEC.md` ont guidé la hiérarchie, les retours immédiats et la navigation.
 
 ## Corrigé
 

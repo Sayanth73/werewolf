@@ -22,6 +22,9 @@ historical_findings:
 current_disposition: historical_findings_closed_final_player_probes_passed
 ---
 
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
+
 # 03-07 — Revue du vote dans la scène, tranche T2
 
 Revue initiale du code de production au commit gelé `6df2f52`, avec lecture des tests `3d35c84`, `c08c796`, `4964ee5`, du correctif de fixture `6d75601`, de la décision du créateur, du plan 03-07 et des contrats de scène. Aucun fichier source n'a été modifié et Unity n'a pas été lancé pour cette revue. Le frontmatter `status` et `findings` décrivent **l'état courant** ; `historical_findings` et les constats VS-01 à VS-06 ci-dessous conservent l'état T2 initial, sans décrire des bugs ouverts sur le code final.

@@ -1,3 +1,5 @@
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
 # Contrôle pré-exécution — 03-07 vote dans la scène
 
 **Verdict : ISSUES FOUND — 0 BLOCKER, 1 WARNING.** Le warning de taille ne bloque pas l'exécution séquentielle. Contrôle statique du plan, sans lancement Unity ni attribution de nouvelle preuve au code historique.

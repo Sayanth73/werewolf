@@ -1,3 +1,5 @@
+> **Mise à jour prioritaire du 28 septembre 2026 :** ce document ne prescrit plus aucun skill de design. Les maquettes validées remplacent les anciens choix esthétiques de l’agent. Les références à des paragraphes de l’ancien skill sont caduques ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
 # Vote directement sur les personnages — décision du créateur
 
 Décision du 26 septembre 2026, après demande explicite de pause : le vote ne doit pas être une fiche de sélection. Le joueur vise une personne dans la scène avec un repère au centre de la vue, clique sur elle, et voit les voix reçues au-dessus de sa tête.
@@ -13,7 +15,7 @@ Décision du 26 septembre 2026, après demande explicite de pause : le vote ne d
 - Un joueur possède un bulletin : autre cible = déplacement, même cible = annulation. Des clics répétés ne cumulent jamais plusieurs voix personnelles. Les nombres changent après confirmation autoritaire.
 - Jour : compteurs et changements visibles aux observateurs autorisés, morts compris. Loups : mêmes retours uniquement pour leur groupe pendant le scrutin autorisé ; aucune fuite vers dormeurs ou Petite Fille.
 - Repère central lié au ciblage de vote ; la demande n’impose pas un réticule permanent pendant toute l’observation. Pause, carte et saisie de chat bloquent le clic de vote derrière leur interface. Conserver caméra fixe en position et rotation libre.
-- Appliquer apple-design aux retours, libellés, marqueurs et accessibilité de cette interaction Unity. Les règles de vote et la validation réseau déjà livrées restent la base.
+- Appliquer référence visuelle validée aux retours, libellés, marqueurs et accessibilité de cette interaction Unity. Les règles de vote et la validation réseau déjà livrées restent la base.
 
 ## État et reprise
 

@@ -5,6 +5,9 @@ status: verified_locally
 reviewed: 2026-09-26
 ---
 
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
+
 # Revue de la Voyante
 
 **Moteur, interface et complément réseau T3 vérifiés localement.** Aucun constat matériel ouvert dans le périmètre 04-02. Aucun essai automatisé ne vaut approbation esthétique, essai physique ou validation Internet/Windows.

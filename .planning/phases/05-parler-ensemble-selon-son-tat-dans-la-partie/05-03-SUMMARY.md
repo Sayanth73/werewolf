@@ -34,6 +34,9 @@ duration: 21min
 completed: 2026-09-26
 ---
 
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
+
 # Phase 05 Plan 03: Droits vocaux selon l’état de partie — Summary
 
 **La voix synthétique TLS suit désormais les droits publics des vivants et des morts, tandis qu’un réglage hôte peut couper le canal vivant la nuit sans fermer celui des morts.**

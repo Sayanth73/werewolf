@@ -19,6 +19,9 @@ decision_coverage:
   not_honored: []
 ---
 
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
+
 # Phase 05 — Vérification du vocal intégré
 
 **Objectif ROADMAP :** les joueurs peuvent discuter en vocal pendant la partie, avec les permissions des vivants et des morts et le réglage nocturne convenus.

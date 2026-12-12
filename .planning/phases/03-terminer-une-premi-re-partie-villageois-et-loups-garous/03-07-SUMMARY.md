@@ -39,6 +39,9 @@ duration: 2h35m
 completed: 2026-09-26
 ---
 
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
+
 # Phase 03 Plan 07 : vote dans la scène et interface refondue
 
 **Le vote par caméra sur les personnages remplace la fiche, avec des compteurs projetés au-dessus des têtes et une interface Mac navigable à 150 %.**

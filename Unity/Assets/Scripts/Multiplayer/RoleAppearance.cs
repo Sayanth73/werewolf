@@ -19,7 +19,10 @@ namespace Werewolf.Multiplayer
         sealed class Outfit
         {
             public SeatInstance seat; public Transform head; public GameObject wolf, mayor;
-            public Quaternion restHead; public bool captured;
+            public GameObject avatar;
+            public Renderer[] sourceRenderers;
+            public bool[] previousForceOff;
+            public WolfMotionRetarget retarget;
         }
         LobbySession session;
         SeatRing ring;
@@ -27,7 +30,14 @@ namespace Werewolf.Multiplayer
         readonly List<UnityEngine.Object> owned = new List<UnityEngine.Object>();
         GameObject wolfTemplate, mayorTemplate;
         public void Initialize(LobbySession source, SeatRing seats)
-        { session = source; ring = seats; }
+        {
+            if (session != null) session.GameViewChanged -= OnGameViewChanged;
+            session = source; ring = seats;
+            if (session != null) session.GameViewChanged += OnGameViewChanged;
+        }
+
+        // Revocation is applied in the same game-view pump, before the next render.
+        void OnGameViewChanged(GameView _) { if(isActiveAndEnabled)Refresh(); }
 
         GameObject Template(string key)
         {
@@ -61,31 +71,44 @@ namespace Werewolf.Multiplayer
             }
             return root;
         }
-        void LateUpdate()
+        void LateUpdate() => Refresh();
+        public static bool ShouldShowWolf(GameView game, Guid playerId, bool avatarVisible)
+        {
+            return avatarVisible && game != null && game.Role == GameRole.Wolf &&
+                game.ScenePeriod == ScenePeriod.Night && game.VisiblePlayerIds.Contains(playerId) &&
+                game.WolfPartners.Any(p => p.PlayerId == playerId && p.Alive && p.Connected);
+        }
+        void Refresh()
         {
             var game=session?.LocalGameView;
             if(ring==null)return;
-            foreach(var stale in outfits.Where(o=>o.seat==null || !ring.Seats.Contains(o.seat)).ToArray())
-            { if(stale.wolf!=null)Destroy(stale.wolf);if(stale.mayor!=null)Destroy(stale.mayor);outfits.Remove(stale); }
+            foreach(var stale in outfits.Where(o=>o.seat==null || !ring.Seats.Contains(o.seat) || o.seat.Avatar!=o.avatar).ToArray())
+            { Restore(stale);if(stale.wolf!=null)Destroy(stale.wolf);if(stale.mayor!=null)Destroy(stale.mayor);outfits.Remove(stale); }
             foreach(var seat in ring.Seats)
             {
                 if(seat?.Avatar==null || seat==ring.LocalSeat)continue;
                 var outfit=outfits.FirstOrDefault(o=>o.seat==seat);
                 if(outfit==null)
                 {
-                    outfit=new Outfit { seat=seat,head=seat.Avatar.GetComponentsInChildren<Transform>(true).FirstOrDefault(t=>t.name=="Head") };
+                    outfit=new Outfit { seat=seat,avatar=seat.Avatar,
+                        head=seat.Avatar.GetComponentsInChildren<Transform>(true).FirstOrDefault(t=>t.name=="Head") };
                     outfits.Add(outfit);
                 }
                 var visible=game!=null && Guid.TryParse(seat.PlayerId,out var id) &&
                     game.VisiblePlayerIds.Contains(id) && seat.Avatar.activeInHierarchy;
-                var wolf=visible && game.Role==GameRole.Wolf && game.ScenePeriod==ScenePeriod.Night &&
-                    game.WolfPartners.Any(p=>p.PlayerId.ToString("N")==seat.PlayerId && p.Alive && p.Connected);
+                var wolf=Guid.TryParse(seat.PlayerId,out var wolfId) && ShouldShowWolf(game,wolfId,visible);
                 var mayor=visible && game.CaptainId?.ToString("N")==seat.PlayerId;
                 if(wolf && outfit.wolf==null)
                 {
-                    if(wolfTemplate==null)wolfTemplate=Template("wolf-head");
+                    if(wolfTemplate==null)wolfTemplate=Resources.Load<GameObject>("StandingWolf");
                     if(wolfTemplate!=null)
-                    { outfit.wolf=Instantiate(wolfTemplate,seat.Avatar.transform);outfit.wolf.transform.localScale=Vector3.one*.85f; }
+                    {
+                        var replacement=Instantiate(wolfTemplate,seat.transform);
+                        replacement.name="Wolf_"+seat.Id;
+                        var follow=replacement.GetComponent<WolfMotionRetarget>() ?? replacement.AddComponent<WolfMotionRetarget>();
+                        if(follow.Configure(seat.Avatar)) { outfit.wolf=replacement;outfit.retarget=follow; }
+                        else { replacement.SetActive(false);Destroy(replacement); } // Missing or incompatible resource fails closed.
+                    }
                 }
                 if(mayor && outfit.mayor==null)
                 {
@@ -96,13 +119,42 @@ namespace Werewolf.Multiplayer
                 {
                     var gaze=seat.Avatar.GetComponent<ExternalGaze>();
                     var facing=seat.Avatar.transform.rotation * Quaternion.Euler(gaze!=null?gaze.AppliedPitch:0,gaze!=null?gaze.AppliedYaw:0,0);
-                    if(outfit.wolf!=null)outfit.wolf.transform.SetPositionAndRotation(outfit.head.position + Vector3.up*.025f,facing);
                     if(outfit.mayor!=null)outfit.mayor.transform.SetPositionAndRotation(outfit.head.position-Vector3.up*.20f,seat.Avatar.transform.rotation);
                 }
-                outfit.wolf?.SetActive(wolf && outfit.head!=null);
+                var showWolf=wolf && outfit.wolf!=null && outfit.retarget!=null && outfit.retarget.IsReady;
+                if(showWolf)
+                {
+                    outfit.retarget.Follow();
+                    Hide(outfit);
+                }
+                else Restore(outfit);
+                outfit.wolf?.SetActive(showWolf);
                 outfit.mayor?.SetActive(mayor && outfit.head!=null);
             }
         }
-        void OnDestroy() { foreach(var item in owned)if(item!=null)Destroy(item); }
+        static void Hide(Outfit outfit)
+        {
+            if(outfit.sourceRenderers==null)
+            {
+                outfit.sourceRenderers=outfit.avatar.GetComponentsInChildren<Renderer>(true)
+                    .Where(r=>outfit.mayor==null || !r.transform.IsChildOf(outfit.mayor.transform)).ToArray();
+                outfit.previousForceOff=outfit.sourceRenderers.Select(r=>r.forceRenderingOff).ToArray();
+            }
+            foreach(var renderer in outfit.sourceRenderers)if(renderer!=null)renderer.forceRenderingOff=true;
+        }
+        static void Restore(Outfit outfit)
+        {
+            if(outfit.sourceRenderers==null)return;
+            for(var i=0;i<outfit.sourceRenderers.Length;i++)
+                if(outfit.sourceRenderers[i]!=null)outfit.sourceRenderers[i].forceRenderingOff=outfit.previousForceOff[i];
+            outfit.sourceRenderers=null;outfit.previousForceOff=null;
+        }
+        void OnDisable() { foreach(var outfit in outfits) { Restore(outfit);outfit.wolf?.SetActive(false); } }
+        void OnDestroy()
+        {
+            if(session!=null)session.GameViewChanged-=OnGameViewChanged;
+            foreach(var outfit in outfits) Restore(outfit);
+            foreach(var item in owned)if(item!=null)Destroy(item);
+        }
     }
 }

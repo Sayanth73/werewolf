@@ -1,3 +1,5 @@
+> **Mise à jour prioritaire du 28 septembre 2026 :** ce document ne prescrit plus aucun skill de design. Les maquettes validées remplacent les anciens choix esthétiques de l’agent. Les références à des paragraphes de l’ancien skill sont caduques ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
 # Phase 3 — Carte des patterns existants
 
 **Cartographié :** 2026-09-26  
@@ -129,7 +131,7 @@ if (!Queue(current, () => { if (snapshot.Revision > PublicSnapshot.Revision) Pub
 
 ### `LobbyMenu.cs`, `GamePresenter.cs`, `MultiplayerBootstrap.cs` — UGUI
 
-**UI réutilisable :** `LobbyMenu.cs:67-105` crée `Canvas` overlay, `CanvasScaler` 1280×720, viewport défilant et panneau charbon. `:144-168,170-203` gère fondu depuis alpha courant, Tab/Maj+Tab, focus visible et Échap. `:308-323` suspend la caméra via `SeatedView.SetMenuOpen` et reconstruit les contrôles selon l'écran. `:508-573` désactive `supportRichText`, adapte tailles aux préférences, encadre focus et enregistre l'ordre clavier. `LobbyUiPreferences.cs:6-29` conserve mouvement réduit, contraste et échelle 100/125/150 %. Appliquer obligatoirement [apple-design](/Users/sayanth/.agents/skills/apple-design/SKILL.md) dans les plans et exécutions UI, avec `03-UI-SPEC.md:100-118`.
+**UI réutilisable :** `LobbyMenu.cs:67-105` crée `Canvas` overlay, `CanvasScaler` 1280×720, viewport défilant et panneau charbon. `:144-168,170-203` gère fondu depuis alpha courant, Tab/Maj+Tab, focus visible et Échap. `:308-323` suspend la caméra via `SeatedView.SetMenuOpen` et reconstruit les contrôles selon l'écran. `:508-573` désactive `supportRichText`, adapte tailles aux préférences, encadre focus et enregistre l'ordre clavier. `LobbyUiPreferences.cs:6-29` conserve mouvement réduit, contraste et échelle 100/125/150 %. Appliquer obligatoirement la référence visuelle validée dans les plans et exécutions UI, avec `03-UI-SPEC.md:100-118`.
 
 ```csharp
 group.alpha = Mathf.MoveTowards(group.alpha, targetAlpha, Time.unscaledDeltaTime / duration);
@@ -159,7 +161,7 @@ Pour la visibilité jour/nuit, appliquer droits d'avatar **et** distribution du 
 1. **Identité/autorité.** `LobbySession.cs:184-208,227-249` lie membre à socket TLS ; toutes commandes de jeu doivent partir de cette identité et être validées par phase, tour, échéance et droits avant mutation. Le budget réseau 20/s burst 40 (`:298-306`) reste un garde transport, pas la déduplication métier ni la limite chat 5/5 s.
 2. **Projections.** `LobbyWire.Snapshot` est public et commun (`LobbySession.cs:201-206,398-431`). Ajouter une vue propre à chaque destinataire ; tester octets réels. À la mort/déconnexion, recalculer droits avant prochain envoi. Aucune fuite via regard, chat, notification, erreur ou preuve.
 3. **Transport.** `TlsTransport.cs:14,63-78` refuse tous nouveaux types de trame tant que l'enveloppe reste `[1,7]`. Étendre parseurs hôte et client en même temps ; conserver TLS, bornes et files. `LobbySession.cs:193-206` accepte actuellement jusqu'à 12 tant que l'hôte est ouvert : verrouiller l'admission pendant la partie sans casser retour au salon.
-4. **UI.** `LobbyMenu.cs:492` est encore un CTA inerte ; le plan doit relier disponibilité et refus à l'état autoritaire. Conserver préférences et focus de phase 2 et inclure explicitement le skill apple-design dans chaque plan/tâche UI.
+4. **UI.** `LobbyMenu.cs:492` est encore un CTA inerte ; le plan doit relier disponibilité et refus à l'état autoritaire. Conserver préférences et focus de phase 2 et inclure explicitement la référence visuelle validée dans chaque plan/tâche UI.
 5. **Travail concurrent 02-03.** Les API scènes/regard seront probablement modifiées ; relire les signatures réelles avant tout PLAN 03, ainsi que son SUMMARY et ses preuves. Éviter de définir une seconde source de sièges, regard ou transport.
 
 ## No Analog Found

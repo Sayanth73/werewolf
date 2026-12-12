@@ -14,9 +14,17 @@ progress:
   percent: 94
 ---
 
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
+
 # Project State
 
-**Statut : village et lumière 01-04/05 livrés localement à la demande du créateur. Retour artistique et recette 01-06 ouverts ; 05-08 reste ouvert. Mac de nouveau utilisable, captures réelles et paquets Mac/Windows disponibles. Apple Design obligatoire.**
+> 29 septembre : intégration Steam480 livrée, builds Mac/Windows `20260929T111432Z-135341d3`, création native salon Mac vérifiée. Recette deux comptes/deux réseaux encore ouverte. Lire `../REPRISE-IA.md` et `../docs/STEAM-TEST-GRATUIT.md` avant reprise.
+
+> **Priorité du 29 septembre 2026 :** vraie connexion Internet intégrée pour jouer entre amis ; lire `../REPRISE-IA.md`. Steamworks/App ID à vérifier. Intégration Steam non encore réalisée ; conserver les recettes ouvertes ci-dessous.
+
+
+**Statut : village et lumière 01-04/05 livrés localement à la demande du créateur. Retour artistique et recette 01-06 ouverts ; 05-08 reste ouvert. Mac de nouveau utilisable, captures réelles et paquets Mac/Windows disponibles. Maquettes validées prioritaires.**
 
 ## Project Reference
 
@@ -249,3 +257,73 @@ Autorisation autonome consignée dans `DECISION-HUD-DISCRET-2026-09-28.md`. Scè
 Référence permanente : `docs/REFERENCE-LOUPGAROU.md` → référence04 §§1–5, référence01 Votes/Capitaine et référence02 Voyante/Sorcière ; permissions et mécaniques conservées par les projections existantes. Apple Design appliqué aux interfaces et typographie, inspection réelle à 100/150 % et 960×540. Trois itérations Player, trois parcours v03 passés avec six sessions TLS, EditMode138/138 et PlayMode final144/144 (`20260928T084003Z-52daa993`). Builds Mac/Windows `20260928T083530Z-654be410` et film complet115s, issue Village/convergence des participants. Voir `docs/DEMO-HUD.md` et `docs/art/HUD-INTEGRATION-2026-09-28.md`.
 
 Limites : cartes à pictogrammes et skins encore provisoires ; aide secondaire de saisie tronquée à150 % pendant le choix de potion ; sélecteur de succession nocturne sans capture dédiée. Windows compilé mais non joué physiquement. Pas d'approbation esthétique présumée, de clôture01-06/05-08 ni de lancement phase6.
+
+## Correction demandée après livraison HUD — 28 septembre
+
+Le créateur juge le rendu fonctionnel mais très éloigné de la maquette. L’obligation Apple Design est retirée de toutes les consignes et annulée dans les documents historiques pour tout agent/sous-agent. La prochaine passe visuelle doit partir des maquettes validées et comparer réellement leur apparence au Player. Cette correction documentaire ne modifie pas le jeu. Voir `DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
+## Correction visuelle HUD livrée localement — 28 septembre
+
+V05 : cartes et potions illustrées, cadres fins, texte régulier, chat allégé, compteurs et chevrons distincts. Références fonctionnelles inchangées : référence04 §§1–5 et référence02 Sorcière ; sélection puis clic direct, permissions privées conservées. Builds Mac/Windows `20260928T092627Z-cd20ba83`, trois parcours Player Mac passés, captures réelles100/150 % et petite fenêtre. PlayMode143/144 puis correction de l'attente de taille typographique et huit tests de démarrage réussis ; détails et preuves dans `docs/art/HUD-CORRECTION-MAQUETTE-2026-09-28.md`. Avis esthétique attendu ; Windows compilé seulement. Aucune clôture de phase supplémentaire.
+
+## Assise vivante — essai local du 28 septembre
+
+Autorisation autonome après proposition d’un personnage mieux assis et animé. Source Blender précédente conservée ; nouvelle source `art/blender/seated-life-v01/character-seated-life.blend`. Appuis corrigés, Idle36s bouclé, phases/vitesses distinctes, regard amorti. Référence04 §§1–2 et§5 : masques privés et siège fixe conservés. Tests SeatedLife2/2 puis Gaze9/9 passés. Build Mac `20260928T095720Z-2794a1c7`, film réel36s `artifacts/art/seated-life-v01/player-final/personnage-vivant.mp4`, détails `docs/art/SEATED-LIFE-2026-09-28.md`. Fenêtre de revue artistique ouverte : pas encore de visage animé ni gestes vocaux, pas de nouvelle clôture de phase.
+
+## Retour assise et passe v02
+
+La v01 est rejetée comme encore mal assise/peu propre. V02 abaisse et rétrécit le banc, recule et abaisse le bassin, détend le buste vers le dossier. Référence04 §5 conservée (siège fixe, rotation). Tests SeatedLife2/2 ; vrai profil Unity inspecté. Démo Mac `20260928T113322Z-e09fcce2` ; détails `docs/art/SEATED-LIFE-V02.md`. Avis esthétique toujours ouvert.
+
+## Prototype debout demandé — 28 septembre
+
+Le créateur préfère une station debout à l'assise v02 et autorise tête/buste accompagnant le regard, petits pas et posture vivante. Prototype hors ligne distinct livré : Blender `standing-life-v01`, appuis procéduraux Unity, caméra debout. Référence04 §5 : ancre logique fixe ; §§1–2 : aucun changement de permissions privées. Trois tests PlayMode réussis, film réel36s, build Mac Apple Silicon `20260928T120020Z-2001bd73`. Voir `docs/art/STANDING-LIFE-2026-09-28.md`. Regard des avatars de démonstration scénarisé ; pas encore de conversion multijoueur. Avis esthétique attendu, aucune phase supplémentaire clôturée.
+
+## Bras et rotations debout v02 — 28 septembre
+
+Après recherche approuvée, le créateur autorise la correction des bras rigides et des pas mécaniques. V02 ajoute posture relâchée/asymétrique, variations de repos et quatre clips Blender de rotation avec préparation du bassin et réaction des bras. Référence04 §§1–2,5 : station fixe et confidentialité conservées ; adaptation visuelle Unity hors ligne. Cinq tests PlayMode finaux réussis, film réel36s et avant/après ; build Mac Apple Silicon `20260928T122634Z-76926c8f`, ZIP `artifacts/release/standing-demo-mac-v02/Demo-personnages-debout-v02-Mac.zip`. Détails `docs/art/STANDING-LIFE-V02.md`. Avis esthétique ouvert, pas de nouvelle conversion multijoueur ou clôture de phase.
+
+## Correction retour brusque debout v03 — 28 septembre
+
+Retour créateur : pose qui revient en arrière en fin de virage. Cause prouvée dans trois images et le CSV v02 : dernier échantillon de lacet JSON avec signe Blender au lieu d'Unity. Exporteur et quatre valeurs corrigés ; garde d'import et régression image par image ajoutés. Six tests PlayMode réussis ; film Player36s sans le saut reproduit. Build Mac Apple Silicon `20260928T124023Z-61d51ed1`, ZIP v03 ; voir `docs/art/STANDING-LIFE-V03.md`. Référence04 §§1–2,5 préservée (ancre fixe, confidentialité), aucune nouvelle mécanique ni clôture de phase.
+
+
+## 28 septembre — parole et gestes v01
+
+Demande autonome du créateur : bouche liée à la voix et gestes pointer/oui/non. Les avatars réseau sont désormais debout (mouvements v03 conservés), commandes P/Y/N hors chat/menu, aucune action de vote. Voix dérivée uniquement des blocs autorisés réellement lus, arrêt sur coupure/permissions. Référence plugin : chapitre04 §§1–2,5–6,8 ; adaptations Unity explicitement distinguées. Voir `docs/art/AVATAR-SOCIAL-V01.md` pour source Blender, contrôles, preuves et limites. Bouche du maillage fourni encore fermée : déformation discrète de lèvre/menton, pas phonèmes ni cavité réaliste. Aucune approbation artistique ou essai humain micro/Internet/Windows supposé.
+
+## 28 septembre — bouche réellement ouverte, reprise v02
+
+Le créateur rejette la déformation fermée v01 et autorise un remodelage Blender avec cavité/dents/langue. Il rejette ensuite explicitement le premier candidat v02 (ouverture trop grande, dentition artificielle). Une reprise plus discrète est présentée : lèvres raccordées, ouverture11mm, couronnes jointives, cavité volumétrique avec langue entraînée par la mâchoire. Source et preuve Player dans `docs/art/ARTICULATED-MOUTH-V02.md`. Référence04 §§1–2,5,8 : permissions/visibilité conservées ; adaptation visuelle Unity. Deux contrôles géométriques passent sur le dernier asset ; la vidéo et le buildMac sont des candidats de revue, **pas une approbation esthétique**. Aucun phonème ni nouvelle recette humaine validée.
+
+## 28 septembre — reprise faciale v03 dans Blender
+
+La seconde présentation v02 est également rejetée. Après recherche, le créateur autorise une reconstruction locale des lèvres depuis le visage original fermé, avec revue Blender avant nouvelle intégration. Source `art/blender/face-retopology-v03/character-face-v03.blend`, poses neutre/ouverture/A/O/M, cavité/dents/gencives/langue et couleur reprojetée. Contrôles argile et texturés face/trois-quarts ; pli des commissures en O encore marqué. Voir `docs/art/FACE-RETOPOLOGY-V03.md`. Aucun fichier Unity remplacé dans cette passe ; avis esthétique attendu. Référence04 §§1–2,5,8 préservée, aucune phase ni recette humaine supplémentaire clôturée.
+
+## 28 septembre — correction faciale v04
+
+Le créateur demande de réparer le candidat v03. Transport des joues sur le volume original, correction du sourire résiduel dans O et levée spatiale de la lèvre supérieure remplacent les déformations responsables du pli. Contrôle des quatre poses à cinq poids : aucune inversion frontale des faces cutanées ; pose neutre, nez et corps conservés. Source et preuves : `docs/art/FACE-RETOPOLOGY-V04.md`. Toujours une revue Blender, aucun remplacement Unity, aucune validation esthétique présumée. Référence04 §§1–2,5,8 inchangée.
+
+### Reprise suivante — intégration autorisée
+
+Après présentation, le créateur trouve le candidat « pas mal » et autorise son essai dans le jeu. V04 intégré au prefab debout : six matériaux, atlas dédié, `MouthOpen` sur l’enveloppe vocale existante. A/O/M restent disponibles sans analyse phonétique. Langue intérieure ajustée après échec de visibilité, puis trois tests buccaux réussis ; neuf autres contrôles voix/gestes/posture passent dans la recette groupée. Voir `docs/art/FACE-RETOPOLOGY-V04.md`. Ancien FBX conservé, aucune phase supplémentaire clôturée.
+
+Player final Mac `20260928T205140Z-823ce779`, ZIP `artifacts/release/face-v04-mac/Loup-Garou-visage-v04-Mac.zip`. Import des normales de blendshapes corrigé après défaut observé dans le premier Player. Vidéo réelle 24 s dans `artifacts/art/face-retopology-v04/player-final/`, repos/ouverture/trois-quarts inspectés. Voix enregistrée seulement, avis esthétique Unity attendu.
+
+## Essai autonome de groupe — 28 septembre
+
+Sur demande du créateur, démo distincte avec six avatars, trois voix synthétiques locales, six répliques, regards/gestes/petits pas et caméra automatique. Boucle 33 s, sans micro ni réseau. Build `20260928T210819Z-84997723`, ZIP `artifacts/release/social-crowd-v01-mac/Demo-six-personnages-Mac.zip`. Voir `docs/art/SOCIAL-CROWD-DEMO-V01.md`. Activée seulement par `WEREWOLF_SOCIAL_DEMO`, aucune nouvelle mécanique ni clôture de phase. Référence04 §§1–2,5,8 préservée.
+
+### Essai social jouable — 28 septembre, suite
+- Le créateur précise : incarner un personnage, micro et gestes, rotation sur place uniquement ; cinq interlocuteurs scénarisés.
+- Démo Mac isolée livrée : build `20260928T212429Z-e6e9e6b3`, voir `docs/art/SOCIAL-PLAYABLE-DEMO-V01.md`. Caméra à hauteur des yeux corrigée, contrôle conservé pendant les répliques, micro local, P/Y/N et M.
+- Test PlayMode ciblé passé ; vue réelle et pointage inspectés, micro démarré. Qualité vocale humaine à apprécier. Ref04 §§1–2,5,8 conservée ; aucune modification des règles ou droits du jeu normal.
+
+### Deux parties filmées — 29 septembre
+- Demande : parties complètes POV Loup-Garou et Sorcière. Livrées dans `docs/DEMO-PARTIES-ROLES.md`, vidéos `artifacts/art/role-movies-v01/wolf-final/partie-complete.mp4` et `witch-retry/partie-complete.mp4` (~2 min chacune).
+- Six participants locaux TLS, horloge QA accélérée, sans audio. Résultats Passed et convergence des six ; captures vote/potions/résultat inspectées. Sources normales de règles et projections privées utilisées (ref01 §§2–5, ref02 Sorcière, ref03 §2, ref04 §§1–5).
+- Les captures initiales échouées pendant verrouillage du Mac ne sont pas livrées. Aucune modification des règles ou des délais TLS pour masquer l'incident.
+
+
+## Complément autonome — audio v02, 30 septembre 2026
+
+Livraison technique et graphique des réglages, voir `docs/art/AUDIO-V02.md` :35 sons synthétisés,17 tests audio/menu passés, builds Mac/Windows vérifiés, Player Mac contrôlé100/150%. Référence plugin04 §§1–5,8,10 préservée ; aucune validation humaine sonore, Windows exécuté ou recette Internet nouvelle. Les phases et recettes encore ouvertes restent ouvertes.

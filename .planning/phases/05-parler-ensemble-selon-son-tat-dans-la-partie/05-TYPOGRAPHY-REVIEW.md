@@ -1,3 +1,5 @@
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
 # Revue intermédiaire — typographie et interface, 27 septembre 2026
 
 Demande explicite du créateur : appliquer Apple Design aussi à la police, aux graisses, tailles et espacements. Lecture et application du skill apple-design §§1,3,14–16. Référence de fonctionnement : docs/REFERENCE-LOUPGAROU.md puis docs/reference-plugin/04-visibilite-chats-et-interactions.md §§1–6,8,10. Préserver les informations privées et la sélection dans la scène ; Sorcière Vie/Mort puis premier clic admissible selon DECISION-SORCIERE-ACTION-DIRECTE, sans confirmation.

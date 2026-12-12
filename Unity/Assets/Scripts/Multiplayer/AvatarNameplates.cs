@@ -19,6 +19,9 @@ namespace Werewolf.Multiplayer
         Canvas canvas;
         Camera sceneCamera;
         readonly Dictionary<Guid, Text> names = new Dictionary<Guid, Text>();
+        readonly Dictionary<Guid, Text> markers = new Dictionary<Guid, Text>();
+        readonly Dictionary<Guid, RectTransform> chevrons = new Dictionary<Guid, RectTransform>();
+        readonly Dictionary<Guid, Text> privateNotes = new Dictionary<Guid, Text>();
 
         public IReadOnlyDictionary<Guid, Text> Names => names;
 
@@ -52,12 +55,30 @@ namespace Werewolf.Multiplayer
                 if (pair.Value != null && (next == null || next.IsAsleep ||
                     !next.VisiblePlayerIds.Contains(pair.Key)))
                     pair.Value.gameObject.SetActive(false);
+            foreach (var pair in markers)
+                if (pair.Value != null && (next == null || next.IsAsleep ||
+                    !next.VisiblePlayerIds.Contains(pair.Key) ||
+                    next.Witch?.CanAct != true || next.Witch.WolfVictimId != pair.Key))
+                    pair.Value.gameObject.SetActive(false);
+            foreach (var pair in chevrons)
+                if (pair.Value != null && (next == null || next.IsAsleep ||
+                    !next.VisiblePlayerIds.Contains(pair.Key) || !next.CanObserveVote ||
+                    next.OwnVote != pair.Key))
+                    pair.Value.gameObject.SetActive(false);
+            foreach (var pair in privateNotes)
+                if (pair.Value != null && (next == null || next.IsAsleep ||
+                    !next.VisiblePlayerIds.Contains(pair.Key) || next.Witch?.CanAct != true ||
+                    next.Witch.WolfVictimId != pair.Key))
+                    pair.Value.gameObject.SetActive(false);
         }
 
         void LateUpdate()
         {
             if (canvas == null) return;
             foreach (var name in names.Values) if (name != null) name.gameObject.SetActive(false);
+            foreach (var marker in markers.Values) if (marker != null) marker.gameObject.SetActive(false);
+            foreach (var chevron in chevrons.Values) if (chevron != null) chevron.gameObject.SetActive(false);
+            foreach (var note in privateNotes.Values) if (note != null) note.gameObject.SetActive(false);
             if (view == null || view.IsAsleep || menu == null || menu.ScreenName != "Vue" || ring == null)
                 return;
             if (sceneCamera == null) sceneCamera = Camera.main;
@@ -94,20 +115,15 @@ namespace Werewolf.Multiplayer
                         typeof(RectTransform), typeof(Text));
                     obj.transform.SetParent(canvas.transform, false);
                     label = obj.GetComponent<Text>();
-                    UiStyle.Text(label, 17, true, TextAnchor.MiddleCenter, UiStyle.Ivory,
-                        UiTextRole.Section);
+                    HudVisual.Text(label, 18, false, TextAnchor.MiddleCenter, UiStyle.Ivory);
                     label.horizontalOverflow = HorizontalWrapMode.Wrap;
-                    var shadow = obj.AddComponent<Shadow>();
-                    shadow.effectColor = new Color(0, 0, 0, .9f);
-                    shadow.effectDistance = new Vector2(1, -2);
                     names.Add(id, label);
                 }
-                var fullName = menu.EvidenceRedacted ? "[nom masqué]" :
-                    (view.CaptainId == id ? "Capitaine · " : "") + seat.Name;
+                var fullName = menu.EvidenceRedacted ? "[nom masqué]" : seat.Name;
                 // WolfPartners is empty for every other role; never infer roles from the public seats.
                 label.color = !menu.EvidenceRedacted && wolfIds.Contains(id) ? UiStyle.Error :
                     preferences?.HighContrast == true ? Color.white : UiStyle.Ivory;
-                label.fontSize = Mathf.RoundToInt(17 * scale);
+                label.fontSize = Mathf.RoundToInt(18 * scale);
                 label.text = fullName;
                 var limit = Mathf.Min(260 * scale, root.rect.width - 24);
                 if (label.preferredWidth > limit)
@@ -118,7 +134,7 @@ namespace Werewolf.Multiplayer
                 }
                 label.rectTransform.anchorMin = label.rectTransform.anchorMax = new Vector2(.5f, .5f);
                 label.rectTransform.sizeDelta = new Vector2(Mathf.Min(limit,
-                    Mathf.Max(150 * scale, label.preferredWidth + 12 * scale)), 27 * scale);
+                    Mathf.Max(150 * scale, label.preferredWidth + 12 * scale)), 26 * scale);
                 var halfWidth = label.rectTransform.sizeDelta.x / 2;
                 var halfHeight = label.rectTransform.sizeDelta.y / 2;
                 label.rectTransform.anchoredPosition = new Vector2(
@@ -127,7 +143,91 @@ namespace Werewolf.Multiplayer
                     Mathf.Clamp(position.y, root.rect.yMin + halfHeight + 8,
                         root.rect.yMax - halfHeight - 8));
                 label.gameObject.SetActive(true);
+
+                var witchVictim = !menu.EvidenceRedacted && view.Witch?.CanAct == true &&
+                    view.Witch.WolfVictimId == id;
+                var ownVote = !menu.EvidenceRedacted && view.CanObserveVote &&
+                    view.OwnVote == id;
+                if (witchVictim)
+                {
+                    if (!markers.TryGetValue(id, out var marker))
+                    {
+                        marker = MakeCaption("Marque privée place " + (seat.SeatIndex + 1), 23);
+                        markers.Add(id, marker);
+                    }
+                    marker.text = "♡";
+                    marker.fontSize = Mathf.RoundToInt(23 * scale);
+                    marker.color = new Color(1f, .34f, .32f);
+                    marker.rectTransform.sizeDelta = new Vector2(50 * scale, 32 * scale);
+                    marker.rectTransform.anchoredPosition = label.rectTransform.anchoredPosition +
+                        new Vector2(0, -16 * scale);
+                    marker.gameObject.SetActive(true);
+                }
+                if (ownVote)
+                {
+                    if (!chevrons.TryGetValue(id, out var chevron))
+                    {
+                        chevron = MakeChevron("Votre vote place " + (seat.SeatIndex + 1));
+                        chevrons.Add(id, chevron);
+                    }
+                    chevron.anchoredPosition = label.rectTransform.anchoredPosition +
+                        new Vector2(0, -16 * scale);
+                    chevron.localScale = Vector3.one * scale;
+                    chevron.gameObject.SetActive(true);
+                }
+                if (witchVictim)
+                {
+                    if (!privateNotes.TryGetValue(id, out var note))
+                    {
+                        note = MakeCaption("Victime privée place " + (seat.SeatIndex + 1), 14);
+                        privateNotes.Add(id, note);
+                    }
+                    note.text = "Victime des loups";
+                    note.fontSize = Mathf.RoundToInt(14 * scale);
+                    note.color = new Color(1f, .34f, .32f);
+                    note.rectTransform.sizeDelta = new Vector2(180 * scale, 24 * scale);
+                    note.rectTransform.anchoredPosition = label.rectTransform.anchoredPosition +
+                        new Vector2(0, 27 * scale);
+                    note.gameObject.SetActive(true);
+                }
             }
+        }
+
+        Text MakeCaption(string title, int size)
+        {
+            var obj = new GameObject(title, typeof(RectTransform), typeof(Text));
+            obj.transform.SetParent(canvas.transform, false);
+            var label = obj.GetComponent<Text>();
+            HudVisual.Text(label, size, false, TextAnchor.MiddleCenter, UiStyle.Ivory);
+            label.rectTransform.anchorMin = label.rectTransform.anchorMax = new Vector2(.5f, .5f);
+            label.rectTransform.sizeDelta = new Vector2(180, 30);
+            label.horizontalOverflow = HorizontalWrapMode.Overflow;
+            label.gameObject.SetActive(false);
+            return label;
+        }
+
+        RectTransform MakeChevron(string title)
+        {
+            var root = new GameObject(title, typeof(RectTransform)).GetComponent<RectTransform>();
+            root.SetParent(canvas.transform, false);
+            root.anchorMin = root.anchorMax = new Vector2(.5f, .5f);
+            root.sizeDelta = new Vector2(24, 20);
+            for (var i = 0; i < 2; i++)
+            {
+                var arm = new GameObject(i == 0 ? "Branche gauche" : "Branche droite",
+                    typeof(RectTransform), typeof(Image));
+                arm.transform.SetParent(root, false);
+                var rect = arm.GetComponent<RectTransform>();
+                rect.anchorMin = rect.anchorMax = new Vector2(.5f, .5f);
+                rect.sizeDelta = new Vector2(16, 5);
+                rect.anchoredPosition = new Vector2(i == 0 ? -5 : 5, 0);
+                rect.localRotation = Quaternion.Euler(0, 0, i == 0 ? -42 : 42);
+                var image = arm.GetComponent<Image>();
+                image.color = UiStyle.Amber;
+                image.raycastTarget = false;
+            }
+            root.gameObject.SetActive(false);
+            return root;
         }
 
         bool Occluded(Vector3 point, SeatInstance target)

@@ -1,0 +1,52 @@
+{
+  "source": "loup.glb",
+  "source_sha256": "7640f78fe8dd2f2bec488cfd2ffde5ea57fbcaf709c95a78a7995eef99db97ab",
+  "vertices": 49964,
+  "triangles": 100000,
+  "bones": 37,
+  "height_m": 2.1,
+  "unweighted": 0,
+  "max_weight_error": 4.470348358154297e-08,
+  "jaw_weighted_vertices": 1148,
+  "status": "Prototype FK + MouthOpen. Original teeth retained; gaze eyes not separately rigged. No Unity integration.",
+  "render_checks": [
+    "corps-repos.png",
+    "corps-mouvement.png",
+    "bouche-repos.png",
+    "bouche-ouverte.png"
+  ],
+  "limits": [
+    "FK prototype; no IK foot controls",
+    "Existing teeth retained; not a reconstructed dental arcade",
+    "Eyes remain part of head mesh",
+    "Claws grouped per digit, without phalange-level production rig",
+    "No Unity integration, no walk cycle"
+  ],
+  "deformation_checks": [
+    {
+      "frame": 1,
+      "finite": true,
+      "vertices": 49964
+    },
+    {
+      "frame": 30,
+      "finite": true,
+      "vertices": 49964
+    },
+    {
+      "frame": 60,
+      "finite": true,
+      "vertices": 49964
+    },
+    {
+      "frame": 90,
+      "finite": true,
+      "vertices": 49964
+    },
+    {
+      "frame": 120,
+      "finite": true,
+      "vertices": 49964
+    }
+  ]
+}

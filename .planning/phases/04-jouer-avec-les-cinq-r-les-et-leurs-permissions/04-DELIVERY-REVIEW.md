@@ -6,6 +6,9 @@ source: 38856ba
 reviewer: root
 ---
 
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
+
 # Revue de livraison — cinq rôles
 
 Référence relue : `docs/REFERENCE-LOUPGAROU.md`, chapitre01 §§2–5 (cycle, morts atomiques, votes, succession, victoire), chapitre02 fiches Voyante/Sorcière/Petite Fille, chapitre03 §2 (vote loup), chapitre04 §§1–6 et8 (audiences et absence d’indices sonores). Les adaptations sont identifiées dans04-CONTEXT. La décision du créateur sur la Sorcière prévaut : Vie/Mort puis premier clic de scène, aucune confirmation supplémentaire.

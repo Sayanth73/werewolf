@@ -1,3 +1,5 @@
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
 # Feu v21 — flammes compactes
 
 Retour du créateur : toutes les flammes sont trop hautes, le feu paraît trop grand. Correction ciblée de leur volume, sans reconstruire le foyer.

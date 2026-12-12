@@ -1,3 +1,5 @@
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
 # Maquettes HUD — états complémentaires
 
 28 septembre 2026. Maquettes raster générées avec imagegen intégré, sans modification Unity. Direction de la première maquette conservée : petites surfaces, texte lisible et rôle personnel discret ; scène prépondérante. Skill Apple Design déjà lu : hiérarchie, typographie §15, retours visuels sans grands panneaux. La génération n'est pas une revue d'interface interactive à 100/150 %.

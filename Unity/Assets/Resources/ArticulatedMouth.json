@@ -1,0 +1,65 @@
+{
+  "shapeKey": "MouthOpen",
+  "materialSlots": [
+    {
+      "name": "Skin"
+    },
+    {
+      "name": "FaceSkin",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "smoothness": 0.3199999928474426,
+      "texture": "Assets/Art/Exports/StandingCharacter/face-v04-color.png"
+    },
+    {
+      "name": "OralCavity",
+      "color": [
+        0.054999999701976776,
+        0.008999999612569809,
+        0.014999999664723873,
+        1.0
+      ],
+      "smoothness": 0.18000000715255737,
+      "texture": ""
+    },
+    {
+      "name": "Teeth",
+      "color": [
+        0.6399999856948853,
+        0.5899999737739563,
+        0.49000000953674316,
+        1.0
+      ],
+      "smoothness": 0.6500000059604645,
+      "texture": ""
+    },
+    {
+      "name": "Tongue",
+      "color": [
+        0.30000001192092896,
+        0.054999999701976776,
+        0.06499999761581421,
+        1.0
+      ],
+      "smoothness": 0.5,
+      "texture": ""
+    },
+    {
+      "name": "Gums",
+      "color": [
+        0.20000000298023224,
+        0.03500000014901161,
+        0.03999999910593033,
+        1.0
+      ],
+      "smoothness": 0.3999999761581421,
+      "texture": ""
+    }
+  ],
+  "source": "art/blender/face-retopology-v04/character-face-v04.blend",
+  "pluginReference": "docs/reference-plugin/04-visibilite-chats-et-interactions.md \u00a7\u00a71\u20132,5,8"
+}

@@ -29,6 +29,9 @@ duration: 47min
 completed: 2026-09-26
 ---
 
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
+
 # Phase 4 Plan 02 : consultation de la Voyante
 
 **La Voyante vivante vise un autre personnage vivant, consulte son rôle porté une fois par nuit et retrouve seule son dernier résultat après fermeture du tour ou mort.**

@@ -11,13 +11,15 @@ namespace Werewolf.Phase01
         private Transform target;
         private bool quarter;
         private bool roundtrip;
+        private bool profile;
         private IEnumerator Start()
         {
             var args = Environment.GetCommandLineArgs();
             var front = args.Contains("--qa-art-front");
             quarter = args.Contains("--qa-art-quarter");
             roundtrip = args.Contains("--qa-art-roundtrip");
-            if (!front && !quarter && !roundtrip) yield break;
+            profile = args.Contains("--qa-art-profile");
+            if (!front && !quarter && !roundtrip && !profile) yield break;
             yield return null;
             var ring = FindFirstObjectByType<SeatRing>();
             var character = ring != null && ring.LocalSeat != null ? ring.LocalSeat.Avatar : null;
@@ -33,6 +35,14 @@ namespace Werewolf.Phase01
         private void LateUpdate()
         {
             if (target == null || Camera.main == null) return;
+            if (profile)
+            {
+                var point = target.position + Vector3.up * .7f;
+                var position = point + target.right * 2.2f;
+                Camera.main.fieldOfView = 42;
+                Camera.main.transform.SetPositionAndRotation(position, Quaternion.LookRotation(point - position));
+                return;
+            }
             var eye = target.position + target.forward * (roundtrip ? 1.5f : 2.5f) +
                 target.right * (roundtrip ? 1.55f : quarter ? 1.65f : 0f) +
                 Vector3.up * (roundtrip ? .8f : 1.35f);

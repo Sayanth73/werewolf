@@ -22,6 +22,9 @@ human_verification:
     why_human: "Les gestes physiques et l'approbation du créateur ne peuvent être déduits du code."
 ---
 
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
+
 # Phase 3 — Vérification goal-backward
 
 > **Portée historique :** les tableaux et le score ci-dessous vérifient03-01 à03-06, avant le recadrage du vote directement sur les personnages et la refonte UI du créateur. Ils ne prouvent pas ces nouvelles interactions. `VOTE-01` a été rouvert pour03-07 ; consulter son SUMMARY final et `03-UI-REFONTE-REVIEW.md` avant toute conclusion sur l'interface courante. La clôture03-07 est documentée dans l’addendum suivant. Les recettes humaines restent ouvertes.

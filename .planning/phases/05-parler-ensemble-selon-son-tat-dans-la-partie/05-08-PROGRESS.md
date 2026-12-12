@@ -7,6 +7,9 @@ updated: 2026-09-27
 source_commit: 2d3d0fd
 ---
 
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
+
 # 05-08 — Livraison préparée, derniers essais graphiques ouverts
 
 Ce document est un point de reprise, pas un SUMMARY de plan terminé. Les plans 05-01 à 05-07 restent livrés ; 05-08 et les revues finales restent ouverts. Root a récupéré explicitement les créneaux Git et Unity de `execute_voice08`.

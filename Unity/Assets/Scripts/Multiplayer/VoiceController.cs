@@ -1,4 +1,6 @@
 using System;
+using System.Diagnostics;
+using System.Threading;
 using UnityEngine;
 using Werewolf.Game;
 
@@ -16,6 +18,24 @@ namespace Werewolf.Multiplayer
         long epoch;
         int generation;
         bool enabled, stopped, failed, requiresGesture, waitingForPermission;
+        float speechLevel;
+        long lastSpeechTicks;
+        // Local capture energy from blocks accepted for voice sending in the current epoch.
+        public float SpeechLevel
+        {
+            get
+            {
+                if (!enabled || stopped || failed || requiresGesture || !capture.Active ||
+                    session == null || session.State != LobbyState.Joined ||
+                    session.SessionId != sessionId || session.VoiceEpoch != epoch ||
+                    !session.LocalVoiceCanSend || permission.GetStatus() != VoicePermissionStatus.Authorized &&
+                    !(permission.GetStatus() == VoicePermissionStatus.UnknownDesktop &&
+                      Application.platform != RuntimePlatform.OSXPlayer)) return 0f;
+                var at = Volatile.Read(ref lastSpeechTicks);
+                return at != 0 && Stopwatch.GetTimestamp() - at <= Stopwatch.Frequency / 10 ?
+                    Volatile.Read(ref speechLevel) : 0f;
+            }
+        }
         public VoiceController(IVoicePermission permission = null, IVoiceInput input = null,
             Func<double> seconds = null)
         {
@@ -122,6 +142,8 @@ namespace Werewolf.Multiplayer
                 if (waitingForPermission)
                 { permission.CancelPending(); waitingForPermission = false; requiresGesture = enabled; }
                 StopCapture(); epoch = session.VoiceEpoch; failed = false;
+                // Never reinterpret samples from the old capture during the transition tick.
+                return;
             }
             if (!enabled || !session.LocalVoiceCanSend)
             { if (capture.Active || starting) StopCapture(); return; }
@@ -151,17 +173,27 @@ namespace Werewolf.Multiplayer
                 if (!capture.Start(device)) { failed = true; starting = false; return; }
             }
             var current = generation;
+            var sentBlock = false;
             capture.Tick(block =>
             {
                 if (current == generation && enabled && session.LocalVoiceCanSend &&
-                    session.VoiceEpoch == epoch) session.TrySendVoice(block);
+                    session.VoiceEpoch == epoch && session.TrySendVoice(block))
+                {
+                    // Decode the accepted 20 ms block once; no work is added to the audio callback.
+                    var measured = VoiceSpeechEnvelope.FromPcm(VoiceCodec.DecodeBlock(block));
+                    Volatile.Write(ref speechLevel, VoiceSpeechEnvelope.Follow(speechLevel, measured));
+                    sentBlock = true;
+                }
             });
             if (capture.Failed) { failed = true; StopCapture(); }
+            else if (sentBlock) Volatile.Write(ref lastSpeechTicks, Stopwatch.GetTimestamp());
         }
         bool starting;
         void StopCapture()
         {
             generation++;
+            Volatile.Write(ref speechLevel, 0f);
+            Volatile.Write(ref lastSpeechTicks, 0);
             capture.Stop(); starting = false;
             session?.PurgeLocalVoiceSend();
         }

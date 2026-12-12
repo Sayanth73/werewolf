@@ -27,6 +27,9 @@ metrics:
   playmode_passed: 21
 ---
 
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
+
 # Phase 4 Plan 05 : présentation et visibilité
 
 La visibilité change immédiatement avec les permissions du destinataire. Le voile jour/nuit suit désormais une transition de trois secondes depuis son opacité affichée, sans retarder une action ou une révocation. Le résultat déjà reçu reste consultable après fermeture de l’hôte ; une interruption avant verdict n’invente toujours aucun gagnant.

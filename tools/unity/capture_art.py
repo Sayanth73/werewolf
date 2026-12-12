@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('--build-dir', type=Path, required=True)
-    p.add_argument('--view', choices=('seat', 'front', 'quarter', 'roundtrip'), required=True)
+    p.add_argument('--view', choices=('seat', 'front', 'quarter', 'roundtrip', 'profile'), required=True)
     p.add_argument('--output', type=Path, required=True)
     p.add_argument('--count', type=int)
     p.add_argument('--yaw', type=float)

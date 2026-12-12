@@ -9,6 +9,7 @@ namespace Werewolf.Phase01
         Quaternion neckRest, headRest;
         bool restCaptured;
         float currentYaw, currentPitch;
+        float yawVelocity, pitchVelocity;
         float remoteYaw, remotePitch;
         bool remote;
         double lastRealtime;
@@ -52,8 +53,9 @@ namespace Werewolf.Phase01
             var elapsed = lastRealtime > 0 ? (float)System.Math.Max(0d, System.Math.Min(.25d, realtime - lastRealtime)) : Time.deltaTime;
             lastRealtime = realtime;
             var step = Mathf.Max(Time.deltaTime, elapsed);
-            currentYaw = Mathf.MoveTowards(currentYaw, targetYaw, 240f * step);
-            currentPitch = Mathf.MoveTowards(currentPitch, targetPitch, 180f * step);
+            // Ease into and out of a turn instead of stopping abruptly at the target.
+            currentYaw = Mathf.SmoothDampAngle(currentYaw, targetYaw, ref yawVelocity, .14f, 240f, step);
+            currentPitch = Mathf.SmoothDampAngle(currentPitch, targetPitch, ref pitchVelocity, .14f, 180f, step);
             if (neck != null) neck.localRotation = neckRest * Quaternion.Euler(currentPitch * .35f, currentYaw * .4f, 0);
             if (head != null) head.localRotation = headRest * Quaternion.Euler(currentPitch * .65f, currentYaw * .6f, 0);
         }

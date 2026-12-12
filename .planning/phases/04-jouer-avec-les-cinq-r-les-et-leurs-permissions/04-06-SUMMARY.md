@@ -24,6 +24,9 @@ metrics:
   playmode_passed: 17
 ---
 
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
+
 # Phase 4 Plan 06 : confidentialité transverse
 
 Les cinq rôles conservent leurs informations propres dans les projections et sur les connexions TLS. Une réponse ancienne retenue au réseau ne peut plus réapparaître après retour au salon ou nouvelle partie. Les succès normaux de la Voyante et de la Sorcière continuent d’arriver même lorsqu’ils ferment leur tour.

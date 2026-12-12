@@ -1,3 +1,5 @@
+> **Mise à jour prioritaire du 28 septembre 2026 :** ce document ne prescrit plus aucun skill de design. Les maquettes validées remplacent les anciens choix esthétiques de l’agent. Les références à des paragraphes de l’ancien skill sont caduques ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
 # Phase 4 — Cinq rôles et permissions
 
 **Gathered:** 2026-09-26
@@ -42,7 +44,7 @@
 - LocalBody et carte restent personnels ; la caméra ne suit aucune animation de tête. Aucun regard distant ne modifie la caméra locale. Mort n’ouvre pas une caméra libre.
 
 ### D-05 — Interface
-- Skill apple-design obligatoire : tokens et composants phase2/3, clavier/focus, contraste/mouvement réduit et taille de texte. Composition : compteurs lisibles et total, presets identifiés ; action indisponible expliquée.
+- la référence visuelle validée obligatoire : tokens et composants phase2/3, clavier/focus, contraste/mouvement réduit et taille de texte. Composition : compteurs lisibles et total, presets identifiés ; action indisponible expliquée.
 - Voyante : viser/clique un autre vivant admissible dans la scène via 03-07, retour privé, action unique. **Sorcière, correction du créateur :** fenêtre privée Potion de vie / Potion de mort ; choisir ferme le panneau et arme le ciblage. Le premier clic sur un personnage admissible envoie directement le pouvoir, sans confirmation supplémentaire. Vie vise seulement la victime des loups reçue, Mort tout vivant admissible, soi compris. Échap avant clic revient au choix sans coût ; Passer ferme le tour via une seule action. Pas de liste de personnages ni de consommation optimiste. Voir `.planning/DECISION-SORCIERE-ACTION-DIRECTE.md`.
 - Le recadrage du créateur pour le vote et la Sorcière prévaut : réutiliser le résolveur et le propriétaire unique d’entrée de 03-07. Un seul mode actif : vote, Voyante, vie ou mort ; menu/chat/carte bloque la scène. Le geste sélectionnant une potion ne doit pas aussi viser un avatar : attendre son relâchement sans ajouter de délai. Clavier et auto-cible suivent les droits du pouvoir. La succession nocturne conserve son exception nominative sans avatars. Règles, ressources et durée restent celles de la référence.
 - La fin immédiate du tour ne doit pas effacer le résultat avant lecture : choix d'agent, conserver le dernier résultat de Voyante dans sa seule vue personnelle et un panneau consultable, jusqu'à remplacement par sa prochaine consultation ou remise à zéro de la partie. L'information déjà reçue peut rester lisible après mort ; aucune nouvelle consultation n'est autorisée. Pas d'historique croissant ni résultat dans un panneau public.

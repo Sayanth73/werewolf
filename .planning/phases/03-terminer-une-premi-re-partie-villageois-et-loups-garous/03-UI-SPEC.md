@@ -8,12 +8,15 @@ preset: none
 created: 2026-09-26
 ---
 
+> **Mise à jour prioritaire du 28 septembre 2026 :** ce document ne prescrit plus aucun skill de design. Les maquettes validées remplacent les anciens choix esthétiques de l’agent. Les références à des paragraphes de l’ancien skill sont caduques ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
+
 > **Recadrage prioritaire du créateur — 26 septembre 2026 :** les descriptions de fiche/liste/panneau de vote ci-dessous sont remplacées par le ciblage direct des personnages et les compteurs au-dessus de leur tête. Voir `../../DECISION-VOTE-DANS-LA-SCENE.md`. Modification non encore implémentée ; les validations précédentes restent historiques.
 
 
 # Phase 3 — Contrat UI : première partie Villageois et Loups-Garous
 
-> Contrat fonctionnel et visuel pour Unity UGUI, à vérifier après livraison des composants de phase 2. Choix de l’agent dans la délégation du 26 septembre 2026 ; aucune approbation esthétique personnelle du créateur ni validation en Player n’est présumée. Toute conception, exécution et revue de cette interface applique obligatoirement [apple-design](/Users/sayanth/.agents/skills/apple-design/SKILL.md), adapté au clavier/souris Mac et Windows et à la DA médiévale stylisée.
+> Contrat fonctionnel et visuel pour Unity UGUI, à vérifier après livraison des composants de phase 2. Choix de l’agent dans la délégation du 26 septembre 2026 ; aucune approbation esthétique personnelle du créateur ni validation en Player n’est présumée. Toute conception, exécution et revue de cette interface applique obligatoirement la référence visuelle validée, adapté au clavier/souris Mac et Windows et à la DA médiévale stylisée.
 
 ## Design System
 
@@ -102,7 +105,7 @@ Le résultat distingue explicitement gagnants et survivants : les morts du camp 
 
 ## Recadrage prioritaire — interaction de scène 03-07
 
-Le contrat `03-VOTE-SCENE-PATTERNS.md` et D-08 remplacent toutes mentions historiques de liste/panneau de vote de cette fiche, y compris sa description générale et ses métriques de liste. La scène porte les scrutins : repère contextuel, visée caméra/clic gauche, compteurs tête `n voix / N · p %` et marqueur personnel confirmé. N désigne les votants admissibles du scrutin, jamais le nombre de bulletins ou de cibles. Menu/chat/carte restent leurs propres surfaces. Appliquer obligatoirement apple-design, sans agrandir le périmètre artistique.
+Le contrat `03-VOTE-SCENE-PATTERNS.md` et D-08 remplacent toutes mentions historiques de liste/panneau de vote de cette fiche, y compris sa description générale et ses métriques de liste. La scène porte les scrutins : repère contextuel, visée caméra/clic gauche, compteurs tête `n voix / N · p %` et marqueur personnel confirmé. N désigne les votants admissibles du scrutin, jamais le nombre de bulletins ou de cibles. Menu/chat/carte restent leurs propres surfaces. Appliquer obligatoirement référence visuelle validée, sans agrandir le périmètre artistique.
 
 Tab/Maj+Tab parcourt les personnages admissibles visibles dans le champ ; flèches orientent la caméra assise, Entrée/Espace active ; mouvement souris reprend la visée centrale. Aucun focus sur personnage caché/hors champ. Un propriétaire de l'activation : LobbyMenu. Un clic de reprise du pointeur ou fermeture d'écran n'envoie rien. Soi se sélectionne en regardant son corps à plus de60° uniquement si autorisé ; pitch contextuel75° et sortie sans saut. Autre cible change, même cible annule ; refus/absence de cible ne modifie pas le bulletin. Retour pressé immédiat, espacement strict>200ms, un pending ; ambre/choix/compteurs seulement d'après la projection reçue.
 
@@ -146,7 +149,7 @@ Copies : « Visez une personne et cliquez pour voter » ; « Tab : cible visible
 | `.planning/REQUIREMENTS.md`, `.planning/PROJECT.md`, `.planning/AUTONOMY.md` | Partie complète, 6–12, confidentialité, délégation et limites de validation |
 | `02-UI-SPEC.md`, `02-UI-CHECK.md` | UGUI, tokens, échelle, accessibilité, navigation et contrat de feedback techniquement approuvés |
 | `docs/REFERENCE-LOUPGAROU.md` | Vote du Capitaine, parité non terminale et distinction lecture/écriture |
-| `apple-design` | Hiérarchie, retour immédiat, navigation cohérente, transitions interruptibles et accessibilité |
+| référence visuelle validée | Hiérarchie, retour immédiat, navigation cohérente, transitions interruptibles et accessibilité |
 
 Les liaisons aux APIs et composants réels de phase 2 seront vérifiées dans le plan technique après livraison de cette phase. Ce contrat n’affirme aucun essai humain Mac/Windows, visuel approuvé, test Internet ou test micro.
 

@@ -20,6 +20,7 @@ namespace Werewolf.Multiplayer
         Text roleName, campName, revealTitle, revealCamp, victimLabel, selectedLabel;
         Button lifeButton, deathButton, passButton;
         Text lifeText, deathText, passText;
+        Image lifeIcon, deathIcon;
         Guid revealedGame;
         double revealUntil;
         int lastWidth, lastHeight;
@@ -71,6 +72,8 @@ namespace Werewolf.Multiplayer
             deathButton = Action("Potion de mort", witchRect, () => Choose(GameCommandKind.PoisonTarget), out deathText);
             passButton = Action("Passer ce tour", witchRect, () => menu?.PassWitch(), out passText);
             selectedLabel = Label("Potion choisie", witchRect);
+            lifeIcon = Illustration("Illustration vie", lifeButton.transform, "life");
+            deathIcon = Illustration("Illustration mort", deathButton.transform, "death");
         }
 
         static GameObject Surface(string name, Transform parent, out RectTransform rect, out Image image)
@@ -114,77 +117,52 @@ namespace Werewolf.Multiplayer
             rect.anchoredPosition = position; rect.sizeDelta = size;
         }
 
+        static Image Illustration(string name, Transform parent, string key)
+        {
+            var go=new GameObject(name,typeof(RectTransform),typeof(Image));go.transform.SetParent(parent,false);
+            var image=go.GetComponent<Image>();image.raycastTarget=false;image.preserveAspect=true;image.sprite=HudVisual.Icon(key);return image;
+        }
         void Restyle()
         {
-            if (cardRect == null) return;
-            var scale = preferences?.TextScale ?? 1f;
-            var contrast = preferences?.HighContrast ?? false;
-            var surface = UiStyle.Panel(contrast);
-            UiStyle.Surface(cardSurface, surface, true);
-            revealSurface.color = Color.clear;
-            UiStyle.Surface(witchSurface, surface, true);
-            var cardWidth = 116 + 70 * (scale - 1);
-            var cardHeight = 136 + 110 * (scale - 1);
-            Place(cardRect, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-20, -20),
-                new Vector2(cardWidth, cardHeight));
-            Place(roleIcon.rectTransform, new Vector2(.5f, 1), new Vector2(.5f, 1),
-                new Vector2(0, -10), new Vector2(62 * scale, 62 * scale));
-            Place(roleName.rectTransform, new Vector2(.5f, 1), new Vector2(.5f, 1),
-                new Vector2(0, -72 * scale), new Vector2(cardWidth - 12, 29 * scale));
-            Place(campName.rectTransform, new Vector2(.5f, 1), new Vector2(.5f, 1),
-                new Vector2(0, -100 * scale), new Vector2(cardWidth - 12, 22 * scale));
-            UiStyle.Text(roleName, Mathf.RoundToInt(15 * scale), true, TextAnchor.MiddleCenter,
-                role: UiTextRole.Body);
-            UiStyle.Text(campName, Mathf.RoundToInt(12 * scale), align: TextAnchor.MiddleCenter,
-                color: contrast ? UiStyle.Ivory : UiStyle.Muted, role: UiTextRole.Caption);
-
-            var revealWidth = 360 + 150 * (scale - 1);
-            Place(revealRect, new Vector2(.5f, .6f), new Vector2(.5f, .5f), Vector2.zero,
-                new Vector2(revealWidth, 88 + 35 * (scale - 1)));
-            Place(revealTitle.rectTransform, new Vector2(.5f, 1), new Vector2(.5f, 1),
-                new Vector2(0, -10), new Vector2(revealWidth - 20, 39 * scale));
-            Place(revealCamp.rectTransform, new Vector2(.5f, 0), new Vector2(.5f, 0),
-                new Vector2(0, 9), new Vector2(revealWidth - 20, 28 * scale));
-            UiStyle.Text(revealTitle, Mathf.RoundToInt(25 * scale), true, TextAnchor.MiddleCenter,
-                role: UiTextRole.Title);
-            UiStyle.Text(revealCamp, Mathf.RoundToInt(16 * scale), align: TextAnchor.MiddleCenter,
-                color: UiStyle.Amber, role: UiTextRole.Body);
-            AddTextShadow(revealTitle);
-            AddTextShadow(revealCamp);
-
-            var width = 360 + 90 * (scale - 1);
-            var height = 88 + 46 * (scale - 1);
-            Place(witchRect, new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 28),
-                new Vector2(width, height));
-            Place(victimLabel.rectTransform, new Vector2(.5f, 1), new Vector2(.5f, 1),
-                new Vector2(0, -7), new Vector2(width - 24, 25 * scale));
-            UiStyle.Text(victimLabel, Mathf.RoundToInt(14 * scale), true, TextAnchor.MiddleCenter,
-                role: UiTextRole.Caption);
-            var gap = 7f;
-            var buttonWidth = (width - 32 - gap * 2) / 3;
-            var buttons = new[] { lifeButton, deathButton, passButton };
-            var labels = new[] { lifeText, deathText, passText };
-            for (var i = 0; i < buttons.Length; i++)
+            if(cardRect==null)return;
+            var scale=preferences?.TextScale??1f;
+            var contrast=preferences?.HighContrast??false;
+            HudVisual.Frame(cardSurface,contrast);
+            revealSurface.color=Color.clear;witchSurface.color=Color.clear;
+            var cardWidth=104*scale;var cardHeight=124*scale;
+            Place(cardRect,new Vector2(1,1),new Vector2(1,1),new Vector2(-22,-16),new Vector2(cardWidth,cardHeight));
+            Place(roleIcon.rectTransform,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-8),new Vector2(84*scale,84*scale));
+            roleIcon.preserveAspect=true;
+            Place(roleName.rectTransform,new Vector2(.5f,0),new Vector2(.5f,0),new Vector2(0,8),new Vector2(cardWidth-8,24*scale));
+            HudVisual.Text(roleName,Mathf.RoundToInt(16*scale),false,TextAnchor.MiddleCenter);
+            campName.gameObject.SetActive(false);
+            var revealWidth=440+160*(scale-1);
+            Place(revealRect,new Vector2(.5f,.6f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(revealWidth,100*scale));
+            Place(revealTitle.rectTransform,new Vector2(.5f,1),new Vector2(.5f,1),new Vector2(0,-8),new Vector2(revealWidth,44*scale));
+            Place(revealCamp.rectTransform,new Vector2(.5f,0),new Vector2(.5f,0),new Vector2(0,10),new Vector2(revealWidth,28*scale));
+            HudVisual.Text(revealTitle,Mathf.RoundToInt(30*scale),false,TextAnchor.MiddleCenter);
+            HudVisual.Text(revealCamp,Mathf.RoundToInt(16*scale),false,TextAnchor.MiddleCenter,HudVisual.Gold);
+            var width=300+228*(scale-1);var h=60*scale;var buttonWidth=(width-10)/2;
+            Place(witchRect,new Vector2(.5f,0),new Vector2(.5f,0),new Vector2(0,46),new Vector2(width,h));
+            Place(victimLabel.rectTransform,new Vector2(.5f,1),new Vector2(.5f,0),new Vector2(0,5),new Vector2(width+40,26*scale));
+            HudVisual.Text(victimLabel,Mathf.RoundToInt(14*scale),false,TextAnchor.MiddleCenter,HudVisual.Gold);
+            for(var i=0;i<2;i++)
             {
-                var x = -width / 2 + 16 + i * (buttonWidth + gap);
-                Place(buttons[i].GetComponent<RectTransform>(), new Vector2(.5f, 0),
-                    new Vector2(0, 0), new Vector2(x, 10), new Vector2(buttonWidth, 38 * scale));
-                UiStyle.Surface(buttons[i].GetComponent<Image>(),
-                    i == 2 ? UiStyle.Slate : new Color(.24f, .31f, .32f, 1));
-                UiStyle.Text(labels[i], Mathf.RoundToInt(14 * scale), true,
-                    TextAnchor.MiddleCenter, role: UiTextRole.Body);
-                buttons[i].targetGraphic = buttons[i].GetComponent<Image>();
-                var colors = buttons[i].colors;
-                colors.normalColor = Color.white; colors.highlightedColor = new Color(1f, .86f, .64f);
-                colors.pressedColor = UiStyle.Amber; colors.disabledColor = new Color(.6f, .6f, .6f, .6f);
-                buttons[i].colors = colors;
+                var button=i==0?lifeButton:deathButton;var label=i==0?lifeText:deathText;var icon=i==0?lifeIcon:deathIcon;
+                Place(button.GetComponent<RectTransform>(),Vector2.zero,Vector2.zero,new Vector2(i*(buttonWidth+10),0),new Vector2(buttonWidth,h));
+                HudVisual.Frame(button.GetComponent<Image>(),contrast);
+                Place(icon.rectTransform,new Vector2(0,.5f),new Vector2(0,.5f),new Vector2(5,0),new Vector2(53*scale,53*scale));
+                label.rectTransform.anchorMin=Vector2.zero;label.rectTransform.anchorMax=Vector2.one;
+                label.rectTransform.offsetMin=new Vector2(57*scale,0);label.rectTransform.offsetMax=new Vector2(-5,0);
+                HudVisual.Text(label,Mathf.RoundToInt(16*scale),false,TextAnchor.MiddleCenter);
+                button.targetGraphic=button.GetComponent<Image>();
+                var colors=button.colors;colors.normalColor=Color.white;colors.highlightedColor=new Color(1.15f,1.08f,.95f);colors.selectedColor=colors.highlightedColor;colors.pressedColor=new Color(.85f,.75f,.62f);colors.disabledColor=new Color(.7f,.7f,.7f,.8f);button.colors=colors;
             }
-            Place(selectedLabel.rectTransform, new Vector2(.5f, .5f), new Vector2(.5f, .5f),
-                Vector2.zero, new Vector2(width - 20, 42 * scale));
-            UiStyle.Text(selectedLabel, Mathf.RoundToInt(16 * scale), true, TextAnchor.MiddleCenter,
-                color: UiStyle.Amber, role: UiTextRole.Body);
-            lastWidth = Screen.width; lastHeight = Screen.height; lastScale = scale;
-            Refresh();
+            Place(passButton.GetComponent<RectTransform>(),new Vector2(1,.5f),new Vector2(0,.5f),new Vector2(14,0),new Vector2(68*scale,40*scale));
+            passButton.GetComponent<Image>().color=Color.clear;passButton.targetGraphic=passText;
+            HudVisual.Text(passText,Mathf.RoundToInt(14*scale),false,TextAnchor.MiddleCenter,new Color(.80f,.75f,.67f));
+            selectedLabel.gameObject.SetActive(false);
+            lastWidth=Screen.width;lastHeight=Screen.height;lastScale=scale;Refresh();
         }
 
         void OnView(GameView next)
@@ -209,32 +187,35 @@ namespace Werewolf.Multiplayer
             revealObject.SetActive(visible && Time.realtimeSinceStartupAsDouble < revealUntil);
             var choosing = visible && view.Phase == GamePhase.Witch && view.Witch?.CanAct == true &&
                 menu?.SelectedPotion == null;
-            witchObject.SetActive(choosing);
+            var witchActive = visible && view.Phase == GamePhase.Witch && view.Witch?.CanAct == true;
+            witchObject.SetActive(witchActive);
             if (!visible) return;
             var name = RoleName(view.Role);
             var camp = view.Camp == GameCamp.Wolves ? "Loups" : "Village";
             roleName.text = name;
             campName.text = camp;
-            roleIcon.sprite = Icon(view.Role);
-            roleIcon.color = view.Role == GameRole.Wolf ? UiStyle.Error : UiStyle.Amber;
+            roleIcon.sprite = HudVisual.Icon(view.Role == GameRole.Witch ? "witch" : view.Role == GameRole.Wolf ? "wolf" : view.Role == GameRole.Seer ? "seer" : view.Role == GameRole.LittleGirl ? "girl" : "villager");
+            roleIcon.color = Color.white;
             revealTitle.text = "Vous êtes " + name;
             revealCamp.text = "Vous gagnez avec " + (view.Camp == GameCamp.Wolves ? "les Loups" : "le Village");
-            if (!choosing) return;
+            if (!witchActive) return;
             var witch = view.Witch;
             string victim = null;
             if (witch.WolfVictimId.HasValue && view.Seats != null)
                 foreach (var seat in view.Seats)
                     if (seat.PlayerId == witch.WolfVictimId.Value) { victim = seat.Name; break; }
-            victimLabel.text = victim != null ? "Victime des loups : " + victim :
-                "Aucune victime des loups à sauver";
+            victimLabel.text = menu?.SelectedPotion == GameCommandKind.HealWolfVictim ? "Potion de vie sélectionnée" :
+                menu?.SelectedPotion == GameCommandKind.PoisonTarget ? "Potion de mort sélectionnée" : "Choisissez une potion";
+            HudVisual.Frame(lifeButton.GetComponent<Image>(),preferences?.HighContrast??false,menu?.SelectedPotion==GameCommandKind.HealWolfVictim);
+            HudVisual.Frame(deathButton.GetComponent<Image>(),preferences?.HighContrast??false,menu?.SelectedPotion==GameCommandKind.PoisonTarget);
             lifeButton.gameObject.SetActive(true);
             deathButton.gameObject.SetActive(true);
-            passButton.gameObject.SetActive(true);
+            passButton.gameObject.SetActive(choosing);
             selectedLabel.gameObject.SetActive(false);
-            lifeButton.interactable = witch.LifeAvailable && witch.WolfVictimId.HasValue;
-            deathButton.interactable = witch.DeathAvailable;
-            lifeText.text = witch.LifeAvailable ? "Vie" : "Vie épuisée";
-            deathText.text = witch.DeathAvailable ? "Mort" : "Mort épuisée";
+            lifeButton.interactable = choosing && witch.LifeAvailable && witch.WolfVictimId.HasValue;
+            deathButton.interactable = choosing && witch.DeathAvailable;
+            lifeText.text = witch.LifeAvailable ? "Vie · 1" : "Vie · 0";
+            deathText.text = witch.DeathAvailable ? "Mort · 1" : "Mort · 0";
             passText.text = "Passer";
         }
 
@@ -256,62 +237,6 @@ namespace Werewolf.Multiplayer
                 case GameRole.LittleGirl: return "Petite Fille";
                 default: return "Villageois";
             }
-        }
-
-        // Five tiny original silhouettes, built locally once. Text always names the role as well.
-        static readonly Sprite[] icons = new Sprite[5];
-        static Sprite Icon(GameRole role)
-        {
-            var index = Mathf.Clamp((int)role - 1, 0, 4);
-            if (icons[index] != null) return icons[index];
-            const int n = 64;
-            var pixels = new Color32[n * n];
-            void Dot(int x, int y, int r)
-            {
-                for (var a = -r; a <= r; a++) for (var b = -r; b <= r; b++)
-                    if (a * a + b * b <= r * r && x + a >= 0 && x + a < n && y + b >= 0 && y + b < n)
-                        pixels[(y + b) * n + x + a] = Color.white;
-            }
-            void Line(int x0, int y0, int x1, int y1, int r = 2)
-            {
-                var steps = Mathf.Max(Mathf.Abs(x1 - x0), Mathf.Abs(y1 - y0));
-                for (var i = 0; i <= steps; i++)
-                    Dot(Mathf.RoundToInt(Mathf.Lerp(x0, x1, i / (float)Mathf.Max(1, steps))),
-                        Mathf.RoundToInt(Mathf.Lerp(y0, y1, i / (float)Mathf.Max(1, steps))), r);
-            }
-            switch (role)
-            {
-                case GameRole.Wolf:
-                    Line(10, 14, 17, 51); Line(17, 51, 28, 39); Line(28, 39, 36, 39);
-                    Line(36, 39, 47, 51); Line(47, 51, 54, 14); Line(54, 14, 43, 8);
-                    Line(43, 8, 21, 8); Line(21, 8, 10, 14); Dot(24, 26, 3); Dot(40, 26, 3);
-                    break;
-                case GameRole.Seer:
-                    Line(6, 32, 19, 43); Line(19, 43, 32, 47); Line(32, 47, 45, 43);
-                    Line(45, 43, 58, 32); Line(6, 32, 19, 21); Line(19, 21, 32, 17);
-                    Line(32, 17, 45, 21); Line(45, 21, 58, 32); Dot(32, 32, 8);
-                    break;
-                case GameRole.Witch:
-                    Line(5, 17, 59, 17, 3); Line(14, 20, 48, 20, 2);
-                    Line(19, 21, 30, 50); Line(30, 50, 38, 55);
-                    Line(38, 55, 40, 48); Line(40, 48, 45, 21);
-                    Line(23, 29, 43, 29, 2); Dot(32, 29, 3); break;
-                case GameRole.LittleGirl:
-                    Line(20, 13, 44, 13); Line(20, 13, 23, 40); Line(44, 13, 41, 40);
-                    Line(23, 40, 41, 40); Line(32, 40, 32, 48); Dot(32, 51, 4); break;
-                default:
-                    Line(10, 29, 32, 48); Line(32, 48, 54, 29); Line(17, 32, 17, 12);
-                    Line(47, 32, 47, 12); Line(17, 12, 47, 12); Line(28, 12, 28, 28);
-                    Line(36, 12, 36, 28); break;
-            }
-            var texture = new Texture2D(n, n, TextureFormat.RGBA32, false)
-            { name = "Icône rôle " + role, filterMode = FilterMode.Bilinear,
-              hideFlags = HideFlags.HideAndDontSave };
-            texture.SetPixels32(pixels); texture.Apply(false, true);
-            icons[index] = Sprite.Create(texture, new Rect(0, 0, n, n),
-                new Vector2(.5f, .5f), 100);
-            icons[index].hideFlags = HideFlags.HideAndDontSave;
-            return icons[index];
         }
 
         void Update()

@@ -35,6 +35,9 @@ duration: 18min
 completed: 2026-09-26
 ---
 
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
+
 # Phase 05 Plan 07 : Révocation vocale et charge de douze participants
 
 **Douze sessions TLS synthétiques ont porté onze voix distantes, trois changements de vote et une transition autoritaire pendant trente secondes ; la capture jette désormais l'audio trop ancien après une pause de 300 ms.**

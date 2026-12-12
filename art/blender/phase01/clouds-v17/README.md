@@ -1,3 +1,5 @@
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
 # Nuages originaux v17
 
 Quatre volumes créés par `tools/blender/build_cloud_atlas.py`, source modifiable `cloud-groups.blend`. Le rendu `cloud-shape-preview.png` montre uniquement les formes sous un éclairage d’étude ; ce n’est pas la couleur finale du jeu.

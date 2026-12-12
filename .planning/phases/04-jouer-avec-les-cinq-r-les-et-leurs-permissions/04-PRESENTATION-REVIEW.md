@@ -5,6 +5,9 @@ status: verified_locally
 reviewed_at: 2026-09-26
 ---
 
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
+
 # Présentation des cinq rôles — revue locale
 
 Référence : `docs/REFERENCE-LOUPGAROU.md`, chapitre `04-visibilite-chats-et-interactions.md` §§1–2, 4–6 ; `04-CONTEXT` D-04/D-05 et `DECISION-SORCIERE-ACTION-DIRECTE`. Vue, identité et conversation restent séparées. Les dormeurs et la Petite Fille ne reçoivent pas d’accès visuel ; les morts gardent leur place, voient les vivants le jour et dorment la nuit. Les pouvoirs et votes s’exercent dans la scène, sans confirmation de potion.

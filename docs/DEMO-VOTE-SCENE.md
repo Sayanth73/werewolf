@@ -1,3 +1,5 @@
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
 # Démo Mac — vote dans la scène
 
 Le [Player Mac actuel](../artifacts/builds/20260926T150445Z-81a5eab6/macos/WerewolfPhase01.app) contient le vote par visée centrale et clic sur les personnages, les compteurs au-dessus des têtes et la refonte des menus, du chat et du HUD. Les anciennes fenêtres de Player déjà ouvertes ne se mettent pas à jour : lancer cette application pour voir ce rendu. Archive du build : SHA-256 `52eba1412ab79283ab7116a1f9189f4bcb1c1bf0966d86178f84db168a63af07`.

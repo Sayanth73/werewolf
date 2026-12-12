@@ -25,6 +25,7 @@ namespace Werewolf.Multiplayer
         LobbyUiPreferences preferences;
         GameObject canvasObject, panelObject, contentObject;
         GameObject voiceHudObject;
+        Image voiceHudIcon;
         Button voiceHudButton, voiceMenuButton;
         Text voiceHudLabel, voiceChannelLabel, voiceStatusLabel, voiceSpeakerLabel;
         Text listeningVolumeLabel;
@@ -46,6 +47,8 @@ namespace Werewolf.Multiplayer
         Screen discussionReturn = Screen.Salon;
         string nickname = "", invitation = "", address = "", port = "7777", fieldError = "", status = "";
         bool advanced, noLan, redacted, opening, stopping, pendingHost;
+        bool steamMode, showSteamFriends;
+        SteamOnline steamOnline;
         long shownRevision = -1;
         int operation, lastWidth, lastHeight;
         CancellationTokenSource operationToken;
@@ -134,6 +137,8 @@ namespace Werewolf.Multiplayer
             font = UiStyle.Font;
             address = DetectLan(out noLan);
             BuildRoot(); Show(Screen.Accueil);
+            if (!Application.isEditor && !Environment.GetCommandLineArgs().Any(a => a.StartsWith("--qa-")))
+                steamOnline = SteamOnline.Instance;
         }
         static string DetectLan(out bool unavailable)
         {
@@ -223,15 +228,18 @@ namespace Werewolf.Multiplayer
             // Scene target details occupy the lower left, including at 150% text.
             rect.anchorMin = rect.anchorMax = new Vector2(1, 0);
             rect.pivot = new Vector2(1, 0); rect.anchoredPosition = new Vector2(-24, 24);
-            UiStyle.Surface(control.GetComponent<Image>(), Slate);
+            control.GetComponent<Image>().color = Color.clear;
             voiceHudButton = control.GetComponent<Button>();
             voiceHudButton.onClick.AddListener(ToggleVoice);
             var label = new GameObject("État du microphone", typeof(RectTransform), typeof(Text));
             label.transform.SetParent(control.transform, false);
             var labelRect = label.GetComponent<RectTransform>();
             labelRect.anchorMin = Vector2.zero; labelRect.anchorMax = Vector2.one;
-            labelRect.offsetMin = new Vector2(12, 0); labelRect.offsetMax = new Vector2(-12, 0);
+            labelRect.offsetMin = new Vector2(34, 0); labelRect.offsetMax = new Vector2(0, 0);
             voiceHudLabel = label.GetComponent<Text>();
+            var icon = new GameObject("Microphone dessiné",typeof(RectTransform),typeof(Image));
+            icon.transform.SetParent(control.transform,false);voiceHudIcon=icon.GetComponent<Image>();voiceHudIcon.raycastTarget=false;
+            voiceHudIcon.sprite=HudVisual.Microphone;voiceHudIcon.preserveAspect=true;
             RestyleVoiceHud();
             voiceHudObject.SetActive(false);
         }
@@ -242,8 +250,11 @@ namespace Werewolf.Multiplayer
             var rect = voiceHudButton.GetComponent<RectTransform>();
             rect.sizeDelta = new Vector2(170 * scale, 36 * scale);
             voiceHudButton.GetComponent<LayoutElement>().preferredHeight = 36 * scale;
-            UiStyle.Text(voiceHudLabel, Mathf.RoundToInt(15 * scale), true,
-                TextAnchor.MiddleLeft, Ivory, UiTextRole.Caption);
+            HudVisual.Text(voiceHudLabel, Mathf.RoundToInt(14 * scale), false,TextAnchor.MiddleLeft);
+            var iconRect=voiceHudIcon.rectTransform;iconRect.anchorMin=iconRect.anchorMax=new Vector2(0,.5f);iconRect.pivot=new Vector2(0,.5f);
+            iconRect.anchoredPosition=Vector2.zero;iconRect.sizeDelta=new Vector2(30*scale,30*scale);
+            voiceHudLabel.rectTransform.offsetMin=new Vector2(34*scale,0);
+            voiceHudButton.GetComponent<Image>().color=preferences.HighContrast?new Color(.05f,.045f,.04f,.92f):Color.clear;
         }
         void ToggleVoice()
         {
@@ -262,8 +273,8 @@ namespace Werewolf.Multiplayer
                 Voice.LocalMicrophoneEnabled ? "Couper le micro" : "Activer le micro";
             var state = Voice.StatusText;
             if (voiceHudLabel != null)
-                voiceHudLabel.text = !Voice.LocalMicrophoneEnabled ? "Micro coupé · M" :
-                    Voice.CaptureActive ? "Micro actif · M" :
+                voiceHudLabel.text = !Voice.LocalMicrophoneEnabled ? "Micro coupé" :
+                    Voice.CaptureActive ? "Micro actif" :
                     state.Contains("nuit") ? "Micro activé · nuit muette · M" :
                     state.Contains("attente") ? "Autorisation en attente · M" :
                     Voice.NeedsActivationRetry ? "Réessayer le micro · M" :
@@ -275,7 +286,12 @@ namespace Werewolf.Multiplayer
             {
                 var scale = preferences.TextScale;
                 voiceHudButton.GetComponent<RectTransform>().sizeDelta = new Vector2(
-                    Mathf.Clamp(voiceHudLabel.preferredWidth + 24, 130 * scale, 260 * scale), 36 * scale);
+                    Mathf.Clamp(voiceHudLabel.preferredWidth + 40 * scale, 130 * scale, 260 * scale), 36 * scale);
+            }
+            if(voiceHudIcon!=null)
+            {
+                voiceHudIcon.color=Voice.CaptureActive?new Color(.57f,.83f,.65f):new Color(1f,.39f,.30f);
+                voiceHudIcon.sprite=HudVisual.MicrophoneIcon(!Voice.CaptureActive);
             }
             UpdateVoiceLabel(voiceStatusLabel, state);
             UpdateVoiceLabel(voiceChannelLabel, VoiceChannelText());
@@ -336,6 +352,12 @@ namespace Werewolf.Multiplayer
         }
         void Update()
         {
+            if (steamOnline != null && !string.IsNullOrEmpty(steamOnline.LastJoinRequested) &&
+                Session != null && (Session.State == LobbyState.Idle || Session.State == LobbyState.Failed) && !opening)
+            {
+                invitation = steamOnline.ConsumeJoinRequest(); steamMode = true;
+                Show(Screen.Rejoindre);
+            }
             if (preferences != null) bootstrap?.VoicePlayback?.SetVolume(preferences.ListeningVolume / 100f);
             UpdateVoicePresentation();
             if (Session != null && Session.State == LobbyState.Failed && Session.WasGameInterrupted &&
@@ -575,7 +597,9 @@ namespace Werewolf.Multiplayer
         }
         public void ChoosePotion(GameCommandKind kind)
         {
-            if (sceneVote?.SelectPotion(kind) != true) return;
+            if (sceneVote?.SelectPotion(kind) != true)
+            { bootstrap?.GetComponent<Werewolf.Audio.VillageSoundscape>()?.PlayInterfaceCue("error"); return; }
+            bootstrap?.GetComponent<Werewolf.Audio.VillageSoundscape>()?.PlayInterfaceCue("click");
             witchFeedback = "";
             potionGestureBlocked = true;
             SetHudPointer(false);
@@ -618,6 +642,7 @@ namespace Werewolf.Multiplayer
         }
         public bool TryOpenCreate() { if (screen != Screen.Accueil) return false; fieldError = ""; Show(Screen.Création); return true; }
         public bool TryOpenJoin() { if (screen != Screen.Accueil) return false; fieldError = ""; retryConnection = false; Show(Screen.Rejoindre); return true; }
+        public void SetSteamMode(bool value) { steamMode = value; }
         public void SetNickname(string value) { nickname = value ?? ""; }
         public void SetInvitation(string value) { invitation = value ?? ""; }
         public void SetAddress(string value) { address = value ?? ""; }
@@ -628,8 +653,9 @@ namespace Werewolf.Multiplayer
             if (screen != Screen.Création || opening || stopping) return false;
             if (!LobbyProtocol.TryNormalizeNickname(nickname, out _))
             { fieldError = "Saisissez un pseudo de 1 à 24 caractères, sans caractères de contrôle."; Refresh(); FocusNamed("Votre pseudo"); return false; }
-            if (!int.TryParse(port, out var parsedPort) || parsedPort < 1 || parsedPort > 65535 ||
-                !LobbyInvitation.IsRoutableDestination(address))
+            var parsedPort = 7777;
+            if (!steamMode && (!int.TryParse(port, out parsedPort) || parsedPort < 1 || parsedPort > 65535 ||
+                !LobbyInvitation.IsRoutableDestination(address)))
             { fieldError = "Vérifiez l'adresse annoncée et le port TCP."; advanced = true; Refresh(); FocusNamed("Adresse annoncée"); return false; }
             fieldError = ""; opening = true; pendingHost = true; operation++; operationToken = new CancellationTokenSource();
             Show(Screen.Attente); _ = OpenAsync(operation, parsedPort, operationToken.Token); return true;
@@ -638,12 +664,13 @@ namespace Werewolf.Multiplayer
         {
             try
             {
-                await Session.HostAsync(new HostOptions { Nickname = nickname, BindPort = bindPort,
+                if (steamMode) await Session.HostSteamAsync(nickname, token);
+                else await Session.HostAsync(new HostOptions { Nickname = nickname, BindPort = bindPort,
                     AdvertisedEndpoint = address }, token);
                 if (serial != operation || token.IsCancellationRequested) return;
                 opening = false;
                 if (Session.State == LobbyState.Joined) { status = "Connecté"; Show(Screen.Salon); }
-                else { fieldError = ErrorText(Session.Error); Show(Screen.Création); }
+                else { fieldError = steamMode && !string.IsNullOrEmpty(Session.OnlineError) ? Session.OnlineError : ErrorText(Session.Error); Show(Screen.Création); }
             }
             catch (OperationCanceledException) { }
             catch { if (serial == operation) { opening = false; fieldError = ErrorText(LobbyError.Unreachable); Show(Screen.Création); } }
@@ -653,7 +680,9 @@ namespace Werewolf.Multiplayer
             if (screen != Screen.Rejoindre || opening || stopping) return false;
             if (!LobbyProtocol.TryNormalizeNickname(nickname, out _))
             { fieldError = "Saisissez un pseudo de 1 à 24 caractères, sans caractères de contrôle."; Refresh(); FocusNamed("Votre pseudo"); return false; }
-            if (!LobbyInvitation.TryParse(invitation, out _, out var invitationError))
+            var invitationError = LobbyError.CodeInvalid;
+            var isSteamCode = invitation != null && invitation.Trim().StartsWith("WG480:", StringComparison.Ordinal);
+            if (!isSteamCode && !LobbyInvitation.TryParse(invitation, out _, out invitationError))
             { fieldError = ErrorText(invitationError); Refresh(); FocusNamed("Code ou invitation"); return false; }
             fieldError = ""; opening = true; pendingHost = false; operation++; operationToken = new CancellationTokenSource();
             Show(Screen.Attente); _ = ConnectAsync(operation, operationToken.Token); return true;
@@ -662,7 +691,9 @@ namespace Werewolf.Multiplayer
         {
             try
             {
-                await Session.JoinAsync(invitation, nickname, token);
+                steamMode = invitation != null && invitation.Trim().StartsWith("WG480:", StringComparison.Ordinal);
+                if (steamMode) await Session.JoinSteamAsync(invitation.Trim(), nickname, token);
+                else await Session.JoinAsync(invitation, nickname, token);
                 if (serial != operation || token.IsCancellationRequested) return;
                 opening = false;
                 if (Session.State == LobbyState.Joined && Session.PublicSnapshot != null)
@@ -674,7 +705,7 @@ namespace Werewolf.Multiplayer
         }
         void ShowJoinError(LobbyError error)
         {
-            fieldError = ErrorText(error);
+            fieldError = steamMode && !string.IsNullOrEmpty(Session.OnlineError) ? Session.OnlineError : ErrorText(error);
             retryConnection = error == LobbyError.Unreachable || error == LobbyError.None;
             if (error == LobbyError.Full || error == LobbyError.VersionMismatch)
                 Show(Screen.Accueil);
@@ -889,15 +920,21 @@ namespace Werewolf.Multiplayer
             {
                 case Screen.Accueil:
                     ErrorLabel();
-                    Button("Créer un salon", () => TryOpenCreate(), true);
-                    Button("Rejoindre un salon", () => TryOpenJoin());
+                    if (FindFirstObjectByType<PlayableBotDemo>() != null) BuildBotDemoChoices();
+                    else
+                    {
+                        Button("Créer un salon", () => { steamMode = true; TryOpenCreate(); }, true);
+                        Button("Rejoindre un salon", () => TryOpenJoin());
+                    }
                     Button("Accessibilité", ShowAccessibility);
                     break;
                 case Screen.Création:
                     Input("Votre pseudo", nickname, SetNickname, 96);
                     Label("1 à 24 caractères", 14, Muted, 32);
-                    Button("Connexion avancée", () => { advanced = !advanced; Refresh(); });
-                    if (advanced)
+                    Button(steamMode ? "Connexion : Steam · test gratuit" : "Connexion : réseau direct", () => { steamMode = !steamMode; advanced = false; Refresh(); });
+                    if (steamMode) Label("Steam ouvert et connecté. Invitez vos amis depuis le salon.", 14, Muted, 50);
+                    else Button("Connexion avancée", () => { advanced = !advanced; Refresh(); });
+                    if (advanced && !steamMode)
                     {
                         Input("Adresse annoncée", address, SetAddress, 253);
                         Input("Port TCP", port, SetPort, 5);
@@ -914,7 +951,7 @@ namespace Werewolf.Multiplayer
                     Label("1 à 24 caractères", 14, Muted, 32);
                     invitationField = Input("Code ou invitation", invitation, SetInvitation, 2048, true);
                     if (redacted) { invitationField.contentType = InputField.ContentType.Password; invitationField.ForceLabelUpdate(); }
-                    Label("Collez le code complet reçu de l'hôte", 14, Muted, 40);
+                    Label("Steam : acceptez l’invitation de votre ami avec ce jeu ouvert. Vous pouvez aussi coller le code après avoir été invité.", 14, Muted, 70);
                     ErrorLabel(); Button(retryConnection ? "Réessayer la connexion" : "Rejoindre le salon", () => BeginJoin(), true);
                     Button("Retour", () => Show(Screen.Accueil));
                     break;
@@ -982,6 +1019,16 @@ namespace Werewolf.Multiplayer
             voiceMenuButton.gameObject.name = "Contrôle du microphone";
             if (screen != Screen.Accessibilité)
                 Button("Ouvrir les réglages audio", ShowAccessibility);
+            BuildBotDemoChoices();
+        }
+        void BuildBotDemoChoices()
+        {
+            var demo = FindFirstObjectByType<PlayableBotDemo>();
+            if (demo == null) return;
+            Label("Démo avec bots · nouvelle partie", 18, Ivory, 40);
+            Button("Essayer le maire", () => demo.RestartScenario("mayor"));
+            Button("Essayer le loup-garou", () => demo.RestartScenario("wolf"));
+            Button("Essayer la sorcière", () => demo.RestartScenario("witch"));
         }
         string VoiceChannelText()
         {
@@ -1418,6 +1465,32 @@ namespace Werewolf.Multiplayer
                 Label("Invitation", 20, Ivory, 40, true);
                 invitationValue = Label(redacted ? "[invitation masquée]" : InvitationPreview(Session.HostInvitation), 14, Muted, 75);
                 Button("Copier l'invitation", CopyInvitation);
+                if (Session.UsesSteam)
+                {
+                    Button("Inviter mes amis Steam", () =>
+                    {
+                        try { SteamOnline.Instance.ShowInviteOverlay(); }
+                        catch (Exception error) { fieldError = error.Message; Refresh(); }
+                    });
+                    Label("Salon privé : vos amis doivent recevoir une invitation Steam. Lancez tous le jeu avant de l’accepter.", 14, Muted, 70);
+                    Button(showSteamFriends ? "Masquer mes amis" : "Voir mes amis dans le jeu", () => { showSteamFriends = !showSteamFriends; Refresh(); });
+                    if (showSteamFriends)
+                    {
+                        var friends = SteamOnline.Instance.GetFriends();
+                        if (friends.Length == 0) Label("Aucun ami Steam disponible dans cette liste.", 14, Muted, 40);
+                        foreach (var friend in friends)
+                        {
+                            var id = friend.Id;
+                            Button("Inviter · " + friend.Name, () =>
+                            {
+                                fieldError = SteamOnline.Instance.InviteUser(id)
+                                    ? "Invitation envoyée. Votre ami doit l’accepter avec le jeu ouvert."
+                                    : "L’invitation n’a pas pu être envoyée. Vérifiez votre connexion Steam.";
+                                Refresh();
+                            });
+                        }
+                    }
+                }
                 Label("Partagez-la seulement avec vos invités.", 14, Muted, 40);
             }
             else Label("En attente du lancement par l'hôte", 16, Muted, 52);
@@ -1778,8 +1851,48 @@ namespace Werewolf.Multiplayer
                 .GetComponent<LayoutElement>().preferredWidth = 48 * preferences.TextScale;
             currentContent = previous;
             Label("Un casque réduit les risques d’écho.", 14, Muted, 40);
+            Label("Musique : " + preferences.MusicVolume + " %", 16, Ivory, 40);
+            var musicRow = currentContent;
+            currentContent = HorizontalRow("Volume musique", 48 * preferences.TextScale);
+            AudioVolumeButton("−", () => preferences.SetMusicVolume(preferences.MusicVolume - 5));
+            AudioVolumeButton(preferences.MusicVolume == 0 ? "Activer" : "Couper", () => preferences.SetMusicVolume(preferences.MusicVolume == 0 ? 45 : 0));
+            AudioVolumeButton("+", () => preferences.SetMusicVolume(preferences.MusicVolume + 5));
+            currentContent = musicRow;
+            Label("Effets : " + preferences.EffectsVolume + " %", 16, Ivory, 40);
+            currentContent = HorizontalRow("Volume effets", 48 * preferences.TextScale);
+            AudioVolumeButton("−", () => preferences.SetEffectsVolume(preferences.EffectsVolume - 5));
+            AudioVolumeButton(preferences.EffectsVolume == 0 ? "Activer" : "Couper", () => preferences.SetEffectsVolume(preferences.EffectsVolume == 0 ? 65 : 0));
+            AudioVolumeButton("+", () => preferences.SetEffectsVolume(preferences.EffectsVolume + 5));
+            currentContent = musicRow;
+            Label("Ambiance : " + preferences.AmbienceVolume + " %", 16, Ivory, 40);
+            currentContent = HorizontalRow("Volume ambiance", 48 * preferences.TextScale);
+            AudioVolumeButton("−", () => preferences.SetAmbienceVolume(preferences.AmbienceVolume - 5));
+            AudioVolumeButton(preferences.AmbienceVolume == 0 ? "Activer" : "Couper", () => preferences.SetAmbienceVolume(preferences.AmbienceVolume == 0 ? 65 : 0));
+            AudioVolumeButton("+", () => preferences.SetAmbienceVolume(preferences.AmbienceVolume + 5));
+            currentContent = musicRow;
+            Button("Notifications sonores : " + (preferences.NotificationSounds ? "Oui" : "Non"),
+                () => preferences.SetNotificationSounds(!preferences.NotificationSounds));
         }
-        void ErrorLabel() { if (!string.IsNullOrEmpty(fieldError)) errorLabel = Label(fieldError, 14, ErrorColor, 85); }
+        Button AudioVolumeButton(string caption, Action action)
+        {
+            var button = Button(caption, action);
+            var width = (caption == "−" || caption == "+" ? 48 : 120) * preferences.TextScale;
+            var layout = button.GetComponent<LayoutElement>();
+            layout.minWidth = width; layout.preferredWidth = width;
+            button.GetComponentInChildren<Text>().alignment = TextAnchor.MiddleCenter;
+            return button;
+        }
+        string lastSoundError;
+        void ErrorLabel()
+        {
+            if (!string.IsNullOrEmpty(fieldError))
+            {
+                if (fieldError != lastSoundError)
+                    bootstrap?.GetComponent<Werewolf.Audio.VillageSoundscape>()?.PlayInterfaceCue("error");
+                errorLabel = Label(fieldError, 14, ErrorColor, 85);
+            }
+            lastSoundError = fieldError;
+        }
         Text Label(string value, int size, Color color, float height, bool bold = false, Color? background = null)
         {
             var item = new GameObject("Texte", typeof(RectTransform), typeof(LayoutElement));
@@ -1813,7 +1926,12 @@ namespace Werewolf.Multiplayer
             item.GetComponent<LayoutElement>().preferredHeight = (primary ? 48 : 44) * preferences.TextScale;
             var image = item.GetComponent<Image>();
             UiStyle.Surface(image, primary ? Amber : Slate);
-            var button = item.GetComponent<Button>(); button.onClick.AddListener(() => action());
+            var button = item.GetComponent<Button>(); button.onClick.AddListener(() =>
+            {
+                bootstrap?.GetComponent<Werewolf.Audio.VillageSoundscape>()?.PlayInterfaceCue(
+                    caption.StartsWith("Retour", StringComparison.Ordinal) || caption == "Fermer" ? "back" : "click");
+                action();
+            });
             button.interactable = !unavailable;
             var colors = button.colors; colors.normalColor = Color.white;
             colors.highlightedColor = new Color(.94f, .94f, .94f);

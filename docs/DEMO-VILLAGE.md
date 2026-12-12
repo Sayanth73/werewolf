@@ -1,3 +1,5 @@
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
 # Village médiéval — ciel stylisé et continuité des ruelles
 
 27 septembre 2026, nouvelle itération après le retour « ajoute de l'humain ». Les maisons restent serrées, mais leurs façades suivent maintenant des angles et des retraits différents ; les parcelles ont des profondeurs variables et partagent toujours leurs murs. Les trois ruelles et les commerces distincts sont conservés. La composition générale demeure quadrangulaire ; les écarts sont volontairement à l'échelle des propriétés.

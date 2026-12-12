@@ -39,6 +39,9 @@ duration: 29min
 completed: 2026-09-26
 ---
 
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
+
 # Phase 05 Plan 06: Réglages audio et états vocaux accessibles
 
 **Le joueur choisit un microphone et un volume d'écoute indépendant du mute, voit les causes d'absence ou d'échec et ne voit un indicateur de parole qu'après lecture audio permise.**

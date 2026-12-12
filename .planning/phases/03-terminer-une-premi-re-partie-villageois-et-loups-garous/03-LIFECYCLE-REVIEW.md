@@ -26,6 +26,9 @@ findings:
 status: clean
 ---
 
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
+
 # Phase 03-04 : revue du cycle de partie
 
 **Portée :** revue initiale des blobs `be9f520` contre `3dd4066`, puis contrôles différentiels figés de `c29da48` pour l'UI, `a7cb85f` pour les corrections moteur et `21d89a9` pour la perte d'hôte après résultat. Tous les constats ci-dessous sont conservés comme historique et fermés ; le frontmatter compte zéro constat ouvert. Revue statique, sans exécution de test indépendante ni capture/Player.

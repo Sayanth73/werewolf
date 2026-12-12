@@ -27,6 +27,9 @@ metrics:
   final_targeted_player_scenarios: 2
 ---
 
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
+
 # Phase 4 Plan 07 : parties complètes et livraison
 
 Les cinq rôles terminent des parties à six et douze sur les vraies connexions TLS. Les tests parcourent les victoires Village et Loups, l’égalité par morts atomiques, la succession et la revanche. Le vote et les pouvoirs restent des actions sur les personnages ; la Sorcière choisit Vie/Mort puis agit au premier clic, sans confirmation.

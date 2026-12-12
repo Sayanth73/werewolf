@@ -1,0 +1,39 @@
+{
+  "gaze": {
+    "center": {
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 0.0
+    },
+    "left": {
+      "yaw_degrees": 45.00000241483648,
+      "pitch_degrees": 0.0
+    },
+    "right": {
+      "yaw_degrees": -45.00000241483648,
+      "pitch_degrees": 0.0
+    },
+    "up": {
+      "yaw_degrees": 0.0,
+      "pitch_degrees": 25.64100358634743
+    },
+    "down": {
+      "yaw_degrees": 0.0,
+      "pitch_degrees": -25.64100358634743
+    }
+  },
+  "ik": {
+    "LowerArm.L": {
+      "target_error_m": 4.119106024866693e-05
+    },
+    "LowerArm.R": {
+      "target_error_m": 4.1234967556977435e-05
+    },
+    "LowerLeg.L": {
+      "target_error_m": 1.8887508371820247e-05
+    },
+    "LowerLeg.R": {
+      "target_error_m": 1.889208684192449e-05
+    }
+  },
+  "ik_activation_max_sampled_drift_m": 6.853631111710934e-06
+}

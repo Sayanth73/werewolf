@@ -7,6 +7,9 @@ requirements-completed: [SCENE-01, ART-02]
 completed: 2026-09-27
 ---
 
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
+
 # 01-05 — Lumière publique et aperçu local
 
 Contrôleur `LightingPreview` branché au soleil, à l'appoint, au feu, au ciel original et au brouillard. Jour/nuit et transitions de cinq secondes, durées locales 2/5/10, interruption depuis l'état courant, refus des nombres invalides et durée nulle immédiate. MSAA 4×, ombres directionnelles douces et quatre cascades corrigent le premier rendu. Valeurs sérialisées dans le composant de scène plutôt qu'un ScriptableObject supplémentaire.

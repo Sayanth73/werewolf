@@ -1,3 +1,5 @@
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
 # Village — la vie interrompue
 
 Retour du créateur du 27 septembre : façades trop répétitives, ciel vide et artificiel, feuillages traversant les maisons. Il demande un petit village habité par ses traces, avec des étals, sans PNJ, comme si les habitants venaient d'abandonner leurs occupations pour résoudre le mystère. Ce retour remplace la première implantation radiale ; aucune approbation artistique n'est supposée.

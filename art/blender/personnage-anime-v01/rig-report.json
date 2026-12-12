@@ -1,0 +1,25 @@
+{
+  "seat_height_m": 0.49,
+  "posed_hip_height_m": 0.62,
+  "landmarks_m": {
+    "hips": 0.99,
+    "knee": 0.52,
+    "ankle": 0.115,
+    "shoulder": 1.39,
+    "neck": 1.52
+  },
+  "bone_count": 22,
+  "weight_method": "automatic_heat_top4",
+  "weight_health": {
+    "weighted_vertices": 39980,
+    "unnormalized_vertices": 0,
+    "max_influences": 4,
+    "pruned_assignments": 5628,
+    "missing_vertices": 0
+  },
+  "actual_weight_check": {
+    "unweighted_vertices": 0,
+    "maximum_normalization_error": 4.842877388000488e-08,
+    "maximum_influences": 4
+  }
+}

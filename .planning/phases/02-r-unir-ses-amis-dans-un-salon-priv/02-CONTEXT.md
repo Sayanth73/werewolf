@@ -1,3 +1,5 @@
+> **Mise à jour prioritaire du 28 septembre 2026 :** ce document ne prescrit plus aucun skill de design. Les maquettes validées remplacent les anciens choix esthétiques de l’agent. Les références à des paragraphes de l’ancien skill sont caduques ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
 # Phase 2 : Réunir ses amis dans un salon privé — contexte
 
 **Gathered:** 2026-09-26
@@ -30,7 +32,7 @@ Créer/rejoindre un vrai salon privé depuis plusieurs Players, partager une inv
 - Conserver la caméra indépendante de l’Animator, le personnage et ses sources ; adapter SeatRing/ExternalGaze avec compatibilité de l’ancienne démo. Réduire travail à correctifs nécessaires.
 
 ### Interfaces — obligatoire
-- Lire apple-design pour conception, code et revue. Accueil créer/rejoindre, formulaire pseudo/code, salon/presences/invitation, retour/quitter. Hiérarchie calme, typographie lisible, thème charbon/ivoire/ambre adapté au jeu, feedback immédiat et transitions interruptibles.
+- Lire référence visuelle validée pour conception, code et revue. Accueil créer/rejoindre, formulaire pseudo/code, salon/presences/invitation, retour/quitter. Hiérarchie calme, typographie lisible, thème charbon/ivoire/ambre adapté au jeu, feedback immédiat et transitions interruptibles.
 - Navigation clavier, focus visible, erreurs près du champ, statut connexion lisible, aucun affichage technique inutile. Réglages d’accessibilité mouvement réduit/contraste et entrée souris/pavé tactile. UI-SPEC précise les composants Unity.
 
 ### Vérification
@@ -44,7 +46,7 @@ Créer/rejoindre un vrai salon privé depuis plusieurs Players, partager une inv
 - AGENTS.md ; .planning/AUTONOMY.md ; .planning/PROJECT.md ; .planning/REQUIREMENTS.md ; .planning/ROADMAP.md
 - .planning/research/NETWORK-VOICE-OPTIONS.md — recherche ciblée et limites.
 - .planning/phases/01-prendre-place-autour-du-feu/01-03-SUMMARY.md — état livré.
-- /Users/sayanth/.agents/skills/apple-design/SKILL.md
+- .planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md
 </canonical_refs>
 
 <code_context>

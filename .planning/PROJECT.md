@@ -1,10 +1,12 @@
+> **Mise à jour prioritaire du 28 septembre 2026 :** ce document ne prescrit plus aucun skill de design. Les maquettes validées remplacent les anciens choix esthétiques de l’agent. Les références à des paragraphes de l’ancien skill sont caduques ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
 # Loup-Garou 3D — nom de travail
 
 > Cadrage, cinq rôles, 41 exigences et six phases approuvés le25septembre2026. Le socle01-01…03, les salons02, la partie03 avec vote par visée/clic et les cinq rôles04 sont implémentés et éprouvés localement. La livraison04-07 est vérifiée localement et dispose de paquets Mac/Windows ; le vocal05 est planifié en huit tranches contrôlées et son exécution commence. Les essais humains Mac/Windows et l’avis esthétique restent ouverts. Le village et la finition graphique01-04…06 sont différés après05.
 
 ## Priorité active — 26 septembre 2026
 
-Le créateur demande d’exécuter en autonomie les phases **2 → 3 → 4 → 5**, sur le socle local existant. Les graphismes restants (01-04 à 01-06) seront repris ensuite, avant la recette finale de phase 6. Le skill `apple-design` est obligatoire pour toutes les interfaces, adapté à Unity et aux deux plateformes. Les choix d’implémentation courants sont délégués ; les dépenses, services nécessitant un accès absent et preuves humaines restent explicitement distingués.
+Le créateur demande d’exécuter en autonomie les phases **2 → 3 → 4 → 5**, sur le socle local existant. Les graphismes restants (01-04 à 01-06) seront repris ensuite, avant la recette finale de phase 6. La référence visuelle validée guide toutes les interfaces, adaptée à Unity et aux deux plateformes. Les choix d’implémentation courants sont délégués ; les dépenses, services nécessitant un accès absent et preuves humaines restent explicitement distingués.
 
 ## What This Is
 
@@ -28,7 +30,7 @@ Permettre à un groupe d'amis de vivre une partie complète de Loup-Garou, convi
 
 ### Validated
 
-Le socle assis01-01…03 et le salon02 sont éprouvés sur Mac ; les paquets Windows sont construits sans essai Windows revendiqué. La phase03 livre cycle, capitaine, votes directement sur les avatars et canaux textuels, avec la refonte Apple Design. La phase04 active Voyante, Sorcière et Petite Fille, les compositions parmi les cinq types, les permissions et la confidentialité des données. La campagne complète04 compte107 tests EditMode et103 PlayMode verts, complétés par des sondes de deux Players Mac et4/10 sessions TLS QA. Les parcours complets finissent Village, Loups et égalité selon les règles de référence. Voir `docs/DEMO-CINQ-ROLES.md`, les SUMMARY03–04 et leurs VERIFICATION pour les révisions et limites exactes. Les recettes humaines02/03/04 et l’avis esthétique restent ouverts ; ces tests ne valent pas une partie de6/12 personnes ni un essai Internet/NAT.
+Le socle assis01-01…03 et le salon02 sont éprouvés sur Mac ; les paquets Windows sont construits sans essai Windows revendiqué. La phase03 livre cycle, capitaine, votes directement sur les avatars et canaux textuels, avec la refonte visuelle. La phase04 active Voyante, Sorcière et Petite Fille, les compositions parmi les cinq types, les permissions et la confidentialité des données. La campagne complète04 compte107 tests EditMode et103 PlayMode verts, complétés par des sondes de deux Players Mac et4/10 sessions TLS QA. Les parcours complets finissent Village, Loups et égalité selon les règles de référence. Voir `docs/DEMO-CINQ-ROLES.md`, les SUMMARY03–04 et leurs VERIFICATION pour les révisions et limites exactes. Les recettes humaines02/03/04 et l’avis esthétique restent ouverts ; ces tests ne valent pas une partie de6/12 personnes ni un essai Internet/NAT.
 
 ### Active
 
@@ -104,7 +106,7 @@ Les choix sont confirmés par le créateur ; leur résultat pratique reste à é
 - Éprouver avec des personnes le rythme et l’équilibre des compositions livrées ; les rôles hors des cinq restent ultérieurs.
 - Éprouver le transport direct et les invitations sur deux machines puis Internet/NAT ; implémenter le vocal local prévu dans `05-TECHNICAL-NOTES.md` sans compte ni frais ajoutés.
 - Conserver en phase05 les comportements livrés : déconnexion invitée = mort sans retour pendant la partie, départ hôte = interruption avant verdict, permissions révoquées immédiatement ; aucune résurrection parmi les cinq rôles.
-- Ajouter les contrôles vocaux05 à l’interface Apple Design livrée : micro initialement coupé, activation au geste, réglages audio et état lisible ; conserver canaux textuels et caméra au siège après mort.
+- Ajouter les contrôles vocaux05 à l’interface livrée : micro initialement coupé, activation au geste, réglages audio et état lisible ; conserver canaux textuels et caméra au siège après mort.
 - Appliquer les décisions sur les anomalies du plugin consignées dans `research/FIVE-ROLE-RULES.md` et les CONTEXT 03–04 ; conserver les tests de ces cas limites.
 - Moyens disponibles pour les tests multijoueurs et les ressources 3D.
 

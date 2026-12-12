@@ -1,0 +1,9 @@
+# Bouche parlante v01
+
+Source modifiable : `character-speaking-v01.blend`, créée par `tools/blender/build_speaking_character.py` depuis `art/blender/standing-life-v02/character-standing-life-v02.blend`. Le personnage, son maillage fourni et son animation restent ceux du prototype autorisé ; ce travail n'est pas une création de personnage à partir de zéro.
+
+Le proxy `Villageois_Proxy_Animation` possède une shape key `MouthOpen` (0 : sourire original ; 100 % : lèvre inférieure et menton abaissés de 8 mm maximum). Les 1 962 sommets déplacés le sont avec une transition continue pour éviter les facettes sur le maillage décimé. Le maillage fourni est fermé au niveau des lèvres : cette première itération donne un mouvement discret de mâchoire, sans véritable cavité buccale ni phonèmes. L'essai de cavité séparée donnait un ovale plaqué et a été écarté après inspection. Les images `mouth-closed.png` et `mouth-open.png` montrent les deux extrêmes sur la même caméra.
+
+L'export `Unity/Assets/Art/Exports/StandingCharacter/character-standing.fbx` contient uniquement le clip `IdleStanding` de 22 secondes, le rig existant et la shape key. Les quatre FBX de rotation et `standing-life-v02/animation-contract.json` ne sont pas modifiés. L'activation de la forme par la voix et les gestes relèvent de l'intégration Unity ; cette source ne contient pas de capture microphone.
+
+Référence de fonctionnement : `docs/reference-plugin/04-visibilite-chats-et-interactions.md`, §§1–2 et 5. L'animation est une adaptation Unity demandée par le créateur, absente du plugin. Elle doit respecter la visibilité par phase/destinataire et ne pas révéler une action ou identité privée. Vérification : comparer les deux rendus ; en jeu, contrôler que seules les voix autorisées déclenchent la bouche sur un avatar visible. La validation esthétique en jeu reste ouverte.

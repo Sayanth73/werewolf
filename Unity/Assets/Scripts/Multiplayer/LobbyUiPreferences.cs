@@ -10,6 +10,10 @@ namespace Werewolf.Multiplayer
         public bool HighContrast { get; private set; }
         public float TextScale { get; private set; }
         public string InputDeviceId { get; private set; }
+        public int MusicVolume { get; private set; }
+        public int EffectsVolume { get; private set; }
+        public int AmbienceVolume { get; private set; }
+        public bool NotificationSounds { get; private set; }
         public int ListeningVolume { get; private set; }
         public event Action Changed;
         public LobbyUiPreferences(bool isolatedQa = false)
@@ -20,6 +24,10 @@ namespace Werewolf.Multiplayer
             TextScale = Mathf.Clamp(PlayerPrefs.GetFloat(prefix + "text", 1), 1, 1.5f);
             if (TextScale != 1 && TextScale != 1.25f && TextScale != 1.5f) TextScale = 1;
             InputDeviceId = PlayerPrefs.GetString(prefix + "input-device", "");
+            MusicVolume = Mathf.Clamp(PlayerPrefs.GetInt(prefix + "music-volume", 45), 0, 100);
+            EffectsVolume = Mathf.Clamp(PlayerPrefs.GetInt(prefix + "effects-volume", 65), 0, 100);
+            AmbienceVolume = Mathf.Clamp(PlayerPrefs.GetInt(prefix + "ambience-volume", EffectsVolume), 0, 100);
+            NotificationSounds = PlayerPrefs.GetInt(prefix + "notification-sounds", 1) != 0;
             ListeningVolume = Mathf.Clamp(PlayerPrefs.GetInt(prefix + "listening-volume", 100), 0, 100);
         }
         public void SetReduceMotion(bool value)
@@ -37,6 +45,14 @@ namespace Werewolf.Multiplayer
             InputDeviceId = value;
             PlayerPrefs.SetString(prefix + "input-device", value); PlayerPrefs.Save(); Changed?.Invoke();
         }
+        public void SetMusicVolume(int value)
+        { MusicVolume = Mathf.Clamp(value, 0, 100); PlayerPrefs.SetInt(prefix + "music-volume", MusicVolume); PlayerPrefs.Save(); Changed?.Invoke(); }
+        public void SetEffectsVolume(int value)
+        { EffectsVolume = Mathf.Clamp(value, 0, 100); PlayerPrefs.SetInt(prefix + "effects-volume", EffectsVolume); PlayerPrefs.Save(); Changed?.Invoke(); }
+        public void SetAmbienceVolume(int value)
+        { AmbienceVolume = Mathf.Clamp(value, 0, 100); PlayerPrefs.SetInt(prefix + "ambience-volume", AmbienceVolume); PlayerPrefs.Save(); Changed?.Invoke(); }
+        public void SetNotificationSounds(bool value)
+        { NotificationSounds = value; PlayerPrefs.SetInt(prefix + "notification-sounds", value ? 1 : 0); PlayerPrefs.Save(); Changed?.Invoke(); }
         public void SetListeningVolume(int value)
         {
             if (value < 0 || value > 100) throw new ArgumentOutOfRangeException(nameof(value));

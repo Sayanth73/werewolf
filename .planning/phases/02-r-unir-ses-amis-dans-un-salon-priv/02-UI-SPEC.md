@@ -8,6 +8,9 @@ preset: none
 created: 2026-09-26
 ---
 
+> **Mise à jour prioritaire du 28 septembre 2026 :** ce document ne prescrit plus aucun skill de design. Les maquettes validées remplacent les anciens choix esthétiques de l’agent. Les références à des paragraphes de l’ancien skill sont caduques ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
+
 # Phase 2 — Contrat UI : réunir ses amis dans un salon privé
 
 > Source de vérité visuelle et d'interaction pour la phase 2. Les choix ci-dessous sont des **décisions agent** dans la délégation du 26 septembre 2026 ; ils ne sont pas présentés comme une validation esthétique du créateur. Contrôle technique `gsd-ui-checker` effectué le 26 septembre 2026 : six dimensions PASS après précision des libellés d’annulation.
@@ -22,7 +25,7 @@ created: 2026-09-26
 | Icon library | Aucune ; libellés textuels explicites, symboles décoratifs facultatifs sans porter l'information |
 | Font | `LegacyRuntime.ttf` déjà utilisé par `PreviewControls`; vérifier les glyphes français en Player Mac/Windows. Une police originale ou sous licence vérifiée pourra la remplacer ultérieurement sans changer les mesures |
 
-**Sources :** `02-CONTEXT.md` fixe les écrans, la palette charbon/ivoire/ambre, le feedback et l'accessibilité ; `02-PATTERNS.md` et `PreviewControls.cs` établissent UGUI/Input System ; `AGENTS.md` impose [apple-design](/Users/sayanth/.agents/skills/apple-design/SKILL.md) à la conception, à l'implémentation et à la revue. Les composants UGUI sont natifs : aucune documentation de bibliothèque externe n'est nécessaire à ce contrat.
+**Sources :** `02-CONTEXT.md` fixe les écrans, la palette charbon/ivoire/ambre, le feedback et l'accessibilité ; `02-PATTERNS.md` et `PreviewControls.cs` établissent UGUI/Input System ; `AGENTS.md` impose la référence visuelle validée à la conception, à l'implémentation et à la revue. Les composants UGUI sont natifs : aucune documentation de bibliothèque externe n'est nécessaire à ce contrat.
 
 **Règle de composition :** afficher le salon comme une couche solide et calme sur la scène Campfire actuelle. Garder le feu et les sièges visibles autour de l'interface, sans refaire les assets de scène. Les commandes principales occupent une seule colonne de lecture. Les détails réseau sont dans « Connexion avancée », repliée par défaut. Pas de faux joueur, de rôle, de vote ou de contrôle vocal dans cette phase.
 
@@ -149,7 +152,7 @@ Le contrôle de sécurité de phase se fait aussi sur les données d'interface :
 | `.planning/REQUIREMENTS.md` et `.planning/ROADMAP.md` | LOBBY-01 à 04 et SCENE-04 ; seuil 6–12, pas de partie avant phase 3 |
 | `.planning/research/NETWORK-VOICE-OPTIONS.md` | Jeton long, limites NAT/CGNAT, adresse/port, empreinte de certificat et absence de cloud |
 | `PreviewControls.cs` / `02-PATTERNS.md` | UGUI/Input System et coexistence à résoudre avec le menu de démo |
-| `apple-design` | Hiérarchie, retour immédiat, transitions interruptibles, navigation familière, accessibilité et mouvement réduit |
+| référence visuelle validée | Hiérarchie, retour immédiat, transitions interruptibles, navigation familière, accessibilité et mouvement réduit |
 | Décisions agent 2026-09-26 | Mesures, couleurs exactes, libellés, gabarit, seuils de contraste et durée des transitions |
 
 ## Checker Sign-Off

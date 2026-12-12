@@ -133,7 +133,7 @@ def archive_package(folder: Path, target: str, source_hash: str) -> dict:
     return manifest
 
 
-def build_target(target: str, run_folder: Path, source_hash: str) -> Path:
+def build_target(target: str, run_folder: Path, source_hash: str, seated_demo: bool = False, standing_demo: bool = False, social_demo: bool = False, social_playable: bool = False, bot_demo: bool = False) -> Path:
     folder = run_folder / target
     folder.mkdir(parents=True)
     log = folder / "editor.log"
@@ -143,6 +143,16 @@ def build_target(target: str, run_folder: Path, source_hash: str) -> Path:
                "-activeBuildProfile", f"Assets/Settings/BuildProfiles/{profile}.asset",
                "-executeMethod", f"Werewolf.Phase01.Editor.Phase01Build.{method}",
                "-logFile", str(log), "--phase01-output", str(folder)]
+    if seated_demo:
+        command.append("--seated-demo")
+    if standing_demo:
+        command.append("--standing-demo")
+    if social_demo:
+        command.append("--social-demo")
+    if social_playable:
+        command.append("--social-playable")
+    if bot_demo:
+        command.append("--bot-demo")
     lock_path = ROOT / "artifacts" / "tests" / ".unity-project.lock"
     lock_path.parent.mkdir(parents=True, exist_ok=True)
     with lock_path.open("w") as lock:
@@ -164,6 +174,9 @@ def build_target(target: str, run_folder: Path, source_hash: str) -> Path:
         if native.returncode:
             raise RuntimeError(f"Mac consent package verification failed: {native.stderr}")
     manifest = archive_package(folder, target, source_hash)
+    if seated_demo or standing_demo or social_demo or social_playable or bot_demo:
+        manifest["mode"] = "bot-demo" if bot_demo else "social-playable" if social_playable else "social-demo" if social_demo else "standing-demo" if standing_demo else "seated-demo"
+        (folder / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     print(f"{target}: {report['result']}, {manifest['architecture']}, archive SHA-256 {manifest['archiveSha256']}")
     print(f"Build directory: {folder}")
     return folder
@@ -171,6 +184,11 @@ def build_target(target: str, run_folder: Path, source_hash: str) -> Path:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--seated-demo", action="store_true", help="Open directly in the offline seated village")
+    parser.add_argument("--standing-demo", action="store_true", help="Open the offline standing prototype")
+    parser.add_argument("--social-demo", action="store_true", help="Offline autonomous crowd with synthetic speech")
+    parser.add_argument("--social-playable", action="store_true", help="First-person offline playground with five speaking bots")
+    parser.add_argument("--bot-demo", action="store_true", help="Playable local bot matches: mayor, wolf, witch")
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--target", choices=("macos", "windows", "all"))
     group.add_argument("--verify-artifacts", type=Path)
@@ -210,7 +228,7 @@ def main() -> int:
     run_folder = BUILDS / run_id
     source_hash = source_digest()
     for target in (("macos", "windows") if args.target == "all" else (args.target,)):
-        build_target(target, run_folder, source_hash)
+        build_target(target, run_folder, source_hash, args.seated_demo, args.standing_demo, args.social_demo, args.social_playable, args.bot_demo)
     print(f"Run directory: {run_folder}")
     return 0
 

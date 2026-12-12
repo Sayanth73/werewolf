@@ -8,6 +8,9 @@ qa_source: db9593e
 pending: [final-build-provenance, final-dead-result-960-captures]
 ---
 
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
+
 # Revue visuelle — vocal intégré
 
 Inspection indépendante de root, après lecture personnelle d’Apple Design, notamment §§1,3,12,14–16. Le lancement d’un nouvel auditeur a rencontré la limite technique de tâches ; l’orchestrateur effectue donc cette revue lui-même, séparément de l’exécutant05-08. Référence : docs/REFERENCE-LOUPGAROU.md puis chapitre04 §§1–6,8,10. Conserver les audiences, informations privées et sélection dans la scène ; la matrice vocale est l’adaptation UnityD01. Aucune confirmation de pouvoir ajoutée.

@@ -52,6 +52,11 @@ namespace Werewolf.Multiplayer
                     gameView.VisiblePlayerIds.Contains(participant.PlayerId);
                 if (visible && !seat.Avatar.activeSelf)
                     seat.Avatar.GetComponent<ExternalGaze>()?.SetRemoteAngles(0, 0);
+                if (!visible)
+                {
+                    seat.Avatar.GetComponent<StandingMotion>()?.SetLook(0, 0);
+                    seat.Avatar.GetComponent<AvatarExpression>()?.Clear();
+                }
                 seat.Avatar.SetActive(visible);
             }
         }
@@ -67,6 +72,7 @@ namespace Werewolf.Multiplayer
                 if (seat.PlayerId == id)
                 {
                     seat.Avatar.GetComponent<ExternalGaze>()?.SetRemoteAngles(sample.Yaw, sample.Pitch);
+                    seat.Avatar.GetComponent<StandingMotion>()?.SetLook(sample.Yaw, sample.Pitch);
                     return;
                 }
         }

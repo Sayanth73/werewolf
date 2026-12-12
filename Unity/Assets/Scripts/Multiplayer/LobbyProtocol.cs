@@ -16,6 +16,7 @@ namespace Werewolf.Multiplayer
     {
         public string Nickname;
         public int BindPort;
+        public bool LoopbackOnly;
         public string AdvertisedEndpoint;
     }
     public sealed class PlayerPresence
@@ -151,7 +152,7 @@ namespace Werewolf.Multiplayer
     }
     public static class LobbyProtocol
     {
-        public const int Version = 12;
+        public const int Version = 13;
         public const int MaxFrame = 32768;
         public static byte[] GazeIntent(int sequence, float yaw, float pitch, long epoch = 0)
         {

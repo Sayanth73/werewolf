@@ -1,3 +1,5 @@
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
 # Foyer v20 — reprise selon jqarlsson
 
 Le créateur rejette v19 et choisit explicitement le feu de jqarlsson comme cible visuelle : https://realtimevfx.com/t/sketch-10-jqarlsson/4235/16 ; explication des déformations https://realtimevfx.com/t/sketch-10-jqarlsson/4235/19 . Aucune texture ou géométrie de l'auteur n'est copiée.

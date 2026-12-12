@@ -65,7 +65,7 @@ namespace Werewolf.Multiplayer
             background.transform.SetParent(bar.transform, false);
             panel = background.GetComponent<RectTransform>();
             panel.anchorMin = panel.anchorMax = new Vector2(.5f, 1);
-            panel.pivot = new Vector2(.5f, 1); panel.anchoredPosition = new Vector2(0, -20);
+            panel.pivot = new Vector2(.5f, 1); panel.anchoredPosition = new Vector2(0, -16);
             surface = background.GetComponent<Image>(); surface.raycastTarget = false;
             phaseLabel = Label("Phase", panel);
             timer = Label("Compte à rebours", panel);
@@ -86,23 +86,20 @@ namespace Werewolf.Multiplayer
                 worldLighting.TransitionTo(worldLighting.TargetMoment, 0);
             var scale = preferences?.TextScale ?? 1;
             var contrast = preferences?.HighContrast ?? false;
-            var material = UiStyle.Panel(contrast);
-            if (!contrast) material.a = .78f;
-            UiStyle.Surface(surface, material, true);
-            UiStyle.Text(phaseLabel, Mathf.RoundToInt(20 * scale), true,
-                TextAnchor.MiddleLeft, role: UiTextRole.Section);
-            UiStyle.Text(timer, Mathf.RoundToInt(21 * scale), true,
-                TextAnchor.MiddleRight, UiStyle.Amber, UiTextRole.Section);
+            HudVisual.Frame(surface,contrast);
+            HudVisual.Text(phaseLabel, Mathf.RoundToInt(18 * scale), false,TextAnchor.MiddleLeft);
+            HudVisual.Text(timer, Mathf.RoundToInt(21 * scale), false,TextAnchor.MiddleRight,HudVisual.Gold);
             var factor = Mathf.Sqrt(Mathf.Max(1, Screen.width) / 1280f * Mathf.Max(1, Screen.height) / 720f);
             var name = current == null ? "Phase" : PhaseName(current.Phase, current.UpcomingRole);
-            var width = Mathf.Min(Mathf.Clamp(name.Length * 10.5f * scale + 137 * scale,
-                    300 * scale, 500 * scale), Screen.width / factor - 48);
-            panel.sizeDelta = new Vector2(width, 16 + 29 * scale);
-            var timerWidth = 88 * scale;
-            Place(phaseLabel.rectTransform, 18, -6,
+            phaseLabel.text = name;
+            var width = Mathf.Min(Mathf.Clamp(phaseLabel.preferredWidth + 112 * scale,
+                    256 * scale, 440 * scale), Screen.width / factor - 48);
+            panel.sizeDelta = new Vector2(width, 10 + 28 * scale);
+            var timerWidth = 65 * scale;
+            Place(phaseLabel.rectTransform, 22, -3,
                 width - timerWidth - 42, 32 * scale);
             Place(timer.rectTransform, width - timerWidth - 20,
-                -6, timerWidth, 32 * scale);
+                -3, timerWidth, 32 * scale);
             lastWidth = Screen.width; lastHeight = Screen.height;
         }
 
@@ -173,9 +170,9 @@ namespace Werewolf.Multiplayer
                 case GamePhase.NightAnnouncement: return "La nuit tombe";
                 case GamePhase.RoleTransition: return upcoming == GamePhase.Seer ? "Réveil : Voyante" :
                     upcoming == GamePhase.Witch ? "Réveil : Sorcière" : "Réveil : Loups";
-                case GamePhase.Seer: return "Voyante";
-                case GamePhase.Witch: return "Sorcière";
-                case GamePhase.Wolves: return "Loups";
+                case GamePhase.Seer: return "Tour de la Voyante";
+                case GamePhase.Witch: return "Tour de la Sorcière";
+                case GamePhase.Wolves: return "Tour des Loups";
                 case GamePhase.NightEndTransition: return "La nuit se termine";
                 case GamePhase.Dawn: return "Aube";
                 case GamePhase.PreDay: return "L’aube se lève";

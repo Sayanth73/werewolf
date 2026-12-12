@@ -44,6 +44,8 @@ namespace Werewolf.Phase01
                 playerIds.Distinct(System.StringComparer.Ordinal).Count() != playerIds.Count ||
                 !playerIds.Contains(localId) || benchPrefab == null || avatarPrefab == null || localCameraRig == null)
                 return false;
+            var standingModel = StandingDemo.Avatar;
+            var standing = standingModel != null;
             var layoutCount = Mathf.Max(6, playerIds.Count);
             var poses = SeatLayout.Create(layoutCount, SeatLayout.RadiusFor(layoutCount));
             var nextRoot = new GameObject("NetworkSeats_" + playerIds.Count).transform;
@@ -57,17 +59,24 @@ namespace Werewolf.Phase01
                 seatObject.transform.localRotation = poses[i].Rotation;
                 var bench = Instantiate(benchPrefab, seatObject.transform);
                 bench.name = "Bench_" + i;
+                if (standing) bench.SetActive(false);
                 if (i >= playerIds.Count) continue;
                 var seat = seatObject.AddComponent<SeatInstance>();
-                var avatar = Instantiate(avatarPrefab, seat.transform);
+                var avatar = Instantiate(standing ? standingModel : avatarPrefab, seat.transform);
                 avatar.name = "Avatar_" + i;
+                if (standing)
+                {
+                    avatar.AddComponent<StandingMotion>().Configure(playerIds[i], playerIds[i] == localId ? seatedView : null);
+                    avatar.AddComponent<AvatarExpression>();
+                }
+                else avatar.AddComponent<SeatedLife>().Configure(playerIds[i]);
                 if (playerIds[i] == localId)
                 {
                     SetLayerOnRenderers(bench, 8);
                     SetLayerOnRenderers(avatar, 8);
-                    avatar.AddComponent<ExternalGaze>().Configure(seatedView);
+                    if (!standing) avatar.AddComponent<ExternalGaze>().Configure(seatedView);
                 }
-                else avatar.AddComponent<ExternalGaze>().ConfigureRemote();
+                else if (!standing) avatar.AddComponent<ExternalGaze>().ConfigureRemote();
                 seat.Initialize(i, bench, avatar, playerIds[i]);
                 next.Add(seat);
             }
@@ -88,11 +97,23 @@ namespace Werewolf.Phase01
                 seatedView.Configure(local.transform, Camera.main.transform, null);
                 seatedView.SetOrientation(yaw, pitch);
             }
-            if (localBodyPrefab != null)
+            if (standing) StandingDemo.SetEyeHeight(Camera.main);
+            var bodyModel = standing ? StandingDemo.Body : localBodyPrefab;
+            if (bodyModel != null)
             {
-                var body = Instantiate(localBodyPrefab, local.transform);
+                var body = Instantiate(bodyModel, local.transform);
                 body.name = "LocalBody";
-                (body.GetComponent<LocalBodyView>() ?? body.AddComponent<LocalBodyView>()).Configure(seatedView);
+                if (standing)
+                {
+                    SetLayerOnRenderers(body, 9);
+                    body.AddComponent<StandingMotion>().Configure(localId, seatedView);
+                    body.AddComponent<AvatarExpression>();
+                }
+                else
+                {
+                    body.AddComponent<SeatedLife>().Configure(localId);
+                    (body.GetComponent<LocalBodyView>() ?? body.AddComponent<LocalBodyView>()).Configure(seatedView);
+                }
             }
             return true;
         }
@@ -118,6 +139,9 @@ namespace Werewolf.Phase01
             var nextRoot = new GameObject("SeatConfiguration_" + count).transform;
             nextRoot.SetParent(transform, false);
             var next = new List<SeatInstance>(count);
+            var standing = StandingDemo.Enabled || System.Environment.GetCommandLineArgs().Contains("--qa-social");
+            var model = standing ? StandingDemo.Avatar : avatarPrefab;
+            if (model == null) { Destroy(nextRoot.gameObject); return false; }
             for (var i = 0; i < count; i++)
             {
                 var seat = new GameObject("Seat_" + i).AddComponent<SeatInstance>();
@@ -126,14 +150,17 @@ namespace Werewolf.Phase01
                 seat.transform.localRotation = poses[i].Rotation;
                 var bench = Instantiate(benchPrefab, seat.transform);
                 bench.name = "Bench_" + i;
+                if (standing) bench.SetActive(false);
                 if (i == 0)
                     foreach (var renderer in bench.GetComponentsInChildren<Renderer>()) renderer.gameObject.layer = 8;
-                var avatar = Instantiate(avatarPrefab, seat.transform);
+                var avatar = Instantiate(model, seat.transform);
                 avatar.name = "Avatar_" + i;
+                if (standing) StandingDemo.Configure(avatar, "preview-seat-" + i, i == 0 ? seatedView : null);
+                else avatar.AddComponent<SeatedLife>().Configure("preview-seat-" + i);
                 if (i == 0)
                 {
                     foreach (var renderer in avatar.GetComponentsInChildren<Renderer>()) renderer.gameObject.layer = 8;
-                    avatar.AddComponent<ExternalGaze>().Configure(seatedView);
+                    if (!standing) avatar.AddComponent<ExternalGaze>().Configure(seatedView);
                 }
                 seat.Initialize(i, bench, avatar);
                 next.Add(seat);
@@ -148,11 +175,22 @@ namespace Werewolf.Phase01
             localCameraRig.localPosition = Vector3.zero;
             localCameraRig.localRotation = Quaternion.identity;
             if (seatedView != null) seatedView.Configure(next[0].transform, Camera.main.transform, null);
-            if (localBodyPrefab != null)
+            if (standing) StandingDemo.SetEyeHeight(Camera.main);
+            var bodyModel = standing ? StandingDemo.Body : localBodyPrefab;
+            if (bodyModel != null)
             {
-                var body = Instantiate(localBodyPrefab, next[0].transform);
+                var body = Instantiate(bodyModel, next[0].transform);
                 body.name = "LocalBody";
-                (body.GetComponent<LocalBodyView>() ?? body.AddComponent<LocalBodyView>()).Configure(seatedView);
+                if (standing)
+                {
+                    SetLayerOnRenderers(body, 9);
+                    StandingDemo.Configure(body, "preview-seat-0", seatedView);
+                }
+                else
+                {
+                    body.AddComponent<SeatedLife>().Configure("preview-seat-0");
+                    (body.GetComponent<LocalBodyView>() ?? body.AddComponent<LocalBodyView>()).Configure(seatedView);
+                }
             }
             return true;
         }

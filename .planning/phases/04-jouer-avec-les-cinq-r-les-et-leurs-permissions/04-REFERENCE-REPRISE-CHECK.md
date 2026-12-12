@@ -1,3 +1,5 @@
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
 # Reprise 04-02 à 04-07 — contrôle de la référence du plugin
 
 **Contrôle documentaire :** 26 septembre 2026. Sources lues : `AGENTS.md`, `docs/REFERENCE-LOUPGAROU.md`, chapitres `01` §§2–5, `02` fiches Voyante, Sorcière, Petite Fille, `04` §§1–6, `04-CONTEXT.md`, `04-PERMISSION-MATRIX.md`, plans `04-02`…`04-07`, `.planning/UI-REFONTE-2026-09-26.md` et le skill `apple-design`. Ce contrôle ne constitue ni une exécution Unity ni une inspection de rendu.

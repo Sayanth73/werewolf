@@ -5,6 +5,9 @@ status: verified_locally
 reviewed_at: 2026-09-26
 ---
 
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
+
 # Confidentialité des cinq rôles — revue transverse
 
 Référence : `docs/REFERENCE-LOUPGAROU.md` ; chapitre04 §§1–6 (vue, communication et secrets par destinataire, sélection et mort), chapitre02 fiches Voyante/Sorcière/Petite Fille, chapitre01 succession et victoire. `04-PERMISSION-MATRIX` et CONTEXT D-02/D-03/D-04/D-06 identifient les adaptations Unity. Les permissions sont vérifiées avant encodage et lors des transmissions différées ; cacher un panneau ne suffit pas.

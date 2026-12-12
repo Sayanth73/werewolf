@@ -1,0 +1,90 @@
+{
+  "source": "art/blender/loup-rig-v04/loup-rig-v04.blend",
+  "fullResolution": true,
+  "materials": [
+    {
+      "object": "Mouth_Lining.003",
+      "material": "Wolf-Cavity.001",
+      "color": [
+        0.02500000037252903,
+        0.004999999888241291,
+        0.007000000216066837,
+        1.0
+      ],
+      "texture": "",
+      "normal": "",
+      "smoothness": 0.1499999761581421,
+      "triangles": 448,
+      "blendshapes": [
+        "Basis",
+        "MouthOpen"
+      ]
+    },
+    {
+      "object": "Tongue.003",
+      "material": "Wolf-Tongue.001",
+      "color": [
+        0.17000000178813934,
+        0.04399999976158142,
+        0.04800000041723251,
+        1.0
+      ],
+      "texture": "",
+      "normal": "",
+      "smoothness": 0.3999999761581421,
+      "triangles": 448,
+      "blendshapes": [
+        "Basis",
+        "MouthOpen"
+      ]
+    },
+    {
+      "object": "Wolf_Body_Detail.002",
+      "material": "Wolf-Body.001",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "texture": "wolf-body.001-color.png",
+      "normal": "wolf-normal.png",
+      "smoothness": 0.18,
+      "triangles": 1493564,
+      "blendshapes": [
+        "Basis",
+        "MouthOpen"
+      ]
+    },
+    {
+      "object": "Wolf_Eye_L.002",
+      "material": "Wolf-EyeL.001",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "texture": "wolf-eyel.001-color.png",
+      "normal": "",
+      "smoothness": 0.7299999892711639,
+      "triangles": 2112,
+      "blendshapes": []
+    },
+    {
+      "object": "Wolf_Eye_R.002",
+      "material": "Wolf-EyeR.001",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "texture": "wolf-eyer.001-color.png",
+      "normal": "",
+      "smoothness": 0.7299999892711639,
+      "triangles": 2112,
+      "blendshapes": []
+    }
+  ]
+}

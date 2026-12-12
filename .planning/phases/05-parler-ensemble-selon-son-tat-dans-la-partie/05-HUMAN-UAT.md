@@ -5,11 +5,14 @@ updated: 2026-09-27
 prerequisite: final_graphical_delivery_checks
 ---
 
+> **Mise à jour prioritaire du 28 septembre 2026 :** ce document ne prescrit plus aucun skill de design. Les maquettes validées remplacent les anciens choix esthétiques de l’agent. Les références à des paragraphes de l’ancien skill sont caduques ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
+
 # Recette humaine du vocal — à réaliser
 
 Aucun essai ci-dessous n’est déclaré effectué. Terminer d’abord les vérifications graphiques restantes de 05-08-PROGRESS. Les tests automatiques injectent du son synthétique et ne remplacent pas des micros, casques et personnes.
 
-Référence : `docs/REFERENCE-LOUPGAROU.md`, puis chapitre 04 §§1–6, 8 et 10. Préserver les droits textuels, le secret des actions et les cibles dans la scène ; voix adaptée selon 05-CONTEXT D-01. Lire Apple Design pour toute revue des interfaces et de leur typographie.
+Référence : `docs/REFERENCE-LOUPGAROU.md`, puis chapitre 04 §§1–6, 8 et 10. Préserver les droits textuels, le secret des actions et les cibles dans la scène ; voix adaptée selon 05-CONTEXT D-01. Lire référence visuelle validée pour toute revue des interfaces et de leur typographie.
 
 | ID | Essai | Résultat attendu | État |
 |---|---|---|---|

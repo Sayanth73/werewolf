@@ -1,0 +1,42 @@
+{
+  "source": "/Users/sayanth/Desktop/werewolf/fe0de09cab0d9897136d2a88286e35b6.glb",
+  "source_sha256": "2fa47ad0dd0eeddfb35e7ed78ec8375ea8d6f138b649f678d716a9b17d296851",
+  "source_triangles": 1499894,
+  "prototype_triangles": 80000,
+  "prototype_vertices": 39980,
+  "reduction_percent": 94.66628975114241,
+  "height_m": 1.8,
+  "uv_layers": [
+    "UVMap"
+  ],
+  "textures": [
+    {
+      "name": "texture_pbr_20250901",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "texture_pbr_20250901_metallic-texture_pbr_20250901_roughness",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "texture_pbr_20250901_normal",
+      "size": [
+        4096,
+        4096
+      ]
+    }
+  ],
+  "surface_error_5000_source_samples_m": {
+    "median": 7.506850670324638e-05,
+    "p95": 0.0002209658268839121,
+    "maximum_sampled": 0.0005753201548941433
+  },
+  "method": "Weld coincident vertices, then triangle collapse with existing UVs; not production quad retopology.",
+  "seconds": 10.912221082980977
+}

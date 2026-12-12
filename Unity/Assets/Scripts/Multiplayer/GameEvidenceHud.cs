@@ -108,6 +108,12 @@ namespace Werewolf.Multiplayer
                     if(v.Phase==GamePhase.VillageVote)
                     {
                         await Task.Delay(5500); // Public dawn lighting must reach its day target.
+                        if(Environment.GetCommandLineArgs().Contains("--qa-wolf-appearance"))
+                        {
+                            if(FindObjectsByType<Werewolf.Phase01.WolfMotionRetarget>(FindObjectsSortMode.None).Any())
+                                throw new Exception("Wolf appearance remained active after dawn");
+                            await HudShot(menu,"day-restored.png");sawVillage=true;break;
+                        }
                         var target=host.LocalGameView.CaptainId??v.Seats.First(s=>s.Alive && s.Connected && s.PlayerId!=v.SelfId).PlayerId;
                         foreach(var actor in all.Where(p=>p.LocalGameView.CanVote))
                             if(!actor.TryVote(target,out _))throw new Exception("village vote rejected");

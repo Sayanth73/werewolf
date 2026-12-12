@@ -1,0 +1,76 @@
+{
+  "resolution": [
+    1200,
+    1400
+  ],
+  "samples": 64,
+  "source_triangles": 1493564,
+  "images": [
+    {
+      "name": "texture_pbr_20250901",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "texture_pbr_20250901.001",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "texture_pbr_20250901_metallic-texture_pbr_20250901_roughness",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "texture_pbr_20250901_metallic-texture_pbr_20250901_roughness.001",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "texture_pbr_20250901_normal",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "texture_pbr_20250901_normal.001",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "Viewer Node",
+      "size": [
+        256,
+        256
+      ]
+    }
+  ],
+  "texture_nodes": [
+    {
+      "material": "Material.002",
+      "image": "texture_pbr_20250901.001",
+      "interpolation": "Linear"
+    },
+    {
+      "material": "Material.002",
+      "image": "texture_pbr_20250901_metallic-texture_pbr_20250901_roughness.001",
+      "interpolation": "Linear"
+    },
+    {
+      "material": "Material.002",
+      "image": "texture_pbr_20250901_normal.001",
+      "interpolation": "Linear"
+    }
+  ]
+}

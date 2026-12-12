@@ -27,6 +27,9 @@ metrics:
   playmode_murmurs_passed: 5
 ---
 
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
+
 # Phase 4 Plan 04 : les Murmures de la Petite Fille
 
 La Petite Fille vivante lit les messages des loups sous pseudonymes pendant leur tour. Elle reste endormie, ne répond pas et ne reçoit ni leurs votes ni leurs cibles. Les cinq types de rôles sont maintenant acceptés par les compositions de production.

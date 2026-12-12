@@ -1,3 +1,5 @@
+> **Mise à jour prioritaire du 28 septembre 2026 :** ce document ne prescrit plus aucun skill de design. Les maquettes validées remplacent les anciens choix esthétiques de l’agent. Les références à des paragraphes de l’ancien skill sont caduques ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
 # HUD discret — intégration dans Unity
 
 Autorisation : `.planning/DECISION-HUD-DISCRET-2026-09-28.md`.
@@ -17,7 +19,7 @@ Les grandes fenêtres automatiques d'attribution, de révélation Voyante et de 
 
 `docs/REFERENCE-LOUPGAROU.md` → `04-visibilite-chats-et-interactions.md` §§1–5 : droits de voir/lire/écrire séparés, loups reconnus par leurs alliés, Capitaine public, retours de vote aux spectateurs autorisés. `02-roles-village-et-liens.md`, Voyante et Sorcière : résultat privé ; vie sur victime des loups ; une potion par tour ; ciblage direct selon la décision utilisateur. Le HUD consomme uniquement les projections `GameView` et les pages de chat déjà autorisées. Les murmures de la Petite Fille restent anonymes.
 
-Apple Design appliqué aux surfaces et à la typographie (§§12,14,15) : police système centralisée existante, hiérarchie, surfaces légères, contraste fort optionnel, tailles proportionnelles. Les contrôles bloquent le recyclage du geste de choix en clic sur un personnage.
+référence visuelle validée appliqué aux surfaces et à la typographie (§§12,14,15) : police système centralisée existante, hiérarchie, surfaces légères, contraste fort optionnel, tailles proportionnelles. Les contrôles bloquent le recyclage du geste de choix en clic sur un personnage.
 
 ## Sources visuelles
 

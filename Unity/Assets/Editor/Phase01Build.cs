@@ -104,6 +104,16 @@ namespace Werewolf.Phase01.Editor
                 scenes = new[] { Scene },
                 locationPathName = output,
                 target = target,
+                extraScriptingDefines = Environment.GetCommandLineArgs().Contains("--bot-demo")
+                    ? new[] { "WEREWOLF_BOT_DEMO" }
+                    : Environment.GetCommandLineArgs().Contains("--social-playable")
+                    ? new[] { "WEREWOLF_STANDING_DEMO", "WEREWOLF_SOCIAL_DEMO", "WEREWOLF_SOCIAL_PLAYABLE" }
+                    : Environment.GetCommandLineArgs().Contains("--social-demo")
+                    ? new[] { "WEREWOLF_STANDING_DEMO", "WEREWOLF_SOCIAL_DEMO" }
+                    : Environment.GetCommandLineArgs().Contains("--standing-demo")
+                    ? new[] { "WEREWOLF_STANDING_DEMO" }
+                    : Environment.GetCommandLineArgs().Contains("--seated-demo")
+                        ? new[] { "WEREWOLF_SEATED_DEMO" } : Array.Empty<string>(),
                 options = BuildOptions.None
             };
             var report = BuildPipeline.BuildPlayer(options);
@@ -113,6 +123,10 @@ namespace Werewolf.Phase01.Editor
             Debug.Log("PHASE01_BUILD_REPORT=" + result);
             if (summary.result != BuildResult.Succeeded || summary.totalErrors != 0 || !File.Exists(output) && !Directory.Exists(output))
                 throw new InvalidOperationException("Phase 01 Player build failed");
+            // Development-only SpaceWar profile; never publish this build as our Steam app.
+            var steamIdDirectory = target == BuildTarget.StandaloneOSX
+                ? Path.Combine(output, "Contents", "MacOS") : outputDirectory;
+            File.WriteAllText(Path.Combine(steamIdDirectory, "steam_appid.txt"), "480\n");
             if (target == BuildTarget.StandaloneOSX)
                 EnsureMacMicrophoneUsageDescription(output);
         }

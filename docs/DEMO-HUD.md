@@ -1,3 +1,9 @@
+> **Personnage animé — essai du 28 septembre :** le raccourci ouvre maintenant le build Mac `20260928T095720Z-2794a1c7`, qui conserve ce HUD et ajoute l’assise corrigée et un Idle36s. Voir `docs/art/SEATED-LIFE-2026-09-28.md`.
+
+> **Version visuelle corrigée — 28 septembre :** utiliser désormais `artifacts/builds/20260928T092627Z-cd20ba83/macos/WerewolfPhase01.app` (le raccourci est mis à jour). Captures réelles `artifacts/art/hud-v05/`. Carte illustrée, flacons, cadres fins, texte régulier, chat avec accents et chevrons distincts. Détails : `docs/art/HUD-CORRECTION-MAQUETTE-2026-09-28.md`. La vidéo et les builds décrits plus bas concernent l'ancienne version v03.
+
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
 # Démo HUD discret — 28 septembre 2026
 
 ## Version à ouvrir

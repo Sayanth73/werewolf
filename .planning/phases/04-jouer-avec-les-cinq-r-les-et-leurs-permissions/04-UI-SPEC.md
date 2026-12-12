@@ -8,9 +8,12 @@ preset: none
 created: 2026-09-26
 ---
 
+> **Mise à jour prioritaire du 28 septembre 2026 :** ce document ne prescrit plus aucun skill de design. Les maquettes validées remplacent les anciens choix esthétiques de l’agent. Les références à des paragraphes de l’ancien skill sont caduques ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
+
 # Phase 4 — Contrat UI : cinq rôles et permissions
 
-> Extension ciblée de [03-UI-SPEC.md](../03-terminer-une-premi-re-partie-villageois-et-loups-garous/03-UI-SPEC.md). Tous ses écrans, votes, résultats, délais publics et règles d’accessibilité restent applicables. Choix de l’agent dans la délégation du 26 septembre 2026 ; aucune validation artistique personnelle ou preuve Player n’est présumée. Le skill obligatoire [apple-design](/Users/sayanth/.agents/skills/apple-design/SKILL.md) s’applique à la conception, à l’implémentation et à la revue, adapté à Unity UGUI et au clavier/souris Mac/Windows.
+> Extension ciblée de [03-UI-SPEC.md](../03-terminer-une-premi-re-partie-villageois-et-loups-garous/03-UI-SPEC.md). Tous ses écrans, votes, résultats, délais publics et règles d’accessibilité restent applicables. Choix de l’agent dans la délégation du 26 septembre 2026 ; aucune validation artistique personnelle ou preuve Player n’est présumée. Le skill obligatoire la référence visuelle validée s’applique à la conception, à l’implémentation et à la revue, adapté à Unity UGUI et au clavier/souris Mac/Windows.
 
 ## Mise à jour du ciblage — 03-07
 
@@ -134,7 +137,7 @@ La Voyante ne voit son résultat que dans son panneau personnel, après réponse
 | `04-CONTEXT.md` | Compositions, pouvoirs, murmures, vues, transitions et protections de secret |
 | `03-UI-SPEC.md` | Carte, phase/temps, envoi vs confirmation, votes, chat, nuit, résultat et navigation |
 | `02-UI-SPEC.md` | UGUI, échelle, tokens, palette, focus et accessibilité |
-| `apple-design` | Hiérarchie, retour immédiat, manipulation directe sans confirmation de potion, transitions interruptibles et accessibilité |
+| référence visuelle validée | Hiérarchie, retour immédiat, manipulation directe sans confirmation de potion, transitions interruptibles et accessibilité |
 
 Les APIs et composants réels seront mappés après livraison de la phase 3. Ce document n’atteste ni équilibre des presets, ni test humain Mac/Windows, ni validation esthétique du créateur.
 

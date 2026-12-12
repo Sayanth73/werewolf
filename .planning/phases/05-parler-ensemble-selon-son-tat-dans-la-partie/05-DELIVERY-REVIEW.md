@@ -5,6 +5,9 @@ updated: 2026-09-27
 source_commit: 2d3d0fd
 ---
 
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
+
 # Revue de livraison 05 — provisoire
 
 La livraison finale reste ouverte : le nouveau cadrage des captures de composition et les dernières variantes vocales nécessitent une session graphique déverrouillée. Voir 05-08-PROGRESS pour chemins, commandes et erreurs exactes. Ne pas déduire l’achèvement du plan de l’existence des paquets.

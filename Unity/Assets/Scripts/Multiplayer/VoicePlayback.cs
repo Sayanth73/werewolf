@@ -39,6 +39,10 @@ namespace Werewolf.Multiplayer
             public bool Started;
             public Block Playing;
             public long LastAudibleTicks;
+            public double SpeechEnergy;
+            public int SpeechSamples;
+            public float SpeechLevel;
+            public long LastSpeechTicks;
             public int LastPlayedSequence;
             public long LastPlayedAt;
             public int LastPlayedVersion;
@@ -61,6 +65,24 @@ namespace Werewolf.Multiplayer
         AudioClip clip;
         float volume = 1f;
         public float ListeningVolume => Volatile.Read(ref volume);
+        // Energy of this sender's PCM consumed by the local audio callback, never queued PCM.
+        // The owner still applies avatar visibility; a muted or absent stream reports zero.
+        public float SpeechLevel(Guid sender)
+        {
+            if (sender == Guid.Empty || Volatile.Read(ref volume) <= 0f ||
+                source == null || !source.isActiveAndEnabled || !source.isPlaying) return 0f;
+            var generation = Volatile.Read(ref current);
+            if (generation == null) return 0f;
+            foreach (var stream in generation.Streams)
+            {
+                if (Volatile.Read(ref stream.Active) == 0 || stream.Sender != sender) continue;
+                var at = Volatile.Read(ref stream.LastSpeechTicks);
+                if (at == 0 || Stopwatch.GetTimestamp() - at > Stopwatch.Frequency / 10 ||
+                    !ReferenceEquals(generation, Volatile.Read(ref current))) return 0f;
+                return Volatile.Read(ref stream.SpeechLevel);
+            }
+            return 0f;
+        }
         public bool HeardRecently(Guid sender)
         {
             if (sender == Guid.Empty || Volatile.Read(ref volume) <= 0f) return false;
@@ -188,8 +210,19 @@ namespace Werewolf.Multiplayer
             if (Volatile.Read(ref current) != null) Volatile.Write(ref current, new Generation(epoch));
         }
 
-        public void SetVolume(float gain) => Volatile.Write(ref volume,
-            float.IsNaN(gain) || float.IsInfinity(gain) ? 0f : Mathf.Clamp01(gain));
+        public void SetVolume(float gain)
+        {
+            var next = float.IsNaN(gain) || float.IsInfinity(gain) ? 0f : Mathf.Clamp01(gain);
+            Volatile.Write(ref volume, next);
+            if (next > 0f) return;
+            var generation = Volatile.Read(ref current);
+            if (generation == null) return;
+            foreach (var stream in generation.Streams)
+            {
+                Volatile.Write(ref stream.SpeechLevel, 0f);
+                Volatile.Write(ref stream.LastSpeechTicks, 0);
+            }
+        }
 
         void FillAudio(float[] data)
         {
@@ -254,6 +287,19 @@ namespace Werewolf.Multiplayer
                         mixed += pcm / (32768f * MaximumSources);
                         if (pcm != 0 && Volatile.Read(ref volume) > 0f)
                             Volatile.Write(ref stream.LastAudibleTicks, now);
+                        if (Volatile.Read(ref volume) > 0f)
+                        {
+                            stream.SpeechEnergy += (double)pcm * pcm;
+                            if (++stream.SpeechSamples == VoiceSpeechEnvelope.WindowSamples)
+                            {
+                                var measured = VoiceSpeechEnvelope.FromEnergy(stream.SpeechEnergy,
+                                    stream.SpeechSamples);
+                                Volatile.Write(ref stream.SpeechLevel,
+                                    VoiceSpeechEnvelope.Follow(stream.SpeechLevel, measured));
+                                Volatile.Write(ref stream.LastSpeechTicks, now);
+                                stream.SpeechSamples = 0; stream.SpeechEnergy = 0;
+                            }
+                        }
                         if (++stream.Offset == SamplesPerBlock)
                         {
                             stream.Offset = 0;

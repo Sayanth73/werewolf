@@ -35,6 +35,7 @@ namespace Werewolf.Multiplayer
 
         void Awake()
         {
+            if (SeatedDemo.Enabled) return;
             if ((!Application.isEditor || runInEditor) &&
                 !Environment.GetCommandLineArgs().Contains("--qa-preview")) StartMultiplayer();
         }
@@ -84,8 +85,12 @@ namespace Werewolf.Multiplayer
             menu = owner.AddComponent<LobbyMenu>();
             menu.Initialize(this, seatedView, new LobbyUiPreferences(
                 Environment.GetCommandLineArgs().Contains("--qa-multiplayer") ||
-                Environment.GetCommandLineArgs().Contains("--qa-game")));
+                Environment.GetCommandLineArgs().Contains("--qa-game") ||
+                Environment.GetCommandLineArgs().Contains("--qa-audio") ||
+                Environment.GetCommandLineArgs().Contains("--bot-demo-smoke")));
             VoiceController.Initialize(session, menu.Preferences);
+            gameObject.AddComponent<Werewolf.Audio.VillageSoundscape>().Initialize(session, menu.Preferences, voicePlayback, VoiceController);
+            gameObject.AddComponent<Werewolf.Audio.AvatarFoley>().Initialize(session, seatRing, menu.Preferences);
             gamePresenter = gameObject.AddComponent<GamePresenter>();
             gamePresenter.Initialize(session, menu.Preferences);
             sceneVote = gameObject.AddComponent<SceneVoteInteraction>();
@@ -98,6 +103,7 @@ namespace Werewolf.Multiplayer
             roleHud.Initialize(session, menu.Preferences, menu);
             gameObject.AddComponent<CompactSuccessionHud>().Initialize(session, menu.Preferences, menu);
             gameObject.AddComponent<RoleAppearance>().Initialize(session, seatRing);
+            gameObject.AddComponent<AvatarSocialPresenter>().Initialize(this, seatRing, seatedView);
         }
         void Update()
         {

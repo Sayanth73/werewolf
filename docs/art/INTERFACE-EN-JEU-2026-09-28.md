@@ -1,3 +1,5 @@
+> **Mise à jour prioritaire du 28 septembre 2026 :** ce document ne prescrit plus aucun skill de design. Les maquettes validées remplacent les anciens choix esthétiques de l’agent. Les références à des paragraphes de l’ancien skill sont caduques ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
 # Interface en jeu — intention du créateur et références Squeezie
 
 Statut : discussion et mémorisation uniquement, 28 septembre 2026. Aucune autorisation d'implémenter cette refonte à ce stade. Ne pas transformer les points ouverts ci-dessous en choix approuvés. Cette note doit être relue avant toute future refonte du HUD.
@@ -6,7 +8,7 @@ Statut : discussion et mémorisation uniquement, 28 septembre 2026. Aucune autor
 
 Le créateur trouve les grandes fenêtres de la démo trop envahissantes. Pendant la partie, garder le village, le feu et les personnages comme vue principale. Informations et interactions ordinaires intégrées à la scène et à un fil discret en bas à gauche. Ne plus ouvrir automatiquement un grand panneau pour annoncer ou lire chaque événement. Les menus de salon/réglages hors de cette discussion ne sont pas supprimés par cette intention.
 
-Apple Design déjà lu : appliquer hiérarchie, retours lisibles, sobriété et typographie §15 à cette interface discrète. Le skill n'impose pas de grandes cartes/panneaux ; ne pas reproduire la police pixelisée de Minecraft. Aucun changement à la DA 3D par ce choix.
+référence visuelle validée déjà lu : appliquer hiérarchie, retours lisibles, sobriété et typographie §15 à cette interface discrète. Le skill n'impose pas de grandes cartes/panneaux ; ne pas reproduire la police pixelisée de Minecraft. Aucun changement à la DA 3D par ce choix.
 
 ## Liste à conserver pour la future conception
 
@@ -32,7 +34,7 @@ Deux potions indépendantes, chacune consommable une fois ; une seule potion uti
 - Même chapitre §5 : visée/clic, annulation/changement, compteur des cibles et auditoires des votes. Vérifier vote sur autre joueur ET lecture de ses propres voix reçues depuis la vraie caméra assise.
 - `docs/reference-plugin/01-cycle-votes-et-victoire.md` §§1,4 : attribution, élection/succession du Capitaine ; aucun changement de règles par la refonte.
 - Chapitre02 « Sorcière » et `.planning/DECISION-SORCIERE-ACTION-DIRECTE.md` : ressources, cible Vie, Mort, absence de confirmation supplémentaire. Vérifier potion épuisée, renoncement, cible incorrecte, aucune victime et clic unique.
-- Revue visuelle future Apple Design 100/150 %, glyphes français, contraste jour/nuit, scène non obstruée. Cette note ne constitue pas cette revue ni une implémentation.
+- Revue visuelle future référence visuelle validée 100/150 %, glyphes français, contraste jour/nuit, scène non obstruée. Cette note ne constitue pas cette revue ni une implémentation.
 
 ## Captures fournies dans la conversation
 

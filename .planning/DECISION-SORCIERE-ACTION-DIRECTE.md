@@ -1,3 +1,5 @@
+> **Mise à jour prioritaire du 28 septembre 2026 :** ce document ne prescrit plus aucun skill de design. Les maquettes validées remplacent les anciens choix esthétiques de l’agent. Les références à des paragraphes de l’ancien skill sont caduques ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
 # Sorcière — potion puis clic direct
 
 **Décision explicite du créateur, 26 septembre 2026.** Elle remplace le choix antérieur de l’agent d’ajouter une confirmation de consommation. Elle s’impose aux plans, au code, aux tests et à toutes les délégations.
@@ -15,7 +17,7 @@
 
 Lire `docs/REFERENCE-LOUPGAROU.md`, `docs/reference-plugin/02-roles-village-et-liens.md` § Sorcière et `04-visibilite-chats-et-interactions.md` § 5. Le plugin donne 30 s, vie/mort/passer, une potion de chaque type par partie et au plus une par tour. Le poison passe par la sélection du joueur ; la vie utilise la victime prévue. Le parcours Unity **Vie/Mort puis visée/clic**, pour les deux potions, est la demande du créateur. Ne pas le présenter comme la reproduction exacte du menu Minecraft. Les corrections d’anomalies déclarées dans 04-CONTEXT restent applicables.
 
-Lire et appliquer `apple-design` : réponse immédiate, lisibilité du pouvoir actif, cible et délai, navigation cohérente, transitions interruptibles, texte 100/150 %. Le skill ne justifie pas de réintroduire la confirmation que le créateur a explicitement retirée.
+Lire et appliquer la référence visuelle validée : réponse immédiate, lisibilité du pouvoir actif, cible et délai, navigation cohérente, transitions interruptibles, texte 100/150 %. Le skill ne justifie pas de réintroduire la confirmation que le créateur a explicitement retirée.
 
 ## Vérification attendue
 

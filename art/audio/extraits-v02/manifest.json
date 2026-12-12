@@ -1,0 +1,187 @@
+{
+  "asset_count": 35,
+  "clips": [
+    {
+      "file": "01-village-jour.mp3",
+      "seconds": 24,
+      "peak": 0.05580775439739227,
+      "events": [
+        {
+          "second": 5,
+          "sound": "step"
+        },
+        {
+          "second": 8,
+          "sound": "rustle"
+        },
+        {
+          "second": 15,
+          "sound": "creak"
+        },
+        {
+          "second": 20,
+          "sound": "step"
+        }
+      ]
+    },
+    {
+      "file": "02-village-nuit.mp3",
+      "seconds": 18,
+      "peak": 0.04783811792731285,
+      "events": []
+    },
+    {
+      "file": "03-debut-et-transitions.mp3",
+      "seconds": 24,
+      "peak": 0.0766661986708641,
+      "events": [
+        {
+          "second": 2,
+          "sound": "start"
+        },
+        {
+          "second": 8,
+          "sound": "dusk"
+        },
+        {
+          "second": 17,
+          "sound": "dawn"
+        }
+      ]
+    },
+    {
+      "file": "04-votes-et-maire.mp3",
+      "seconds": 27,
+      "peak": 0.05637998878955841,
+      "events": [
+        {
+          "second": 2,
+          "sound": "turn"
+        },
+        {
+          "second": 6,
+          "sound": "vote"
+        },
+        {
+          "second": 9,
+          "sound": "vote-change"
+        },
+        {
+          "second": 12,
+          "sound": "vote-cancel"
+        },
+        {
+          "second": 17,
+          "sound": "warning"
+        },
+        {
+          "second": 22,
+          "sound": "mayor"
+        }
+      ]
+    },
+    {
+      "file": "05-pouvoirs-prives.mp3",
+      "seconds": 22,
+      "peak": 0.04783811792731285,
+      "events": [
+        {
+          "second": 3,
+          "sound": "seer"
+        },
+        {
+          "second": 10,
+          "sound": "potion-life"
+        },
+        {
+          "second": 17,
+          "sound": "potion-death"
+        }
+      ]
+    },
+    {
+      "file": "06-salon-et-menus.mp3",
+      "seconds": 22,
+      "peak": 0.05647352337837219,
+      "events": [
+        {
+          "second": 2,
+          "sound": "click"
+        },
+        {
+          "second": 5,
+          "sound": "back"
+        },
+        {
+          "second": 8,
+          "sound": "error"
+        },
+        {
+          "second": 12,
+          "sound": "join"
+        },
+        {
+          "second": 17,
+          "sound": "leave"
+        }
+      ]
+    },
+    {
+      "file": "07-vocal-et-messages.mp3",
+      "seconds": 20,
+      "peak": 0.04783811792731285,
+      "events": [
+        {
+          "second": 2,
+          "sound": "mic-on"
+        },
+        {
+          "second": 6,
+          "sound": "channel"
+        },
+        {
+          "second": 11,
+          "sound": "message"
+        },
+        {
+          "second": 16,
+          "sound": "mic-off"
+        }
+      ]
+    },
+    {
+      "file": "08-mort-et-fins-alternatives.mp3",
+      "seconds": 28,
+      "peak": 0.06587913632392883,
+      "events": [
+        {
+          "second": 2,
+          "sound": "death"
+        },
+        {
+          "second": 8,
+          "sound": "victory"
+        },
+        {
+          "second": 15,
+          "sound": "defeat"
+        },
+        {
+          "second": 22,
+          "sound": "draw"
+        }
+      ]
+    },
+    {
+      "file": "09-ancien-effet-generique.mp3",
+      "seconds": 8,
+      "peak": 0.07200213521718979,
+      "events": [
+        {
+          "second": 3,
+          "sound": "power"
+        }
+      ]
+    }
+  ]
+}

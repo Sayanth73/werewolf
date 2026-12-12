@@ -1,6 +1,10 @@
 {
   "name": "Werewolf.Runtime",
   "rootNamespace": "Werewolf.Phase01",
-  "references": ["Unity.InputSystem", "Unity.ugui"],
+  "references": [
+    "Unity.InputSystem",
+    "Unity.ugui",
+    "com.rlabrecque.steamworks.net"
+  ],
   "autoReferenced": true
 }

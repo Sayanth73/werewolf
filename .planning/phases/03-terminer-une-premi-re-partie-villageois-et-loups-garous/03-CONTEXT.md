@@ -1,3 +1,5 @@
+> **Mise à jour prioritaire du 28 septembre 2026 :** ce document ne prescrit plus aucun skill de design. Les maquettes validées remplacent les anciens choix esthétiques de l’agent. Les références à des paragraphes de l’ancien skill sont caduques ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
 
 > **Recadrage prioritaire du créateur — 26 septembre 2026 :** les descriptions de fiche/liste/panneau de vote ci-dessous sont remplacées par le ciblage direct des personnages et les compteurs au-dessus de leur tête. Voir `../../DECISION-VOTE-DANS-LA-SCENE.md`. Modification non encore implémentée ; les validations précédentes restent historiques.
 
@@ -57,7 +59,7 @@ Livrer une partie réseau complète sur le salon de phase 2 : lancement, attribu
 - Dès cette phase, ne pas diffuser les regards d’une action nocturne à ceux qui dorment : la phase4 affine et vérifie toute la présentation mais ne doit pas être nécessaire pour corriger une fuite volontaire de phase3.
 
 ### D-06 — Interface et scène provisoire
-- Lire/appliquer apple-design. Réutiliser tokens et composants phase2 : état de partie discret, carte personnelle consultable, interaction de scène D-08 pour votes, canaux avec lecture seule explicite, écran de résultat et erreurs courtes. Focus clavier, retours immédiats mais validation finale autoritaire, transitions interruptibles, options d’accessibilité conservées.
+- Lire/appliquer la référence visuelle validée. Réutiliser tokens et composants phase2 : état de partie discret, carte personnelle consultable, interaction de scène D-08 pour votes, canaux avec lecture seule explicite, écran de résultat et erreurs courtes. Focus clavier, retours immédiats mais validation finale autoritaire, transitions interruptibles, options d’accessibilité conservées.
 - Échap ouvre/ferme le menu ; saisie texte n’oriente pas la caméra et ne déclenche pas de vote. Clics sur cibles interdits hors action et lorsque menu bloque. Les votes affichés suivent seulement les accusés/snapshots reçus.
 - Vue fixe du siège aussi après mort, sans caméra volante. Les vivants se voient le jour ; les morts voient les vivants le jour. Au début de nuit, tous les destinataires dorment/masquent les autres ; les loups réveillés voient tous les vivants pendant leur tour. Les morts restent masqués et dorment la nuit selon la référence. Masquage avatar et regard côté projection, sans animation révélatrice. Une surcouche sombre peut figurer le sommeil avant la DA finale ; texte public lisible. Lumière et ciel artistiques restent différés.
 

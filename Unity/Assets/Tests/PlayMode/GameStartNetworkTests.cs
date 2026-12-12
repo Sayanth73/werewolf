@@ -206,7 +206,7 @@ namespace Werewolf.Game.Tests
                 menu.Preferences.SetTextScale(1.25f);
                 yield return null;
                 roleText = Array.Find(bootstrap.GetComponent<CompactRoleHud>().GetComponentsInChildren<Text>(), t => t.gameObject.name == "Rôle personnel");
-                Assert.That(roleText.fontSize, Is.EqualTo(Mathf.RoundToInt(15 * 1.25f)));
+                Assert.That(roleText.fontSize, Is.EqualTo(Mathf.RoundToInt(16 * 1.25f)));
                 var ring = UnityEngine.Object.FindFirstObjectByType<SeatRing>();
                 deadline = DateTime.UtcNow.AddSeconds(10);
                 while ((ring.LocalSeat == null || ring.LocalSeat.Id != game.Seats.First(s => s.PlayerId == game.SelfId).SeatIndex) &&

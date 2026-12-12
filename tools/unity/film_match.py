@@ -45,6 +45,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--build-dir', type=Path)
     parser.add_argument('--output-dir', type=Path, required=True)
+    parser.add_argument('--role', choices=('seer', 'wolf', 'witch'), default='seer')
     parser.add_argument('--encode-only', action='store_true')
     args = parser.parse_args()
     folder = args.output_dir.resolve()
@@ -61,7 +62,7 @@ def main():
             parser.error('Use a fresh output directory for each recording')
         command = [str(player), '-logFile', str(folder / 'player.log'), '-screen-fullscreen', '0',
                    '-screen-width', '1280', '-screen-height', '720', '--qa-game',
-                   '--qa-match-movie', '--qa-movie-dir', str(folder)]
+                   '--qa-match-movie', '--qa-movie-dir', str(folder), '--qa-movie-role', args.role]
         process = subprocess.Popen(command, cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
             started = time.monotonic()

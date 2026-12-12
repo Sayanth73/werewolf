@@ -1,5 +1,11 @@
 {
   "dependencies": {
+    "com.rlabrecque.steamworks.net": {
+      "version": "file:com.rlabrecque.steamworks.net",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {}
+    },
     "com.unity.burst": {
       "version": "1.8.29",
       "depth": 2,

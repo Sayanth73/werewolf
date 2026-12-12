@@ -5,6 +5,9 @@ source: [03-VERIFICATION.md, 03-CONTEXT.md, 03-UI-SPEC.md, 03-07-PLAN.md, 03-VOT
 created: 2026-09-26
 ---
 
+> **Mise à jour prioritaire du 28 septembre 2026 :** ce document ne prescrit plus aucun skill de design. Les maquettes validées remplacent les anciens choix esthétiques de l’agent. Les références à des paragraphes de l’ancien skill sont caduques ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
+
 # Recette humaine restante — première partie
 
 Essais persistés après vérification technique 03, statut human_needed. Aucun résultat humain ni avis esthétique n’est présumé. Les preuves automatisées sont reliées au SUMMARY et à la vérification de phase ; elles ne remplissent pas les essais ci-dessous. L’attente de ces essais n’interrompt pas les phases 4–5 autorisées.
@@ -39,7 +42,7 @@ Résultat : [pending]
 
 ### 5. Utilisation et appréciation de l’interface
 
-Attendu : clavier, souris ou pavé tactile permettent d’ouvrir/fermer la carte, voter, changer de canal, saisir, envoyer et revenir sans déplacer la caméra pendant une saisie. Dans la scène, Tab/Maj+Tab permet de parcourir les cibles admissibles visibles, les flèches orientent et Entrée/Espace valide. Menu ouvert, saisie, perte/reprise du focus ou clic de recapture ne produisent aucune voix. Le focus reste visible après un changement d’état ; contraste renforcé et mouvement réduit restent utilisables, y compris dans une petite fenêtre à150% de texte. Recueillir séparément l’avis du créateur sur la hiérarchie et l’ambiance visuelle, conformément au skill apple-design adapté à Unity.
+Attendu : clavier, souris ou pavé tactile permettent d’ouvrir/fermer la carte, voter, changer de canal, saisir, envoyer et revenir sans déplacer la caméra pendant une saisie. Dans la scène, Tab/Maj+Tab permet de parcourir les cibles admissibles visibles, les flèches orientent et Entrée/Espace valide. Menu ouvert, saisie, perte/reprise du focus ou clic de recapture ne produisent aucune voix. Le focus reste visible après un changement d’état ; contraste renforcé et mouvement réduit restent utilisables, y compris dans une petite fenêtre à150% de texte. Recueillir séparément l’avis du créateur sur la hiérarchie et l’ambiance visuelle, conformément au la référence visuelle validée adapté à Unity.
 
 Résultat : [pending]
 

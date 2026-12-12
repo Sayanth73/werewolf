@@ -8,13 +8,16 @@ preset: none
 created: 2026-09-26
 ---
 
+> **Mise à jour prioritaire du 28 septembre 2026 :** ce document ne prescrit plus aucun skill de design. Les maquettes validées remplacent les anciens choix esthétiques de l’agent. Les références à des paragraphes de l’ancien skill sont caduques ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
+
 # Phase 5 — Contrat UI : parler ensemble selon son état
 
-> Extension vocale des contrats [02](../02-r-unir-ses-amis-dans-un-salon-priv/02-UI-SPEC.md), [03](../03-terminer-une-premi-re-partie-villageois-et-loups-garous/03-UI-SPEC.md) et [04](../04-jouer-avec-les-cinq-r-les-et-leurs-permissions/04-UI-SPEC.md). Le skill obligatoire [apple-design](/Users/sayanth/.agents/skills/apple-design/SKILL.md) s’applique à la conception, l’implémentation et la revue, adapté à Unity UGUI sur Mac et Windows. Choix de l’agent dans la délégation du 26 septembre 2026 ; aucune validation esthétique ni essai humain du micro n’est présumé.
+> Extension vocale des contrats [02](../02-r-unir-ses-amis-dans-un-salon-priv/02-UI-SPEC.md), [03](../03-terminer-une-premi-re-partie-villageois-et-loups-garous/03-UI-SPEC.md) et [04](../04-jouer-avec-les-cinq-r-les-et-leurs-permissions/04-UI-SPEC.md). Le skill obligatoire la référence visuelle validée s’applique à la conception, l’implémentation et la revue, adapté à Unity UGUI sur Mac et Windows. Choix de l’agent dans la délégation du 26 septembre 2026 ; aucune validation esthétique ni essai humain du micro n’est présumé.
 
 ## Règles de reprise après la refonte
 
-Les règles prioritaires d’`AGENTS.md` et [la refonte autorisée](../../UI-REFONTE-2026-09-26.md) prévalent sur les détails de présentation historiques ci-dessous. Chaque intervenant lit lui-même Apple Design. La base d’implémentation est l’interface réellement livrée et vérifiée à la fin de03-07 puis de04, avec `UiStyle` et le propriétaire d’entrée existant. Ne pas réintroduire les contours lourds de texte, les fiches de vote, les panneaux débordants ou les espacements multipliés sans tenir compte de la hauteur réelle du contenu.
+Les règles prioritaires d’`AGENTS.md` et [la refonte autorisée](../../UI-REFONTE-2026-09-26.md) prévalent sur les détails de présentation historiques ci-dessous. Chaque intervenant lit lui-même référence visuelle validée. La base d’implémentation est l’interface réellement livrée et vérifiée à la fin de03-07 puis de04, avec `UiStyle` et le propriétaire d’entrée existant. Ne pas réintroduire les contours lourds de texte, les fiches de vote, les panneaux débordants ou les espacements multipliés sans tenir compte de la hauteur réelle du contenu.
 
 Le vocal ajoute ses contrôles à cette base : réutiliser les surfaces, la hiérarchie, les transitions depuis la valeur courante et les règles de focus présentes. Les durées historiques160/80ms ne commandent pas une nouvelle animation linéaire ; conserver la réponse interruptible du composant partagé et sa variante mouvement réduit. Le ciblage en scène, les compteurs au-dessus des têtes et la saisie du chat doivent rester accessibles et non recouverts.
 
@@ -130,7 +133,7 @@ Ne jamais afficher « Micro actif » sur le seul clic, sur permission encore att
 | `05-CONTEXT.md` | Matrice vocale, micro privé par défaut, option nuit, périphériques, état et tests honnêtes |
 | `02-UI-SPEC.md` | UGUI, tokens, menu/réglages, focus et accessibilité |
 | `03-UI-SPEC.md`, `04-UI-SPEC.md` | Phase autoritaire, mort, fin, nuit et secret des actions |
-| `apple-design` | Retour immédiat sans faux succès, état lisible, navigation cohérente et transitions interruptibles |
+| référence visuelle validée | Retour immédiat sans faux succès, état lisible, navigation cohérente et transitions interruptibles |
 
 Les composants et APIs précis seront mappés après livraison de la phase 4. Ce contrat n’atteste ni communication entre deux humains, ni essai micro Windows, ni qualité Internet, ni approbation esthétique du créateur.
 

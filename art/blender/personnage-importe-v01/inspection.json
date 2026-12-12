@@ -1,0 +1,71 @@
+{
+  "source": "/Users/sayanth/Desktop/werewolf/fe0de09cab0d9897136d2a88286e35b6.glb",
+  "source_sha256": "2fa47ad0dd0eeddfb35e7ed78ec8375ea8d6f138b649f678d716a9b17d296851",
+  "source_bytes": 78962580,
+  "blender_version": "5.2.2 LTS",
+  "geometry_modified": false,
+  "materials_modified": false,
+  "world_bounds": [
+    [
+      -0.274601012468338,
+      -0.11765517294406891,
+      -1.5807991360361484e-08
+    ],
+    [
+      0.27650201320648193,
+      0.09701401740312576,
+      1.1446090936660767
+    ]
+  ],
+  "meshes": [
+    {
+      "name": "node_0",
+      "vertices": 867355,
+      "polygons": 1499894,
+      "triangles": 1499894,
+      "uv_layers": [
+        "UVMap"
+      ],
+      "materials": [
+        "Material.001"
+      ],
+      "shape_keys": 0,
+      "dimensions": [
+        0.5511029958724976,
+        1.1446090936660767,
+        0.21466903388500214
+      ]
+    }
+  ],
+  "images": [
+    {
+      "name": "texture_pbr_20250901",
+      "size": [
+        4096,
+        4096
+      ],
+      "packed": true,
+      "colorspace": "sRGB"
+    },
+    {
+      "name": "texture_pbr_20250901_metallic-texture_pbr_20250901_roughness",
+      "size": [
+        4096,
+        4096
+      ],
+      "packed": true,
+      "colorspace": "Non-Color"
+    },
+    {
+      "name": "texture_pbr_20250901_normal",
+      "size": [
+        4096,
+        4096
+      ],
+      "packed": true,
+      "colorspace": "Non-Color"
+    }
+  ],
+  "armature_objects": 0,
+  "actions": 0
+}

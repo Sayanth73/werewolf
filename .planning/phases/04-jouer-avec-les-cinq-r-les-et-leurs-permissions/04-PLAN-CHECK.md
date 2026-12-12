@@ -1,3 +1,5 @@
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
 # Contrôle des plans — phase 04
 
 **Mise à jour prioritaire du créateur, 26 septembre :** `.planning/DECISION-SORCIERE-ACTION-DIRECTE.md` remplace les mentions historiques de confirmation de potion ci-dessous. Le parcours exigé est Vie/Mort puis premier clic direct, sans dialogue supplémentaire. Les anciens PASS ne vérifient pas ce nouveau parcours ; ses tests et rendus seront contrôlés dans 04-03/05/07.

@@ -1,0 +1,13 @@
+{
+  "blender": "5.2.2 LTS",
+  "head_objects": 379,
+  "body_objects": 76,
+  "base_vertices": 169828,
+  "external_libraries": 0,
+  "external_images": [],
+  "source_sha256": {
+    "tools/blender/build_character_v02.py": "2d6f06c16f554c2846dc3d0a19f31fbcc6529413350b48af8f1318bd7bc9879b",
+    "tools/blender/villager_head_v02.py": "00b4e6a5e162bd0e7b882acfd5235c3a9bfa308a74a7aecf01fe0c6f776f0ac7",
+    "tools/blender/villager_body_v02.py": "5ed4ae788cc8792abbe8050e323a1ff08646d9e64227380de87b667a7b3c2566"
+  }
+}

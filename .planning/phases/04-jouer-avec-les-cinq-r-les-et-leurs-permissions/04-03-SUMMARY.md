@@ -29,6 +29,9 @@ metrics:
   playmode_witch_passed: 2
 ---
 
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
+
 # Phase 4 Plan 03 : Sorcière par clic direct
 
 La Sorcière ouvre le choix Vie/Mort, arme une potion sans rien consommer, puis utilise son pouvoir au premier clic admissible dans la scène. Échap revient au choix sans coût ; aucune confirmation supplémentaire.

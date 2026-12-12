@@ -1,3 +1,5 @@
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
 # Démo de partie privée — Villageois et Loups-Garous
 
 Cette démo permet à 6 à 12 participants de jouer une partie privée complète avec le preset de phase 3. Deux vrais Players macOS ont été exécutés sur le même build final ; les autres places de la recette automatisée étaient tenues par des sessions TLS de QA, et non par des personnes ou des Players graphiques. La version Windows a été construite et vérifiée comme artefact, sans exécution sur Windows. La recette humaine Mac/Windows, le réseau distant et l'avis esthétique du créateur restent ouverts.

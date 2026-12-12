@@ -1,0 +1,17 @@
+{
+  "source": "art/blender/standing-life-v02/character-standing-life-v02.blend",
+  "deletedSourceFaces": 217,
+  "boundaryVertices": 101,
+  "newLipLoops": 7,
+  "vertices": 45616,
+  "shapeKeys": [
+    "Basis",
+    "JawOpen",
+    "Viseme_A",
+    "Viseme_O",
+    "Viseme_M"
+  ],
+  "reference": "docs/reference-plugin/04-visibilite-chats-et-interactions.md \u00a7\u00a71\u20132,5,8",
+  "unityChanged": false,
+  "status": "Art study awaiting rendered review"
+}

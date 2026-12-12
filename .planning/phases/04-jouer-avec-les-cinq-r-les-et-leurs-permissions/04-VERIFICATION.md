@@ -10,6 +10,9 @@ human_verification:
     why_human: "Les deux Players Mac pilotés et les sessions TLS QA ne remplacent pas les gestes, la perception et l'avis du créateur ; Windows a été compilé, pas exécuté."
 ---
 
+> **Décision prioritaire du 28 septembre 2026 :** obligation Apple Design retirée pour tous les agents. Les mentions de ce skill ci-dessous sont historiques et ne doivent plus être exécutées. Les maquettes validées priment sur les anciens choix de style ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
+
 # Phase 4 : vérification des cinq rôles et permissions
 
 **Objectif :** As a player, I want to use an allowed composition of the five roles and their powers, so that our group can play without receiving another player's private information.

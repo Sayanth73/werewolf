@@ -1,10 +1,12 @@
+> **Mise à jour prioritaire du 28 septembre 2026 :** ce document ne prescrit plus aucun skill de design. Les maquettes validées remplacent les anciens choix esthétiques de l’agent. Les références à des paragraphes de l’ancien skill sont caduques ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
 # Reprise des interfaces avant les pouvoirs
 
 **Autorisation :** le créateur autorise le 26 septembre la refonte des interfaces existantes, puis demande de reprendre normalement la tranche autonome 2–5. Ce document complète le correctif 03-07 avant sa preuve finale T3 ; il ne crée ni une nouvelle phase ni une approbation esthétique implicite.
 
 ## Références obligatoires
 
-Chaque intervenant lit `AGENTS.md`, `docs/REFERENCE-LOUPGAROU.md` et le skill `/Users/sayanth/.agents/skills/apple-design/SKILL.md` lui-même. Références fonctionnelles :
+Chaque intervenant lit `AGENTS.md`, `docs/REFERENCE-LOUPGAROU.md` et la décision `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md` lui-même. Références fonctionnelles :
 
 - `docs/reference-plugin/04-visibilite-chats-et-interactions.md` §5 : visée/clic, délai strictement supérieur à200ms, cible personnelle, changement/annulation, voix/participants/pourcentage au-dessus des têtes. Conserver les gardes et la projection de03-07.
 - Même document §§1–4 : vue, informations personnelles et droits de chat séparés ; aucune association rôle/joueur révélée par le style. Les boutons de canal ne donnent jamais un droit supplémentaire.
@@ -16,7 +18,7 @@ Le plugin ne définit pas la présentation UGUI, les salons privés, les options
 
 Captures inspectées : `artifacts/game/20260926T114251Z-2e281b56/ui/host-captures/salon-100.png`, `chat-lecture-seule-150.png` et `artifacts/game/20260926T131328Z-51b03a4d/vote-scene-six/host-captures/vote-scene-first-150.png`.
 
-La hiérarchie actuelle est faible : grandes surfaces carrées uniformes, actions secondaires aussi massives que l'action principale, plusieurs niveaux de défilement, menu long, bandeau pleine largeur, texte détouré lourd sur le corps de la cible. Citer Apple Design ne corrige pas ces défauts.
+La hiérarchie actuelle est faible : grandes surfaces carrées uniformes, actions secondaires aussi massives que l'action principale, plusieurs niveaux de défilement, menu long, bandeau pleine largeur, texte détouré lourd sur le corps de la cible. Citer référence visuelle validée ne corrige pas ces défauts.
 
 ## Contrat de présentation
 
@@ -43,4 +45,4 @@ Précisions issues du contrôle indépendant : éprouver aussi960×540 à150%, y
 
 ## Éléments de preuve attendus
 
-Pour chaque surface revue : capture réelle, échelle, état testé, défauts corrigés/restants. Rapport `03-UI-REFONTE-REVIEW.md` avec application observable du skill et conformité aux sections du plugin. La présence d'un helper de style ou de tests verts n'est pas une preuve visuelle suffisante. Aucun achat, aucune modification des assets artistiques ou du décor dans cette correction.
+Pour chaque surface revue : capture réelle, échelle, état testé, défauts corrigés/restants. Rapport `03-UI-REFONTE-REVIEW.md` avec fidélité observable aux maquettes et conformité aux sections du plugin. La présence d'un helper de style ou de tests verts n'est pas une preuve visuelle suffisante. Aucun achat, aucune modification des assets artistiques ou du décor dans cette correction.

@@ -1,0 +1,51 @@
+{
+  "roundtrip_glb_import": "passed",
+  "bone_count": 22,
+  "animation": "Seated_Idle_3s",
+  "imported_frame_range": [
+    1.0,
+    72.0
+  ],
+  "animation_movement_max_sampled_m": 0.029533014249565448,
+  "loop_seam_max_sampled_m": 0.0,
+  "export_surface_comparison": {
+    "1": {
+      "p95_m": 2.494554109944147e-07,
+      "max_sampled_m": 4.782901328326261e-07
+    },
+    "19": {
+      "p95_m": 2.767767739442206e-07,
+      "max_sampled_m": 6.421345801754796e-07
+    },
+    "55": {
+      "p95_m": 2.846862798833172e-07,
+      "max_sampled_m": 1.0012926168201375e-06
+    }
+  },
+  "textures": [
+    {
+      "name": "texture_pbr_20250901",
+      "size": [
+        4096,
+        4096
+      ],
+      "packed": true
+    },
+    {
+      "name": "texture_pbr_20250901_metallic-texture_pbr_20250901_roughness",
+      "size": [
+        4096,
+        4096
+      ],
+      "packed": true
+    },
+    {
+      "name": "texture_pbr_20250901_normal",
+      "size": [
+        4096,
+        4096
+      ],
+      "packed": true
+    }
+  ]
+}

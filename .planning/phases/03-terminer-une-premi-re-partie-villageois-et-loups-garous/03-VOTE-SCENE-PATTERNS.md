@@ -1,10 +1,12 @@
+> **Mise à jour prioritaire du 28 septembre 2026 :** ce document ne prescrit plus aucun skill de design. Les maquettes validées remplacent les anciens choix esthétiques de l’agent. Les références à des paragraphes de l’ancien skill sont caduques ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
 # 03-07 — Contrats et correspondances du vote dans la scène
 
 Inspection locale du 26 septembre 2026, source de référence `ae3d6dd`, composition 04-01 en revue concurrente. Discovery niveau 0 : Input System, UGUI, caméra, projection et TLS déjà présents ; aucun paquet, recherche externe ni modification source pendant cette préparation. Le correctif est autorisé avant 04-02 ; ne pas annuler les changements de composition 04-01.
 
 ## Priorité et portée
 
-La décision du créateur `.planning/DECISION-VOTE-DANS-LA-SCENE.md` remplace la fiche de vote. Les anciens tests de boutons ne prouvent pas VOTE-01 révisé. Lire et appliquer `/Users/sayanth/.agents/skills/apple-design/SKILL.md` pour toute tâche/revue UI. Les paramètres techniques ci-dessous sont des choix d'agent délégués, pas une approbation artistique du créateur.
+La décision du créateur `.planning/DECISION-VOTE-DANS-LA-SCENE.md` remplace la fiche de vote. Les anciens tests de boutons ne prouvent pas VOTE-01 révisé. Lire et appliquer `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md` pour toute tâche/revue UI. Les paramètres techniques ci-dessous sont des choix d'agent délégués, pas une approbation artistique du créateur.
 
 ## Interfaces constatées
 
@@ -47,7 +49,7 @@ Succession diurne : cible de scène pour le seul ex-Capitaine connecté, même m
 
 Purge immédiate avant fondu : labels, focus, rayons, compteurs, marqueur et pending perdent leurs droits au changement de vue. Dormeur, mort nocturne, Petite Fille : aucune indication de vote loup, aucun focus furtif, aucun mouvement supplémentaire transmis. La Petite Fille n'est pas jouable en03-07 : une fixture projetée sans CanObserveVote/CanVote couvre l'absence de fuite du composant ; preuve métier/réseau réelle après04-04 et04-06. Aucun effet réseau, son ou animation de vote supplémentaire.
 
-Apple-design : feedback immédiat, hiérarchie discrète qui laisse voir le feu, focus texte+contour et pas couleur seule, 100/125/150 % via preferences, contrastes hérités, 160 ms interruptible depuis valeur affichée, ≤80 ms ou instantané en mouvement réduit. Étiquettes bornées à l'écran avec noms homonymes différenciés par siège public ; éviter chevauchement en décalant légèrement les labels avec trait vers l'ancre, jamais en les détachant de leur personnage. Masque/permissions prévalent sur animation.
+référence visuelle validée : feedback immédiat, hiérarchie discrète qui laisse voir le feu, focus texte+contour et pas couleur seule, 100/125/150 % via preferences, contrastes hérités, 160 ms interruptible depuis valeur affichée, ≤80 ms ou instantané en mouvement réduit. Étiquettes bornées à l'écran avec noms homonymes différenciés par siège public ; éviter chevauchement en décalant légèrement les labels avec trait vers l'ancre, jamais en les détachant de leur personnage. Masque/permissions prévalent sur animation.
 
 À1280×720, conserver les compteurs compacts à au plus160×48 unités UGUI à100 %,240×72 à150 %, sans panneau couvrant le torse. Si nom et détail ne tiennent pas à12 joueurs, garder le chiffre compact ancré au-dessus de chaque tête concernée et réserver le nom complet+n/N/% à un seul marqueur détaillé focal (maximum320×96 à150 %) avec trait d'ancrage ; ce marqueur n'est pas une fiche ni une liste de cibles. Aucune étiquette ne recouvre la tête/nom d'un voisin ; décalage borné48 unités avec trait, sinon masquer uniquement le détail non focal, jamais les voix ni le choix personnel. Vérifier concrètement la capture12 places/150 % et noter les overlaps constatés/corrigés.
 

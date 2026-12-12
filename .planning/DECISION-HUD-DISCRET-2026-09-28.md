@@ -1,3 +1,5 @@
+> **Mise à jour prioritaire du 28 septembre 2026 :** ce document ne prescrit plus aucun skill de design. Les maquettes validées remplacent les anciens choix esthétiques de l’agent. Les références à des paragraphes de l’ancien skill sont caduques ; voir `.planning/DECISION-REFERENCE-VISUELLE-2026-09-28.md`.
+
 # Intégration du HUD discret — autorisation du créateur
 
 Le 28 septembre, après les maquettes, le créateur autorise explicitement leur intégration et la suite en autonomie. Le point d'arrêt « discussion seulement » est levé pour cette refonte.
@@ -19,7 +21,7 @@ Le 28 septembre, après les maquettes, le créateur autorise explicitement leur 
 
 `docs/reference-plugin/02-roles-village-et-liens.md`, Voyante/Sorcière, et `DECISION-SORCIERE-ACTION-DIRECTE.md` : aucune modification des pouvoirs ou ressources. Tester le clic distinct et les informations privées.
 
-Apple Design lu et appliqué aux interfaces/typographie uniquement, notamment §15 : styles système centralisés, tailles et espaces proportionnels, contraste, retour immédiat. Vérifier dans le Player à 100 % et 150 %, puis filmer un parcours. Les captures générées ne valent pas preuve de jeu ni approbation des nouveaux assets.
+référence visuelle validée lu et appliqué aux interfaces/typographie uniquement, notamment §15 : styles système centralisés, tailles et espaces proportionnels, contraste, retour immédiat. Vérifier dans le Player à 100 % et 150 %, puis filmer un parcours. Les captures générées ne valent pas preuve de jeu ni approbation des nouveaux assets.
 
 ## Répartition
 
