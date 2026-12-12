@@ -1,5 +1,7 @@
 # Alma au Moulin des Lucioles
 
+**[Intégration Unity V17](INTEGRATION-UNITY.md)** — La version réseau et sa procédure de vérification sont documentées séparément. Les images et essais ci-dessous conservent les étapes antérieures.
+
 ![Alma tient sa lanterne](rendus/Lanterne.jpg)
 
 **Deux poses reconstruites et animées pour la revue artistique.** La scène complète de la première sculpture n’a pas pu être récupérée. Les [images de référence](references/) en conservent le souvenir. Les nouvelles formes du visage, la coiffure et les vêtements ont été reconstruits autour des [études des mains et des pieds](modeles/etudes/). Les images de la première version ne servent pas de textures.

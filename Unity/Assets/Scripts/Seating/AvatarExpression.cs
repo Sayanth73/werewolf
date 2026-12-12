@@ -20,15 +20,16 @@ namespace Werewolf.Phase01
         public bool HasMouth => mouths.Count > 0;
         public bool IsGesturing => gesture != 0;
         public GestureKind ActiveGesture => gesture;
+        public float PointWeight { get; private set; }
         public void SetSpeech(float level) => requestedSpeech = float.IsFinite(level) ? Mathf.Clamp01(level) : 0;
         public void PlayGesture(GestureKind kind, float lookYaw, float lookPitch)
         {
             if (kind < GestureKind.Point || kind > GestureKind.Shake || !float.IsFinite(lookYaw) || !float.IsFinite(lookPitch)) return;
-            gesture = kind; gestureTime = 0; yaw = lookYaw; pitch = Mathf.Clamp(lookPitch, -30, 30);
+            gesture = kind; gestureTime = 0; PointWeight = 0; yaw = lookYaw; pitch = Mathf.Clamp(lookPitch, -30, 30);
         }
         public void Clear()
         {
-            requestedSpeech = opening = 0; gesture = 0; gestureTime = 0;
+            requestedSpeech = opening = 0; gesture = 0; gestureTime = 0; PointWeight = 0;
             foreach (var item in mouths) if (item.renderer != null) item.renderer.SetBlendShapeWeight(item.index, 0);
         }
         void OnDisable() => Clear();
@@ -70,9 +71,9 @@ namespace Werewolf.Phase01
             gestureTime += dt;
             float duration = gesture == GestureKind.Point ? 1.8f : 1.25f;
             float weight = Mathf.SmoothStep(0, 1, gestureTime/.28f)*Mathf.SmoothStep(0, 1, (duration-gestureTime)/.4f);
-            if (gestureTime >= duration) { gesture=0; return; }
+            if (gestureTime >= duration) { gesture=0; PointWeight=0; return; }
             var anchor = transform.parent;
-            if (gesture == GestureKind.Point) Point(anchor, weight);
+            if (gesture == GestureKind.Point) { PointWeight=weight; Point(anchor, weight); }
             else
             {
                 float oscillation = Mathf.Sin(gestureTime/duration*Mathf.PI*4)*weight;

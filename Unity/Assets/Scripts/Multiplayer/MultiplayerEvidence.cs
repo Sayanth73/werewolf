@@ -363,6 +363,20 @@ namespace Werewolf.Multiplayer
             var ring = FindFirstObjectByType<SeatRing>();
             var target = ring.Seats.First(s => s.PlayerId != report.localPlayerId);
             var gaze = target.Avatar.GetComponent<ExternalGaze>();
+            var standing = target.Avatar.GetComponent<StandingMotion>();
+            if (gaze == null && standing == null)
+                throw new InvalidOperationException("Remote avatar has no gaze pilot");
+            if (standing != null && !standing.IsReady)
+                await WaitUntil(() => standing.IsReady, 5);
+            var alma = target.Avatar.GetComponentInChildren<AlmaAppearance>(true);
+            var almaHead = alma == null ? null : alma.GetComponentsInChildren<Transform>(true)
+                .FirstOrDefault(t => t.name == "Alma:Head");
+            if (standing != null && target.Id == 0 && (alma == null || !alma.IsReady || almaHead == null))
+                throw new InvalidOperationException("First network seat has no active Alma head");
+            float AppliedYaw() => gaze != null ? gaze.AppliedYaw : Mathf.DeltaAngle(0f, standing.LookYaw);
+            float AppliedPitch() => gaze != null ? gaze.AppliedPitch : standing.LookPitch;
+            bool GazeActive() => gaze != null ? gaze.isActiveAndEnabled :
+                standing.isActiveAndEnabled && standing.IsReady;
             await Capture(captures, "scene-vue-assise.png", report);
             var localView = FindFirstObjectByType<SeatedView>();
             var towardHost = Quaternion.Inverse(ring.LocalSeat.transform.rotation) *
@@ -383,29 +397,37 @@ namespace Werewolf.Multiplayer
             report.visibleRenderers = target.Avatar.GetComponentsInChildren<Renderer>()
                 .Count(r => r.enabled && r.gameObject.activeInHierarchy &&
                     (qaCamera.cullingMask & (1 << r.gameObject.layer)) != 0);
-            var renderer = target.Avatar.GetComponentInChildren<Renderer>();
+            var renderer = target.Avatar.GetComponentsInChildren<Renderer>()
+                .FirstOrDefault(r => r.enabled && r.gameObject.activeInHierarchy);
             if (renderer != null)
             {
                 report.rendererLayer = renderer.gameObject.layer;
                 report.rendererBounds = renderer.bounds.center.ToString("F2") + " / " + renderer.bounds.size.ToString("F2");
             }
             var firstFrame = Time.frameCount;
+            var almaHeadLeft = Quaternion.identity;
             try
             {
                 report.stage = "scene-left";
-                await WaitUntil(() => { report.appliedYaw = gaze.AppliedYaw;
+                await WaitUntil(() => { report.appliedYaw = AppliedYaw();
                     report.observedFrames = Time.frameCount - firstFrame;
                     report.observedTimeScale = Time.timeScale;
-                    report.gazeActive = gaze.isActiveAndEnabled;
-                    return gaze.AppliedYaw < -50f; }, 30);
+                    report.gazeActive = GazeActive();
+                    return report.appliedYaw < -50f; }, 30);
                 await Task.Delay(250);
-                report.appliedYaw = gaze.AppliedYaw; report.appliedPitch = gaze.AppliedPitch;
+                report.appliedYaw = AppliedYaw(); report.appliedPitch = AppliedPitch();
+                report.gazeActive = GazeActive();
+                if (!report.gazeActive) throw new InvalidOperationException("Remote gaze pilot inactive");
+                if (almaHead != null) almaHeadLeft = almaHead.rotation;
                 await Capture(captures, "scene-regard-gauche.png", report);
                 File.WriteAllText(path + ".left-captured", "ok");
                 report.stage = "scene-right";
-                await WaitUntil(() => gaze.AppliedYaw > 50f, 30);
+                await WaitUntil(() => AppliedYaw() > 50f, 30);
                 await Task.Delay(250);
-                report.appliedRightYaw = gaze.AppliedYaw;
+                report.appliedRightYaw = AppliedYaw();
+                if (!GazeActive()) throw new InvalidOperationException("Remote gaze pilot inactive after turn");
+                if (almaHead != null && Quaternion.Angle(almaHeadLeft, almaHead.rotation) < 5f)
+                    throw new InvalidOperationException("Alma head did not follow network gaze");
                 await Capture(captures, "scene-regard-droite.png", report);
                 File.WriteAllText(path + ".right-captured", "ok");
             }

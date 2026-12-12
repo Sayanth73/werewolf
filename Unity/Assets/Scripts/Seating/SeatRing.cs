@@ -68,6 +68,7 @@ namespace Werewolf.Phase01
                 {
                     avatar.AddComponent<StandingMotion>().Configure(playerIds[i], playerIds[i] == localId ? seatedView : null);
                     avatar.AddComponent<AvatarExpression>();
+                    if (i == 0) AlmaAppearance.TryAttach(avatar, false);
                 }
                 else avatar.AddComponent<SeatedLife>().Configure(playerIds[i]);
                 if (playerIds[i] == localId)
@@ -105,9 +106,10 @@ namespace Werewolf.Phase01
                 body.name = "LocalBody";
                 if (standing)
                 {
-                    SetLayerOnRenderers(body, 9);
                     body.AddComponent<StandingMotion>().Configure(localId, seatedView);
                     body.AddComponent<AvatarExpression>();
+                    if (local.Id == 0) AlmaAppearance.TryAttach(body, true);
+                    SetLayerOnRenderers(body, 9);
                 }
                 else
                 {

@@ -61,6 +61,7 @@ namespace Werewolf.Phase01
         public int SwingFoot => swingFoot;
         public float BodyYaw => bodyYaw;
         public float LookYaw => lookYaw;
+        public float LookPitch => lookPitch;
         public int CompletedSteps { get; private set; }
         public Vector3 PlantedFoot(int index) => anchor.TransformPoint(legs[index].planted);
         public Vector3 ActualFoot(int index) => legs[index].foot.position;
