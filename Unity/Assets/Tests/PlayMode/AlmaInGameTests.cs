@@ -90,6 +90,34 @@ namespace Werewolf.Multiplayer.Tests
         }
 
         [UnityTest]
+        public IEnumerator MayorMantleUsesAlmaHeadOnlyForReadyHumanShape()
+        {
+            yield return SceneManager.LoadSceneAsync("Campfire");
+            yield return null;
+            var ring = UnityEngine.Object.FindFirstObjectByType<SeatRing>();
+            Assert.IsNotNull(ring);
+            var remote = Guid.NewGuid().ToString("N");
+            var local = Guid.NewGuid().ToString("N");
+            Assert.IsTrue(ring.ConfigureParticipants(new[] { remote, local }, local));
+            yield return null;
+            var almaAvatar = ring.Seats[0].Avatar;
+            var otherAvatar = ring.Seats[1].Avatar;
+            var appearance = almaAvatar.GetComponentInChildren<AlmaAppearance>(true);
+            Assert.IsTrue(appearance.IsReady);
+            var almaHead = AlmaBone(almaAvatar, "Alma:Head");
+            var pilotHead = almaAvatar.GetComponentsInChildren<Transform>(true).Single(t => t.name == "Head");
+            Assert.AreSame(almaHead, RoleAppearance.MayorHead(pilotHead, almaHead, appearance.IsReady, false),
+                "Human mantle follows Alma after its LateUpdate");
+            Assert.AreSame(pilotHead, RoleAppearance.MayorHead(pilotHead, almaHead, false, false),
+                "Partially imported Alma must not displace the mantle");
+            Assert.AreSame(pilotHead, RoleAppearance.MayorHead(pilotHead, almaHead, appearance.IsReady, true),
+                "Visible wolf form keeps the pilot anchor");
+            var otherHead = otherAvatar.GetComponentsInChildren<Transform>(true).Single(t => t.name == "Head");
+            Assert.AreSame(otherHead, RoleAppearance.MayorHead(otherHead, null, false, false),
+                "Missing Alma keeps the original anchor");
+        }
+
+        [UnityTest]
         public IEnumerator SeatZeroUsesAlmaWhileLegacyControllersAndSeatPermissionsRemain()
         {
             yield return SceneManager.LoadSceneAsync("Campfire");
@@ -191,6 +219,20 @@ namespace Werewolf.Multiplayer.Tests
                     "The imported index finger must point in the requested direction");
                 Assert.Less(Vector3.Distance(origin, seat.transform.position), .0001f);
 
+                var pointedPosition = hand.position;
+                var deadline = Time.realtimeSinceStartup + 8f;
+                while (expression.IsGesturing && Time.realtimeSinceStartup < deadline)
+                    yield return null;
+                Assert.IsFalse(expression.IsGesturing, "Point must finish without a visibility change");
+                Assert.That(expression.PointWeight, Is.Zero);
+                Assert.Less(Vector3.Distance(hand.position, handBefore),
+                    Vector3.Distance(pointedPosition, handBefore) * .5f,
+                    "The visible hand must return towards its idle position");
+                Assert.Less(Vector3.Distance(origin, seat.transform.position), .0001f);
+
+                expression.PlayGesture(GestureKind.Point, 0f, 0f);
+                yield return null;
+                Assert.Greater(expression.PointWeight, 0f);
                 seat.Avatar.SetActive(false); // Visibility decision belongs to the caller.
                 yield return null;
                 Assert.IsTrue(AlmaRenderers(seat.Avatar).All(r => !r.gameObject.activeInHierarchy),

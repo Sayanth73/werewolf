@@ -7,6 +7,7 @@ La place publique 0 utilise Alma quand le cercle réseau charge les personnages 
 - [Alma debout](../../Unity/Assets/Resources/AlmaDebout.almaglb) est le GLB V17 complet, avec une extension réservée à l’importeur du projet. Une copie portant l’extension .glb est lisible dans les outils glTF. L’importeur accepte la version identifiée par son SHA-256, pas des GLB arbitraires.
 - [Alma au conseil](modeles/v17/Assise.glb) est la source assise avec le mobilier. Elle reste hors du Player, dont le mode multijoueur utilise le cercle debout. Les anciens FBX et les scènes de référence sont conservés.
 - Les matériaux multiplient les couleurs linéaires des sommets par les facteurs de base. Huit étoffes ont une trame ancrée sur les positions au repos. Le reflet des yeux et les lucioles gardent leurs émissions. Aucun éclairage ponctuel n’est ajouté par le personnage.
+- Si Alma est capitaine, la cape suit la tête du modèle humain après son animation. Quand le destinataire voit le loup, la cape reprend le point d’attache du pilote d’origine. La décision d’afficher le loup reste propre à chaque destinataire.
 - Le squelette de jeu existant continue de conduire le regard, le mouvement et le pointage. La main gauche tient la lanterne et la droite désigne une direction. Le poids de parole autorisé pilote les huit formes MouthOpen. Le clignement reprend une courbe du personnage. La lecture réseau ne rejoue pas la réplique privée et ne déduit aucun phonème de la voix.
 
 ## Vérifications

@@ -186,7 +186,7 @@ namespace Werewolf.Phase01
             // AvatarExpression has already applied MouthOpen and its authored
             // Point envelope to both driver and Alma descendants this frame.
             var pointWeight = expression != null ? expression.PointWeight : 0f;
-            if (pointWeight > .001f) PointRightArm(pointWeight);
+            if (pointWeight > 0f) PointRightArm(pointWeight);
         }
 
         void Apply(Bone from, Bone to)
@@ -204,7 +204,6 @@ namespace Werewolf.Phase01
             if (driverAim.sqrMagnitude < .0001f) return;
             var direction = driverAim.normalized;
             var target = shoulder + direction * (upperLength + lowerLength) * .94f;
-            target = Vector3.Lerp(almaHandRight.transform.position, target, weight);
             var reach = target - shoulder;
             var distance = Mathf.Clamp(reach.magnitude, Mathf.Abs(upperLength - lowerLength) + .001f,
                 upperLength + lowerLength - .001f);
@@ -213,12 +212,18 @@ namespace Werewolf.Phase01
             if (pole.sqrMagnitude < .001f) pole = Vector3.ProjectOnPlane(source.forward, along).normalized;
             var x = (upperLength * upperLength - lowerLength * lowerLength + distance * distance) / (2 * distance);
             var elbow = shoulder + along * x + pole * Mathf.Sqrt(Mathf.Max(0, upperLength * upperLength - x * x));
+            var upperStart = almaUpperRight.transform.localRotation;
+            var lowerStart = almaLowerRight.transform.localRotation;
             var upperAxis = almaLowerRight.transform.position - shoulder;
             if (upperAxis.sqrMagnitude > .000001f)
                 almaUpperRight.transform.rotation = Quaternion.FromToRotation(upperAxis, elbow - shoulder) * almaUpperRight.transform.rotation;
             var lowerAxis = almaHandRight.transform.position - almaLowerRight.transform.position;
             if (lowerAxis.sqrMagnitude > .000001f)
                 almaLowerRight.transform.rotation = Quaternion.FromToRotation(lowerAxis, target - almaLowerRight.transform.position) * almaLowerRight.transform.rotation;
+            var upperSolved = almaUpperRight.transform.localRotation;
+            var lowerSolved = almaLowerRight.transform.localRotation;
+            almaUpperRight.transform.localRotation = Quaternion.Slerp(upperStart, upperSolved, weight);
+            almaLowerRight.transform.localRotation = Quaternion.Slerp(lowerStart, lowerSolved, weight);
             var fingerAxis = almaIndexTip.transform.position - almaIndexRoot.transform.position;
             if (fingerAxis.sqrMagnitude > .000001f)
             {

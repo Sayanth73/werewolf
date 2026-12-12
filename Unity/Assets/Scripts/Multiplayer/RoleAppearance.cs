@@ -8,7 +8,7 @@ using Werewolf.Phase01;
 namespace Werewolf.Multiplayer
 {
     // reference-plugin/04 §4: appearances are calculated per recipient, never from authority state.
-    [DefaultExecutionOrder(100)]
+    [DefaultExecutionOrder(260)]
     public sealed class RoleAppearance : MonoBehaviour
     {
         [Serializable] sealed class Asset { public Part[] parts; }
@@ -18,7 +18,7 @@ namespace Werewolf.Multiplayer
         }
         sealed class Outfit
         {
-            public SeatInstance seat; public Transform head; public GameObject wolf, mayor;
+            public SeatInstance seat; public Transform head, almaHead; public AlmaAppearance alma; public GameObject wolf, mayor;
             public GameObject avatar;
             public Renderer[] sourceRenderers;
             public bool[] previousForceOff;
@@ -78,6 +78,10 @@ namespace Werewolf.Multiplayer
                 game.ScenePeriod == ScenePeriod.Night && game.VisiblePlayerIds.Contains(playerId) &&
                 game.WolfPartners.Any(p => p.PlayerId == playerId && p.Alive && p.Connected);
         }
+        // The public human silhouette owns the visual head. Wolf shape keeps the
+        // original driver anchor; its own retarget and recipient rules stay intact.
+        public static Transform MayorHead(Transform pilotHead, Transform almaHead, bool almaReady, bool wolfVisible) =>
+            !wolfVisible && almaReady && almaHead != null ? almaHead : pilotHead;
         void Refresh()
         {
             var game=session?.LocalGameView;
@@ -90,8 +94,11 @@ namespace Werewolf.Multiplayer
                 var outfit=outfits.FirstOrDefault(o=>o.seat==seat);
                 if(outfit==null)
                 {
-                    outfit=new Outfit { seat=seat,avatar=seat.Avatar,
-                        head=seat.Avatar.GetComponentsInChildren<Transform>(true).FirstOrDefault(t=>t.name=="Head") };
+                    var alma=seat.Avatar.GetComponentInChildren<AlmaAppearance>(true);
+                    var transforms=seat.Avatar.GetComponentsInChildren<Transform>(true);
+                    outfit=new Outfit { seat=seat,avatar=seat.Avatar,alma=alma,
+                        head=transforms.FirstOrDefault(t=>t.name=="Head"),
+                        almaHead=transforms.FirstOrDefault(t=>t.name=="Alma:Head") };
                     outfits.Add(outfit);
                 }
                 var visible=game!=null && Guid.TryParse(seat.PlayerId,out var id) &&
@@ -115,13 +122,12 @@ namespace Werewolf.Multiplayer
                     if(mayorTemplate==null)mayorTemplate=Template("mayor-mantle");
                     if(mayorTemplate!=null)outfit.mayor=Instantiate(mayorTemplate,seat.Avatar.transform);
                 }
-                if(outfit.head!=null)
-                {
-                    var gaze=seat.Avatar.GetComponent<ExternalGaze>();
-                    var facing=seat.Avatar.transform.rotation * Quaternion.Euler(gaze!=null?gaze.AppliedPitch:0,gaze!=null?gaze.AppliedYaw:0,0);
-                    if(outfit.mayor!=null)outfit.mayor.transform.SetPositionAndRotation(outfit.head.position-Vector3.up*.20f,seat.Avatar.transform.rotation);
-                }
                 var showWolf=wolf && outfit.wolf!=null && outfit.retarget!=null && outfit.retarget.IsReady;
+                var mantleHead=MayorHead(outfit.head,outfit.almaHead,outfit.alma!=null && outfit.alma.IsReady,showWolf);
+                if(mantleHead!=null)
+                {
+                    if(outfit.mayor!=null)outfit.mayor.transform.SetPositionAndRotation(mantleHead.position-Vector3.up*.20f,seat.Avatar.transform.rotation);
+                }
                 if(showWolf)
                 {
                     outfit.retarget.Follow();
@@ -129,7 +135,7 @@ namespace Werewolf.Multiplayer
                 }
                 else Restore(outfit);
                 outfit.wolf?.SetActive(showWolf);
-                outfit.mayor?.SetActive(mayor && outfit.head!=null);
+                outfit.mayor?.SetActive(mayor && mantleHead!=null);
             }
         }
         static void Hide(Outfit outfit)

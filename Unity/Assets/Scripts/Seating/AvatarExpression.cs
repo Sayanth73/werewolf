@@ -93,15 +93,20 @@ namespace Werewolf.Phase01
             Vector3 shoulder = upper.position;
             float a = Vector3.Distance(shoulder, lower.position), b = Vector3.Distance(lower.position, hand.position);
             Vector3 target = shoulder+direction*(a+b)*.94f;
-            target = Vector3.Lerp(hand.position, target, weight);
             Vector3 delta = target-shoulder;
             float distance = Mathf.Clamp(delta.magnitude, Mathf.Abs(a-b)+.001f, a+b-.001f);
             Vector3 along = delta.normalized;
             Vector3 bend = Vector3.ProjectOnPlane(-anchor.up+anchor.right*.24f, along).normalized;
             float x = (a*a-b*b+distance*distance)/(2*distance);
             Vector3 elbow = shoulder+along*x+bend*Mathf.Sqrt(Mathf.Max(0,a*a-x*x));
+            var upperStart = upper.localRotation;
+            var lowerStart = lower.localRotation;
             upper.rotation = Quaternion.FromToRotation(lower.position-shoulder, elbow-shoulder)*upper.rotation;
             lower.rotation = Quaternion.FromToRotation(hand.position-lower.position, target-lower.position)*lower.rotation;
+            var upperSolved = upper.localRotation;
+            var lowerSolved = lower.localRotation;
+            upper.localRotation = Quaternion.Slerp(upperStart, upperSolved, weight);
+            lower.localRotation = Quaternion.Slerp(lowerStart, lowerSolved, weight);
             if (indexRoot != null && indexTip != null)
             {
                 var aim = Quaternion.FromToRotation(indexTip.position-indexRoot.position, direction)*hand.rotation;
